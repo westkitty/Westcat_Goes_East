@@ -5,7 +5,7 @@ An optimized, zero-build-step 2D HTML5 Canvas platformer built by **Stinky Wease
 **Play Live:** https://westkitty.github.io/Westcat_Goes_East/
 
 ## Features
-- **Optimized Real-Asset Sprite Pipeline**: West Cat's animations (`idle`, `run`, `jump`, `fall`, `crouch`, `slide`, `climb`, `pounce`, `hurt`, `victory`) are derived directly from the Drive character sheets and packed into a transparent `768x512` sprite atlas (`assets/sprites/westcat_atlas.png`) with SHA-256 manifest verification (`assets/manifest.json`) — zero `DecompressionStream`/gzip hacks.
+- **Native `640×360` Modern Pixel-Art Pipeline**: Crisp integer-scaled `640×360` Canvas2D rendering (`imageSmoothingEnabled = false`, `image-rendering: pixelated`), `48×48` 32-frame West Cat atlas (`westcat_atlas.png`), `16×16` 9-slice auto-tiled worlds (`world_tiles.png`), `32×32` enemies (`enemies_atlas.png`), and `96×96` Crystalline Owl Boss (`boss_owl.png`) with SHA-256 manifest verification (`assets/manifest.json`).
 - **Fixed-Step 60Hz Engine**: Deterministic 60Hz simulation (`STEP = 1/60`) with interpolated presentation, DPR-aware `1280x720` Canvas2D rendering, and tab-visibility auto-pause.
 - **Platformer Feel & Combat**: Coyote time (`0.11s`), jump buffer (`0.12s`), variable jump height, crouch/slide, ladder climbing, stomp bounce combos, teal Yowl-Wave sonic projectile, plus unlockable **Air Dash** and **Double Jump** relics.
 - **4-Stage Campaign + 3-Phase Boss**:
