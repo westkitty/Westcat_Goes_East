@@ -70,12 +70,23 @@ inputManager.bindTouchButton(document.getElementById("tc-jump"), "jump");
 inputManager.bindTouchButton(document.getElementById("tc-yowl"), "yowl");
 inputManager.bindTouchButton(document.getElementById("tc-dash"), "dash");
 
+function syncTouchControlsVisibility() {
+  if (mode !== "playing") {
+    els.touch.classList.add("hidden");
+    return;
+  }
+  const isTouchDevice =
+    "ontouchstart" in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
+  els.touch.classList.toggle("hidden", !isTouchDevice);
+}
+
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = VIEW_W * dpr;
   canvas.height = VIEW_H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
+  syncTouchControlsVisibility();
 }
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
@@ -145,8 +156,7 @@ function startLevel(index) {
   mode = "playing";
   showOverlay(null);
   els.hud.classList.remove("hidden");
-  const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
-  els.touch.classList.toggle("hidden", !isTouchDevice);
+  syncTouchControlsVisibility();
   audio.setBgmTheme(level.boss ? "boss" : "level");
   loop.setPaused(false);
   syncHud();

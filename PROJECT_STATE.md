@@ -1,34 +1,14 @@
-# Project state
+# Project State
 
-This record ships with [westkitty/Project-Template](https://github.com/westkitty/Project-Template). Use it to resume work. Replace the angle-bracket placeholders for a repository created from the template.
+- **Repository:** https://github.com/westkitty/Westcat_Goes_East
+- **Live Site:** https://westkitty.github.io/Westcat_Goes_East/
+- **Owner:** Andrew Dolby (Stinky Weasel Productions)
+- **Status:** Active — 2026 Optimized Rebuild Complete & Deployed to GitHub Pages
+- **Date:** 2026-12-17
 
-| Item | Value |
-| --- | --- |
-| Project | `<PROJECT_NAME>` |
-| Summary | `<PROJECT_PURPOSE>` |
-| Repository | `<REPOSITORY_URL>` |
-| Owner | `<OWNER>` |
-| Status | Template starter. Project-specific work begins after setup. |
-| Branch | Repository's configured default branch |
-| Live URL | `<LIVE_URL>` |
-| Last updated | `<YYYY-MM-DD>` |
-
-## Current checklist
-
-- [ ] Set project identity, maintainer, and private security reporting route.
-- [ ] Validate the customized starter and record the result.
-- [ ] If publishing, select **GitHub Actions** under **Settings → Pages**, deploy, and verify the live URL.
-- [ ] If using a board, link it to this repository and record its URL.
-
-## Completed in the template
-
-- Static web starter, local preview instructions, and automated checks.
-- Issue and pull request templates, release checklist, and documentation for deploying and tracking work.
-
-## Known limitations
-
-Pages source selection is a repository setting outside the repository source files. Project boards and deployment protection rules are also managed in GitHub. Check those settings for each new repository.
-
-## Resume
-
-Confirm the repository and default branch, read this checklist and the latest [evidence](EVIDENCE.md), then run local validation. Pick the next unchecked item and record its outcome here and in the [feature matrix](FEATURE_MATRIX.md).
+## Architecture Summary
+- `index.html`, `styles.css`, `app.js`: Entry point, responsive HUD/overlays, `>=58px` touch controls, and main game loop orchestrator.
+- `src/engine/`: `loop.js` (60Hz fixed-step), `input.js` (keyboard/gamepad/touch/haptics), `assets.js` (manifest loader & skins), `physics.js` (AABB, coyote, buffer, platform variants), `audio.js` (WebAudio 124 BPM synth).
+- `src/game/`: `camera.js`, `entities.js` (player, enemies, 3-phase Owl boss), `renderer.js`.
+- `src/levels/`: `level1.js` .. `level4.js`, `index.js`.
+- `assets/`: `manifest.json` (SHA-256 verified), `sprites/` (`westcat_atlas.png`, `enemies_atlas.png`, `boss_owl.png`, `world_tiles.png`), `ui/` (`title_hero.png`, `westcat_portrait.png`).

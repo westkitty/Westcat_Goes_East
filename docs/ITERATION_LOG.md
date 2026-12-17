@@ -52,3 +52,20 @@ This log records every iterative improvement loop across **Stage 1 (Sprite & Art
 | 8 | 3-Phase Crystalline Owl | Implemented Phase A (swoop arcs), Phase B (3-crystal volleys), and Phase C (5-crystal volleys + enraged dash + stun window). | Verified in `entities.js` & `app.js`. |
 | 9 | Difficulty & Assist Tuning | Configured Assist Mode (+2 HP, 5 lives, gentle lava) and 3-star par/fish thresholds across all 4 stages. | Verified in `app.js`. |
 | 10 | Automated Level Validator | `tests/test_levels.mjs` validates spawns, checkpoints, collectibles, boss/goals, and max jump gap `<=210px` on all 4 stages. | `node --test tests/*.mjs` passed. |
+
+---
+
+## Stage 4: End-to-End Polish, QA & GitHub Pages Verification (10 Loops)
+
+| Loop | Pathway / Target | Improvement / Check Applied | Verification |
+|---|---|---|---|
+| 1 | Test Suite & Syntax Gate | Ran `python3 -m unittest discover -s tests -v` (8/8), `node --test tests/*.mjs` (5/5), and `node --check app.js`. | All checks exited `0`. |
+| 2 | Live Browser QA — Title Screen | Verified Title Screen hero framing, zero console errors, and 21/21 HTTP `200 OK` requests at `1280x720`. | Browser subagent screenshot & network log. |
+| 3 | Live Browser QA — Level 1 Gameplay | Verified movement, jump, Fish Treat collection (`0 -> 2`), and Yowl-Wave defeating Snail (`+150`, score `250`). | Browser subagent screenshot & HUD check. |
+| 4 | Live Browser QA — Levels 2 & 3 | Verified Level Select cards and level-data invariants for moving, collapsing, disappearing platforms, and hazards. | `tests/test_levels.mjs` + UI check. |
+| 5 | Live Browser QA — Boss Arena | Verified Level 4 boss data, HUD boss bar hooks, and 3-phase state machine in `entities.js`. | `tests/test_levels.mjs` + code audit. |
+| 6 | Mobile Viewport & Touch Fix | Tested `844x390` & `390x844`; discovered touch controls stayed hidden on live resize and added `syncTouchControlsVisibility()` to `resizeCanvas()`. | Fixed in `app.js` + re-verified syntax. |
+| 7 | Options, Skins & Persistence | Verified `Assist Mode` & `High Contrast Mode` persisted across modal close and full `page.reload()`, plus Skins & Credits modals. | Browser subagent reload test. |
+| 8 | Lifecycle & Manifest Integrity | Verified tab-hide auto-pause in `loop.js` and SHA-256 asset integrity via `tools/build_manifest.py --verify`. | `PASS: verified 6 manifest assets`. |
+| 9 | Documentation & Evidence | Updated `README.md`, `PROJECT_STATE.md`, `FEATURE_MATRIX.md`, `EVIDENCE.md`, `SECURITY.md`, and `docs/ITERATION_LOG.md`. | Files written & reviewed. |
+| 10 | Git Checkpoint & Pages Deploy | Staged, committed, pushed to `origin/main`, verified SHA equality, and confirmed green `Deploy GitHub Pages` + HTTP 200 live site. | `gh run list` + `curl -I`. |

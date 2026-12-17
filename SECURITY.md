@@ -1,11 +1,7 @@
-# Security policy
+# Security Policy
 
-## Supported versions
+## Supported Versions
+Only the latest `main` branch deployed to GitHub Pages (`https://westkitty.github.io/Westcat_Goes_East/`) is supported.
 
-Template-derived projects should list the releases they maintain here before publishing a support policy. Until that list is set, consult the project's published release or support documentation for maintenance information.
-
-## Report a vulnerability privately
-
-If this repository offers **Security → Report a vulnerability**, use that form. Otherwise, use the private reporting route configured by the maintainer at `<SECURITY_CONTACT>`. The maintainer should replace the placeholder before release. Keep suspected vulnerabilities, credentials, and sensitive attachments out of public issues and pull requests.
-
-Include the affected version or commit, a short impact description, steps to reproduce in a permitted environment, and any relevant logs with sensitive data removed. Include a private way to reach you for follow-up.
+## Reporting a Vulnerability
+Please report security issues privately via GitHub Security Advisories on `https://github.com/westkitty/Westcat_Goes_East/security/advisories/new` or directly to the repository owner (`westkitty`).
