@@ -3,15 +3,23 @@
 ## Automated Checks (2026-12-17 — `work/duncan-layout-rebuild`)
 - `python3 tools/build_manifest.py --verify` → `PASS: verified 12 manifest assets`
 - `python3 -m unittest discover -s tests -v` → `Ran 8 tests ... OK`
-- `node --test tests/*.mjs` → `11 passed, 0 failed` (validates 5 levels × 3 sections = 15 playable sections, `16px` grid alignment, `<=120px` gaps, spawn/checkpoint support, zero `Stoneridge` or `hockey_stick` references, non-interactive totem/memorial clearance, companion recurrence, physics invariants, and `tests/test_storage.mjs` corrupt/conflict/quota preservation)
+- `node --test tests/*.mjs` → `16 passed, 0 failed` (Business Business verbatim opening + single-handoff convergence, 5 unique fairy IDs + anti-farming + single-spend rescue + boss safe reset, 5 levels × 3 sections = 15 playable sections, `16px` grid alignment, `<=120px` gaps, non-interactive totem/memorial clearance, companion recurrence, physics invariants, and `tests/test_storage.mjs` corrupt/conflict/quota preservation)
 - `node --check app.js` → exit `0`
 - `git diff --check` → exit `0`
 
-## Live Browser QA (Loopback `http://127.0.0.1:8000/` via `browser` subagent)
-- **Normal Title → `1-1` Flow (1280×720, no query params):** `0` console errors; Title → Comic Intro (`Charles Hoey VC Memorial Park`) → `1-1` HUD → Dexter cue (`#companion-cue`) + Pause/Resume verified.
-- **Stage `2-2` (`?level=2&section=2`):** `0` console errors; `2-2 · Cowichan Community Centre Plaza` verified.
-- **Stage `4-3` (`?level=4&section=3`):** `0` console errors; Timbit cue + Yowl-Wave (`KeyX`) awakened the Ancient Resonator (`"The Ancient Astral Bridges Awaken!"`).
-- **Stage `5-3` (`?level=5&section=3`):** `0` console errors; Crystalline Owl Boss & bottom-center HP bar active; Yowl-Wave fired.
-- **Phone Viewport (`390×844` on `?level=1&section=1`):** `#touch-controls` visible; observed right-edge `JUMP` clip and banner overlap at `390×844` and applied `@media (max-width: 520px)` fix in `styles.css`.
-- **Browser Storage Edge-Case Gap:** `webview_browser` blocks `page.evaluate` / direct `localStorage` injection, so corrupt-JSON and multi-tab `rev` conflict tests are verified in Node (`tests/test_storage.mjs`) rather than live browser DevTools.
-- **Unverified Continuous Playthrough:** Sections `1-2`, `1-3`, `2-1`, `2-3`, `3-1`, `3-2`, `3-3`, `4-1`, `4-2`, `5-1`, `5-2` and a continuous `1-1` → `5-3` ending/replay run have not yet been played end-to-end in a live browser session.
+## Live Browser QA — Business Business & Fairy Rescues (`http://127.0.0.1:8000/`)
+- **Business Business Opening (1280×720, no query params, `0` console errors):**
+  - Title `#btn-play` → `#screen-intro` animated scene (`intro_desk`, `intro_walkout` with verbatim human line `"Smudge, this isn't really appropriate. We have the shareholder's meeting. This isn't really the time to go on an adventure, even if you're bored."`, `intro_cut` Scene Cut to Charles Hoey Park & E&N Station) → natural completion into `1-1` on safe ground.
+  - `#btn-watch-opening` + `#btn-intro-skip` returned to Title without starting a campaign; `#btn-play` + `#btn-intro-skip` converged cleanly on `1-1`; `#btn-continue` after reload skipped the opening and resumed directly in `1-1`.
+- **Real Fairy Discovery & Fall Rescue in `1-1` (`0` console errors):**
+  - Collected `fairy_duncan_station` on the upper station-eaves awning (`FAIRY x1` in `#hud-buffs`, `Fairies: 1/5 found · 1 banked` + `★` in `#pause-journal`).
+  - Walked into `1-1` pit gap: Fairy automatically caught Smudge (`rescue_before` → `rescue_catch` → `rescue_after`) and returned him to safe ground with **LIVES unchanged (5)** and `FAIRY` count dropping `1 → 0`.
+  - Second pit fall with `0` banked decremented `LIVES` from `5` to `4`.
+- **390×844 Touch & Reduced Motion (`0` console errors):**
+  - `#opt-reduced-motion` toggled cleanly; intro controls (`#btn-intro-hold`, `#btn-intro-skip`) and all 6 `#touch-controls` buttons fit within `390px` with `0` clipped buttons.
+- **Targeted Probes (labeled separately from continuous run, `0` console errors):**
+  - `?level=2&section=1` (`2-1`), `?level=3&section=1` (`3-1`), `?level=4&section=1` (`4-1`), `?level=5&section=2` (`5-2`) loaded cleanly.
+
+## Prior Campaign & Storage Notes
+- **Continuous Campaign Run (`1-1` → `3-3`):** Verified earlier in browser from Title through `3-3`, including `2-2` Air Dash Relic, `3-2` Double Jump Relic, death/checkpoint retry in `2-2`, Pause Trail Journal, and Continue save/reload in `3-3`; `3-3` crystal timing was widened afterward and `4-1`..`5-3` continuous end-to-end completion remains unverified in a single unbroken run.
+- **Browser `localStorage` Injection:** Blocked in `webview_browser` (`page.evaluate` disallowed); corrupt/conflict/quota save preservation is verified in Node (`tests/test_storage.mjs`).

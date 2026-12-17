@@ -104,4 +104,20 @@ test("privacy, cultural respect (non-interactive totems/memorials), and companio
   assert.ok(counts.dexter >= 3, `Dexter must recur across campaign (found ${counts.dexter})`);
   assert.ok(counts.ember >= 3, `Ember must recur across campaign (found ${counts.ember})`);
   assert.ok(counts.timbit >= 3, `Timbit must recur across campaign (found ${counts.timbit})`);
+
+  // Exactly 5 unique hidden fairy encounters (1 per themed level) with non-interactive landmark clearance
+  const fairyIds = new Set();
+  for (const lvl of LEVELS) {
+    const levelFairies = lvl.sections.filter((s) => Boolean(s.fairy));
+    assert.equal(levelFairies.length, 1, `Level ${lvl.id} must have exactly 1 hidden fairy encounter`);
+    const sec = levelFairies[0];
+    assert.ok(!fairyIds.has(sec.fairy.id), `Duplicate fairy ID ${sec.fairy.id}`);
+    fairyIds.add(sec.fairy.id);
+    for (const lm of sec.landmarks || []) {
+      if (lm.kind !== "totem_marker" && lm.kind !== "cenotaph_silhouette") continue;
+      const lmBox = { x: lm.x - 8, y: lm.y, w: 36, h: 64 };
+      assert.ok(!boxesOverlap(lmBox, { x: sec.fairy.x - 12, y: sec.fairy.y - 24, w: 24, h: 24 }));
+    }
+  }
+  assert.equal(fairyIds.size, 5);
 });

@@ -14,11 +14,24 @@ import {
   updateEnemies,
 } from "./src/game/entities.js";
 import {
+  attemptFairyRescue,
+  stepRescueAnimation,
+  updateFairyEncounters,
+} from "./src/game/fairies.js";
+import {
   buildEndingRecap,
   buildJournalViewModel,
   recordLegComplete,
   recordSectionVisit,
 } from "./src/game/journal.js";
+import {
+  createOpeningState,
+  getActiveOpeningBeat,
+  renderOpening,
+  skipOpening,
+  stepOpening,
+  toggleOpeningHold,
+} from "./src/game/opening.js";
 import { renderGame } from "./src/game/renderer.js";
 import { cloneLevel, LEVELS } from "./src/levels/index.js";
 import { getStorageStatus, isSkinUnlocked, loadSave, writeSave } from "./src/ui/storage.js";
@@ -57,6 +70,11 @@ const els = {
   comicTitle: document.getElementById("comic-title"),
   comicSchematic: document.getElementById("comic-schematic"),
   comicPanels: document.getElementById("comic-panels"),
+  intro: document.getElementById("screen-intro"),
+  introTag: document.getElementById("intro-scene-tag"),
+  introCaption: document.getElementById("intro-caption"),
+  btnIntroHold: document.getElementById("btn-intro-hold"),
+  btnIntroSkip: document.getElementById("btn-intro-skip"),
   pauseJournal: document.getElementById("pause-journal"),
   ending: document.getElementById("screen-ending"),
   endingSummary: document.getElementById("ending-summary"),
@@ -73,7 +91,8 @@ const els = {
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "playing" | "paused" | "results" | "comic" | "ending"
+let mode = "title"; // "title" | "intro" | "playing" | "paused" | "results" | "comic" | "ending"
+let introState = null;
 let currentLevelIndex = 0;
 let currentSectionIndex = 0;
 let titleTime = 0;
@@ -114,7 +133,7 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 function showOverlay(targetEl) {
-  [els.title, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.ending, els.results].forEach((el) => {
+  [els.title, els.intro, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.ending, els.results].forEach((el) => {
     if (el) el.classList.add("hidden");
   });
   if (targetEl) targetEl.classList.remove("hidden");
@@ -194,6 +213,10 @@ function syncHud() {
   if (player.shieldTimer > 0) {
     buffHtml.push(`<span class="hud-buff">SHIELD ${Math.ceil(player.shieldTimer)}s</span>`);
   }
+  const bankedFairies = save.progress.fairies?.banked || 0;
+  if (bankedFairies > 0) {
+    buffHtml.push(`<span class="hud-buff">FAIRY x${bankedFairies}</span>`);
+  }
   els.buffs.innerHTML = buffHtml.join("");
 
   if (boss && boss.active && !boss.defeated) {
@@ -259,6 +282,10 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
     revealed: false,
     companionFlags: {},
     companionCueTimer: 0,
+    lastSafePos: { ...level.spawn },
+    rescueAnim: null,
+    fairyNoticeTimer: 0,
+    saveRef: save,
     settings: save.settings,
   };
 
@@ -360,6 +387,10 @@ function damagePlayer(amount = 1) {
   spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#ff4d6d", 10, 130);
 
   if (player.hp <= 0) {
+    if (attemptFairyRescue(gameState, save, persistSave, showCompanionCue)) {
+      syncHud();
+      return;
+    }
     gameState.lives -= 1;
     if (gameState.lives <= 0) {
       gameState.lives = save.settings.assistMode ? 5 : 3;
@@ -442,15 +473,76 @@ function completeStage() {
   showOverlay(els.results);
 }
 
+function syncIntroOverlay() {
+  if (!introState) return;
+  const beat = getActiveOpeningBeat(introState.t);
+  if (els.introTag) els.introTag.textContent = beat.tag;
+  if (els.introCaption) {
+    els.introCaption.textContent = beat.speaker ? `${beat.speaker}: ${beat.caption}` : beat.caption;
+  }
+  if (els.btnIntroHold) {
+    els.btnIntroHold.textContent = introState.held ? "Resume" : "Hold";
+  }
+}
+
+function startOpening({ replayOnly = false } = {}) {
+  if (mode === "intro" && introState && !introState.handedOff) return;
+  introState = createOpeningState({
+    replayOnly,
+    reducedMotion: Boolean(save.settings.reducedMotion),
+  });
+  mode = "intro";
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  showCompanionCue(null);
+  showOverlay(els.intro);
+  syncIntroOverlay();
+  loop.setPaused(false);
+  els.btnIntroSkip?.focus();
+}
+
+function finishOpening() {
+  if (!introState || introState.handedOff) return;
+  introState.handedOff = true;
+  const wasReplay = introState.replayOnly;
+  introState = null;
+  if (wasReplay) {
+    mode = "title";
+    audio.setBgmTheme("none");
+    showOverlay(els.title);
+    document.getElementById("btn-play")?.focus();
+    return;
+  }
+  inputManager.poll();
+  startLevel(0, false, 0);
+  canvas?.focus?.();
+}
+
 function updateGame(dt) {
   if (mode === "title") {
     titleTime += dt;
+    return;
+  }
+  if (mode === "intro" && introState) {
+    const res = stepOpening(introState, dt);
+    if (res.audioCue === "desk") audio.sfx?.checkpoint?.();
+    if (res.audioCue === "outdoor") audio.sfx?.wind?.();
+    syncIntroOverlay();
+    if (res.done) finishOpening();
     return;
   }
   if (mode !== "playing" || !gameState) return;
 
   const state = gameState;
   const { level, player, enemies, boss, yowls, bossProjectiles, bossLances, windState, particles, rings, afterimages, popups, camera } = state;
+
+  if (state.rescueAnim?.active) {
+    state.elapsed += dt;
+    stepRescueAnimation(state, dt);
+    updateCamera(camera, player, dt);
+    syncHud();
+    return;
+  }
 
   if (state.hitstop > 0) {
     state.hitstop = Math.max(0, state.hitstop - dt);
@@ -486,6 +578,7 @@ function updateGame(dt) {
 
   updatePlatformStates(level.platforms, dt, state.elapsed);
   updateCompanions(state, dt, showCompanionCue);
+  updateFairyEncounters(state, save, dt, persistSave, showCompanionCue);
 
   stepPlayerPhysics(player, input, level, dt, {
     windForce: windState.force,
@@ -742,6 +835,10 @@ function updateGame(dt) {
   }
 
   if (player.y > level.height + 32) {
+    if (attemptFairyRescue(state, save, persistSave, showCompanionCue)) {
+      syncHud();
+      return;
+    }
     damagePlayer(player.hp);
   }
 
@@ -838,7 +935,9 @@ function updateGame(dt) {
 
 function render(alpha) {
   if (!bundle) return;
-  if (gameState && mode !== "title") {
+  if (mode === "intro" && introState) {
+    renderOpening(ctx, introState, VIEW_W, VIEW_H);
+  } else if (gameState && mode !== "title") {
     renderGame(ctx, bundle, gameState, alpha);
   } else {
     // Studio 32-bit Title Panorama + drifting golden motes
@@ -923,18 +1022,26 @@ function syncOptionControls() {
 
 function renderPauseJournal() {
   if (!els.pauseJournal) return;
-  const vm = buildJournalViewModel(LEVELS, save.progress.journal, currentLevelIndex, currentSectionIndex);
+  const vm = buildJournalViewModel(
+    LEVELS,
+    save.progress.journal,
+    currentLevelIndex,
+    currentSectionIndex,
+    save.progress.fairies
+  );
   const stripHtml = vm.legs
     .map((leg) => {
       const cut = leg.travelCutBefore ? `<span class="journal-cut">[CUT]</span>` : "";
       const mark = leg.status === "done" ? "✓ " : leg.status === "here" ? "▶ " : "";
-      return `${cut}<span class="journal-leg ${leg.status}">${mark}${leg.id}. ${leg.name}</span>`;
+      const stamp = leg.fairyFound ? " ★" : "";
+      return `${cut}<span class="journal-leg ${leg.status}">${mark}${leg.id}. ${leg.name}${stamp}</span>`;
     })
     .join("");
   els.pauseJournal.innerHTML = `<div class="journal-meta">
     <div><strong>Where:</strong> ${vm.currentPlace}</div>
     <div><strong>Last Landmark:</strong> ${vm.lastLandmark}</div>
     <div><strong>Next:</strong> ${vm.nextObjective}</div>
+    <div><strong>Rescues:</strong> ${vm.fairySummary}</div>
   </div>
   <div class="journal-strip">${stripHtml}</div>`;
 }
@@ -950,7 +1057,15 @@ function openPauseMenu() {
 function bindUI() {
   els.btnContinue.classList.toggle("hidden", (save.progress.unlockedLevel || 1) <= 1 && !(save.progress.resume?.sectionIndex > 0));
 
-  document.getElementById("btn-play").addEventListener("click", () => startLevel(0, true, 0));
+  document.getElementById("btn-play").addEventListener("click", () => startOpening({ replayOnly: false }));
+  document.getElementById("btn-watch-opening")?.addEventListener("click", () => startOpening({ replayOnly: true }));
+  els.btnIntroHold?.addEventListener("click", () => {
+    toggleOpeningHold(introState);
+    syncIntroOverlay();
+  });
+  els.btnIntroSkip?.addEventListener("click", () => {
+    if (skipOpening(introState)) finishOpening();
+  });
   els.btnContinue.addEventListener("click", () => {
     const res = save.progress.resume || { levelIndex: (save.progress.unlockedLevel || 1) - 1, sectionIndex: 0 };
     startLevel(res.levelIndex, false, res.sectionIndex);
@@ -964,6 +1079,17 @@ function bindUI() {
     if (mode === "comic" && gameState) beginPlayingStage();
   });
   window.addEventListener("keydown", (e) => {
+    if (mode === "intro" && introState) {
+      if (e.code === "Escape" || e.code === "Enter") {
+        e.preventDefault();
+        if (skipOpening(introState)) finishOpening();
+      } else if (e.code === "Space" || e.code === "KeyP") {
+        e.preventDefault();
+        toggleOpeningHold(introState);
+        syncIntroOverlay();
+      }
+      return;
+    }
     if (mode === "comic" && (e.code === "Space" || e.code === "Enter")) {
       e.preventDefault();
       if (gameState) beginPlayingStage();
@@ -1013,6 +1139,7 @@ function bindUI() {
     audio.setBgmTheme("none");
     els.hud.classList.add("hidden");
     els.touch.classList.add("hidden");
+    showCompanionCue(null);
     showOverlay(els.title);
   });
 

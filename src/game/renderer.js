@@ -12,6 +12,7 @@ import { renderBiomeBackground } from "./backgrounds.js";
 import { getCameraOffset } from "./camera.js";
 import { drawCompanions } from "./companions.js";
 import { resolvePlayerAnimation } from "./entities.js";
+import { drawFairyEncounters } from "./fairies.js";
 
 const TILE = {
   SPIKES: 7,
@@ -734,6 +735,7 @@ export function renderGame(ctx, bundle, state, alpha) {
   }
 
   drawCompanions(ctx, state, cam.x, cam.y);
+  drawFairyEncounters(ctx, state, state.saveRef, cam.x, cam.y);
 
   // 13. 4th-Plane Foreground Silhouette Tufts (1.22x parallax)
   ctx.fillStyle = "rgba(8, 12, 20, 0.55)";

@@ -21,6 +21,12 @@ export const LEVEL_2 = {
       height: 360,
       spawn: { x: 48, y: 260 },
       goal: { x: 1088, y: 272, w: 32, h: 32 },
+      fairy: {
+        id: "fairy_ccc_plaza",
+        x: 1008,
+        y: 224,
+        line: "A plaza-side Fairy banked 1 rescue for you!",
+      },
       landmarks: [
         { kind: "footprints", x: 96, y: 300, count: 5 },
       ],
@@ -41,6 +47,7 @@ export const LEVEL_2 = {
         { kind: "collapsing", x: 368, y: 288, w: 80, h: 16, collapseDelay: 0.65, state: "solid" },
         { kind: "moving", x: 512, y: 272, originX: 544, originY: 272, rangeX: 48, rangeY: 0, speed: 1.5, w: 96, h: 16, theme: "bamboo" },
         { x: 704, y: 288, w: 448, h: 80, theme: "bamboo" },
+        { x: 960, y: 224, w: 96, h: 16, oneWay: true },
       ],
       ladders: [],
       hazards: [{ kind: "spikes", x: 880, y: 272, w: 48, h: 16 }],

@@ -4,6 +4,7 @@
  * and truthful write-failure reporting.
  */
 
+import { createEmptyFairies, normalizeFairies } from "../game/fairies.js";
 import { createEmptyJournal, normalizeJournal } from "../game/journal.js";
 
 export const STORAGE_KEY = "westcat_goes_east_save_v1";
@@ -29,6 +30,7 @@ export const DEFAULT_SAVE = {
       doubleJump: false,
     },
     journal: createEmptyJournal(),
+    fairies: createEmptyFairies(),
     levels: {},
   },
 };
@@ -58,6 +60,7 @@ function mergeSaveData(parsed) {
         ...(parsed.progress?.abilities || {}),
       },
       journal: normalizeJournal(parsed.progress?.journal),
+      fairies: normalizeFairies(parsed.progress?.fairies),
       levels: parsed.progress?.levels && typeof parsed.progress.levels === "object" ? { ...parsed.progress.levels } : {},
     },
   };

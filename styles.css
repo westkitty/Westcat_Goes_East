@@ -771,3 +771,68 @@ h2 {
   font-weight: 800;
   margin-bottom: 6px;
 }
+
+.intro-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px 12px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.intro-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(11, 16, 32, 0.92);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  pointer-events: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.intro-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.intro-tag {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 0.05em;
+}
+
+.intro-caption {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.intro-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .intro-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .intro-caption {
+    font-size: 0.7rem;
+  }
+  .intro-actions .btn {
+    padding: 5px 9px;
+    font-size: 0.72rem;
+  }
+}

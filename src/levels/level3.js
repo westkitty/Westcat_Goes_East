@@ -26,6 +26,12 @@ export const LEVEL_3 = {
       height: 360,
       spawn: { x: 48, y: 260 },
       goal: { x: 1088, y: 272, w: 32, h: 32 },
+      fairy: {
+        id: "fairy_cowichan_trail",
+        x: 144,
+        y: 192,
+        line: "A marsh-canopy Fairy banked 1 rescue for you!",
+      },
       landmarks: [{ kind: "marsh_sign", x: 128, y: 268 }],
       companions: [
         {
@@ -42,6 +48,7 @@ export const LEVEL_3 = {
       platforms: [
         { x: 0, y: 304, w: 352, h: 64, theme: "grass" },
         { x: 224, y: 240, w: 112, h: 16, oneWay: true },
+        { x: 96, y: 192, w: 96, h: 16, oneWay: true },
         { x: 416, y: 272, w: 224, h: 96, theme: "grass" },
         { x: 704, y: 304, w: 448, h: 64, theme: "grass" },
       ],

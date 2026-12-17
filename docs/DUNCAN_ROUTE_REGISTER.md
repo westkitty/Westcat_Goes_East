@@ -92,5 +92,17 @@ Real-world corridors in Duncan, North Cowichan, and CVRD Area B are not all cont
 ## 5. Asset Provenance & Companion References
 
 - **Runtime Game Assets (`assets/manifest.json`):** 12 SHA-256 verified local PNGs (`westcat_atlas.png`, `enemies_atlas.png`, `boss_owl.png`, `world_tiles.png`, `terrain_strips.png`, 5 biome backgrounds, 2 UI portraits).
-- **Authorized Drive Companion Folder (`1Yxr-VKA6DCI2-XrX2UAFCu7kedprcSRN`):** Verified `ASSET-MANIFEST.json` (`1N8vsjcYhb3aLpjL8npgGBryL64iYf0kx`) and `SHA256SUMS.txt` (`1z6vj0lZ1xUR16_FqvW6NibTStUuPHLqw`). Originals are kept private in scratch outside the repository and never hotlinked.
+- **Authorized Drive Companion Folder (`1Yxr-VKA6DCI2-XrX2UAFCu7kedprcSRN`):** Verified `ASSET-MANIFEST.json` (`1N8vsjcYhb3aLpjL8npgGBryL64iYf0kx`), `SHA256SUMS.txt` (`1z6vj0lZ1xUR16_FqvW6NibTStUuPHLqw`), `Timbit-character-model-sheet-01.png` (SHA-256 `f771374c33fbfe67a49ecd51e20c0409f5130303e33539a784c33d8a9e242a4c`), `Fairy-Rescue-Character-Reference.png` (SHA-256 `61298f3fda31247bcf8f7cbe4096316f4d3c42b32fa62cf796cd3eed37e00c58`, 1,527,939 bytes), and `Business-Business-Office-Reference.png` (SHA-256 `ff3d9726ccc5953518dc62481457f36b3faad1dfd23e6e2cb769f5b333e9330c`, 3,407,132 bytes). Originals are kept private in scratch outside the repository and never hotlinked.
 - **Smudge Likeness Note:** Current player sprite (`assets/sprites/westcat_atlas.png`) is retained provisionally as Smudge; no unverified likeness pass is claimed.
+
+---
+
+## 6. Five-Row Fairy Discovery & Spend Ledger
+
+| Fairy ID | Level / Section | Hiding Anchor (Non-Interactive Safe Route) | Discovery / Spend Status |
+|---|---|---|---|
+| `fairy_duncan_station` | `1-1` | Upper station-eaves awning (`x=832, y=208`) near 1912 E&N Station | **Browser-Verified** (collected + automatic fall rescue `1 -> 0` + zero-charge death) |
+| `fairy_ccc_plaza` | `2-1` | Optional upper plaza deck (`x=960, y=224`), reachable without Air Dash | **Probe-Loaded** (`?level=2&section=1`) + Node-verified |
+| `fairy_cowichan_trail` | `3-1` | Sheltered boardwalk canopy pocket (`x=96, y=192`) above Somenos Marsh | **Probe-Loaded** (`?level=3&section=1`) + Node-verified |
+| `fairy_kinsol_bluff` | `4-1` | Safe bluff-side timber recess (`x=544, y=192`) above Koksilah River | **Probe-Loaded** (`?level=4&section=1`) + Node-verified |
+| `fairy_tzouhalem_ridge` | `5-2` | Elevated ridgeline side perch (`x=960, y=240`) before Owl Overlook | **Probe-Loaded** (`?level=5&section=2`) + Node-verified |

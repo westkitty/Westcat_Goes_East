@@ -21,6 +21,12 @@ export const LEVEL_1 = {
       height: 360,
       spawn: { x: 48, y: 260 },
       goal: { x: 1088, y: 272, w: 32, h: 32 },
+      fairy: {
+        id: "fairy_duncan_station",
+        x: 872,
+        y: 208,
+        line: "A station-eaves Fairy banked 1 rescue for you!",
+      },
       landmarks: [
         { kind: "cenotaph_silhouette", x: 112, y: 256 },
         { kind: "totem_marker", x: 208, y: 240 },
@@ -48,6 +54,7 @@ export const LEVEL_1 = {
         { x: 272, y: 256, w: 112, h: 16, oneWay: true },
         { x: 576, y: 304, w: 576, h: 64, theme: "grass" },
         { x: 704, y: 256, w: 112, h: 16, oneWay: true },
+        { x: 832, y: 208, w: 80, h: 16, oneWay: true },
       ],
       ladders: [],
       hazards: [{ kind: "spikes", x: 944, y: 288, w: 48, h: 16 }],

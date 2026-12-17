@@ -58,8 +58,9 @@ export function getNextObjective(level, section) {
   return `Reach the east exit of ${section.name}.`;
 }
 
-export function buildJournalViewModel(levels, journal, currentLevelIndex = 0, currentSectionIndex = 0) {
+export function buildJournalViewModel(levels, journal, currentLevelIndex = 0, currentSectionIndex = 0, fairies = null) {
   const j = normalizeJournal(journal);
+  const foundSet = new Set(fairies?.foundIds || []);
   const curLevel = levels[currentLevelIndex] || levels[0];
   const curSection = curLevel?.sections?.[currentSectionIndex] || curLevel?.sections?.[0];
 
@@ -67,6 +68,7 @@ export function buildJournalViewModel(levels, journal, currentLevelIndex = 0, cu
     const isDone = j.completedLegs.includes(lvl.id);
     const isHere = idx === currentLevelIndex;
     const isSeen = j.visitedSections.some((key) => key.startsWith(`${lvl.id}-`));
+    const fairyFound = lvl.sections.some((s) => s.fairy && foundSet.has(s.fairy.id));
     let status = "undiscovered";
     if (isHere) status = "here";
     else if (isDone) status = "done";
@@ -76,6 +78,7 @@ export function buildJournalViewModel(levels, journal, currentLevelIndex = 0, cu
       id: lvl.id,
       name: status === "undiscovered" ? "Undiscovered Leg" : lvl.name,
       status,
+      fairyFound,
       travelCutBefore: Boolean(lvl.travelCut),
     };
   });
@@ -84,6 +87,7 @@ export function buildJournalViewModel(levels, journal, currentLevelIndex = 0, cu
     currentPlace: curLevel && curSection ? `${curLevel.id}-${curSection.index} · ${curSection.name}` : "Duncan, BC",
     lastLandmark: j.lastLandmark || (curSection ? curSection.name : "Charles Hoey Park"),
     nextObjective: getNextObjective(curLevel, curSection),
+    fairySummary: `Fairies: ${foundSet.size}/5 found · ${fairies?.banked || 0} banked`,
     legs,
   };
 }

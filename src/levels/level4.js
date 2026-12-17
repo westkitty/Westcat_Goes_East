@@ -26,6 +26,12 @@ export const LEVEL_4 = {
       height: 360,
       spawn: { x: 48, y: 260 },
       goal: { x: 1056, y: 272, w: 32, h: 32 },
+      fairy: {
+        id: "fairy_kinsol_bluff",
+        x: 592,
+        y: 192,
+        line: "A Kinsol bluff Fairy banked 1 rescue above the Koksilah!",
+      },
       landmarks: [
         { kind: "trailhead_board", x: 128, y: 268 },
         { kind: "trestle_bents", x: 384, y: 216 },
@@ -47,6 +53,7 @@ export const LEVEL_4 = {
         { x: 320, y: 176, w: 48, h: 192, theme: "bamboo" },
         { x: 432, y: 128, w: 48, h: 176, theme: "bamboo" },
         { x: 528, y: 256, w: 288, h: 112, theme: "bamboo" },
+        { x: 544, y: 192, w: 96, h: 16, oneWay: true },
         { x: 880, y: 304, w: 240, h: 64, theme: "bamboo" },
       ],
       ladders: [{ x: 304, y: 176, w: 16, h: 128 }],

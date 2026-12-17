@@ -68,6 +68,12 @@ export const LEVEL_5 = {
       tint: "rgba(35, 22, 65, 0.22)",
       spawn: { x: 48, y: 260 },
       goal: { x: 1088, y: 272, w: 32, h: 32 },
+      fairy: {
+        id: "fairy_tzouhalem_ridge",
+        x: 1008,
+        y: 240,
+        line: "A ridgeline Fairy banked 1 rescue before the Overlook!",
+      },
       landmarks: [],
       companions: [
         {
@@ -94,6 +100,7 @@ export const LEVEL_5 = {
         { x: 560, y: 288, w: 288, h: 80, theme: "obsidian" },
         { x: 640, y: 208, w: 112, h: 16, oneWay: true, emberRoute: true },
         { x: 912, y: 304, w: 240, h: 64, theme: "obsidian" },
+        { x: 960, y: 240, w: 96, h: 16, oneWay: true },
       ],
       ladders: [],
       hazards: [
