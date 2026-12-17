@@ -30,6 +30,7 @@ jobs:
         run: |
           mkdir -p dist-pages
           install -m 0644 index.html styles.css app.js .nojekyll dist-pages/
+          cp -r src assets dist-pages/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist-pages

@@ -1,0 +1,249 @@
+/**
+ * Game Entities:
+ * - Player state & animation frame resolver
+ * - Teal Yowl-Wave sonic projectile
+ * - Enemies (Snail walker, Bat flyer, Frog jumper)
+ * - 3-Phase Crystalline Owl Boss (A: Swoop, B: Crystal Volley, C: Enraged Dash + Stun)
+ * - Hazards (Spikes, Lava, Falling Acorns, Timed Lasers)
+ * - Collectibles, Power-ups, Checkpoints, Particles, Floating Popups
+ */
+
+import { aabbOverlap, PHYSICS } from "../engine/physics.js";
+
+export function createPlayer(spawn, abilities = {}) {
+  return {
+    x: spawn.x,
+    y: spawn.y,
+    prevX: spawn.x,
+    prevY: spawn.y,
+    w: 44,
+    h: 52,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    onGround: false,
+    standingPlatform: null,
+    climbing: false,
+    coyoteTimer: 0,
+    jumpBuffer: 0,
+    airJumpsLeft: abilities.doubleJump ? 1 : 0,
+    slideTimer: 0,
+    dashTimer: 0,
+    dashCooldown: 0,
+    yowlCooldown: 0,
+    pounceTimer: 0,
+    invulnTimer: 0,
+    zoomiesTimer: 0,
+    shieldTimer: 0,
+    hp: 4,
+    maxHp: 4,
+    stompCombo: 0,
+    animTime: 0,
+    abilities: {
+      airDash: Boolean(abilities.airDash),
+      doubleJump: Boolean(abilities.doubleJump),
+    },
+  };
+}
+
+export function resolvePlayerAnimation(player, input) {
+  if (player.invulnTimer > 0.75) return { anim: "hurt", frame: 18 };
+  if (player.pounceTimer > 0) return { anim: "pounce", frame: player.pounceTimer > 0.1 ? 16 : 17 };
+  if (player.climbing) {
+    const f = Math.floor(player.animTime * 8) % 2;
+    return { anim: "climb", frame: 14 + f };
+  }
+  if (!player.onGround) {
+    return { anim: player.vy < 0 ? "jump" : "fall", frame: player.vy < 0 ? 10 : 11 };
+  }
+  if (player.slideTimer > 0) return { anim: "slide", frame: 13 };
+  if (input.crouch) return { anim: "crouch", frame: 12 };
+  if (Math.abs(player.vx) > 25) {
+    const f = Math.floor(player.animTime * 14) % 6;
+    return { anim: "run", frame: f };
+  }
+  const f = Math.floor(player.animTime * 5) % 4;
+  return { anim: "idle", frame: 6 + f };
+}
+
+export function spawnParticles(particles, x, y, color, count = 8, speed = 150) {
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+    const spd = speed * (0.45 + Math.random() * 0.75);
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd - 40,
+      life: 0.35 + Math.random() * 0.25,
+      maxLife: 0.6,
+      size: 3 + Math.random() * 4,
+      color,
+    });
+  }
+}
+
+export function spawnFloatingText(popups, x, y, text, color = "#ffe047") {
+  popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+}
+
+export function updateEnemies(enemies, world, dt, elapsed) {
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    e.animTime = (e.animTime || 0) + dt;
+    if (e.hurtTimer > 0) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
+
+    if (e.kind === "snail") {
+      e.x += (e.vx || -55) * dt;
+      if (e.x <= e.minX) {
+        e.x = e.minX;
+        e.vx = Math.abs(e.vx || 55);
+      } else if (e.x + e.w >= e.maxX) {
+        e.x = e.maxX - e.w;
+        e.vx = -Math.abs(e.vx || 55);
+      }
+      e.facing = e.vx >= 0 ? 1 : -1;
+    } else if (e.kind === "bat") {
+      e.x += (e.vx || -95) * dt;
+      if (e.x <= e.minX) {
+        e.x = e.minX;
+        e.vx = Math.abs(e.vx || 95);
+      } else if (e.x + e.w >= e.maxX) {
+        e.x = e.maxX - e.w;
+        e.vx = -Math.abs(e.vx || 95);
+      }
+      e.y = (e.baseY ?? e.y) + Math.sin(elapsed * 3.4 + (e.phase || 0)) * (e.ampY || 26);
+      e.facing = e.vx >= 0 ? 1 : -1;
+    } else if (e.kind === "frog") {
+      e.jumpTimer = (e.jumpTimer ?? 1.2) - dt;
+      if (e.onGround && e.jumpTimer <= 0) {
+        e.vy = -420;
+        e.vx = (e.dir || -1) * 120;
+        e.onGround = false;
+        e.jumpTimer = 1.45;
+      }
+      e.vy = Math.min(PHYSICS.MAX_FALL, (e.vy || 0) + PHYSICS.GRAVITY * 0.85 * dt);
+      e.x += (e.vx || 0) * dt;
+      if (e.x <= e.minX) {
+        e.x = e.minX;
+        e.dir = 1;
+        e.vx = Math.abs(e.vx || 0);
+      } else if (e.x + e.w >= e.maxX) {
+        e.x = e.maxX - e.w;
+        e.dir = -1;
+        e.vx = -Math.abs(e.vx || 0);
+      }
+      e.y += e.vy * dt;
+      e.onGround = false;
+      for (const p of world.platforms) {
+        if (p.oneWay) continue;
+        if (e.vy >= 0 && aabbOverlap(e, p)) {
+          e.y = p.y - e.h;
+          e.vy = 0;
+          e.vx = 0;
+          e.onGround = true;
+        }
+      }
+      e.facing = (e.dir || -1) >= 0 ? 1 : -1;
+    }
+  }
+}
+
+export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks = {}) {
+  if (!boss || !boss.active || boss.defeated) return;
+  boss.animTime += dt;
+  if (boss.hurtTimer > 0) boss.hurtTimer = Math.max(0, boss.hurtTimer - dt);
+
+  const hpRatio = boss.hp / boss.maxHp;
+  const nextPhase = hpRatio > 0.66 ? 1 : hpRatio > 0.33 ? 2 : 3;
+  if (nextPhase !== boss.phase) {
+    boss.phase = nextPhase;
+    boss.state = "telegraph";
+    boss.stateTimer = 0.85;
+    if (callbacks.onPhaseChange) callbacks.onPhaseChange(nextPhase);
+  }
+
+  boss.stateTimer -= dt;
+
+  if (boss.state === "stunned") {
+    boss.pose = "stunned";
+    boss.y += Math.sin(elapsed * 14) * 0.6;
+    if (boss.stateTimer <= 0) {
+      boss.state = "hover";
+      boss.stateTimer = boss.phase === 3 ? 0.9 : 1.3;
+    }
+    return;
+  }
+
+  if (boss.state === "hover") {
+    boss.pose = "idle";
+    const targetX = boss.arenaMinX + (boss.arenaMaxX - boss.arenaMinX) * (0.5 + 0.36 * Math.sin(elapsed * (boss.phase === 3 ? 1.9 : 1.2)));
+    const targetY = boss.baseY + Math.sin(elapsed * 2.6) * 22;
+    boss.x += (targetX - boss.x) * Math.min(1, dt * 3.5);
+    boss.y += (targetY - boss.y) * Math.min(1, dt * 3.5);
+    boss.facing = player.x < boss.x ? -1 : 1;
+
+    if (boss.stateTimer <= 0) {
+      boss.state = "telegraph";
+      boss.stateTimer = boss.phase === 3 ? 0.55 : 0.75;
+      boss.nextAction = boss.phase === 1 ? "swoop" : boss.phase === 2 ? "volley" : boss.cycle % 2 === 0 ? "dash" : "volley";
+      boss.cycle += 1;
+    }
+  } else if (boss.state === "telegraph") {
+    boss.pose = boss.nextAction === "volley" ? "volley" : "swoop";
+    boss.y += Math.sin(elapsed * 26) * 1.2;
+    if (boss.stateTimer <= 0) {
+      boss.state = boss.nextAction;
+      if (boss.state === "swoop") {
+        boss.stateTimer = 1.15;
+        boss.swoopStartX = boss.x;
+        boss.swoopTargetX = Math.max(boss.arenaMinX + 40, Math.min(boss.arenaMaxX - boss.w - 40, player.x));
+      } else if (boss.state === "volley") {
+        boss.stateTimer = 0.9;
+        const count = boss.phase === 3 ? 5 : 3;
+        for (let i = 0; i < count; i++) {
+          const spread = (i - (count - 1) / 2) * 0.28;
+          const dx = player.x + player.w * 0.5 - (boss.x + boss.w * 0.5);
+          const dy = player.y + player.h * 0.5 - (boss.y + boss.h * 0.5);
+          const baseAngle = Math.atan2(dy, dx) + spread;
+          bossProjectiles.push({
+            x: boss.x + boss.w * 0.5 - 10,
+            y: boss.y + boss.h * 0.5 - 10,
+            w: 20,
+            h: 20,
+            vx: Math.cos(baseAngle) * (boss.phase === 3 ? 285 : 230),
+            vy: Math.sin(baseAngle) * (boss.phase === 3 ? 285 : 230),
+            life: 3.5,
+          });
+        }
+      } else if (boss.state === "dash") {
+        boss.stateTimer = 0.85;
+        const dir = player.x < boss.x ? -1 : 1;
+        boss.dashVx = dir * 440;
+      }
+    }
+  } else if (boss.state === "swoop") {
+    boss.pose = "swoop";
+    const t = 1 - Math.max(0, boss.stateTimer / 1.15);
+    boss.x = boss.swoopStartX + (boss.swoopTargetX - boss.swoopStartX) * t;
+    boss.y = boss.baseY + Math.sin(t * Math.PI) * 155;
+    if (boss.stateTimer <= 0) {
+      boss.state = "hover";
+      boss.stateTimer = 1.1;
+    }
+  } else if (boss.state === "volley") {
+    boss.pose = "volley";
+    if (boss.stateTimer <= 0) {
+      boss.state = "hover";
+      boss.stateTimer = boss.phase === 3 ? 0.95 : 1.35;
+    }
+  } else if (boss.state === "dash") {
+    boss.pose = "swoop";
+    boss.x = Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - boss.w, boss.x + boss.dashVx * dt));
+    boss.y += (boss.baseY + 125 - boss.y) * Math.min(1, dt * 6);
+    if (boss.stateTimer <= 0) {
+      boss.state = "stunned";
+      boss.stateTimer = 1.25; // Vulnerability window after enraged dash!
+    }
+  }
+}
