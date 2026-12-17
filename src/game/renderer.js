@@ -198,6 +198,73 @@ function findGroundYBelow(player, platforms) {
   return best;
 }
 
+function drawDuncanLandmarks(ctx, landmarks, camX, camY) {
+  for (const lm of landmarks || []) {
+    const lx = Math.round(lm.x - camX);
+    const ly = Math.round(lm.y - camY);
+    if (lx + 160 < 0 || lx > 720) continue;
+
+    if (lm.kind === "footprints") {
+      continue; // Drawn on top of sidewalks after platforms
+    } else if (lm.kind === "hockey_stick") {
+      // World's Largest Hockey Stick & Puck monument at Cowichan Community Centre
+      ctx.fillStyle = "#17141d";
+      ctx.fillRect(lx + 40, ly + 34, 18, 6);
+      ctx.fillStyle = "#2b2f3c";
+      ctx.fillRect(lx + 41, ly + 35, 16, 4);
+      ctx.save();
+      ctx.strokeStyle = "#d9a05b";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(lx + 8, ly);
+      ctx.lineTo(lx + 48, ly + 34);
+      ctx.lineTo(lx + 72, ly + 34);
+      ctx.stroke();
+      ctx.restore();
+    } else if (lm.kind === "totem_marker") {
+      // Protected non-interactive cultural orientation silhouette
+      ctx.fillStyle = "#3e2d23";
+      ctx.fillRect(lx + 4, ly, 12, 64);
+      ctx.fillStyle = "#6e4e3a";
+      ctx.fillRect(lx + 6, ly + 4, 8, 56);
+      ctx.fillStyle = "#c96f4a";
+      ctx.fillRect(lx, ly + 14, 20, 4);
+      ctx.fillStyle = "#45a09a";
+      ctx.fillRect(lx + 7, ly + 28, 6, 4);
+    } else if (lm.kind === "station_clock") {
+      // E&N Train Station / Cowichan Valley Museum
+      ctx.fillStyle = "#5c3329";
+      ctx.fillRect(lx, ly + 18, 52, 46);
+      ctx.fillStyle = "#8a4b38";
+      ctx.fillRect(lx + 4, ly + 22, 44, 38);
+      ctx.fillStyle = "#2c3345";
+      ctx.fillRect(lx + 14, ly, 24, 22);
+      ctx.fillStyle = "#fff3c4";
+      ctx.fillRect(lx + 21, ly + 6, 10, 10);
+      ctx.fillStyle = "#17141d";
+      ctx.fillRect(lx + 25, ly + 8, 2, 4);
+      ctx.fillRect(lx + 25, ly + 11, 4, 1);
+    } else if (lm.kind === "garage_cafe") {
+      // Duncan Garage Cafe & Bakery awning
+      ctx.fillStyle = "#3a4554";
+      ctx.fillRect(lx, ly, 68, 44);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#e05a47" : "#f6efe2";
+        ctx.fillRect(lx - 2 + i * 12, ly + 10, 12, 8);
+      }
+      ctx.fillStyle = "#ffe8a3";
+      ctx.fillRect(lx + 8, ly + 24, 20, 14);
+      ctx.fillRect(lx + 38, ly + 24, 20, 14);
+    } else if (lm.kind === "east_gate") {
+      ctx.fillStyle = "#262c3d";
+      ctx.fillRect(lx, ly, 8, 48);
+      ctx.fillRect(lx + 40, ly, 8, 48);
+      ctx.fillStyle = "#45e0d0";
+      ctx.fillRect(lx - 2, ly - 6, 52, 6);
+    }
+  }
+}
+
 export function renderGame(ctx, bundle, state, alpha) {
   const {
     level,
@@ -208,6 +275,8 @@ export function renderGame(ctx, bundle, state, alpha) {
     boss,
     yowls,
     bossProjectiles,
+    bossLances,
+    windState,
     particles,
     rings,
     afterimages,
@@ -224,7 +293,9 @@ export function renderGame(ctx, bundle, state, alpha) {
   // 1. 3-Plane Studio Pixel-Art Panorama + Cached Mist + Adaptive Weather
   renderBiomeBackground(ctx, bundle, level, cam.x, elapsed, vw, vh, settings.highContrast, lowQuality);
 
-  // 2. Ladders
+  // 2. Duncan BC Real-World Landmarks & Ladders
+  drawDuncanLandmarks(ctx, level.landmarks, cam.x, cam.y);
+
   for (const lad of level.ladders || []) {
     const lx = Math.round(lad.x - cam.x);
     const ly = Math.round(lad.y - cam.y);
@@ -237,9 +308,19 @@ export function renderGame(ctx, bundle, state, alpha) {
     }
   }
 
-  // 3. Zero-Seam Terrain Strips & Environmental Props
+  // 3. Zero-Seam Terrain Strips & Environmental Props + Sidewalk Yellow Footprints
   for (const p of level.platforms) {
     drawTiledPlatform(ctx, bundle, p, cam.x, cam.y, elapsed);
+  }
+  for (const lm of level.landmarks || []) {
+    if (lm.kind !== "footprints") continue;
+    const lx = Math.round(lm.x - cam.x);
+    const ly = Math.round(lm.y - cam.y);
+    ctx.fillStyle = "#ffd447";
+    for (let i = 0; i < (lm.count || 6); i++) {
+      ctx.fillRect(lx + i * 16, ly - 2, 6, 3);
+      ctx.fillRect(lx + i * 16 + 8, ly + 1, 6, 3);
+    }
   }
 
   // 4. Hazards
@@ -272,6 +353,26 @@ export function renderGame(ctx, bundle, state, alpha) {
       }
     } else if (h.kind === "falling_rock") {
       drawStripSpan(ctx, bundle, STRIP.ROCK, hx, hy, h.w, h.h);
+    } else if (h.kind === "bus") {
+      // Cowichan Valley Transit Bus (Downtown Duncan lane hazard)
+      ctx.fillStyle = "#17141d";
+      ctx.fillRect(hx, hy, h.w, h.h - 4);
+      ctx.fillStyle = "#2d7dd2";
+      ctx.fillRect(hx + 2, hy + 2, h.w - 4, h.h - 10);
+      ctx.fillStyle = "#e8f6ff";
+      ctx.fillRect(hx + 2, hy + 10, h.w - 4, 4);
+      // Windows
+      ctx.fillStyle = "#9be7ff";
+      for (let wx = 6; wx < h.w - 14; wx += 14) {
+        ctx.fillRect(hx + wx, hy + 4, 10, 5);
+      }
+      // Headlight glow
+      const headX = (h.vx || 1) >= 0 ? hx + h.w : hx;
+      drawGlow(ctx, headX, hy + h.h - 10, 16, "amber", "rgba(255, 224, 100, 0.5)");
+      // Wheels
+      ctx.fillStyle = "#11131a";
+      ctx.fillRect(hx + 10, hy + h.h - 6, 8, 6);
+      ctx.fillRect(hx + h.w - 18, hy + h.h - 6, 8, 6);
     }
   }
 
@@ -434,6 +535,31 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.arc(Math.round(rg.x - cam.x), Math.round(rg.y - cam.y), Math.round(rg.r), 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
+  }
+
+  // Boss Feather Lance Ground Strikes (telegraph beam -> strike)
+  for (const lance of bossLances || []) {
+    const lx = Math.round(lance.x - cam.x);
+    if (lance.phase === "warn") {
+      ctx.fillStyle = `rgba(69, 224, 208, ${(0.25 + Math.sin(elapsed * 26) * 0.15).toFixed(2)})`;
+      ctx.fillRect(lx, 0, lance.w, 304);
+      ctx.fillStyle = "#45e0d0";
+      ctx.fillRect(lx + Math.floor(lance.w * 0.5) - 1, 0, 2, 304);
+    } else {
+      ctx.fillStyle = "#d9fff9";
+      ctx.fillRect(lx + 2, 0, lance.w - 4, 304);
+      drawGlow(ctx, lx + lance.w * 0.5, 290, 24, "teal", "rgba(69, 224, 208, 0.55)");
+    }
+  }
+
+  // Valley Crosswind Gust Streaks (Kinsol Trestle)
+  if (windState && windState.active) {
+    ctx.fillStyle = "rgba(220, 248, 255, 0.45)";
+    for (let i = 0; i < 10; i++) {
+      const wx = Math.round(((i * 79 + elapsed * 260 * windState.dir) % vw + vw) % vw);
+      const wy = 48 + ((i * 31) % 230);
+      ctx.fillRect(wx, wy, 22, 2);
+    }
   }
 
   // 11. Height-Responsive Ground Shadow + Afterimages + West Cat

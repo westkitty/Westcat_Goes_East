@@ -63,3 +63,25 @@ test("aabbOverlap detects intersection accurately", () => {
   assert.equal(aabbOverlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 9, y: 9, w: 10, h: 10 }), true);
   assert.equal(aabbOverlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 10, h: 10 }), false);
 });
+
+test("wall-slide caps fall speed and wall-jump kicks away from wall", () => {
+  const world = {
+    width: 800,
+    height: 360,
+    platforms: [{ x: 200, y: 100, w: 48, h: 260 }],
+    ladders: [],
+  };
+  const player = createPlayer({ x: 172, y: 150 });
+  player.vy = 260;
+  // Hold right into wall for 3 frames
+  for (let i = 0; i < 3; i++) {
+    stepPlayerPhysics(player, { moveX: 1, moveY: 0, crouch: false, jumpPressed: false, jumpReleased: false }, world, 1 / 60);
+  }
+  assert.equal(player.wallDir, 1);
+  assert.ok(player.vy <= PHYSICS.WALL_SLIDE_SPEED);
+
+  // Wall-jump kicks left
+  stepPlayerPhysics(player, { moveX: 1, moveY: 0, crouch: false, jumpPressed: true, jumpReleased: false }, world, 1 / 60);
+  assert.ok(player.vx < 0);
+  assert.ok(player.vy < 0);
+});

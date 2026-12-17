@@ -43,6 +43,10 @@ const els = {
   tutorial: document.getElementById("screen-tutorial"),
   credits: document.getElementById("screen-credits"),
   pause: document.getElementById("screen-pause"),
+  comic: document.getElementById("screen-comic"),
+  comicKicker: document.getElementById("comic-kicker"),
+  comicTitle: document.getElementById("comic-title"),
+  comicPanels: document.getElementById("comic-panels"),
   results: document.getElementById("screen-results"),
   levelGrid: document.getElementById("level-grid"),
   skinsGrid: document.getElementById("skins-grid"),
@@ -95,7 +99,7 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 function showOverlay(targetEl) {
-  [els.title, els.levels, els.skins, els.options, els.tutorial, els.credits, els.pause, els.results].forEach((el) => {
+  [els.title, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.results].forEach((el) => {
     if (el) el.classList.add("hidden");
   });
   if (targetEl) targetEl.classList.remove("hidden");
@@ -157,7 +161,7 @@ function syncHud() {
   }
 }
 
-function startLevel(index) {
+function startLevel(index, showComic = false) {
   currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
   const level = cloneLevel(LEVELS[currentLevelIndex]);
   const player = createPlayer(level.spawn, save.progress.abilities);
@@ -175,6 +179,8 @@ function startLevel(index) {
     boss: level.boss ? { ...level.boss } : null,
     yowls: [],
     bossProjectiles: [],
+    bossLances: [],
+    windState: { active: false, dir: 1, force: 0 },
     particles: [],
     rings: [],
     afterimages: [],
@@ -190,6 +196,25 @@ function startLevel(index) {
     settings: save.settings,
   };
 
+  if (showComic && level.comic) {
+    mode = "comic";
+    loop.setPaused(true);
+    els.hud.classList.add("hidden");
+    els.touch.classList.add("hidden");
+    els.comicKicker.textContent = level.comic.kicker;
+    els.comicTitle.textContent = `${level.id}. ${level.name}`;
+    els.comicPanels.innerHTML = level.comic.panels
+      .map((p, i) => `<div class="comic-panel"><strong>${i + 1}.</strong> ${p}</div>`)
+      .join("");
+    showOverlay(els.comic);
+    return;
+  }
+
+  beginPlayingStage();
+}
+
+function beginPlayingStage() {
+  const level = gameState.level;
   mode = "playing";
   showOverlay(null);
   els.hud.classList.remove("hidden");
@@ -277,7 +302,7 @@ function updateGame(dt) {
   if (mode !== "playing" || !gameState) return;
 
   const state = gameState;
-  const { level, player, enemies, boss, yowls, bossProjectiles, particles, rings, afterimages, popups, camera } = state;
+  const { level, player, enemies, boss, yowls, bossProjectiles, bossLances, windState, particles, rings, afterimages, popups, camera } = state;
 
   if (state.hitstop > 0) {
     state.hitstop = Math.max(0, state.hitstop - dt);
@@ -299,9 +324,24 @@ function updateGame(dt) {
     return;
   }
 
+  // Valley Crosswind Gusts (Kinsol Trestle)
+  if (level.windGusts) {
+    const wg = level.windGusts;
+    const cycle = state.elapsed % wg.period;
+    const active = cycle < wg.period * wg.activeRatio;
+    const dir = Math.floor(state.elapsed / wg.period) % 2 === 0 ? 1 : -1;
+    windState.active = active;
+    windState.dir = dir;
+    windState.force = active ? dir * wg.strength : 0;
+  } else {
+    windState.active = false;
+    windState.force = 0;
+  }
+
   updatePlatformStates(level.platforms, dt, state.elapsed);
 
   stepPlayerPhysics(player, input, level, dt, {
+    windForce: windState.force,
     onJump: (isDouble) => {
       audio.sfx.jump(isDouble);
       spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h, "#e2e8f0", 5, 70);
@@ -439,6 +479,14 @@ function updateGame(dt) {
           triggerShake(camera, 5, 0.22, save.settings.reducedMotion);
           showStageBanner(`Owl Phase ${phase}!`);
         },
+        onSpawnLance: (targetX) => {
+          bossLances.push({
+            x: Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - 24, Math.round(targetX - 12))),
+            w: 24,
+            phase: "warn",
+            timer: 0.65,
+          });
+        },
       });
 
       if (aabbOverlap(player, boss)) {
@@ -479,9 +527,30 @@ function updateGame(dt) {
     if (bp.life <= 0) bossProjectiles.splice(i, 1);
   }
 
+  // Boss Feather Lance Ground Strikes
+  for (let i = bossLances.length - 1; i >= 0; i--) {
+    const l = bossLances[i];
+    l.timer -= dt;
+    if (l.phase === "warn" && l.timer <= 0) {
+      l.phase = "strike";
+      l.timer = 0.28;
+      triggerShake(camera, 3, 0.12, save.settings.reducedMotion);
+    } else if (l.phase === "strike") {
+      if (player.x + player.w > l.x + 2 && player.x < l.x + l.w - 2) {
+        damagePlayer(1);
+      }
+      if (l.timer <= 0) bossLances.splice(i, 1);
+    }
+  }
+
   // Hazards
   for (const h of level.hazards || []) {
-    if (h.kind === "falling_rock") {
+    if (h.kind === "bus") {
+      h.x += (h.vx || 135) * dt;
+      if (h.x + h.w >= h.maxX) {
+        h.x = h.minX;
+      }
+    } else if (h.kind === "falling_rock") {
       if (!h.triggered && Math.abs(player.x - h.x) < 60 && player.y > h.y) {
         h.triggered = true;
       }
@@ -682,8 +751,17 @@ function syncOptionControls() {
 function bindUI() {
   els.btnContinue.classList.toggle("hidden", (save.progress.unlockedLevel || 1) <= 1);
 
-  document.getElementById("btn-play").addEventListener("click", () => startLevel(0));
-  els.btnContinue.addEventListener("click", () => startLevel((save.progress.unlockedLevel || 1) - 1));
+  document.getElementById("btn-play").addEventListener("click", () => startLevel(0, true));
+  els.btnContinue.addEventListener("click", () => startLevel((save.progress.unlockedLevel || 1) - 1, true));
+  document.getElementById("btn-comic-go").addEventListener("click", () => {
+    if (mode === "comic" && gameState) beginPlayingStage();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (mode === "comic" && (e.code === "Space" || e.code === "Enter")) {
+      e.preventDefault();
+      if (gameState) beginPlayingStage();
+    }
+  });
   document.getElementById("btn-levels").addEventListener("click", () => {
     populateLevels();
     showOverlay(els.levels);

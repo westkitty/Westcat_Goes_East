@@ -7,21 +7,24 @@ const BIOME_BG = {
   1: "bg_meadow",
   2: "bg_bamboo",
   3: "bg_obsidian",
-  4: "bg_spire",
+  4: "bg_bamboo",
+  5: "bg_spire",
 };
 
 const MIST_COLORS = {
   1: "rgba(210, 238, 255, 0.22)",
   2: "rgba(165, 225, 208, 0.24)",
   3: "rgba(110, 42, 48, 0.24)",
-  4: "rgba(24, 52, 86, 0.26)",
+  4: "rgba(165, 225, 208, 0.26)",
+  5: "rgba(24, 52, 86, 0.26)",
 };
 
 const MID_SILHOUETTE = {
   1: "rgba(38, 86, 56, 0.36)",
   2: "rgba(22, 62, 50, 0.42)",
   3: "rgba(32, 18, 34, 0.46)",
-  4: "rgba(14, 24, 46, 0.48)",
+  4: "rgba(20, 56, 48, 0.44)",
+  5: "rgba(14, 24, 46, 0.48)",
 };
 
 const MIST_CACHE = {};

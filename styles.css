@@ -484,6 +484,28 @@ h2 {
   margin: 0 0 8px;
 }
 
+.comic-card {
+  max-width: 680px;
+}
+
+.comic-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin: 14px 0 16px;
+}
+
+.comic-panel {
+  background: rgba(30, 41, 59, 0.85);
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--text);
+  box-shadow: 0 3px 0 #070b14;
+}
+
 /* Touch Controls (>= 56px x 56px) */
 .touch-controls {
   position: absolute;

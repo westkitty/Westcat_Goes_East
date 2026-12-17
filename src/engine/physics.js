@@ -27,6 +27,9 @@ export const PHYSICS = {
   DASH_COOLDOWN: 0.55,
   CLIMB_SPEED: 125,
   BOUNCE_VEL: -320,
+  WALL_SLIDE_SPEED: 110,
+  WALL_JUMP_VX: 240,
+  WALL_JUMP_VY: -370,
 };
 
 export function aabbOverlap(a, b) {
@@ -201,6 +204,15 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
         player.scaleX = 0.82;
         player.scaleY = 1.22;
         if (events.onJump) events.onJump(false);
+      } else if (player.wallDir !== 0) {
+        player.vy = PHYSICS.WALL_JUMP_VY;
+        player.vx = -player.wallDir * PHYSICS.WALL_JUMP_VX;
+        player.facing = -player.wallDir;
+        player.wallDir = 0;
+        player.jumpBuffer = 0;
+        player.scaleX = 0.82;
+        player.scaleY = 1.22;
+        if (events.onJump) events.onJump(false);
       } else if (player.airJumpsLeft > 0) {
         player.vy = PHYSICS.DOUBLE_JUMP_VEL;
         player.airJumpsLeft -= 1;
@@ -215,20 +227,34 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
       player.vy *= PHYSICS.JUMP_CUT_MULT;
     }
 
+    if (events.windForce) {
+      player.vx += events.windForce * dt;
+    }
+
     player.vy = Math.min(PHYSICS.MAX_FALL, player.vy + PHYSICS.GRAVITY * dt);
   }
 
-  // Horizontal integration + solid AABB
+  // Horizontal integration + solid AABB + wall-slide detection
   player.x += player.vx * dt;
   player.x = Math.max(0, Math.min(world.width - player.w, player.x));
+  player.wallDir = 0;
 
   for (const p of world.platforms) {
     if (!isPlatformSolid(p) || p.oneWay) continue;
     if (aabbOverlap(player, p)) {
-      if (player.vx > 0) player.x = p.x - player.w;
-      else if (player.vx < 0) player.x = p.x + p.w;
+      if (player.vx > 0) {
+        player.x = p.x - player.w;
+        if (!player.onGround && input.moveX > 0.1) player.wallDir = 1;
+      } else if (player.vx < 0) {
+        player.x = p.x + p.w;
+        if (!player.onGround && input.moveX < -0.1) player.wallDir = -1;
+      }
       player.vx = 0;
     }
+  }
+
+  if (player.wallDir !== 0 && player.vy > PHYSICS.WALL_SLIDE_SPEED) {
+    player.vy = PHYSICS.WALL_SLIDE_SPEED;
   }
 
   // Vertical integration

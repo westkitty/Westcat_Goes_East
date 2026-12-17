@@ -22,6 +22,7 @@ export function createPlayer(spawn, abilities = {}) {
     scaleX: 1,
     scaleY: 1,
     onGround: false,
+    wallDir: 0,
     standingPlatform: null,
     climbing: false,
     coyoteTimer: 0,
@@ -51,7 +52,7 @@ export function resolvePlayerAnimation(player, input) {
   if (player.invulnTimer > 0.75) return { anim: "hurt", frame: 11 };
   if (player.dashTimer > 0) return { anim: "dash", frame: Math.floor(player.animTime * 14) % 2 === 0 ? 1 : 6 };
   if (player.pounceTimer > 0) return { anim: "pounce", frame: 14 };
-  if (player.climbing) return { anim: "climb", frame: 13 };
+  if (player.climbing || player.wallDir !== 0) return { anim: "climb", frame: 13 };
   if (!player.onGround) {
     return { anim: player.vy < 0 ? "jump" : "fall", frame: player.vy < 0 ? 10 : 11 };
   }
@@ -217,6 +218,13 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
             vy: Math.sin(baseAngle) * (boss.phase === 3 ? 190 : 155),
             life: 3.5,
           });
+        }
+        // Telegraphed Feather Lance ground strikes (from Duncan Reclamation)
+        if (boss.phase >= 2 && callbacks.onSpawnLance) {
+          callbacks.onSpawnLance(player.x + player.w * 0.5);
+          if (boss.phase === 3) {
+            callbacks.onSpawnLance(player.x + 88);
+          }
         }
       } else if (boss.state === "dash") {
         boss.stateTimer = 0.85;

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { LEVELS } from "../src/levels/index.js";
 
-test("all 4 levels align to 16px pixel grid with fair gaps, checkpoints, and boss", () => {
-  assert.equal(LEVELS.length, 4);
+test("all 5 Duncan BC levels align to 16px pixel grid with fair gaps, checkpoints, and boss", () => {
+  assert.equal(LEVELS.length, 5);
   for (const lvl of LEVELS) {
     assert.ok(lvl.width >= 1536, `Level ${lvl.id} width`);
     assert.equal(lvl.height, 360, `Level ${lvl.id} native height`);
@@ -18,10 +18,10 @@ test("all 4 levels align to 16px pixel grid with fair gaps, checkpoints, and bos
       assert.equal(p.w % 16, 0, `Level ${lvl.id} platform w=${p.w} not 16px aligned`);
     }
 
-    if (lvl.id < 4) {
+    if (lvl.id < 5) {
       assert.ok(lvl.goal && lvl.goal.x > lvl.spawn.x, `Level ${lvl.id} goal`);
     } else {
-      assert.ok(lvl.boss && lvl.boss.hp >= 15, "Level 4 boss");
+      assert.ok(lvl.boss && lvl.boss.hp >= 15, "Level 5 boss");
     }
 
     const sorted = [...lvl.platforms].sort((a, b) => a.x - b.x);

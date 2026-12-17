@@ -1,16 +1,29 @@
 export const LEVEL_2 = {
   id: 2,
-  name: "Whispering Bamboo Bridges",
-  subtitle: "Moving canopies, collapsing decks, and the Air Dash Relic",
-  width: 2496,
+  name: "Cowichan Centre & Giant Stick",
+  subtitle: "Evans Park → Duncan Sportsplex → CCC & Totem Walk",
+  width: 2624,
   height: 360,
-  parTime: 70,
+  parTime: 75,
   bgm: "level2",
+  comic: {
+    kicker: "Duncan, BC — Orange Route: Civic Hub",
+    panels: [
+      "Past Evans Park, the Duncan Sportsplex decks wobble underfoot.",
+      "Climb past the World's Largest Hockey Stick at CCC!",
+      "Respect the Totem Walk markers and claim the Air Dash Relic."
+    ],
+  },
   spawn: { x: 48, y: 260 },
-  goal: { x: 2400, y: 272, w: 32, h: 32 },
+  goal: { x: 2528, y: 272, w: 32, h: 32 },
+  landmarks: [
+    { kind: "totem_marker", x: 288, y: 240 },
+    { kind: "hockey_stick", x: 1392, y: 216 },
+    { kind: "totem_marker", x: 2384, y: 240 },
+  ],
   signs: [
-    { x: 96, y: 288, text: "Cracked bamboo decks collapse underfoot!" },
-    { x: 1264, y: 240, text: "Claim the Relic to unlock Air Dash (Shift/K)!" },
+    { x: 96, y: 288, text: "Evans Park • Watch out: worn Sportsplex planks collapse!" },
+    { x: 1264, y: 240, text: "Cowichan Community Centre • Grab Air Dash Relic above!" },
   ],
   platforms: [
     { x: 0, y: 304, w: 384, h: 64, theme: "bamboo" },
@@ -19,14 +32,12 @@ export const LEVEL_2 = {
     { x: 752, y: 288, w: 304, h: 80, theme: "bamboo" },
     { x: 848, y: 208, w: 112, h: 16, oneWay: true },
     { kind: "collapsing", x: 1104, y: 272, w: 80, h: 16, collapseDelay: 0.6, state: "solid" },
-    // Relic Tower
-    { x: 1232, y: 256, w: 320, h: 112, theme: "bamboo" },
+    { x: 1232, y: 256, w: 352, h: 112, theme: "bamboo" },
     { x: 1344, y: 176, w: 96, h: 16, oneWay: true },
-    // Moving elevator & final span
-    { kind: "moving", x: 1632, y: 256, originX: 1632, originY: 240, rangeX: 0, rangeY: 48, speed: 1.7, w: 96, h: 16, theme: "bamboo" },
-    { x: 1792, y: 288, w: 288, h: 80, theme: "bamboo" },
-    { kind: "collapsing", x: 2128, y: 288, w: 80, h: 16, collapseDelay: 0.6, state: "solid" },
-    { x: 2256, y: 304, w: 240, h: 64, theme: "bamboo" },
+    { kind: "moving", x: 1664, y: 256, originX: 1664, originY: 240, rangeX: 0, rangeY: 48, speed: 1.7, w: 96, h: 16, theme: "bamboo" },
+    { x: 1840, y: 288, w: 288, h: 80, theme: "bamboo" },
+    { kind: "collapsing", x: 2176, y: 288, w: 80, h: 16, collapseDelay: 0.6, state: "solid" },
+    { x: 2304, y: 304, w: 320, h: 64, theme: "bamboo" },
   ],
   ladders: [
     { x: 880, y: 208, w: 16, h: 80 },
@@ -34,8 +45,8 @@ export const LEVEL_2 = {
   ],
   hazards: [
     { kind: "falling_rock", x: 960, y: 48, originY: 48, w: 16, h: 16 },
-    { kind: "spikes", x: 1904, y: 272, w: 48, h: 16 },
-    { kind: "falling_rock", x: 2016, y: 48, originY: 48, w: 16, h: 16 },
+    { kind: "spikes", x: 1952, y: 272, w: 48, h: 16 },
+    { kind: "falling_rock", x: 2064, y: 48, originY: 48, w: 16, h: 16 },
   ],
   checkpoints: [{ x: 1264, y: 240, w: 16, h: 16 }],
   collectibles: [
@@ -45,17 +56,17 @@ export const LEVEL_2 = {
     { kind: "fish", x: 896, y: 184, w: 16, h: 16 },
     { kind: "shield", x: 1008, y: 264, w: 16, h: 16 },
     { kind: "relic", ability: "airDash", x: 1392, y: 152, w: 16, h: 16 },
-    { kind: "fish", x: 1664, y: 208, w: 16, h: 16 },
-    { kind: "fish", x: 1840, y: 264, w: 16, h: 16 },
-    { kind: "heart", x: 1968, y: 264, w: 16, h: 16 },
-    { kind: "fish", x: 2160, y: 264, w: 16, h: 16 },
-    { kind: "fish", x: 2320, y: 280, w: 16, h: 16 },
+    { kind: "fish", x: 1696, y: 208, w: 16, h: 16 },
+    { kind: "fish", x: 1888, y: 264, w: 16, h: 16 },
+    { kind: "heart", x: 2016, y: 264, w: 16, h: 16 },
+    { kind: "fish", x: 2208, y: 264, w: 16, h: 16 },
+    { kind: "fish", x: 2416, y: 280, w: 16, h: 16 },
   ],
   enemies: [
     { kind: "bat", x: 512, y: 200, baseY: 200, w: 24, h: 20, minX: 416, maxX: 672, vx: -64, ampY: 16, hp: 1 },
     { kind: "frog", x: 816, y: 264, w: 24, h: 24, minX: 768, maxX: 1024, dir: -1, hp: 1 },
-    { kind: "bat", x: 1472, y: 176, baseY: 176, w: 24, h: 20, minX: 1376, maxX: 1600, vx: -70, ampY: 18, hp: 1 },
-    { kind: "frog", x: 1856, y: 264, w: 24, h: 24, minX: 1808, maxX: 1888, dir: 1, hp: 1 },
-    { kind: "snail", x: 2304, y: 282, w: 24, h: 22, minX: 2272, maxX: 2384, vx: -46, hp: 1 },
+    { kind: "bat", x: 1504, y: 176, baseY: 176, w: 24, h: 20, minX: 1408, maxX: 1632, vx: -70, ampY: 18, hp: 1 },
+    { kind: "frog", x: 1888, y: 264, w: 24, h: 24, minX: 1856, maxX: 1936, dir: 1, hp: 1 },
+    { kind: "snail", x: 2352, y: 282, w: 24, h: 22, minX: 2320, maxX: 2496, vx: -46, hp: 1 },
   ],
 };
