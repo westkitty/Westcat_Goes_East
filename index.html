@@ -12,6 +12,8 @@
     <div class="stage-frame">
       <canvas id="game-canvas" width="640" height="360" aria-label="West Cat Goes East game canvas"></canvas>
       <div id="stage-banner" class="stage-banner hidden" aria-live="polite"></div>
+      <div id="save-notice" class="save-notice hidden" role="status" aria-live="polite"></div>
+      <div id="companion-cue" class="companion-cue hidden" aria-live="polite"></div>
 
       <!-- Live HUD -->
       <header id="hud" class="hud hidden" aria-label="Game status">
@@ -43,11 +45,11 @@
       <!-- Title Screen (Top Crest + Bottom Menu Bar, leaving center bridge art unobstructed) -->
       <section id="screen-title" class="overlay-screen title-screen" aria-label="Title screen">
         <div class="title-crest">
-          <p class="eyebrow">Stinky Weasel Productions • Modern Pixel-Art Platformer</p>
+          <p class="eyebrow">Stinky Weasel Productions • Smudge's Duncan, BC Platformer</p>
           <h1>West Cat Goes East</h1>
         </div>
         <div class="title-dock">
-          <img src="./assets/ui/westcat_portrait.png" alt="West Cat portrait" class="title-hero-img">
+          <img src="./assets/ui/westcat_portrait.png" alt="Smudge the West Cat portrait" class="title-hero-img">
           <div class="menu-actions">
             <button id="btn-play" type="button" class="btn btn-primary">Start Adventure</button>
             <button id="btn-continue" type="button" class="btn btn-secondary hidden">Continue</button>
@@ -186,12 +188,12 @@
       <section id="screen-ending" class="overlay-screen hidden" aria-label="Campaign ending">
         <div class="modal-card comic-card">
           <p class="eyebrow">Sunrise Over Duncan &amp; Cowichan Bay</p>
-          <h2>West Cat Reclaims the East Gate!</h2>
+          <h2>Smudge Reclaims the East Gate!</h2>
           <p id="ending-summary" class="results-summary"></p>
           <div class="comic-panels">
-            <div class="comic-panel">From 6030 Stoneridge Rd to Mount Tzouhalem, the Crystalline Owl's storm clears at dawn.</div>
-            <div class="comic-panel">The Ancient Resonator hums softly above Kinsol Trestle as the Cowichan Valley wakes.</div>
-            <div class="comic-panel"><strong>Astral Guardian</strong> coat unlocked! Replay any stage for 3-Star mastery.</div>
+            <div class="comic-panel">From Charles Hoey VC Memorial Park and the 1912 E&amp;N Station to Mount Tzouhalem, the Crystalline Owl's storm clears at dawn.</div>
+            <div class="comic-panel">The Ancient Resonator hums softly on the bluff east of Kinsol Trestle as Dexter, Ember, and a fleeting shimmer of Timbit watch the Cowichan Valley wake.</div>
+            <div class="comic-panel"><strong>Astral Guardian</strong> coat unlocked for Smudge! Replay any stage for 3-Star mastery.</div>
           </div>
           <div class="menu-actions">
             <button id="btn-ending-replay" type="button" class="btn btn-primary">Play Again</button>

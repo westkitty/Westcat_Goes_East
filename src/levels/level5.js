@@ -1,31 +1,39 @@
 export const LEVEL_5 = {
   id: 5,
-  name: "East Gate & Mt. Tzouhalem",
-  subtitle: "East Gate Gauntlet → Sentinel Approach → Owl Boss Duel",
+  name: "Mount Tzouhalem Ridge & Summit",
+  subtitle: "Nevilane Traverse → Awesome Trail Ridge → Crystalline Owl Duel",
   parTime: 120,
   bgm: "boss",
   comic: {
-    kicker: "Mount Tzouhalem — Sentinel Arena",
+    kicker: "Travel Cut → North Cowichan MFR (Mt. Tzouhalem)",
     panels: [
-      "5-1 Establish: Cross the E&N East Gate using every relic you unlocked.",
-      "5-2 Transform: Dodge the Sentinel's first Feather Lance strikes on the climb.",
-      "5-3 Pay off: Parry crystal shards with Yowl-Wave and defeat the Crystalline Owl!"
+      "5-1 Establish: Climb A Grand Traverse from Nevilane Trailhead using every relic.",
+      "5-2 Transform: Cross the Awesome Trail western ridgeline above Cowichan Bay.",
+      "5-3 Pay off: Parry crystal shards with Yowl-Wave and defeat the Crystalline Owl at the Overlook!"
     ],
   },
   sections: [
     {
       index: 1,
       role: "Establish",
-      name: "E&N East Gate Gauntlet",
+      name: "Nevilane Trailhead & A Grand Traverse",
       width: 1120,
       height: 360,
       spawn: { x: 48, y: 260 },
       goal: { x: 1056, y: 272, w: 32, h: 32 },
-      landmarks: [
-        { kind: "east_gate", x: 112, y: 256 },
-        { kind: "footprints", x: 176, y: 300, count: 5 },
+      landmarks: [{ kind: "trailhead_board", x: 112, y: 268 }],
+      companions: [
+        {
+          id: "5-1-dexter",
+          who: "dexter",
+          x: 208,
+          y: 304,
+          line: "Loose shale above the switchback, Smudge. Watch the drop line before you dash.",
+          audioCueText: "Shale pebbles clattering overhead",
+          effect: "rockfall_mark",
+        },
       ],
-      signs: [{ x: 96, y: 288, text: "5-1 · East Gate | Combine Dash, Double Jump & Wall-Kick!" }],
+      signs: [{ x: 96, y: 288, text: "5-1 · Nevilane Trailhead | Combine Air Dash & Double Jump!" }],
       platforms: [
         { x: 0, y: 304, w: 320, h: 64, theme: "obsidian" },
         { kind: "disappearing", x: 384, y: 272, w: 96, h: 16, period: 3.4, duty: 0.62, phase: 0 },
@@ -34,7 +42,10 @@ export const LEVEL_5 = {
         { x: 896, y: 304, w: 224, h: 64, theme: "obsidian" },
       ],
       ladders: [],
-      hazards: [{ kind: "spikes", x: 960, y: 288, w: 48, h: 16 }],
+      hazards: [
+        { kind: "falling_rock", x: 608, y: 48, originY: 48, w: 16, h: 16 },
+        { kind: "spikes", x: 960, y: 288, w: 48, h: 16 },
+      ],
       checkpoints: [{ x: 912, y: 288, w: 16, h: 16 }],
       collectibles: [
         { kind: "fish", x: 416, y: 248, w: 16, h: 16 },
@@ -46,19 +57,37 @@ export const LEVEL_5 = {
     {
       index: 2,
       role: "Transform",
-      name: "Sentinel's Approach",
+      name: "Awesome Trail Western Ridgeline",
       width: 1152,
       height: 360,
       tint: "rgba(35, 22, 65, 0.22)",
       spawn: { x: 48, y: 260 },
       goal: { x: 1088, y: 272, w: 32, h: 32 },
       landmarks: [],
-      signs: [{ x: 96, y: 288, text: "5-2 · Timed Lasers guard the Mt. Tzouhalem Ridge!" }],
+      companions: [
+        {
+          id: "5-2-ember",
+          who: "ember",
+          x: 224,
+          y: 304,
+          line: "Stay off the Ecological Reserve below—stick to the upper ridge. Wait... who's up by the zoomies?",
+          effect: "ridge_line",
+        },
+        {
+          id: "5-2-timbit",
+          who: "timbit",
+          x: 688,
+          y: 208,
+          line: "Almost at the overlook, Smudge!",
+          effect: "ridge_shimmer",
+        },
+      ],
+      signs: [{ x: 96, y: 288, text: "5-2 · Awesome Trail Ridge | Time the Sentinel Beams!" }],
       platforms: [
         { x: 0, y: 304, w: 352, h: 64, theme: "obsidian" },
         { kind: "collapsing", x: 416, y: 272, w: 80, h: 16, collapseDelay: 0.55, state: "solid" },
         { x: 560, y: 288, w: 288, h: 80, theme: "obsidian" },
-        { x: 640, y: 208, w: 112, h: 16, oneWay: true },
+        { x: 640, y: 208, w: 112, h: 16, oneWay: true, emberRoute: true },
         { x: 912, y: 304, w: 240, h: 64, theme: "obsidian" },
       ],
       ladders: [],
@@ -80,7 +109,7 @@ export const LEVEL_5 = {
     {
       index: 3,
       role: "Pay off",
-      name: "Summit Sentinel Arena",
+      name: "Mt. Tzouhalem Overlook Arena",
       width: 1152,
       height: 360,
       spawn: { x: 48, y: 260 },

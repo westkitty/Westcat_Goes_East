@@ -10,6 +10,7 @@
 import { isPlatformSolid } from "../engine/physics.js";
 import { renderBiomeBackground } from "./backgrounds.js";
 import { getCameraOffset } from "./camera.js";
+import { drawCompanions } from "./companions.js";
 import { resolvePlayerAnimation } from "./entities.js";
 
 const TILE = {
@@ -217,23 +218,66 @@ function drawDuncanLandmarks(ctx, landmarks, camX, camY) {
 
     if (lm.kind === "footprints") {
       continue; // Drawn on top of sidewalks after platforms
-    } else if (lm.kind === "hockey_stick") {
-      // World's Largest Hockey Stick & Puck monument at Cowichan Community Centre
-      ctx.fillStyle = "#17141d";
-      ctx.fillRect(lx + 40, ly + 34, 18, 6);
-      ctx.fillStyle = "#2b2f3c";
-      ctx.fillRect(lx + 41, ly + 35, 16, 4);
-      ctx.save();
-      ctx.strokeStyle = "#d9a05b";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(lx + 8, ly);
-      ctx.lineTo(lx + 48, ly + 34);
-      ctx.lineTo(lx + 72, ly + 34);
-      ctx.stroke();
-      ctx.restore();
+    } else if (lm.kind === "ccc_plaza") {
+      // Cowichan Community Centre (2687 James St) + dated 1986-2024 historic plaque (stick removed Aug 2024)
+      ctx.fillStyle = "#2b3648";
+      ctx.fillRect(lx, ly, 84, 52);
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(lx + 4, ly + 4, 76, 44);
+      ctx.fillStyle = "#93c5fd";
+      ctx.fillRect(lx + 10, ly + 10, 26, 16);
+      ctx.fillRect(lx + 48, ly + 10, 26, 16);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(lx + 26, ly + 32, 32, 16);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(lx + 6, ly + 36, 14, 12); // Historic 1986-2024 plaque
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(lx + 8, ly + 39, 10, 2);
+    } else if (lm.kind === "caboose") {
+      // Restored 1917 E&N Rail Caboose at Charles Hoey VC Memorial Park
+      ctx.fillStyle = "#7f1d1d";
+      ctx.fillRect(lx, ly + 10, 56, 26);
+      ctx.fillStyle = "#b91c1c";
+      ctx.fillRect(lx + 2, ly + 12, 52, 20);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(lx - 2, ly + 6, 60, 5);
+      ctx.fillRect(lx + 16, ly, 24, 7); // Cupola
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(lx + 10, ly + 16, 8, 8);
+      ctx.fillRect(lx + 38, ly + 16, 8, 8);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(lx + 8, ly + 36, 8, 6);
+      ctx.fillRect(lx + 40, ly + 36, 8, 6);
+    } else if (lm.kind === "cenotaph_silhouette") {
+      // Non-interactive civic Remembrance Day Cenotaph silhouette
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(lx + 6, ly + 38, 20, 10);
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(lx + 10, ly + 10, 12, 28);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(lx + 13, ly + 2, 6, 8);
+    } else if (lm.kind === "trestle_bents") {
+      // Kinsol Trestle Douglas-fir timber support bents (background depth)
+      ctx.fillStyle = "#3f2818";
+      ctx.fillRect(lx + 4, ly, 6, 88);
+      ctx.fillRect(lx + 28, ly, 6, 88);
+      ctx.fillStyle = "#5c3b24";
+      ctx.fillRect(lx + 2, ly + 24, 34, 4);
+      ctx.fillRect(lx + 2, ly + 56, 34, 4);
+    } else if (lm.kind === "marsh_sign" || lm.kind === "trailhead_board") {
+      // Trailhead / interpretive kiosk board
+      ctx.fillStyle = "#4a2e1b";
+      ctx.fillRect(lx + 4, ly + 14, 3, 22);
+      ctx.fillRect(lx + 25, ly + 14, 3, 22);
+      ctx.fillStyle = "#d6b88d";
+      ctx.fillRect(lx, ly, 32, 18);
+      ctx.fillStyle = "#2d5e36";
+      ctx.fillRect(lx + 3, ly + 3, 26, 4);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(lx + 3, ly + 9, 20, 2);
+      ctx.fillRect(lx + 3, ly + 13, 14, 2);
     } else if (lm.kind === "totem_marker") {
-      // Protected non-interactive cultural orientation silhouette
+      // Strictly non-interactive cultural orientation silhouette (never an obstacle/target)
       ctx.fillStyle = "#3e2d23";
       ctx.fillRect(lx + 4, ly, 12, 64);
       ctx.fillStyle = "#6e4e3a";
@@ -358,6 +402,16 @@ export function renderGame(ctx, bundle, state, alpha) {
       const wave = Math.round(Math.sin(elapsed * 4) * 1.5);
       drawStripSpan(ctx, bundle, STRIP.LAVA, hx, hy + wave, h.w, 32);
       drawGlow(ctx, hx + h.w * 0.5, hy + 8, Math.min(110, h.w * 0.55), "lava", "rgba(255, 110, 30, 0.38)");
+    } else if (h.kind === "river_water") {
+      const wave = Math.round(Math.sin(elapsed * 3.5) * 1.5);
+      ctx.fillStyle = "#0e4d6e";
+      ctx.fillRect(hx, hy + wave, h.w, h.h);
+      ctx.fillStyle = "#2288b5";
+      ctx.fillRect(hx, hy + wave, h.w, 6);
+      ctx.fillStyle = "#7dd3fc";
+      for (let rx = 6; rx < h.w - 10; rx += 20) {
+        ctx.fillRect(hx + rx, hy + wave + 2, 8, 2);
+      }
     } else if (h.kind === "laser") {
       const period = h.period || 3.0;
       const t = ((elapsed + (h.phase || 0)) % period) / period;
@@ -679,6 +733,8 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.restore();
   }
 
+  drawCompanions(ctx, state, cam.x, cam.y);
+
   // 13. 4th-Plane Foreground Silhouette Tufts (1.22x parallax)
   ctx.fillStyle = "rgba(8, 12, 20, 0.55)";
   const fgOff = Math.round(cam.x * 1.22) % 180;
@@ -706,6 +762,21 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.fillStyle = "#f8fafc";
     ctx.textAlign = "left";
     ctx.fillText(s.text, bx + 6, by + 11);
+    ctx.restore();
+  }
+
+  // Visual Wind-Gust Gauge (accessible equivalent for crosswind audio/timing)
+  if (level.windGusts) {
+    ctx.save();
+    ctx.fillStyle = "rgba(11, 16, 32, 0.86)";
+    ctx.fillRect(vw * 0.5 - 56, 36, 112, 16);
+    ctx.strokeStyle = windState?.active ? "#45e0d0" : "#64748b";
+    ctx.strokeRect(vw * 0.5 - 55.5, 36.5, 111, 15);
+    ctx.font = "bold 9px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = windState?.active ? "#7ef5e8" : "#cbd5e1";
+    const dirLabel = windState?.dir > 0 ? "EAST >>>" : "<<< WEST";
+    ctx.fillText(windState?.active ? `GUST ${dirLabel}` : "WIND CALM", vw * 0.5, 47);
     ctx.restore();
   }
 

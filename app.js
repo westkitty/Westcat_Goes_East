@@ -5,6 +5,7 @@ import { createGameLoop } from "./src/engine/loop.js";
 import { aabbOverlap, PHYSICS, stepPlayerPhysics, updatePlatformStates } from "./src/engine/physics.js";
 import { renderBiomeBackground } from "./src/game/backgrounds.js";
 import { createCamera, triggerShake, updateCamera } from "./src/game/camera.js";
+import { updateCompanions } from "./src/game/companions.js";
 import {
   createPlayer,
   spawnFloatingText,
@@ -14,7 +15,7 @@ import {
 } from "./src/game/entities.js";
 import { renderGame } from "./src/game/renderer.js";
 import { cloneLevel, LEVELS } from "./src/levels/index.js";
-import { isSkinUnlocked, loadSave, writeSave } from "./src/ui/storage.js";
+import { getStorageStatus, isSkinUnlocked, loadSave, writeSave } from "./src/ui/storage.js";
 
 const VIEW_W = 640;
 const VIEW_H = 360;
@@ -35,6 +36,8 @@ const els = {
   bossTrail: document.getElementById("hud-boss-trail"),
   bossFill: document.getElementById("hud-boss-fill"),
   stageBanner: document.getElementById("stage-banner"),
+  saveNotice: document.getElementById("save-notice"),
+  companionCue: document.getElementById("companion-cue"),
   touch: document.getElementById("touch-controls"),
   title: document.getElementById("screen-title"),
   levels: document.getElementById("screen-levels"),
@@ -106,6 +109,36 @@ function showOverlay(targetEl) {
     if (el) el.classList.add("hidden");
   });
   if (targetEl) targetEl.classList.remove("hidden");
+}
+
+let saveNoticeTimeout = 0;
+function showSaveNotice(msg) {
+  if (!els.saveNotice || !msg) return;
+  if (saveNoticeTimeout) clearTimeout(saveNoticeTimeout);
+  els.saveNotice.textContent = msg;
+  els.saveNotice.classList.remove("hidden");
+  saveNoticeTimeout = window.setTimeout(() => {
+    els.saveNotice.classList.add("hidden");
+  }, 5500);
+}
+
+function persistSave() {
+  const res = writeSave(save);
+  if (!res.ok && res.message) {
+    showSaveNotice(res.message);
+  }
+  return res;
+}
+
+function showCompanionCue(cue) {
+  if (!els.companionCue) return;
+  if (!cue) {
+    els.companionCue.classList.add("hidden");
+    return;
+  }
+  const visual = cue.audioCueText ? `<span class="cue-visual">[Cue: ${cue.audioCueText}]</span>` : "";
+  els.companionCue.innerHTML = `<span class="cue-speaker">${cue.speaker}:</span>${cue.line}${visual}`;
+  els.companionCue.classList.remove("hidden");
 }
 
 function showStageBanner(text) {
@@ -214,11 +247,14 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
     hitstop: 0,
     afterimageTimer: 0,
     revealed: false,
+    companionFlags: {},
+    companionCueTimer: 0,
     settings: save.settings,
   };
 
+  showCompanionCue(null);
   save.progress.resume = { levelIndex: currentLevelIndex, sectionIndex: currentSectionIndex };
-  writeSave(save);
+  persistSave();
 
   if (showComic && currentSectionIndex === 0 && level.comic) {
     mode = "comic";
@@ -352,7 +388,7 @@ function completeStage() {
     bestScore: Math.max(prev.bestScore, score),
     bestTime: prev.bestTime ? Math.min(prev.bestTime, stageTimer) : stageTimer,
   };
-  writeSave(save);
+  persistSave();
 
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
@@ -418,6 +454,7 @@ function updateGame(dt) {
   }
 
   updatePlatformStates(level.platforms, dt, state.elapsed);
+  updateCompanions(state, dt, showCompanionCue);
 
   stepPlayerPhysics(player, input, level, dt, {
     windForce: windState.force,
@@ -710,7 +747,7 @@ function updateGame(dt) {
           save.progress.abilities.doubleJump = true;
           spawnFloatingText(popups, c.x + 8, c.y, "DOUBLE JUMP!", "#f15bb5");
         }
-        writeSave(save);
+        persistSave();
         audio.sfx.powerup();
       }
       spawnParticles(particles, c.x + 8, c.y + 8, "#ffe047", 8, 90);
@@ -835,7 +872,7 @@ function populateSkins() {
     btn.innerHTML = `<strong>${skin.name}</strong><br><small>${unlocked ? "Unlocked" : `Unlock: ${skin.unlock}`}</small>`;
     btn.addEventListener("click", () => {
       save.settings.skin = skin.id;
-      writeSave(save);
+      persistSave();
       populateSkins();
     });
     els.skinsGrid.appendChild(btn);
@@ -931,7 +968,7 @@ function bindUI() {
   document.getElementById("opt-volume").addEventListener("input", (e) => {
     save.settings.volume = Number(e.target.value) / 100;
     audio.syncVolume();
-    writeSave(save);
+    persistSave();
   });
   const toggleMap = {
     "opt-muted": "muted",
@@ -945,13 +982,17 @@ function bindUI() {
     document.getElementById(elId).addEventListener("change", (e) => {
       save.settings[key] = e.target.checked;
       audio.syncVolume();
-      writeSave(save);
+      persistSave();
     });
   });
 }
 
 async function init() {
   bindUI();
+  const initialStorage = getStorageStatus();
+  if (!initialStorage.ok && initialStorage.message) {
+    showSaveNotice(initialStorage.message);
+  }
   bundle = await loadAssetBundle("./assets/manifest.json");
   loop.start();
 

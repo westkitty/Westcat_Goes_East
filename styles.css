@@ -562,3 +562,80 @@ h2 {
     justify-content: center;
   }
 }
+
+.save-notice {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(92%, 520px);
+  background: rgba(127, 29, 29, 0.94);
+  border: 2px solid #fca5a5;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fef2f2;
+  text-align: center;
+  z-index: 25;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.companion-cue {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(90%, 560px);
+  background: rgba(11, 16, 32, 0.92);
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text);
+  z-index: 13;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.companion-cue .cue-speaker {
+  font-weight: 800;
+  color: var(--gold);
+  margin-right: 6px;
+}
+
+.companion-cue .cue-visual {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: #9be7ff;
+}
+
+@media (max-width: 520px) {
+  .touch-controls {
+    left: 6px;
+    right: 6px;
+    bottom: 8px;
+  }
+  .touch-cluster {
+    gap: 4px;
+  }
+  .tc-btn {
+    width: 56px;
+    height: 56px;
+    font-size: 0.74rem;
+  }
+  .tc-jump {
+    min-width: 58px;
+    min-height: 58px;
+  }
+  .stage-banner {
+    top: 34%;
+    font-size: 0.85rem;
+    padding: 8px 14px;
+  }
+}

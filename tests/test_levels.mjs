@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { LEVELS } from "../src/levels/index.js";
 
+function boxesOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
 test("all 5 Duncan BC levels have 3 connected sections (15 total) on 16px grid with fair gaps", () => {
   assert.equal(LEVELS.length, 5);
   const expectedRoles = ["Establish", "Transform", "Pay off"];
@@ -21,6 +25,19 @@ test("all 5 Duncan BC levels have 3 connected sections (15 total) on 16px grid w
         assert.equal(p.x % 16, 0, `Level ${lvl.id}-${sec.index} platform x=${p.x} not 16px aligned`);
         assert.equal(p.y % 16, 0, `Level ${lvl.id}-${sec.index} platform y=${p.y} not 16px aligned`);
         assert.equal(p.w % 16, 0, `Level ${lvl.id}-${sec.index} platform w=${p.w} not 16px aligned`);
+      }
+
+      // Verify spawn and checkpoints sit above a solid static platform
+      const spawnSupported = sec.platforms.some(
+        (p) => !p.requiresReveal && sec.spawn.x >= p.x && sec.spawn.x <= p.x + p.w && p.y >= sec.spawn.y
+      );
+      assert.ok(spawnSupported, `Level ${lvl.id}-${sec.index} spawn must sit above a solid platform`);
+
+      for (const cp of sec.checkpoints) {
+        const cpSupported = sec.platforms.some(
+          (p) => !p.requiresReveal && cp.x >= p.x && cp.x + cp.w <= p.x + p.w && p.y >= cp.y
+        );
+        assert.ok(cpSupported, `Level ${lvl.id}-${sec.index} checkpoint at x=${cp.x} must sit on a solid platform`);
       }
 
       if (lvl.id === 5 && sec.index === 3) {
@@ -44,4 +61,47 @@ test("all 5 Duncan BC levels have 3 connected sections (15 total) on 16px grid w
       }
     });
   }
+});
+
+test("privacy, cultural respect (non-interactive totems/memorials), and companion recurrence", () => {
+  const counts = { dexter: 0, ember: 0, timbit: 0 };
+
+  for (const lvl of LEVELS) {
+    const metaText = JSON.stringify(lvl);
+    assert.ok(!/stoneridge/i.test(metaText), `Level ${lvl.id} must not reference private Stoneridge Rd`);
+    assert.ok(!/hockey_stick/i.test(metaText), `Level ${lvl.id} must not use removed hockey_stick obstacle`);
+
+    for (const sec of lvl.sections) {
+      for (const c of sec.companions || []) {
+        if (c.who in counts) counts[c.who] += 1;
+      }
+
+      // Enforce strict non-interactive clearance around totems and memorials
+      for (const lm of sec.landmarks || []) {
+        if (lm.kind !== "totem_marker" && lm.kind !== "cenotaph_silhouette") continue;
+        const lmBox = { x: lm.x - 8, y: lm.y, w: 36, h: 64 };
+
+        for (const h of sec.hazards || []) {
+          assert.ok(!boxesOverlap(lmBox, h), `Level ${lvl.id}-${sec.index} hazard overlaps ${lm.kind}`);
+        }
+        for (const e of sec.enemies || []) {
+          const patrolBox = { x: e.minX ?? e.x, y: e.y, w: (e.maxX ?? e.x + e.w) - (e.minX ?? e.x), h: e.h };
+          assert.ok(!boxesOverlap(lmBox, patrolBox), `Level ${lvl.id}-${sec.index} enemy patrol overlaps ${lm.kind}`);
+        }
+        for (const col of sec.collectibles || []) {
+          assert.ok(!boxesOverlap(lmBox, col), `Level ${lvl.id}-${sec.index} collectible overlaps ${lm.kind}`);
+        }
+        for (const cp of sec.checkpoints || []) {
+          assert.ok(!boxesOverlap(lmBox, cp), `Level ${lvl.id}-${sec.index} checkpoint overlaps ${lm.kind}`);
+        }
+        if (sec.resonator) {
+          assert.ok(!boxesOverlap(lmBox, sec.resonator), `Level ${lvl.id}-${sec.index} resonator overlaps ${lm.kind}`);
+        }
+      }
+    }
+  }
+
+  assert.ok(counts.dexter >= 3, `Dexter must recur across campaign (found ${counts.dexter})`);
+  assert.ok(counts.ember >= 3, `Ember must recur across campaign (found ${counts.ember})`);
+  assert.ok(counts.timbit >= 3, `Timbit must recur across campaign (found ${counts.timbit})`);
 });

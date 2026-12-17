@@ -1,28 +1,42 @@
 export const LEVEL_4 = {
   id: 4,
-  name: "Kinsol Trestle & Cowichan River",
-  subtitle: "Timber Wall-Jumps → Crosswind Gorge → Ancient Resonator",
+  name: "Kinsol Trestle (Koksilah River)",
+  subtitle: "44m Timber Bents → 187m Crosswind Span → Ancient Resonator",
   parTime: 110,
   bgm: "level2",
   comic: {
-    kicker: "Cowichan Valley — Cedar Climb",
+    kicker: "Travel Cut → CVRD Area B (Kinsol Trestle)",
     panels: [
-      "4-1 Establish: Scale the Kinsol cedar shafts with Wall-Slide & Wall-Jump.",
-      "4-2 Transform: Read the Valley Crosswind gusts across the mid-span.",
-      "4-3 Pay off: Awaken the Ancient Crystal Resonator with your Yowl-Wave!"
+      "4-1 Establish: Scale the 44m Douglas-fir timber bents with Wall-Slide & Wall-Jump.",
+      "4-2 Transform: Read the Koksilah Gorge crosswind gauge across the 187m mid-span.",
+      "4-3 Pay off: Timbit traces the dormant harmonic; Smudge awakens the Ancient Resonator with Yowl-Wave!"
     ],
   },
   sections: [
     {
       index: 1,
       role: "Establish",
-      name: "Trestle Approach & Timber Shaft",
+      name: "Kinsol West Approach & Timber Bents",
       width: 1120,
       height: 360,
       spawn: { x: 48, y: 260 },
       goal: { x: 1056, y: 272, w: 32, h: 32 },
-      landmarks: [{ kind: "totem_marker", x: 160, y: 240 }],
-      signs: [{ x: 96, y: 288, text: "4-1 · Hold toward a wall to Wall-Slide, Jump to Wall-Kick!" }],
+      landmarks: [
+        { kind: "trailhead_board", x: 128, y: 268 },
+        { kind: "trestle_bents", x: 384, y: 216 },
+      ],
+      companions: [
+        {
+          id: "4-1-dexter",
+          who: "dexter",
+          x: 224,
+          y: 304,
+          line: "44 metres above the Koksilah. Press into the timber bents to slide slow, then kick across.",
+          audioCueText: "Gorge updraft whistle in timber shaft",
+          effect: "timber_draft",
+        },
+      ],
+      signs: [{ x: 96, y: 288, text: "4-1 · Hold toward a timber bent to Wall-Slide, Jump to Wall-Kick!" }],
       platforms: [
         { x: 0, y: 304, w: 320, h: 64, theme: "bamboo" },
         { x: 320, y: 176, w: 48, h: 192, theme: "bamboo" },
@@ -44,19 +58,32 @@ export const LEVEL_4 = {
     {
       index: 2,
       role: "Transform",
-      name: "Mid-Span Crosswind Gorge",
+      name: "187m Mid-Span Crosswinds",
       width: 1216,
       height: 360,
       tint: "rgba(45, 110, 125, 0.16)",
       windGusts: { period: 5.0, activeRatio: 0.42, strength: 95 },
       spawn: { x: 48, y: 260 },
       goal: { x: 1152, y: 272, w: 32, h: 32 },
-      landmarks: [],
-      signs: [{ x: 96, y: 288, text: "4-2 · Valley Crosswinds! Read the streaks before leaping!" }],
+      landmarks: [
+        { kind: "trestle_bents", x: 480, y: 216 },
+        { kind: "trestle_bents", x: 928, y: 216 },
+      ],
+      companions: [
+        {
+          id: "4-2-ember",
+          who: "ember",
+          x: 208,
+          y: 304,
+          line: "Watch the wind gauge at the top, Smudge. Ride the east gust across the high truss if you want the shield.",
+          effect: "kinsol_truss",
+        },
+      ],
+      signs: [{ x: 96, y: 288, text: "4-2 · Koksilah Crosswinds! Check the Wind Gauge before leaping!" }],
       platforms: [
         { x: 0, y: 304, w: 320, h: 64, theme: "bamboo" },
         { kind: "collapsing", x: 384, y: 272, w: 96, h: 16, collapseDelay: 0.65, state: "solid" },
-        { kind: "moving", x: 544, y: 272, originX: 576, originY: 272, rangeX: 48, rangeY: 0, speed: 1.6, w: 96, h: 16, theme: "bamboo" },
+        { kind: "moving", x: 544, y: 272, originX: 576, originY: 272, rangeX: 48, rangeY: 0, speed: 1.6, w: 96, h: 16, theme: "bamboo", emberRoute: true },
         { x: 720, y: 288, w: 240, h: 80, theme: "bamboo" },
         { x: 1024, y: 304, w: 192, h: 64, theme: "bamboo" },
       ],
@@ -80,18 +107,27 @@ export const LEVEL_4 = {
     {
       index: 3,
       role: "Pay off",
-      name: "The Ancient Resonator",
+      name: "East Bluff & Ancient Resonator",
       width: 1280,
       height: 360,
       tint: "rgba(25, 45, 78, 0.22)",
       spawn: { x: 48, y: 260 },
       goal: { x: 1184, y: 272, w: 32, h: 32 },
       resonator: { x: 256, y: 256, w: 32, h: 48, activated: false },
-      landmarks: [{ kind: "footprints", x: 128, y: 300, count: 5 }],
+      landmarks: [{ kind: "trailhead_board", x: 112, y: 268 }],
+      companions: [
+        {
+          id: "4-3-timbit",
+          who: "timbit",
+          x: 208,
+          y: 256,
+          line: "See the outline over the gorge, Smudge? Only your Yowl-Wave can wake the Ancient Resonator.",
+          effect: "resonator_harmonic",
+        },
+      ],
       signs: [{ x: 192, y: 288, text: "4-3 · Strike the Ancient Resonator with Yowl-Wave (X)!" }],
       platforms: [
         { x: 0, y: 304, w: 352, h: 64, theme: "bamboo" },
-        // Dormant Ancient Astral Bridges — materialize only when the player awakens the Resonator!
         { kind: "astral", requiresReveal: true, x: 432, y: 272, w: 112, h: 16 },
         { kind: "astral", requiresReveal: true, x: 624, y: 240, w: 112, h: 16 },
         { kind: "astral", requiresReveal: true, x: 816, y: 272, w: 112, h: 16 },

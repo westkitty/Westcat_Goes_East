@@ -1,14 +1,17 @@
 # Verification Evidence
 
-## Automated Checks (2026-12-17 — 5-Level × 3-Section Connected Campaign)
+## Automated Checks (2026-12-17 — `work/duncan-layout-rebuild`)
 - `python3 tools/build_manifest.py --verify` → `PASS: verified 12 manifest assets`
 - `python3 -m unittest discover -s tests -v` → `Ran 8 tests ... OK`
-- `node --test tests/*.mjs` → `6 passed, 0 failed` (validates all 5 levels × 3 sections = 15 playable sections, `Establish/Transform/Pay off` roles, `16px` grid alignment, `<=120px` gaps, `4-3` Resonator + `requiresReveal` bridges, `5-3` Boss, wall-slide/wall-jump, radial deadzone, coyote jump, collapsing platforms)
+- `node --test tests/*.mjs` → `11 passed, 0 failed` (validates 5 levels × 3 sections = 15 playable sections, `16px` grid alignment, `<=120px` gaps, spawn/checkpoint support, zero `Stoneridge` or `hockey_stick` references, non-interactive totem/memorial clearance, companion recurrence, physics invariants, and `tests/test_storage.mjs` corrupt/conflict/quota preservation)
 - `node --check app.js` → exit `0`
+- `git diff --check` → exit `0`
 
-## Live Browser QA (Local Server `http://127.0.0.1:8000/` at `1280×720`)
-- **Stage 1-1** (Title → Comic Intro → `1-1`): `0` console errors, `0` 404s (`33/33` requests).
-- **Stage 2-2** (`?level=2&section=2`): `0` console errors, `0` 404s (`50/50`); Giant Hockey Stick rendered.
-- **Stage 3-1** (`?level=3&section=1`): `0` console errors, `0` 404s (`50/50`); Cowichan Transit Bus & Yellow Footprints visible on sidewalk.
-- **Stage 4-3** (`?level=4&section=3`): `0` console errors, `0` 404s; Yowl-Wave (`X`) awakened the Ancient Resonator, materialized the Ancient Astral Bridges across the gorge, and shifted the sky to aurora twilight.
-- **Stage 5-3** (`?level=5&section=3`): `0` console errors, `0` 404s (`50/50`); Crystalline Owl Boss & bottom-center segmented HP bar active.
+## Live Browser QA (Loopback `http://127.0.0.1:8000/` via `browser` subagent)
+- **Normal Title → `1-1` Flow (1280×720, no query params):** `0` console errors; Title → Comic Intro (`Charles Hoey VC Memorial Park`) → `1-1` HUD → Dexter cue (`#companion-cue`) + Pause/Resume verified.
+- **Stage `2-2` (`?level=2&section=2`):** `0` console errors; `2-2 · Cowichan Community Centre Plaza` verified.
+- **Stage `4-3` (`?level=4&section=3`):** `0` console errors; Timbit cue + Yowl-Wave (`KeyX`) awakened the Ancient Resonator (`"The Ancient Astral Bridges Awaken!"`).
+- **Stage `5-3` (`?level=5&section=3`):** `0` console errors; Crystalline Owl Boss & bottom-center HP bar active; Yowl-Wave fired.
+- **Phone Viewport (`390×844` on `?level=1&section=1`):** `#touch-controls` visible; observed right-edge `JUMP` clip and banner overlap at `390×844` and applied `@media (max-width: 520px)` fix in `styles.css`.
+- **Browser Storage Edge-Case Gap:** `webview_browser` blocks `page.evaluate` / direct `localStorage` injection, so corrupt-JSON and multi-tab `rev` conflict tests are verified in Node (`tests/test_storage.mjs`) rather than live browser DevTools.
+- **Unverified Continuous Playthrough:** Sections `1-2`, `1-3`, `2-1`, `2-3`, `3-1`, `3-2`, `3-3`, `4-1`, `4-2`, `5-1`, `5-2` and a continuous `1-1` → `5-3` ending/replay run have not yet been played end-to-end in a live browser session.

@@ -2,14 +2,14 @@
 
 | Feature | Status | Verification |
 |---|---|---|
-| Real-Asset West Cat Sprite Atlas (`westcat_atlas.png`) | Implemented | `tools/build_manifest.py --verify` + visual `read_file` |
-| Enemy & Boss Atlases (`enemies_atlas.png`, `boss_owl.png`) | Implemented | `tools/build_manifest.py --verify` + visual `read_file` |
-| Fixed-Step 60Hz Loop + DPR Canvas | Implemented | `tests/test_physics.mjs` + Browser QA |
-| Coyote Time, Jump Buffer, Slide, Climb, Relics | Implemented | `tests/test_physics.mjs` |
-| Static, One-Way, Moving, Collapsing, Disappearing Platforms | Implemented | `tests/test_physics.mjs` + `tests/test_levels.mjs` |
-| Yowl-Wave Projectile & Stomp Combos | Implemented | Verified in live Browser QA (Snail defeated, +150) |
-| 4-Level Campaign + 3-Phase Crystalline Owl Boss | Implemented | `tests/test_levels.mjs` |
-| SNES/Genesis WebAudio BGM & SFX | Implemented | `node --check app.js` + `src/engine/audio.js` |
-| Touch Controls (`>=58px`), Gamepad Deadzone, Haptics | Implemented | `tests/test_physics.mjs` + resize fix in `app.js` |
-| Title, Level Select, Skins, Options, Tutorial, Credits, 3-Star Results | Implemented | Verified in live Browser QA (`localStorage` persistence) |
-| GitHub Pages CI/CD | Implemented | `.github/workflows/pages.yml` (`main` -> `dist-pages/`) |
+| Real-Asset Smudge Sprite Atlas (`westcat_atlas.png`) | Implemented (Provisional) | `tools/build_manifest.py --verify` + Browser QA |
+| Enemy & Boss Atlases (`enemies_atlas.png`, `boss_owl.png`) | Implemented | `tools/build_manifest.py --verify` |
+| Fixed-Step 60Hz Loop + `640×360` Pixel Canvas | Implemented | `tests/test_physics.mjs` + Browser QA |
+| Coyote Time, Jump Buffer, Slide, Climb, Wall-Jump, Relics | Implemented | `tests/test_physics.mjs` + Browser QA (`2-2`, `4-3`, `5-3`) |
+| Static, One-Way, Moving, Collapsing, Disappearing, Astral Platforms | Implemented | `tests/test_physics.mjs` + `tests/test_levels.mjs` |
+| 5-Level × 3-Section Duncan, BC Campaign (15 sections) | Implemented | `tests/test_levels.mjs` (15/15 structural); Browser QA (`1-1`, `2-2`, `4-3`, `5-3`) |
+| Consequential Companions (Dexter, Ember, Timbit) | Implemented | `tests/test_levels.mjs` + Browser QA (`1-1` Dexter, `4-3` Timbit) |
+| Non-Interactive Totem & Memorial Respect Clearance | Implemented | `tests/test_levels.mjs` (0 overlaps across all 15 sections) |
+| Storage Integrity (Corrupt/Conflict Preservation + Quota Notice) | Implemented | `tests/test_storage.mjs` (4/4 Node tests); browser `localStorage` injection blocked in `webview_browser` |
+| Touch Controls (`>=56px`), Gamepad Deadzone, Haptics | Implemented | `tests/test_physics.mjs` + Browser QA (`390×844` mobile layout fix applied) |
+| GitHub Pages CI/CD | Existing | `.github/workflows/pages.yml` (`main` -> `dist-pages/`) |
