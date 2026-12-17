@@ -159,11 +159,12 @@
         </div>
       </section>
 
-      <!-- Stage Comic Intro -->
+      <!-- Stage Comic / Postcard Intro -->
       <section id="screen-comic" class="overlay-screen hidden" aria-label="Stage story intro">
         <div class="modal-card comic-card">
           <p id="comic-kicker" class="eyebrow"></p>
           <h2 id="comic-title"></h2>
+          <div id="comic-schematic" class="postcard-schematic hidden"></div>
           <div id="comic-panels" class="comic-panels"></div>
           <div class="menu-actions">
             <button id="btn-comic-go" type="button" class="btn btn-primary">Let's Go! (Space)</button>
@@ -171,11 +172,12 @@
         </div>
       </section>
 
-      <!-- Pause Modal -->
+      <!-- Pause Modal + Duncan Trail Journal -->
       <section id="screen-pause" class="overlay-screen hidden" aria-label="Pause menu">
-        <div class="modal-card compact">
+        <div class="modal-card pause-card">
           <h2>Paused</h2>
-          <div class="menu-actions vertical">
+          <div id="pause-journal" class="pause-journal" aria-label="Duncan Trail Journal"></div>
+          <div class="menu-actions">
             <button id="btn-resume" type="button" class="btn btn-primary">Resume</button>
             <button id="btn-restart" type="button" class="btn btn-secondary">Restart Stage</button>
             <button id="btn-pause-options" type="button" class="btn btn-secondary">Options</button>
@@ -190,11 +192,7 @@
           <p class="eyebrow">Sunrise Over Duncan &amp; Cowichan Bay</p>
           <h2>Smudge Reclaims the East Gate!</h2>
           <p id="ending-summary" class="results-summary"></p>
-          <div class="comic-panels">
-            <div class="comic-panel">From Charles Hoey VC Memorial Park and the 1912 E&amp;N Station to Mount Tzouhalem, the Crystalline Owl's storm clears at dawn.</div>
-            <div class="comic-panel">The Ancient Resonator hums softly on the bluff east of Kinsol Trestle as Dexter, Ember, and a fleeting shimmer of Timbit watch the Cowichan Valley wake.</div>
-            <div class="comic-panel"><strong>Astral Guardian</strong> coat unlocked for Smudge! Replay any stage for 3-Star mastery.</div>
-          </div>
+          <div id="ending-recap" class="comic-panels"></div>
           <div class="menu-actions">
             <button id="btn-ending-replay" type="button" class="btn btn-primary">Play Again</button>
             <button id="btn-ending-title" type="button" class="btn btn-secondary">Title Screen</button>

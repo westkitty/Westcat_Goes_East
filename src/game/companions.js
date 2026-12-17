@@ -114,19 +114,33 @@ function drawEmberSprite(ctx, sx, sy, elapsed) {
 }
 
 function drawTimbitSprite(ctx, sx, sy, elapsed) {
-  // Subjective translucent shimmer silhouette (never solid physical presence)
-  const pulse = 0.32 + 0.22 * Math.sin(elapsed * 4.2);
-  const bob = Math.round(Math.sin(elapsed * 3.1) * 2);
+  // Subjective translucent shimmer silhouette matching Timbit-character-model-sheet-01.png
+  // (floating round-bellied pink creature, long snout, upturned tail; never solid/physical)
+  const pulse = 0.36 + 0.22 * Math.sin(elapsed * 4.2);
+  const bob = Math.round(Math.sin(elapsed * 3.1) * 2.5);
   ctx.save();
   ctx.globalAlpha = pulse;
-  ctx.fillStyle = "#f7a8d8";
-  ctx.fillRect(sx - 5, sy - 16 + bob, 10, 12);
-  ctx.fillRect(sx - 4, sy - 21 + bob, 8, 6);
-  ctx.fillRect(sx - 4, sy - 23 + bob, 2, 2);
-  ctx.fillRect(sx + 2, sy - 23 + bob, 2, 2);
+  // Upturned prehensile tail
+  ctx.fillStyle = "#d97c9b";
+  ctx.fillRect(sx - 10, sy - 10 + bob, 4, 4);
+  ctx.fillRect(sx - 12, sy - 16 + bob, 3, 7);
+  ctx.fillStyle = "#f5a7bd";
+  ctx.fillRect(sx - 11, sy - 18 + bob, 3, 3);
+  // Round floating body + shaded belly
+  ctx.fillStyle = "#f5a7bd";
+  ctx.fillRect(sx - 6, sy - 17 + bob, 12, 12);
+  ctx.fillStyle = "#d97c9b";
+  ctx.fillRect(sx - 4, sy - 11 + bob, 8, 5);
+  // Head, small ear-bumps, and long snout
+  ctx.fillStyle = "#f5a7bd";
+  ctx.fillRect(sx - 5, sy - 24 + bob, 10, 7);
+  ctx.fillRect(sx - 5, sy - 26 + bob, 2, 2);
+  ctx.fillRect(sx + 3, sy - 26 + bob, 2, 2);
+  ctx.fillRect(sx + 3, sy - 22 + bob, 5, 4); // Long snout
+  // Sly eyes
   ctx.fillStyle = "#7ef5e8";
-  ctx.fillRect(sx - 2, sy - 19 + bob, 1, 2);
-  ctx.fillRect(sx + 1, sy - 19 + bob, 1, 2);
+  ctx.fillRect(sx - 2, sy - 22 + bob, 2, 2);
+  ctx.fillRect(sx + 2, sy - 22 + bob, 2, 2);
   ctx.restore();
 }
 

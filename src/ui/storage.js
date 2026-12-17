@@ -4,6 +4,8 @@
  * and truthful write-failure reporting.
  */
 
+import { createEmptyJournal, normalizeJournal } from "../game/journal.js";
+
 export const STORAGE_KEY = "westcat_goes_east_save_v1";
 
 export const DEFAULT_SAVE = {
@@ -26,6 +28,7 @@ export const DEFAULT_SAVE = {
       airDash: false,
       doubleJump: false,
     },
+    journal: createEmptyJournal(),
     levels: {},
   },
 };
@@ -54,6 +57,7 @@ function mergeSaveData(parsed) {
         ...DEFAULT_SAVE.progress.abilities,
         ...(parsed.progress?.abilities || {}),
       },
+      journal: normalizeJournal(parsed.progress?.journal),
       levels: parsed.progress?.levels && typeof parsed.progress.levels === "object" ? { ...parsed.progress.levels } : {},
     },
   };

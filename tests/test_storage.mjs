@@ -40,7 +40,36 @@ test("loadSave preserves legacy v1 save fields without _meta", () => {
   assert.equal(loaded.progress.abilities.airDash, true);
   assert.equal(loaded.progress.abilities.doubleJump, true);
   assert.deepEqual(loaded.progress.resume, { levelIndex: 3, sectionIndex: 1 });
+  // Legacy saves without journal must NOT retroactively fabricate undocumented visits
+  assert.deepEqual(loaded.progress.journal, {
+    visitedSections: [],
+    completedLegs: [],
+    lastLandmark: "",
+  });
   assert.equal(mgr.getStorageStatus().ok, true);
+});
+
+test("journal updates persist via save manager and never bypass conflict protection", () => {
+  const storage = makeMemoryStorage();
+  const tabA = createSaveManager(storage);
+  const tabB = createSaveManager(storage);
+
+  const saveA = tabA.loadSave();
+  saveA.progress.journal.visitedSections.push("1-1");
+  saveA.progress.journal.lastLandmark = "Charles Hoey Park & E&N Station";
+  assert.equal(tabA.writeSave(saveA).ok, true);
+
+  const saveB = tabB.loadSave();
+  assert.deepEqual(saveB.progress.journal.visitedSections, ["1-1"]);
+  saveB.progress.journal.completedLegs.push(1);
+  assert.equal(tabB.writeSave(saveB).ok, true);
+
+  // Stale Tab A cannot overwrite Tab B's journal progress
+  saveA.progress.journal.visitedSections.push("1-2");
+  const conflictRes = tabA.writeSave(saveA);
+  assert.equal(conflictRes.ok, false);
+  assert.equal(conflictRes.reason, "conflict");
+  assert.deepEqual(JSON.parse(storage.raw(STORAGE_KEY)).progress.journal.completedLegs, [1]);
 });
 
 test("corrupt storage bytes are preserved untouched and subsequent writeSave refuses to overwrite", () => {

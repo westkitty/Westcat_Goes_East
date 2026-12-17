@@ -4,6 +4,11 @@ export const LEVEL_5 = {
   subtitle: "Nevilane Traverse → Awesome Trail Ridge → Crystalline Owl Duel",
   parTime: 120,
   bgm: "boss",
+  travelCut: {
+    from: "Kinsol East Bluff",
+    to: "Mount Tzouhalem MFR (Nevilane Rd)",
+    note: "Regional travel cut — schematic route, not to scale",
+  },
   comic: {
     kicker: "Travel Cut → North Cowichan MFR (Mt. Tzouhalem)",
     panels: [
@@ -36,7 +41,7 @@ export const LEVEL_5 = {
       signs: [{ x: 96, y: 288, text: "5-1 · Nevilane Trailhead | Combine Air Dash & Double Jump!" }],
       platforms: [
         { x: 0, y: 304, w: 320, h: 64, theme: "obsidian" },
-        { kind: "disappearing", x: 384, y: 272, w: 96, h: 16, period: 3.4, duty: 0.62, phase: 0 },
+        { kind: "disappearing", x: 384, y: 272, w: 96, h: 16, period: 4.8, duty: 0.75, phase: 0 },
         { x: 544, y: 240, w: 128, h: 16, oneWay: true },
         { kind: "moving", x: 736, y: 272, originX: 768, originY: 272, rangeX: 40, rangeY: 0, speed: 1.7, w: 80, h: 16, theme: "obsidian" },
         { x: 896, y: 304, w: 224, h: 64, theme: "obsidian" },

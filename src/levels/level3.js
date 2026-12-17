@@ -4,6 +4,11 @@ export const LEVEL_3 = {
   subtitle: "Somenos Marsh → CVT Rail-Bed Cut → Koksilah Gorge",
   parTime: 110,
   bgm: "level3",
+  travelCut: {
+    from: "Evans Park / Somenos Creek",
+    to: "Cowichan Valley Trail",
+    note: "Regional travel cut — schematic route, not to scale",
+  },
   comic: {
     kicker: "Travel Cut → CVRD Cowichan Valley Trail",
     panels: [
@@ -127,8 +132,8 @@ export const LEVEL_3 = {
       signs: [{ x: 96, y: 288, text: "3-3 · Koksilah Gorge | Double-Jump across the cedar ledges!" }],
       platforms: [
         { x: 0, y: 304, w: 288, h: 64, theme: "bamboo" },
-        { kind: "disappearing", x: 352, y: 240, w: 96, h: 16, period: 3.4, duty: 0.62, phase: 0.4 },
-        { x: 512, y: 192, w: 128, h: 16, theme: "bamboo" },
+        { kind: "disappearing", x: 352, y: 256, w: 96, h: 16, period: 5.2, duty: 0.78, phase: 0 },
+        { x: 512, y: 208, w: 128, h: 16, theme: "bamboo" },
         { kind: "collapsing", x: 704, y: 224, w: 80, h: 16, collapseDelay: 0.55, state: "solid" },
         { x: 864, y: 304, w: 384, h: 64, theme: "bamboo" },
       ],
@@ -145,7 +150,7 @@ export const LEVEL_3 = {
         { kind: "fish", x: 1040, y: 280, w: 16, h: 16 },
       ],
       enemies: [
-        { kind: "bat", x: 592, y: 144, baseY: 144, w: 24, h: 20, minX: 480, maxX: 784, vx: -76, ampY: 16, hp: 1 },
+        { kind: "bat", x: 640, y: 128, baseY: 128, w: 24, h: 20, minX: 576, maxX: 800, vx: -72, ampY: 14, hp: 1 },
         { kind: "snail", x: 1024, y: 282, w: 24, h: 22, minX: 1008, maxX: 1136, vx: -48, hp: 1 },
       ],
     },

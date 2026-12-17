@@ -4,6 +4,11 @@ export const LEVEL_4 = {
   subtitle: "44m Timber Bents → 187m Crosswind Span → Ancient Resonator",
   parTime: 110,
   bgm: "level2",
+  travelCut: {
+    from: "Koksilah Cedar Gorge",
+    to: "Kinsol Trestle (CVRD Area B)",
+    note: "Regional travel cut — schematic route, not to scale",
+  },
   comic: {
     kicker: "Travel Cut → CVRD Area B (Kinsol Trestle)",
     panels: [
