@@ -187,6 +187,16 @@
       "columns": 4,
       "rows": 4
     },
+    "terrain_strips": {
+      "path": "assets/sprites/terrain_strips.png",
+      "kind": "tileset",
+      "bytes": 139764,
+      "sha256": "b32c6afe65fc57c4e421b7e2ab40ae7cee1738b7ca0e30b576633f68d56e34b2",
+      "cellWidth": 256,
+      "cellHeight": 32,
+      "columns": 1,
+      "rows": 8
+    },
     "bg_title": {
       "path": "assets/bg/bg_title.png",
       "kind": "background",

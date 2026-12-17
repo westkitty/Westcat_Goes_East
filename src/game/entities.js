@@ -65,7 +65,8 @@ export function resolvePlayerAnimation(player, input) {
 }
 
 export function spawnParticles(particles, x, y, color, count = 8, speed = 110) {
-  for (let i = 0; i < count; i++) {
+  if (particles.length >= 120) return;
+  for (let i = 0; i < count && particles.length < 120; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
     const spd = speed * (0.45 + Math.random() * 0.75);
     particles.push({
