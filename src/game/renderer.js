@@ -135,32 +135,43 @@ function drawPlatformProps(ctx, p, px, py, elapsed) {
 }
 
 function drawTiledPlatform(ctx, bundle, p, camX, camY, elapsed) {
+  const px = Math.round(p.x - camX);
+  const py = Math.round(p.y - camY);
+  if (p.requiresReveal && !p.revealed) {
+    // Faint dormant astral outline until the Resonator is awakened
+    ctx.save();
+    ctx.strokeStyle = "rgba(69, 224, 208, 0.28)";
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(px + 1, py + 1, p.w - 2, p.h - 2);
+    ctx.restore();
+    return;
+  }
   if (!isPlatformSolid(p)) return;
   const shakeX = p.kind === "collapsing" && p.state === "shaking" ? Math.round(Math.sin(elapsed * 55) * 2) : 0;
-  const px = Math.round(p.x - camX) + shakeX;
-  const py = Math.round(p.y - camY);
+  const sx = px + shakeX;
 
   if (p.oneWay || p.kind === "collapsing" || p.kind === "disappearing") {
     const stripId =
       p.kind === "collapsing" ? STRIP.COLLAPSE : p.kind === "disappearing" ? STRIP.ASTRAL : STRIP.WOOD;
     const alpha = p.kind === "disappearing" && p.warningNow ? (Math.sin(elapsed * 28) > 0 ? 0.95 : 0.3) : 1;
 
+    // Subtle shadow under floating platform
     ctx.fillStyle = "rgba(8, 12, 24, 0.35)";
-    ctx.fillRect(px + 2, py + p.h, p.w - 4, 3);
-    drawStripSpan(ctx, bundle, stripId, px, py - 4, p.w, 24, alpha);
+    ctx.fillRect(sx + 2, py + p.h, p.w - 4, 3);
+    drawStripSpan(ctx, bundle, stripId, sx, py - 4, p.w, 24, alpha);
 
     if (p.oneWay && p.w >= 80) {
       ctx.fillStyle = "#2d5e36";
-      const v1 = px + 18;
-      const v2 = px + p.w - 22;
+      const v1 = sx + 18;
+      const v2 = sx + p.w - 22;
       const sway = Math.round(Math.sin(elapsed * 2.2 + p.x * 0.05));
       ctx.fillRect(v1, py + p.h, 2, 10);
       ctx.fillRect(v1 + sway, py + p.h + 10, 2, 6);
       ctx.fillRect(v2, py + p.h, 2, 12);
     }
 
-    if (p.kind === "disappearing") {
-      drawGlow(ctx, px + p.w * 0.5, py + 8, Math.min(54, p.w * 0.55), "teal", "rgba(69, 224, 208, 0.25)");
+    if (p.kind === "disappearing" || p.requiresReveal) {
+      drawGlow(ctx, sx + p.w * 0.5, py + 8, Math.min(54, p.w * 0.55), "teal", "rgba(69, 224, 208, 0.25)");
     }
     return;
   }
@@ -170,19 +181,19 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, elapsed) {
   const fillStrip = theme === "obsidian" ? STRIP.OBSIDIAN : STRIP.ROCK;
 
   ctx.fillStyle = theme === "obsidian" ? "#1c1e2e" : "#3a281d";
-  ctx.fillRect(px, py + 6, p.w, p.h - 6);
+  ctx.fillRect(sx, py + 6, p.w, p.h - 6);
 
   for (let ry = 32; ry < p.h; ry += 32) {
-    drawStripSpan(ctx, bundle, fillStrip, px, py + ry, p.w, Math.min(32, p.h - ry));
+    drawStripSpan(ctx, bundle, fillStrip, sx, py + ry, p.w, Math.min(32, p.h - ry));
   }
-  drawStripSpan(ctx, bundle, topStrip, px, py - 6, p.w, 38);
+  drawStripSpan(ctx, bundle, topStrip, sx, py - 6, p.w, 38);
 
   // Crisp 2px dark beveled cliff edges
   ctx.fillStyle = "rgba(12, 14, 22, 0.65)";
-  ctx.fillRect(px, py, 2, p.h);
-  ctx.fillRect(px + p.w - 2, py, 2, p.h);
+  ctx.fillRect(sx, py, 2, p.h);
+  ctx.fillRect(sx + p.w - 2, py, 2, p.h);
 
-  drawPlatformProps(ctx, p, px, py, elapsed);
+  drawPlatformProps(ctx, p, sx, py, elapsed);
 }
 
 function findGroundYBelow(player, platforms) {
@@ -291,7 +302,19 @@ export function renderGame(ctx, bundle, state, alpha) {
   const cam = getCameraOffset(camera);
 
   // 1. 3-Plane Studio Pixel-Art Panorama + Cached Mist + Adaptive Weather
-  renderBiomeBackground(ctx, bundle, level, cam.x, elapsed, vw, vh, settings.highContrast, lowQuality);
+  renderBiomeBackground(
+    ctx,
+    bundle,
+    level,
+    cam.x,
+    elapsed,
+    vw,
+    vh,
+    settings.highContrast,
+    lowQuality,
+    level.tint || null,
+    Boolean(state.revealed)
+  );
 
   // 2. Duncan BC Real-World Landmarks & Ladders
   drawDuncanLandmarks(ctx, level.landmarks, cam.x, cam.y);
@@ -406,6 +429,23 @@ export function renderGame(ctx, bundle, state, alpha) {
     );
     if (cp.activated) {
       drawGlow(ctx, cx + 8, cy, 26, "teal", "rgba(69, 224, 208, 0.45)");
+    }
+  }
+
+  if (level.resonator) {
+    const rx = Math.round(level.resonator.x - cam.x);
+    const ry = Math.round(level.resonator.y - cam.y);
+    const active = Boolean(level.resonator.activated);
+    ctx.fillStyle = "#1c2233";
+    ctx.fillRect(rx + 4, ry + 8, 24, 40);
+    ctx.fillStyle = active ? "#45e0d0" : "#5a738e";
+    ctx.fillRect(rx + 10, ry, 12, 24);
+    ctx.fillStyle = active ? "#d9fff9" : "#9fb8cc";
+    ctx.fillRect(rx + 14, ry + 4, 4, 14);
+    if (active) {
+      drawGlow(ctx, rx + 16, ry + 14, 42, "teal", "rgba(69, 224, 208, 0.55)");
+    } else {
+      drawGlow(ctx, rx + 16, ry + 14, 22, "teal", "rgba(69, 224, 208, 0.22)");
     }
   }
 

@@ -19,6 +19,7 @@ export const DEFAULT_SAVE = {
     unlockedLevel: 1,
     totalCoins: 0,
     bossDefeated: false,
+    resume: { levelIndex: 0, sectionIndex: 0 },
     abilities: {
       airDash: false,
       doubleJump: false,

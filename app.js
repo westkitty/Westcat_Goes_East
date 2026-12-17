@@ -47,6 +47,8 @@ const els = {
   comicKicker: document.getElementById("comic-kicker"),
   comicTitle: document.getElementById("comic-title"),
   comicPanels: document.getElementById("comic-panels"),
+  ending: document.getElementById("screen-ending"),
+  endingSummary: document.getElementById("ending-summary"),
   results: document.getElementById("screen-results"),
   levelGrid: document.getElementById("level-grid"),
   skinsGrid: document.getElementById("skins-grid"),
@@ -59,8 +61,9 @@ const els = {
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "playing" | "paused" | "results"
+let mode = "title"; // "title" | "playing" | "paused" | "results" | "comic" | "ending"
 let currentLevelIndex = 0;
+let currentSectionIndex = 0;
 let titleTime = 0;
 let bannerTimeout = 0;
 let gameState = null;
@@ -99,7 +102,7 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 function showOverlay(targetEl) {
-  [els.title, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.results].forEach((el) => {
+  [els.title, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.ending, els.results].forEach((el) => {
     if (el) el.classList.add("hidden");
   });
   if (targetEl) targetEl.classList.remove("hidden");
@@ -129,7 +132,7 @@ function syncHud() {
     (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}"></span>`
   ).join("");
   els.lives.textContent = `LIVES ${lives}`;
-  els.level.textContent = `${level.id}. ${level.name}`;
+  els.level.textContent = `${level.id}-${level.sectionIndex} · ${level.sectionName}`;
   els.coins.textContent = `${coins}`;
   els.score.textContent = `SCORE ${score}`;
   els.timer.textContent = formatTime(stageTimer);
@@ -161,13 +164,30 @@ function syncHud() {
   }
 }
 
-function startLevel(index, showComic = false) {
+function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
   currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
-  const level = cloneLevel(LEVELS[currentLevelIndex]);
+  const levelMeta = LEVELS[currentLevelIndex];
+  currentSectionIndex = Math.max(0, Math.min(levelMeta.sections.length - 1, sectionIdx));
+  const sec = cloneLevel(levelMeta.sections[currentSectionIndex]);
+  const level = {
+    ...sec,
+    id: levelMeta.id,
+    name: levelMeta.name,
+    parTime: levelMeta.parTime,
+    bgm: levelMeta.bgm,
+    comic: levelMeta.comic,
+    sectionIndex: sec.index,
+    sectionName: sec.name,
+    sectionRole: sec.role,
+  };
+
   const player = createPlayer(level.spawn, save.progress.abilities);
   if (save.settings.assistMode) {
     player.maxHp = 6;
     player.hp = 6;
+  }
+  if (carry) {
+    player.hp = Math.min(player.maxHp, carry.hp);
   }
 
   gameState = {
@@ -186,17 +206,21 @@ function startLevel(index, showComic = false) {
     afterimages: [],
     popups: [],
     input: inputManager.poll(),
-    score: 0,
-    coins: 0,
-    lives: save.settings.assistMode ? 5 : 3,
+    score: carry ? carry.score : 0,
+    coins: carry ? carry.coins : 0,
+    lives: carry ? carry.lives : save.settings.assistMode ? 5 : 3,
     elapsed: 0,
-    stageTimer: 0,
+    stageTimer: carry ? carry.stageTimer : 0,
     hitstop: 0,
     afterimageTimer: 0,
+    revealed: false,
     settings: save.settings,
   };
 
-  if (showComic && level.comic) {
+  save.progress.resume = { levelIndex: currentLevelIndex, sectionIndex: currentSectionIndex };
+  writeSave(save);
+
+  if (showComic && currentSectionIndex === 0 && level.comic) {
     mode = "comic";
     loop.setPaused(true);
     els.hud.classList.add("hidden");
@@ -222,7 +246,34 @@ function beginPlayingStage() {
   audio.setBgmTheme(level.bgm || "level1");
   loop.setPaused(false);
   syncHud();
-  showStageBanner(`Stage ${level.id} — ${level.name}`);
+  showStageBanner(`${level.id}-${level.sectionIndex} · ${level.sectionName}`);
+}
+
+function triggerResonatorReveal(state) {
+  const { level, rings, particles, popups, camera } = state;
+  if (!level.resonator || level.resonator.activated) return;
+  level.resonator.activated = true;
+  state.revealed = true;
+  for (const p of level.platforms) {
+    if (p.requiresReveal) p.revealed = true;
+  }
+  if (typeof audio.hush === "function") audio.hush(0.75);
+  setTimeout(() => {
+    if (typeof audio.sfx?.resonator === "function") audio.sfx.resonator();
+  }, 180);
+  triggerShake(camera, 4, 0.35, save.settings.reducedMotion);
+  rings.push({
+    x: level.resonator.x + 16,
+    y: level.resonator.y + 16,
+    r: 8,
+    speed: 260,
+    life: 1.4,
+    maxLife: 1.4,
+    color: "#45e0d0",
+  });
+  spawnParticles(particles, level.resonator.x + 16, level.resonator.y + 16, "#45e0d0", 24, 150);
+  spawnFloatingText(popups, level.resonator.x + 16, level.resonator.y - 10, "RESONATOR AWAKENED!", "#45e0d0");
+  showStageBanner("The Ancient Astral Bridges Awaken!");
 }
 
 function damagePlayer(amount = 1) {
@@ -261,21 +312,39 @@ function damagePlayer(amount = 1) {
   }
 }
 
+function completeSectionOrStage() {
+  const levelMeta = LEVELS[currentLevelIndex];
+  if (currentSectionIndex < levelMeta.sections.length - 1) {
+    audio.sfx.checkpoint();
+    startLevel(currentLevelIndex, false, currentSectionIndex + 1, {
+      score: gameState.score,
+      coins: gameState.coins,
+      lives: gameState.lives,
+      hp: gameState.player.hp,
+      stageTimer: gameState.stageTimer,
+    });
+    return;
+  }
+  completeStage();
+}
+
 function completeStage() {
-  mode = "results";
   loop.setPaused(true);
   audio.setBgmTheme("none");
   audio.sfx.victory();
 
   const { level, score, coins, stageTimer, player } = gameState;
-  const totalFish = level.collectibles.filter((c) => c.kind === "fish").length || 1;
   let stars = 1;
   if (stageTimer <= level.parTime) stars += 1;
-  if (coins >= Math.ceil(totalFish * 0.65) || player.hp >= player.maxHp - 1) stars += 1;
+  if (coins >= 8 || player.hp >= player.maxHp - 1) stars += 1;
 
   save.progress.unlockedLevel = Math.max(save.progress.unlockedLevel, Math.min(LEVELS.length, level.id + 1));
   save.progress.totalCoins = (save.progress.totalCoins || 0) + coins;
   if (level.boss) save.progress.bossDefeated = true;
+  save.progress.resume = {
+    levelIndex: Math.min(LEVELS.length - 1, currentLevelIndex + (level.boss ? 0 : 1)),
+    sectionIndex: 0,
+  };
   const prev = save.progress.levels[level.id] || { stars: 0, bestScore: 0 };
   save.progress.levels[level.id] = {
     cleared: true,
@@ -287,9 +356,19 @@ function completeStage() {
 
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
-  els.resultsTitle.textContent = level.boss ? "Victory! Eastern Spire Cleared!" : `${level.name} Cleared!`;
+
+  if (level.boss) {
+    mode = "ending";
+    const totalStars = Object.values(save.progress.levels).reduce((acc, r) => acc + (r.stars || 0), 0);
+    els.endingSummary.textContent = `Final Score ${score} • Total Stars ${totalStars}/${LEVELS.length * 3} • Total Fish ${save.progress.totalCoins}`;
+    showOverlay(els.ending);
+    return;
+  }
+
+  mode = "results";
+  els.resultsTitle.textContent = `${level.name} Cleared!`;
   els.resultsStars.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
-  els.resultsSummary.textContent = `Score ${score} • Fish ${coins}/${totalFish} • Time ${formatTime(stageTimer)}`;
+  els.resultsSummary.textContent = `Score ${score} • Fish ${coins} • Time ${formatTime(stageTimer)}`;
   els.btnNextLevel.classList.toggle("hidden", currentLevelIndex >= LEVELS.length - 1);
   showOverlay(els.results);
 }
@@ -413,6 +492,27 @@ function updateGame(dt) {
           audio.sfx.stomp(1);
         }
         break;
+      }
+    }
+
+    if (!remove && level.resonator && !level.resonator.activated && aabbOverlap(yw, level.resonator)) {
+      remove = true;
+      triggerResonatorReveal(state);
+    }
+
+    // Yowl-Wave Crystal Parry
+    if (!remove) {
+      for (let j = bossProjectiles.length - 1; j >= 0; j--) {
+        if (aabbOverlap(yw, bossProjectiles[j])) {
+          const bp = bossProjectiles[j];
+          bossProjectiles.splice(j, 1);
+          remove = true;
+          state.score += 50;
+          spawnParticles(particles, bp.x + 6, bp.y + 6, "#d9fff9", 8, 120);
+          spawnFloatingText(popups, bp.x + 6, bp.y, "PARRY +50", "#45e0d0");
+          audio.sfx.parry();
+          break;
+        }
       }
     }
 
@@ -627,9 +727,14 @@ function updateGame(dt) {
     }
   }
 
+  // Ancient Resonator touch trigger (fallback in addition to Yowl-Wave)
+  if (level.resonator && !level.resonator.activated && aabbOverlap(player, level.resonator)) {
+    triggerResonatorReveal(state);
+  }
+
   // Goal
   if (!level.boss && level.goal && aabbOverlap(player, level.goal)) {
-    completeStage();
+    completeSectionOrStage();
     return;
   }
 
@@ -644,7 +749,7 @@ function updateGame(dt) {
   }
   for (let i = rings.length - 1; i >= 0; i--) {
     const rg = rings[i];
-    rg.r += 75 * dt;
+    rg.r += (rg.speed || 75) * dt;
     rg.life -= dt;
     if (rg.life <= 0) rings.splice(i, 1);
   }
@@ -749,10 +854,18 @@ function syncOptionControls() {
 }
 
 function bindUI() {
-  els.btnContinue.classList.toggle("hidden", (save.progress.unlockedLevel || 1) <= 1);
+  els.btnContinue.classList.toggle("hidden", (save.progress.unlockedLevel || 1) <= 1 && !(save.progress.resume?.sectionIndex > 0));
 
-  document.getElementById("btn-play").addEventListener("click", () => startLevel(0, true));
-  els.btnContinue.addEventListener("click", () => startLevel((save.progress.unlockedLevel || 1) - 1, true));
+  document.getElementById("btn-play").addEventListener("click", () => startLevel(0, true, 0));
+  els.btnContinue.addEventListener("click", () => {
+    const res = save.progress.resume || { levelIndex: (save.progress.unlockedLevel || 1) - 1, sectionIndex: 0 };
+    startLevel(res.levelIndex, false, res.sectionIndex);
+  });
+  document.getElementById("btn-ending-replay").addEventListener("click", () => startLevel(0, true, 0));
+  document.getElementById("btn-ending-title").addEventListener("click", () => {
+    mode = "title";
+    showOverlay(els.title);
+  });
   document.getElementById("btn-comic-go").addEventListener("click", () => {
     if (mode === "comic" && gameState) beginPlayingStage();
   });
@@ -842,11 +955,12 @@ async function init() {
   bundle = await loadAssetBundle("./assets/manifest.json");
   loop.start();
 
-  // Optional direct stage launch via ?level=1..4 for QA/playtesting
+  // Optional direct stage/section launch via ?level=1..5&section=1..3 for QA/playtesting
   const params = new URLSearchParams(window.location.search);
   const lvlParam = Number(params.get("level"));
+  const secParam = Number(params.get("section")) || 1;
   if (lvlParam >= 1 && lvlParam <= LEVELS.length) {
-    startLevel(lvlParam - 1);
+    startLevel(lvlParam - 1, false, Math.max(0, Math.min(2, secParam - 1)));
   }
 }
 

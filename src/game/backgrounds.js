@@ -56,8 +56,8 @@ function getMistOverlay(levelId, vw, vh, highContrast) {
   return c;
 }
 
-export function renderBiomeBackground(ctx, bundle, level, camX, elapsed, vw, vh, highContrast, lowQuality = false) {
-  const bgId = BIOME_BG[level.id] || "bg_meadow";
+export function renderBiomeBackground(ctx, bundle, level, camX, elapsed, vw, vh, highContrast, lowQuality = false, sectionTint = null, revealed = false) {
+  const bgId = revealed && level.id === 4 ? "bg_spire" : BIOME_BG[level.id] || "bg_meadow";
   const img = bundle.images[bgId];
 
   if (img) {
@@ -99,6 +99,11 @@ export function renderBiomeBackground(ctx, bundle, level, camX, elapsed, vw, vh,
   ctx.lineTo(vw, vh);
   ctx.closePath();
   ctx.fill();
+
+  if (sectionTint) {
+    ctx.fillStyle = sectionTint;
+    ctx.fillRect(0, 0, vw, vh);
+  }
 
   if (highContrast) {
     ctx.fillStyle = "rgba(8, 12, 24, 0.36)";

@@ -70,6 +70,7 @@ export function createAudioEngine(getSettings) {
   let bgmTimer = 0;
   let stepIndex = 0;
   let currentTheme = "none";
+  let hushUntil = 0;
 
   function ensureContext() {
     if (typeof window === "undefined") return null;
@@ -143,6 +144,7 @@ export function createAudioEngine(getSettings) {
   function tickBgm() {
     const theme = THEMES[currentTheme];
     if (!theme || getSettings().muted || !ctx || ctx.state !== "running") return;
+    if (performance.now() < hushUntil) return;
 
     const i = stepIndex;
     const mFreq = theme.melody[i % theme.melody.length];
@@ -180,6 +182,9 @@ export function createAudioEngine(getSettings) {
     unlock() {
       ensureContext();
       syncVolume();
+    },
+    hush(seconds = 0.75) {
+      hushUntil = performance.now() + seconds * 1000;
     },
     syncVolume,
     setBgmTheme,
@@ -225,6 +230,14 @@ export function createAudioEngine(getSettings) {
         [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
           setTimeout(() => playTone(f, 0.17, "triangle", 0.11), idx * 90);
         });
+      },
+      resonator() {
+        [261.63, 392.0, 523.25, 659.25, 783.99].forEach((f, idx) => {
+          setTimeout(() => playTone(f, 0.55, "triangle", 0.11), idx * 70);
+        });
+      },
+      parry() {
+        playTone(1174.66, 0.08, "square", 0.09, 1760);
       },
     },
     destroy() {

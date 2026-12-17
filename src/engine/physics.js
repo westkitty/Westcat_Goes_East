@@ -76,6 +76,7 @@ export function updatePlatformStates(platforms, dt, elapsed) {
 }
 
 export function isPlatformSolid(p) {
+  if (p.requiresReveal && !p.revealed) return false;
   if (p.kind === "collapsing") return p.state !== "fallen";
   if (p.kind === "disappearing") return p.solidNow !== false;
   return true;
