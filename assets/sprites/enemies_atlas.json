@@ -1,7 +1,7 @@
 {
   "image": "assets/sprites/enemies_atlas.png",
-  "cellWidth": 32,
-  "cellHeight": 32,
+  "cellWidth": 48,
+  "cellHeight": 48,
   "columns": 4,
   "rows": 3,
   "animations": {

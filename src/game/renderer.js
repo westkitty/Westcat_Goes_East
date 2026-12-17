@@ -1,9 +1,9 @@
 /**
- * Native 640x360 Pixel-Art Canvas2D Renderer:
+ * Native 640x360 Studio 32-Bit Pixel-Art Renderer:
  * - Integer-snapped coordinates + imageSmoothingEnabled = false
- * - 9-slice auto-tiling for Meadow, Bamboo, and Obsidian terrain
- * - Animated Lava (3f), Spinning Fish Treats (4f), Wildflowers, Grass Tufts, Crystals, Torii Shrine
- * - Squash-and-stretch West Cat with indexed-palette skins + Dash/Zoomies afterimages
+ * - 32x32 studio pixel tiles (Meadow, Stone, Bamboo, Obsidian, One-Way, Collapsing, Astral, Spikes, Lava, Torii)
+ * - Grounded pixel drop-shadows + additive lighting halos around lanterns, lava, astral platforms, relics, and Boss
+ * - 64x64 West Cat with squash-and-stretch + afterimages + 48x48 enemies + 128x128 Boss Owl
  */
 
 import { isPlatformSolid } from "../engine/physics.js";
@@ -11,49 +11,45 @@ import { renderBiomeBackground } from "./backgrounds.js";
 import { getCameraOffset } from "./camera.js";
 import { resolvePlayerAnimation } from "./entities.js";
 
+// 4x4 studio tileset indices (32x32 cells in assets/sprites/world_tiles.png)
 const TILE = {
-  GRASS_L: 0,
-  GRASS_M: 1,
-  GRASS_R: 2,
-  DIRT: 3,
-  BAMBOO_L: 4,
-  BAMBOO_M: 5,
-  BAMBOO_R: 6,
-  BAMBOO_FILL: 7,
-  OBS_L: 8,
-  OBS_M: 9,
-  OBS_R: 10,
-  OBS_FILL: 11,
-  ONEWAY: 12,
-  COLLAPSE: 13,
-  ASTRAL: 14,
-  LADDER: 15,
-  SPIKES: 16,
-  LAVA_0: 17,
-  FISH_0: 20,
-  HEART: 24,
-  ZOOMIES: 26,
-  SHIELD: 27,
-  RELIC: 28,
-  CP_OFF: 29,
-  CP_ON: 30,
-  SIGN: 31,
-  FLOWER: 32,
-  TUFT: 33,
-  CRYSTAL: 34,
-  TORII_TL: 35,
-  TORII_TR: 36,
-  TORII_BL: 37,
-  TORII_BR: 38,
+  GRASS: 0,
+  STONE: 1,
+  BAMBOO: 2,
+  OBSIDIAN: 3,
+  ONEWAY: 4,
+  COLLAPSE: 5,
+  ASTRAL: 6,
+  SPIKES: 7,
+  LAVA: 8,
+  FISH: 9,
+  HEART: 10,
+  ZOOMIES: 11,
+  SHIELD: 12,
+  RELIC: 13,
+  LANTERN: 14,
+  TORII: 15,
 };
 
-function drawTile(ctx, bundle, tileId, dx, dy, alpha = 1) {
+function drawTile(ctx, bundle, tileId, dx, dy, dw = 32, dh = 32, alpha = 1, filter = null) {
   const img = bundle.images.world_tiles;
-  const sx = (tileId % 16) * 16;
-  const sy = Math.floor(tileId / 16) * 16;
+  const sx = (tileId % 4) * 32;
+  const sy = Math.floor(tileId / 4) * 32;
   ctx.save();
   if (alpha !== 1) ctx.globalAlpha = alpha;
-  ctx.drawImage(img, sx, sy, 16, 16, Math.round(dx), Math.round(dy), 16, 16);
+  if (filter) ctx.filter = filter;
+  ctx.drawImage(img, sx, sy, 32, 32, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+  ctx.restore();
+}
+
+function drawGlow(ctx, cx, cy, r, color) {
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, r);
+  grad.addColorStop(0, color);
+  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(Math.round(cx - r), Math.round(cy - r), r * 2, r * 2);
   ctx.restore();
 }
 
@@ -67,39 +63,31 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, elapsed) {
     const tileId =
       p.kind === "collapsing" ? TILE.COLLAPSE : p.kind === "disappearing" ? TILE.ASTRAL : TILE.ONEWAY;
     const alpha = p.kind === "disappearing" && p.warningNow ? (Math.sin(elapsed * 28) > 0 ? 0.95 : 0.3) : 1;
-    for (let ox = 0; ox < p.w; ox += 16) {
-      drawTile(ctx, bundle, tileId, px + ox, py, alpha);
+    // Soft shadow under floating platform
+    ctx.fillStyle = "rgba(8, 12, 24, 0.35)";
+    ctx.fillRect(px + 2, py + p.h, p.w - 4, 4);
+    for (let ox = 0; ox < p.w; ox += 32) {
+      const w = Math.min(32, p.w - ox);
+      drawTile(ctx, bundle, tileId, px + ox, py, w, Math.max(18, p.h), alpha);
+    }
+    if (p.kind === "disappearing") {
+      drawGlow(ctx, px + p.w * 0.5, py + 8, Math.min(54, p.w * 0.6), "rgba(69, 224, 208, 0.22)");
     }
     return;
   }
 
   const theme = p.theme || "grass";
-  const topL = theme === "bamboo" ? TILE.BAMBOO_L : theme === "obsidian" ? TILE.OBS_L : TILE.GRASS_L;
-  const topM = theme === "bamboo" ? TILE.BAMBOO_M : theme === "obsidian" ? TILE.OBS_M : TILE.GRASS_M;
-  const topR = theme === "bamboo" ? TILE.BAMBOO_R : theme === "obsidian" ? TILE.OBS_R : TILE.GRASS_R;
-  const fill = theme === "bamboo" ? TILE.BAMBOO_FILL : theme === "obsidian" ? TILE.OBS_FILL : TILE.DIRT;
+  const topTile = theme === "bamboo" ? TILE.BAMBOO : theme === "obsidian" ? TILE.OBSIDIAN : TILE.GRASS;
+  const fillTile = theme === "obsidian" ? TILE.OBSIDIAN : theme === "bamboo" ? TILE.BAMBOO : TILE.STONE;
+  // Solid backing fill prevents any 1px rounded-corner tile notches from showing background sky
+  ctx.fillStyle = theme === "obsidian" ? "#1c1e2e" : theme === "bamboo" ? "#2d4222" : "#402a1d";
+  ctx.fillRect(px, py + 6, p.w, p.h - 6);
 
-  const cols = Math.ceil(p.w / 16);
-  const rows = Math.ceil(p.h / 16);
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const tx = px + c * 16;
-      const ty = py + r * 16;
-      if (r === 0) {
-        const tid = c === 0 ? topL : c === cols - 1 ? topR : topM;
-        drawTile(ctx, bundle, tid, tx, ty);
-        // Scatter wildflowers & grass tufts on meadow tops, crystals on obsidian
-        if (theme === "grass" && c > 0 && c < cols - 1) {
-          const hash = (Math.round(p.x / 16) + c * 7) % 11;
-          if (hash === 2) drawTile(ctx, bundle, TILE.FLOWER, tx, ty - 16);
-          else if (hash === 5 || hash === 9) drawTile(ctx, bundle, TILE.TUFT, tx, ty - 16);
-        } else if (theme === "obsidian" && c > 0 && c < cols - 1) {
-          if ((Math.round(p.x / 16) + c * 5) % 13 === 3) drawTile(ctx, bundle, TILE.CRYSTAL, tx, ty - 16);
-        }
-      } else {
-        drawTile(ctx, bundle, fill, tx, ty);
-      }
+  for (let ry = 0; ry < p.h; ry += 32) {
+    for (let ox = 0; ox < p.w; ox += 32) {
+      const w = Math.min(32, p.w - ox);
+      const h = Math.min(32, p.h - ry);
+      drawTile(ctx, bundle, ry === 0 ? topTile : fillTile, px + ox, py + ry, w, h);
     }
   }
 }
@@ -126,19 +114,23 @@ export function renderGame(ctx, bundle, state, alpha) {
   const vh = camera.viewH;
   const cam = getCameraOffset(camera);
 
-  // 1. 5-Layer Biome Parallax Background
-  renderBiomeBackground(ctx, level, cam.x, elapsed, vw, vh, settings.highContrast);
+  // 1. Studio 32-bit Pixel-Art Panorama + Dynamic Weather
+  renderBiomeBackground(ctx, bundle, level, cam.x, elapsed, vw, vh, settings.highContrast);
 
   // 2. Ladders
   for (const lad of level.ladders || []) {
     const lx = Math.round(lad.x - cam.x);
     const ly = Math.round(lad.y - cam.y);
-    for (let oy = 0; oy < lad.h; oy += 16) {
-      drawTile(ctx, bundle, TILE.LADDER, lx, ly + oy);
+    ctx.fillStyle = "#4a2e1b";
+    ctx.fillRect(lx + 2, ly, 3, lad.h);
+    ctx.fillRect(lx + lad.w - 5, ly, 3, lad.h);
+    ctx.fillStyle = "#b57c4a";
+    for (let ry = ly + 6; ry < ly + lad.h; ry += 12) {
+      ctx.fillRect(lx + 2, ry, lad.w - 4, 3);
     }
   }
 
-  // 3. 9-Slice Auto-Tiled Platforms & Props
+  // 3. 32x32 Studio Platforms
   for (const p of level.platforms) {
     drawTiledPlatform(ctx, bundle, p, cam.x, cam.y, elapsed);
   }
@@ -148,16 +140,15 @@ export function renderGame(ctx, bundle, state, alpha) {
     const hx = Math.round(h.x - cam.x);
     const hy = Math.round(h.y - cam.y);
     if (h.kind === "spikes") {
-      for (let ox = 0; ox < h.w; ox += 16) {
-        drawTile(ctx, bundle, TILE.SPIKES, hx + ox, hy);
+      for (let ox = 0; ox < h.w; ox += 24) {
+        drawTile(ctx, bundle, TILE.SPIKES, hx + ox, hy - 6, Math.min(24, h.w - ox), 24);
       }
     } else if (h.kind === "lava") {
-      const lavaFrame = TILE.LAVA_0 + (Math.floor(elapsed * 5) % 3);
-      for (let ox = 0; ox < h.w; ox += 16) {
-        for (let oy = 0; oy < h.h; oy += 16) {
-          drawTile(ctx, bundle, oy === 0 ? lavaFrame : TILE.LAVA_0, hx + ox, hy + oy);
-        }
+      const wave = Math.round(Math.sin(elapsed * 4) * 2);
+      for (let ox = 0; ox < h.w; ox += 32) {
+        drawTile(ctx, bundle, TILE.LAVA, hx + ox, hy + wave, Math.min(32, h.w - ox), 32);
       }
+      drawGlow(ctx, hx + h.w * 0.5, hy + 8, Math.min(120, h.w * 0.6), "rgba(255, 110, 30, 0.35)");
     } else if (h.kind === "laser") {
       const period = h.period || 3.0;
       const t = ((elapsed + (h.phase || 0)) % period) / period;
@@ -175,56 +166,48 @@ export function renderGame(ctx, bundle, state, alpha) {
         ctx.fillRect(hx + Math.floor(h.w * 0.4), hy, Math.max(2, Math.floor(h.w * 0.2)), h.h);
       }
     } else if (h.kind === "falling_rock") {
-      ctx.fillStyle = "#17141d";
-      ctx.fillRect(hx, hy, h.w, h.h);
-      ctx.fillStyle = "#6e5642";
-      ctx.fillRect(hx + 1, hy + 1, h.w - 2, h.h - 2);
-      ctx.fillStyle = "#9c7c5e";
-      ctx.fillRect(hx + 2, hy + 2, Math.floor(h.w * 0.5), Math.floor(h.h * 0.4));
+      drawTile(ctx, bundle, TILE.STONE, hx, hy, h.w, h.h);
     }
   }
 
-  // 5. Tutorial Signs
+  // 5. Tutorial Signs (wooden post; tooltip drawn after player so cat never overlaps text)
   for (const s of level.signs || []) {
     const sx = Math.round(s.x - cam.x);
     const sy = Math.round(s.y - cam.y);
-    drawTile(ctx, bundle, TILE.SIGN, sx, sy);
-    if (Math.abs(player.x - s.x) < 75) {
-      ctx.save();
-      ctx.font = "bold 9px monospace";
-      const tw = ctx.measureText(s.text).width + 12;
-      const bx = Math.max(4, Math.min(vw - tw - 4, Math.round(sx + 8 - tw * 0.5)));
-      const by = Math.max(26, sy - 22);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-      ctx.fillRect(bx, by, Math.round(tw), 16);
-      ctx.strokeStyle = "#45e0d0";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx + 0.5, by + 0.5, Math.round(tw) - 1, 15);
-      ctx.fillStyle = "#f8fafc";
-      ctx.textAlign = "left";
-      ctx.fillText(s.text, bx + 6, by + 11);
-      ctx.restore();
-    }
+    ctx.fillStyle = "#5c3b24";
+    ctx.fillRect(sx + 7, sy + 6, 2, 10);
+    ctx.fillStyle = "#c98b51";
+    ctx.fillRect(sx + 1, sy, 14, 9);
+    ctx.fillStyle = "#17141d";
+    ctx.fillRect(sx + 3, sy + 3, 10, 1);
+    ctx.fillRect(sx + 3, sy + 6, 8, 1);
   }
 
   // 6. Checkpoints & Torii Goal Shrine
   for (const cp of level.checkpoints || []) {
     const cx = Math.round(cp.x - cam.x);
     const cy = Math.round(cp.y - cam.y);
-    drawTile(ctx, bundle, cp.activated ? TILE.CP_ON : TILE.CP_OFF, cx, cy);
+    drawTile(
+      ctx,
+      bundle,
+      TILE.LANTERN,
+      cx - 6,
+      cy - 14,
+      28,
+      30,
+      1,
+      cp.activated ? null : "grayscale(0.75) brightness(0.75)"
+    );
     if (cp.activated) {
-      ctx.fillStyle = "rgba(69, 224, 208, 0.22)";
-      ctx.fillRect(cx - 2, cy - 2, 20, 20);
+      drawGlow(ctx, cx + 8, cy, 26, "rgba(69, 224, 208, 0.45)");
     }
   }
 
   if (level.goal) {
     const gx = Math.round(level.goal.x - cam.x);
     const gy = Math.round(level.goal.y - cam.y);
-    drawTile(ctx, bundle, TILE.TORII_TL, gx, gy);
-    drawTile(ctx, bundle, TILE.TORII_TR, gx + 16, gy);
-    drawTile(ctx, bundle, TILE.TORII_BL, gx, gy + 16);
-    drawTile(ctx, bundle, TILE.TORII_BR, gx + 16, gy + 16);
+    drawTile(ctx, bundle, TILE.TORII, gx - 8, gy - 16, 48, 48);
+    drawGlow(ctx, gx + 16, gy + 8, 32, "rgba(255, 210, 90, 0.25)");
   }
 
   // 7. Collectibles & Power-ups
@@ -233,15 +216,18 @@ export function renderGame(ctx, bundle, state, alpha) {
     const bob = Math.round(Math.sin(elapsed * 4.5 + c.x * 0.08) * 2);
     const cx = Math.round(c.x - cam.x);
     const cy = Math.round(c.y - cam.y + bob);
-    let tid = TILE.FISH_0 + (Math.floor(elapsed * 7 + c.x * 0.05) % 4);
+    let tid = TILE.FISH;
     if (c.kind === "heart") tid = TILE.HEART;
     else if (c.kind === "zoomies") tid = TILE.ZOOMIES;
     else if (c.kind === "shield") tid = TILE.SHIELD;
     else if (c.kind === "relic") tid = TILE.RELIC;
-    drawTile(ctx, bundle, tid, cx, cy);
+    drawTile(ctx, bundle, tid, cx - 2, cy - 2, 20, 20);
+    if (c.kind === "relic" || c.kind === "zoomies" || c.kind === "shield") {
+      drawGlow(ctx, cx + 8, cy + 8, 22, c.kind === "relic" ? "rgba(192, 132, 252, 0.4)" : "rgba(253, 224, 71, 0.35)");
+    }
   }
 
-  // 8. Enemies (32x32 pixel-art cells)
+  // 8. Enemies (48x48 studio pixel cells)
   for (const e of enemies) {
     if (!e.alive) continue;
     const ex = Math.round(e.x - cam.x);
@@ -251,29 +237,36 @@ export function renderGame(ctx, bundle, state, alpha) {
     else if (e.kind === "bat") frame = 4 + (Math.floor((e.animTime || 0) * 10) % 4);
     else if (e.kind === "frog") frame = 8 + (e.onGround ? Math.floor((e.animTime || 0) * 2) % 2 : 2);
 
-    bundle.drawAtlasFrame(ctx, "enemies_atlas", frame, ex - 4, ey - 6, 32, 32, {
+    if (e.kind !== "bat") {
+      ctx.fillStyle = "rgba(8, 12, 24, 0.35)";
+      ctx.fillRect(ex + 2, ey + e.h - 2, e.w - 4, 3);
+    }
+
+    bundle.drawAtlasFrame(ctx, "enemies_atlas", frame, ex - 8, ey - 16, 40, 40, {
       flipX: e.facing > 0,
       flash: e.hurtTimer > 0,
     });
   }
 
-  // 9. Crystalline Owl Boss (96x96 pixel-art cells)
+  // 9. Crystalline Owl Boss (128x128 studio pixel cells)
   if (boss && boss.active && !boss.defeated) {
     const bx = Math.round(boss.x - cam.x);
     const by = Math.round(boss.y - cam.y);
     const poseMap = { idle: 0, swoop: 1, volley: 2, stunned: 3 };
     const frame = poseMap[boss.pose] ?? 0;
 
+    drawGlow(ctx, bx + boss.w * 0.5, by + boss.h * 0.5, 68, "rgba(69, 224, 208, 0.28)");
+
     if (boss.state === "telegraph") {
       ctx.save();
       ctx.strokeStyle = "#45e0d0";
       ctx.lineWidth = 2;
       ctx.globalAlpha = 0.5 + Math.sin(elapsed * 24) * 0.4;
-      ctx.strokeRect(bx - 4, by - 4, boss.w + 8, boss.h + 8);
+      ctx.strokeRect(bx - 3, by - 3, boss.w + 6, boss.h + 6);
       ctx.restore();
     }
 
-    bundle.drawAtlasFrame(ctx, "boss_owl", frame, bx, by, 96, 96, {
+    bundle.drawAtlasFrame(ctx, "boss_owl", frame, bx - 10, by - 10, boss.w + 20, boss.h + 20, {
       flipX: boss.facing > 0,
       flash: boss.hurtTimer > 0,
     });
@@ -283,6 +276,7 @@ export function renderGame(ctx, bundle, state, alpha) {
   for (const bp of bossProjectiles) {
     const px = Math.round(bp.x - cam.x);
     const py = Math.round(bp.y - cam.y);
+    drawGlow(ctx, px + 5, py + 5, 14, "rgba(69, 224, 208, 0.45)");
     ctx.fillStyle = "#17141d";
     ctx.fillRect(px, py, 10, 10);
     ctx.fillStyle = "#45e0d0";
@@ -294,6 +288,7 @@ export function renderGame(ctx, bundle, state, alpha) {
   for (const yw of yowls) {
     const px = Math.round(yw.x - cam.x);
     const py = Math.round(yw.y - cam.y);
+    drawGlow(ctx, px + 8, py + 8, 16, "rgba(69, 224, 208, 0.4)");
     ctx.save();
     ctx.strokeStyle = "#45e0d0";
     ctx.lineWidth = 3;
@@ -319,7 +314,7 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.restore();
   }
 
-  // 11. Dash / Zoomies Afterimages + Interpolated West Cat (48x48 pixel-art)
+  // 11. Dash / Zoomies Afterimages + Interpolated West Cat (64x64 studio pixel cells)
   for (const ghost of afterimages || []) {
     bundle.drawAtlasFrame(ctx, "westcat_atlas", ghost.frame, ghost.x - cam.x, ghost.y - cam.y, 48, 48, {
       flipX: ghost.flipX,
@@ -333,6 +328,11 @@ export function renderGame(ctx, bundle, state, alpha) {
   const px = Math.round(ix - cam.x);
   const py = Math.round(iy - cam.y);
 
+  if (player.onGround) {
+    ctx.fillStyle = "rgba(8, 12, 24, 0.35)";
+    ctx.fillRect(px + 3, py + player.h - 2, player.w - 6, 3);
+  }
+
   const blinkHide = player.invulnTimer > 0 && Math.floor(elapsed * 20) % 2 === 0;
   if (!blinkHide) {
     const { frame } = resolvePlayerAnimation(player, input);
@@ -340,13 +340,12 @@ export function renderGame(ctx, bundle, state, alpha) {
     const drawY = Math.round(py + player.h - 46);
 
     if (player.shieldTimer > 0) {
+      drawGlow(ctx, px + 14, py + 15, 28, "rgba(69, 224, 208, 0.35)");
       ctx.save();
       ctx.strokeStyle = "#45e0d0";
-      ctx.fillStyle = "rgba(69, 224, 208, 0.18)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(px + 14, py + 15, 22, 0, Math.PI * 2);
-      ctx.fill();
       ctx.stroke();
       ctx.restore();
     }
@@ -379,6 +378,27 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.fillText(pop.text, Math.round(pop.x - cam.x) + 1, Math.round(pop.y - cam.y) + 1);
     ctx.fillStyle = pop.color;
     ctx.fillText(pop.text, Math.round(pop.x - cam.x), Math.round(pop.y - cam.y));
+    ctx.restore();
+  }
+
+  // 13. Tutorial Sign Tooltips (above player & foreground)
+  for (const s of level.signs || []) {
+    if (Math.abs(player.x - s.x) >= 75) continue;
+    const sx = Math.round(s.x - cam.x);
+    const sy = Math.round(s.y - cam.y);
+    ctx.save();
+    ctx.font = "bold 9px monospace";
+    const tw = ctx.measureText(s.text).width + 12;
+    const bx = Math.max(4, Math.min(vw - tw - 4, Math.round(sx + 8 - tw * 0.5)));
+    const by = Math.max(28, sy - 54);
+    ctx.fillStyle = "rgba(12, 18, 34, 0.94)";
+    ctx.fillRect(bx, by, Math.round(tw), 16);
+    ctx.strokeStyle = "#45e0d0";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx + 0.5, by + 0.5, Math.round(tw) - 1, 15);
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "left";
+    ctx.fillText(s.text, bx + 6, by + 11);
     ctx.restore();
   }
 }

@@ -48,24 +48,19 @@ export function createPlayer(spawn, abilities = {}) {
 }
 
 export function resolvePlayerAnimation(player, input) {
-  if (player.invulnTimer > 0.75) return { anim: "hurt", frame: 27 };
-  if (player.dashTimer > 0) return { anim: "dash", frame: 25 + (Math.floor(player.animTime * 14) % 2) };
-  if (player.pounceTimer > 0) return { anim: "pounce", frame: player.pounceTimer > 0.1 ? 23 : 24 };
-  if (player.climbing) {
-    const f = Math.floor(player.animTime * 8) % 4;
-    return { anim: "climb", frame: 19 + f };
-  }
+  if (player.invulnTimer > 0.75) return { anim: "hurt", frame: 11 };
+  if (player.dashTimer > 0) return { anim: "dash", frame: Math.floor(player.animTime * 14) % 2 === 0 ? 1 : 6 };
+  if (player.pounceTimer > 0) return { anim: "pounce", frame: 14 };
+  if (player.climbing) return { anim: "climb", frame: 13 };
   if (!player.onGround) {
-    if (player.vy < 0) return { anim: "jump", frame: player.vy < -180 ? 12 : 13 };
-    return { anim: "fall", frame: player.vy < 180 ? 14 : 15 };
+    return { anim: player.vy < 0 ? "jump" : "fall", frame: player.vy < 0 ? 10 : 11 };
   }
-  if (player.slideTimer > 0) return { anim: "slide", frame: 17 + (Math.floor(player.animTime * 10) % 2) };
-  if (input.crouch) return { anim: "crouch", frame: 16 };
+  if (player.slideTimer > 0 || input.crouch) return { anim: "crouch", frame: 12 };
   if (Math.abs(player.vx) > 18) {
     const f = Math.floor(player.animTime * 14) % 8;
     return { anim: "run", frame: f };
   }
-  const f = Math.floor(player.animTime * 4) % 4;
+  const f = Math.floor(player.animTime * 3) % 2;
   return { anim: "idle", frame: 8 + f };
 }
 

@@ -123,7 +123,7 @@ function syncHud() {
   els.lives.textContent = `LIVES ${lives}`;
   els.level.textContent = `${level.id}. ${level.name}`;
   els.coins.textContent = `FISH ${coins}`;
-  els.score.textContent = `${score}`;
+  els.score.textContent = `SCORE ${score}`;
   els.timer.textContent = formatTime(stageTimer);
 
   if (boss && boss.active && !boss.defeated) {
@@ -576,19 +576,18 @@ function render(alpha) {
   if (gameState && mode !== "title") {
     renderGame(ctx, bundle, gameState, alpha);
   } else {
-    // Animated live Sunlit Meadow pixel panorama behind Title Screen
-    const camX = (titleTime * 28) % 640;
-    renderBiomeBackground(ctx, LEVELS[0], camX, titleTime, VIEW_W, VIEW_H, save.settings.highContrast);
-    const tileImg = bundle.images.world_tiles;
-    for (let x = 0; x < VIEW_W; x += 16) {
-      ctx.drawImage(tileImg, 16, 0, 16, 16, x, 312, 16, 16);
-      ctx.drawImage(tileImg, 48, 0, 16, 16, x, 328, 16, 16);
-      ctx.drawImage(tileImg, 48, 0, 16, 16, x, 344, 16, 16);
+    // Studio 32-bit Title Panorama + drifting golden motes
+    if (bundle.images.bg_title) {
+      ctx.drawImage(bundle.images.bg_title, 0, 0, VIEW_W, VIEW_H);
+    } else {
+      renderBiomeBackground(ctx, bundle, LEVELS[0], titleTime * 20, titleTime, VIEW_W, VIEW_H, save.settings.highContrast);
     }
-    const runFrame = Math.floor(titleTime * 10) % 8;
-    bundle.drawAtlasFrame(ctx, "westcat_atlas", runFrame, 84, 266, 48, 48, {
-      skinId: save.settings.skin || "classic",
-    });
+    ctx.fillStyle = "rgba(255, 240, 170, 0.75)";
+    for (let i = 0; i < 18; i++) {
+      const mx = Math.round(((i * 59 + titleTime * 16) % VIEW_W + VIEW_W) % VIEW_W);
+      const my = Math.round(((i * 37 + Math.sin(titleTime * 2 + i) * 8) % VIEW_H + VIEW_H) % VIEW_H);
+      ctx.fillRect(mx, my, 2, 2);
+    }
   }
 
   window.__GAME_STATUS__ = {
