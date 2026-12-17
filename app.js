@@ -3,6 +3,7 @@ import { createAudioEngine } from "./src/engine/audio.js";
 import { createInputManager } from "./src/engine/input.js";
 import { createGameLoop } from "./src/engine/loop.js";
 import { aabbOverlap, PHYSICS, stepPlayerPhysics, updatePlatformStates } from "./src/engine/physics.js";
+import { renderBiomeBackground } from "./src/game/backgrounds.js";
 import { createCamera, triggerShake, updateCamera } from "./src/game/camera.js";
 import {
   createPlayer,
@@ -15,8 +16,8 @@ import { renderGame } from "./src/game/renderer.js";
 import { cloneLevel, LEVELS } from "./src/levels/index.js";
 import { isSkinUnlocked, loadSave, writeSave } from "./src/ui/storage.js";
 
-const VIEW_W = 1280;
-const VIEW_H = 720;
+const VIEW_W = 640;
+const VIEW_H = 360;
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -31,6 +32,7 @@ const els = {
   timer: document.getElementById("hud-timer"),
   bossWrap: document.getElementById("hud-boss-wrap"),
   bossFill: document.getElementById("hud-boss-fill"),
+  stageBanner: document.getElementById("stage-banner"),
   touch: document.getElementById("touch-controls"),
   title: document.getElementById("screen-title"),
   levels: document.getElementById("screen-levels"),
@@ -53,7 +55,8 @@ let save = loadSave();
 let bundle = null;
 let mode = "title"; // "title" | "playing" | "paused" | "results"
 let currentLevelIndex = 0;
-
+let titleTime = 0;
+let bannerTimeout = 0;
 let gameState = null;
 
 const audio = createAudioEngine(() => save.settings);
@@ -62,7 +65,6 @@ const inputManager = createInputManager({
   onAnyInput: () => audio.unlock(),
 });
 
-// Bind >=56px touch controls
 inputManager.bindTouchButton(document.getElementById("tc-left"), "left");
 inputManager.bindTouchButton(document.getElementById("tc-right"), "right");
 inputManager.bindTouchButton(document.getElementById("tc-down"), "down");
@@ -81,11 +83,10 @@ function syncTouchControlsVisibility() {
 }
 
 function resizeCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = VIEW_W * dpr;
-  canvas.height = VIEW_H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.imageSmoothingEnabled = true;
+  canvas.width = VIEW_W;
+  canvas.height = VIEW_H;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
   syncTouchControlsVisibility();
 }
 window.addEventListener("resize", resizeCanvas);
@@ -98,6 +99,15 @@ function showOverlay(targetEl) {
   if (targetEl) targetEl.classList.remove("hidden");
 }
 
+function showStageBanner(text) {
+  if (bannerTimeout) clearTimeout(bannerTimeout);
+  els.stageBanner.textContent = text;
+  els.stageBanner.classList.remove("hidden");
+  bannerTimeout = window.setTimeout(() => {
+    els.stageBanner.classList.add("hidden");
+  }, 2200);
+}
+
 function formatTime(sec) {
   const s = Math.max(0, Math.floor(sec));
   const m = Math.floor(s / 60);
@@ -108,11 +118,11 @@ function formatTime(sec) {
 function syncHud() {
   if (!gameState) return;
   const { player, level, score, coins, lives, stageTimer, boss } = gameState;
-  const hearts = Array.from({ length: player.maxHp }, (_, i) => (i < player.hp ? "❤️" : "🖤")).join("");
+  const hearts = Array.from({ length: player.maxHp }, (_, i) => (i < player.hp ? "♥" : "♡")).join(" ");
   els.hearts.textContent = hearts;
-  els.lives.textContent = `Lives ${lives}`;
+  els.lives.textContent = `LIVES ${lives}`;
   els.level.textContent = `${level.id}. ${level.name}`;
-  els.coins.textContent = `Fish ${coins}`;
+  els.coins.textContent = `FISH ${coins}`;
   els.score.textContent = `${score}`;
   els.timer.textContent = formatTime(stageTimer);
 
@@ -143,6 +153,8 @@ function startLevel(index) {
     yowls: [],
     bossProjectiles: [],
     particles: [],
+    rings: [],
+    afterimages: [],
     popups: [],
     input: inputManager.poll(),
     score: 0,
@@ -150,6 +162,8 @@ function startLevel(index) {
     lives: save.settings.assistMode ? 5 : 3,
     elapsed: 0,
     stageTimer: 0,
+    hitstop: 0,
+    afterimageTimer: 0,
     settings: save.settings,
   };
 
@@ -157,9 +171,10 @@ function startLevel(index) {
   showOverlay(null);
   els.hud.classList.remove("hidden");
   syncTouchControlsVisibility();
-  audio.setBgmTheme(level.boss ? "boss" : "level");
+  audio.setBgmTheme(level.bgm || "level1");
   loop.setPaused(false);
   syncHud();
+  showStageBanner(`Stage ${level.id} — ${level.name}`);
 }
 
 function damagePlayer(amount = 1) {
@@ -168,19 +183,20 @@ function damagePlayer(amount = 1) {
   if (player.shieldTimer > 0) {
     player.shieldTimer = 0;
     player.invulnTimer = 0.8;
-    spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#45e0d0", 12, 180);
+    spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#45e0d0", 12, 130);
     audio.sfx.hurt();
     return;
   }
 
   player.hp -= amount;
   player.invulnTimer = 1.15;
-  player.vy = -320;
-  player.vx = -player.facing * 180;
-  triggerShake(camera, 8, 0.22, save.settings.reducedMotion);
+  player.vy = -220;
+  player.vx = -player.facing * 120;
+  gameState.hitstop = 0.06;
+  triggerShake(camera, 5, 0.2, save.settings.reducedMotion);
   inputManager.vibrate(35);
   audio.sfx.hurt();
-  spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#ff4d6d", 10, 170);
+  spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#ff4d6d", 10, 130);
 
   if (player.hp <= 0) {
     gameState.lives -= 1;
@@ -231,9 +247,19 @@ function completeStage() {
 }
 
 function updateGame(dt) {
+  if (mode === "title") {
+    titleTime += dt;
+    return;
+  }
   if (mode !== "playing" || !gameState) return;
+
   const state = gameState;
-  const { level, player, enemies, boss, yowls, bossProjectiles, particles, popups, camera } = state;
+  const { level, player, enemies, boss, yowls, bossProjectiles, particles, rings, afterimages, popups, camera } = state;
+
+  if (state.hitstop > 0) {
+    state.hitstop = Math.max(0, state.hitstop - dt);
+    return;
+  }
 
   state.elapsed += dt;
   state.stageTimer += dt;
@@ -250,34 +276,56 @@ function updateGame(dt) {
     return;
   }
 
-  // Update moving/collapsing/disappearing platforms
   updatePlatformStates(level.platforms, dt, state.elapsed);
 
-  // Step player physics
   stepPlayerPhysics(player, input, level, dt, {
     onJump: (isDouble) => {
       audio.sfx.jump(isDouble);
-      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h, "#e2e8f0", 5, 90);
+      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h, "#e2e8f0", 5, 70);
+    },
+    onLand: () => {
+      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h, "#cbd5e1", 4, 55);
     },
     onDash: () => {
       audio.sfx.dash();
       inputManager.vibrate(15);
-      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#45e0d0", 10, 180);
+      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#45e0d0", 10, 120);
     },
   });
 
+  // Footstep dust when running
+  if (player.onGround && Math.abs(player.vx) > 95) {
+    player.stepDustTimer -= dt;
+    if (player.stepDustTimer <= 0) {
+      player.stepDustTimer = 0.16;
+      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h, "#dfd2be", 2, 30);
+    }
+  }
+
+  // Dash / Zoomies afterimage ghosts
+  if (player.dashTimer > 0 || player.zoomiesTimer > 0) {
+    state.afterimageTimer -= dt;
+    if (state.afterimageTimer <= 0) {
+      state.afterimageTimer = 0.045;
+      afterimages.push({
+        x: Math.round(player.x + player.w * 0.5 - 24),
+        y: Math.round(player.y + player.h - 46),
+        frame: player.dashTimer > 0 ? 25 : 0,
+        flipX: player.facing < 0,
+        life: 0.18,
+        maxLife: 0.18,
+      });
+    }
+  }
+
   // Yowl-Wave attack
   if (input.yowlPressed && player.yowlCooldown <= 0) {
-    player.yowlCooldown = 0.34;
+    player.yowlCooldown = 0.32;
     player.pounceTimer = 0.22;
-    yowls.push({
-      x: player.x + (player.facing > 0 ? player.w : -28),
-      y: player.y + 10,
-      w: 28,
-      h: 28,
-      vx: player.facing * 520,
-      life: 0.65,
-    });
+    const sx = player.x + (player.facing > 0 ? player.w : -16);
+    const sy = player.y + 6;
+    yowls.push({ x: sx, y: sy, w: 16, h: 16, vx: player.facing * 350, life: 0.65 });
+    rings.push({ x: sx + 8, y: sy + 8, r: 4, life: 0.25, maxLife: 0.25, color: "#45e0d0" });
     audio.sfx.yowl();
   }
 
@@ -296,9 +344,10 @@ function updateGame(dt) {
         if (e.hp <= 0) {
           e.alive = false;
           state.score += 150;
-          spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#45e0d0", 10, 150);
+          state.hitstop = 0.04;
+          spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#45e0d0", 10, 110);
           spawnFloatingText(popups, e.x + e.w * 0.5, e.y, "+150");
-          audio.sfx.stomp();
+          audio.sfx.stomp(1);
         }
         break;
       }
@@ -309,8 +358,9 @@ function updateGame(dt) {
       boss.hurtTimer = 0.18;
       remove = true;
       state.score += 100;
-      spawnParticles(particles, yw.x, yw.y, "#45e0d0", 8, 140);
-      audio.sfx.stomp();
+      state.hitstop = 0.045;
+      spawnParticles(particles, yw.x + 8, yw.y + 8, "#45e0d0", 8, 100);
+      audio.sfx.stomp(2);
       if (boss.hp <= 0) {
         boss.defeated = true;
         state.score += 1500;
@@ -324,22 +374,25 @@ function updateGame(dt) {
     if (remove) yowls.splice(i, 1);
   }
 
-  // Update Enemies & Player Stomp / Contact
+  // Enemies & Stomp
   updateEnemies(enemies, level, dt, state.elapsed);
   for (const e of enemies) {
     if (!e.alive) continue;
     if (aabbOverlap(player, e)) {
-      const stomp = player.vy > 0 && player.prevY + player.h <= e.y + 18;
+      const stomp = player.vy > 0 && player.prevY + player.h <= e.y + 12;
       if (stomp) {
         e.alive = false;
         player.vy = PHYSICS.BOUNCE_VEL;
+        player.scaleX = 0.82;
+        player.scaleY = 1.22;
         player.airJumpsLeft = player.abilities.doubleJump ? 1 : 0;
         player.stompCombo += 1;
+        state.hitstop = 0.045;
         const pts = 100 * Math.min(4, player.stompCombo);
         state.score += pts;
-        spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#ffe047", 10, 160);
-        spawnFloatingText(popups, e.x + e.w * 0.5, e.y, `+${pts}`);
-        audio.sfx.stomp();
+        spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#ffe047", 10, 120);
+        spawnFloatingText(popups, e.x + e.w * 0.5, e.y, player.stompCombo > 1 ? `${player.stompCombo}x +${pts}` : `+${pts}`);
+        audio.sfx.stomp(player.stompCombo);
         inputManager.vibrate(14);
       } else {
         damagePlayer(1);
@@ -348,30 +401,33 @@ function updateGame(dt) {
   }
   if (player.onGround) player.stompCombo = 0;
 
-  // Boss activation & updates
+  // Boss
   if (boss && !boss.defeated) {
     if (!boss.active && player.x >= boss.triggerX) {
       boss.active = true;
       audio.setBgmTheme("boss");
       audio.sfx.bossPhase();
+      showStageBanner("Crystalline Owl Awakens!");
     }
     if (boss.active) {
       updateBoss(boss, player, bossProjectiles, dt, state.elapsed, {
-        onPhaseChange: () => {
+        onPhaseChange: (phase) => {
           audio.sfx.bossPhase();
-          triggerShake(camera, 7, 0.25, save.settings.reducedMotion);
+          triggerShake(camera, 5, 0.22, save.settings.reducedMotion);
+          showStageBanner(`Owl Phase ${phase}!`);
         },
       });
 
       if (aabbOverlap(player, boss)) {
-        const stomp = player.vy > 0 && player.prevY + player.h <= boss.y + 34;
+        const stomp = player.vy > 0 && player.prevY + player.h <= boss.y + 24;
         if (stomp) {
           player.vy = PHYSICS.BOUNCE_VEL;
           boss.hp -= boss.state === "stunned" ? 2 : 1;
           boss.hurtTimer = 0.2;
+          state.hitstop = 0.06;
           state.score += 200;
           spawnFloatingText(popups, boss.x + boss.w * 0.5, boss.y, "+200");
-          audio.sfx.stomp();
+          audio.sfx.stomp(3);
           if (boss.hp <= 0) {
             boss.defeated = true;
             state.score += 1500;
@@ -403,13 +459,13 @@ function updateGame(dt) {
   // Hazards
   for (const h of level.hazards || []) {
     if (h.kind === "falling_rock") {
-      if (!h.triggered && Math.abs(player.x - h.x) < 90 && player.y > h.y) {
+      if (!h.triggered && Math.abs(player.x - h.x) < 60 && player.y > h.y) {
         h.triggered = true;
       }
       if (h.triggered) {
-        h.vy = (h.vy || 0) + 900 * dt;
+        h.vy = (h.vy || 0) + 600 * dt;
         h.y += h.vy * dt;
-        if (h.y > level.height + 80) {
+        if (h.y > level.height + 40) {
           h.y = h.originY;
           h.vy = 0;
           h.triggered = false;
@@ -420,14 +476,12 @@ function updateGame(dt) {
       const t = ((state.elapsed + (h.phase || 0)) % period) / period;
       if (t >= 0.45) continue;
     }
-
     if (aabbOverlap(player, h)) {
       damagePlayer(h.kind === "lava" && !save.settings.assistMode ? 2 : 1);
     }
   }
 
-  // Pit fall
-  if (player.y > level.height + 60) {
+  if (player.y > level.height + 32) {
     damagePlayer(player.hp);
   }
 
@@ -439,35 +493,35 @@ function updateGame(dt) {
       if (c.kind === "fish") {
         state.coins += 1;
         state.score += 50;
-        spawnFloatingText(popups, c.x, c.y, "+50", "#ffe047");
-        audio.sfx.coin();
+        spawnFloatingText(popups, c.x + 8, c.y, "+50", "#ffe047");
+        audio.sfx.coin(state.coins % 6);
       } else if (c.kind === "heart") {
         player.hp = Math.min(player.maxHp, player.hp + 1);
-        spawnFloatingText(popups, c.x, c.y, "+1 HP", "#ff4d6d");
+        spawnFloatingText(popups, c.x + 8, c.y, "+1 HP", "#ff4d6d");
         audio.sfx.powerup();
       } else if (c.kind === "zoomies") {
         player.zoomiesTimer = 7.0;
-        spawnFloatingText(popups, c.x, c.y, "ZOOMIES!", "#ffe047");
+        spawnFloatingText(popups, c.x + 8, c.y, "ZOOMIES!", "#ffe047");
         audio.sfx.powerup();
       } else if (c.kind === "shield") {
         player.shieldTimer = 10.0;
-        spawnFloatingText(popups, c.x, c.y, "SHIELD!", "#45e0d0");
+        spawnFloatingText(popups, c.x + 8, c.y, "SHIELD!", "#45e0d0");
         audio.sfx.powerup();
       } else if (c.kind === "relic") {
         if (c.ability === "airDash") {
           player.abilities.airDash = true;
           save.progress.abilities.airDash = true;
-          spawnFloatingText(popups, c.x, c.y, "AIR DASH UNLOCKED!", "#f15bb5");
+          spawnFloatingText(popups, c.x + 8, c.y, "AIR DASH!", "#f15bb5");
         } else if (c.ability === "doubleJump") {
           player.abilities.doubleJump = true;
           player.airJumpsLeft = 1;
           save.progress.abilities.doubleJump = true;
-          spawnFloatingText(popups, c.x, c.y, "DOUBLE JUMP UNLOCKED!", "#f15bb5");
+          spawnFloatingText(popups, c.x + 8, c.y, "DOUBLE JUMP!", "#f15bb5");
         }
         writeSave(save);
         audio.sfx.powerup();
       }
-      spawnParticles(particles, c.x + 16, c.y + 16, "#ffe047", 8, 120);
+      spawnParticles(particles, c.x + 8, c.y + 8, "#ffe047", 8, 90);
     }
   }
 
@@ -475,30 +529,40 @@ function updateGame(dt) {
   for (const cp of level.checkpoints || []) {
     if (!cp.activated && aabbOverlap(player, cp)) {
       cp.activated = true;
-      state.respawn = { x: cp.x, y: cp.y - 20 };
-      spawnFloatingText(popups, cp.x + 24, cp.y, "CHECKPOINT!", "#45e0d0");
+      state.respawn = { x: cp.x, y: cp.y - 14 };
+      spawnFloatingText(popups, cp.x + 8, cp.y, "CHECKPOINT!", "#45e0d0");
       audio.sfx.checkpoint();
     }
   }
 
-  // Goal Shrine (for non-boss levels)
+  // Goal
   if (!level.boss && level.goal && aabbOverlap(player, level.goal)) {
     completeStage();
     return;
   }
 
-  // Particles & Popups
+  // Particles, Rings, Afterimages, Popups
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
     pt.x += pt.vx * dt;
     pt.y += pt.vy * dt;
-    pt.vy += 320 * dt;
+    pt.vy += 240 * dt;
     pt.life -= dt;
     if (pt.life <= 0) particles.splice(i, 1);
   }
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const rg = rings[i];
+    rg.r += 75 * dt;
+    rg.life -= dt;
+    if (rg.life <= 0) rings.splice(i, 1);
+  }
+  for (let i = afterimages.length - 1; i >= 0; i--) {
+    afterimages[i].life -= dt;
+    if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+  }
   for (let i = popups.length - 1; i >= 0; i--) {
     const pop = popups[i];
-    pop.y -= 36 * dt;
+    pop.y -= 26 * dt;
     pop.life -= dt;
     if (pop.life <= 0) popups.splice(i, 1);
   }
@@ -512,12 +576,19 @@ function render(alpha) {
   if (gameState && mode !== "title") {
     renderGame(ctx, bundle, gameState, alpha);
   } else {
-    // Atmospheric animated backdrop on title screen
-    const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-    grad.addColorStop(0, "#10203a");
-    grad.addColorStop(1, "#1e3a5f");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // Animated live Sunlit Meadow pixel panorama behind Title Screen
+    const camX = (titleTime * 28) % 640;
+    renderBiomeBackground(ctx, LEVELS[0], camX, titleTime, VIEW_W, VIEW_H, save.settings.highContrast);
+    const tileImg = bundle.images.world_tiles;
+    for (let x = 0; x < VIEW_W; x += 16) {
+      ctx.drawImage(tileImg, 16, 0, 16, 16, x, 312, 16, 16);
+      ctx.drawImage(tileImg, 48, 0, 16, 16, x, 328, 16, 16);
+      ctx.drawImage(tileImg, 48, 0, 16, 16, x, 344, 16, 16);
+    }
+    const runFrame = Math.floor(titleTime * 10) % 8;
+    bundle.drawAtlasFrame(ctx, "westcat_atlas", runFrame, 84, 266, 48, 48, {
+      skinId: save.settings.skin || "classic",
+    });
   }
 
   window.__GAME_STATUS__ = {
@@ -670,6 +741,13 @@ async function init() {
   bindUI();
   bundle = await loadAssetBundle("./assets/manifest.json");
   loop.start();
+
+  // Optional direct stage launch via ?level=1..4 for QA/playtesting
+  const params = new URLSearchParams(window.location.search);
+  const lvlParam = Number(params.get("level"));
+  if (lvlParam >= 1 && lvlParam <= LEVELS.length) {
+    startLevel(lvlParam - 1);
+  }
 }
 
 init().catch((err) => {

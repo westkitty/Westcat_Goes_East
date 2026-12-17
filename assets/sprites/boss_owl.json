@@ -1,7 +1,7 @@
 {
   "image": "assets/sprites/boss_owl.png",
-  "cellWidth": 192,
-  "cellHeight": 192,
+  "cellWidth": 96,
+  "cellHeight": 96,
   "columns": 2,
   "rows": 2,
   "poses": {

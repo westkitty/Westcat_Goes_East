@@ -1,6 +1,6 @@
 /**
- * Smooth side-scrolling camera with directional look-ahead, world clamping,
- * and reduced-motion-safe screen shake.
+ * Smooth side-scrolling camera for 640x360 native pixel-art viewport
+ * with integer snapping and reduced-motion-safe screen shake.
  */
 
 export function createCamera(viewW, viewH, worldW, worldH) {
@@ -17,24 +17,24 @@ export function createCamera(viewW, viewH, worldW, worldH) {
   };
 }
 
-export function triggerShake(camera, mag = 6, duration = 0.18, reducedMotion = false) {
+export function triggerShake(camera, mag = 4, duration = 0.16, reducedMotion = false) {
   if (reducedMotion) return;
   camera.shakeMag = Math.max(camera.shakeMag, mag);
   camera.shakeTime = Math.max(camera.shakeTime, duration);
 }
 
 export function updateCamera(camera, target, dt) {
-  const desiredLook = (target.facing || 1) * 95;
+  const desiredLook = (target.facing || 1) * 52;
   camera.lookAheadX += (desiredLook - camera.lookAheadX) * Math.min(1, dt * 4.5);
 
   const desiredX = target.x + target.w * 0.5 + camera.lookAheadX - camera.viewW * 0.42;
-  const desiredY = target.y + target.h * 0.5 - camera.viewH * 0.58;
+  const desiredY = target.y + target.h * 0.5 - camera.viewH * 0.60;
 
   const maxX = Math.max(0, camera.worldW - camera.viewW);
   const maxY = Math.max(0, camera.worldH - camera.viewH);
 
-  camera.x += (Math.max(0, Math.min(maxX, desiredX)) - camera.x) * Math.min(1, dt * 8);
-  camera.y += (Math.max(0, Math.min(maxY, desiredY)) - camera.y) * Math.min(1, dt * 6);
+  camera.x += (Math.max(0, Math.min(maxX, desiredX)) - camera.x) * Math.min(1, dt * 8.5);
+  camera.y += (Math.max(0, Math.min(maxY, desiredY)) - camera.y) * Math.min(1, dt * 6.5);
 
   if (camera.shakeTime > 0) {
     camera.shakeTime = Math.max(0, camera.shakeTime - dt);

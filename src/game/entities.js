@@ -1,11 +1,9 @@
 /**
- * Game Entities:
- * - Player state & animation frame resolver
- * - Teal Yowl-Wave sonic projectile
- * - Enemies (Snail walker, Bat flyer, Frog jumper)
- * - 3-Phase Crystalline Owl Boss (A: Swoop, B: Crystal Volley, C: Enraged Dash + Stun)
- * - Hazards (Spikes, Lava, Falling Acorns, Timed Lasers)
- * - Collectibles, Power-ups, Checkpoints, Particles, Floating Popups
+ * Game Entities (640x360 pixel-art scale):
+ * - Player state, squash/stretch, & 8x4 atlas frame resolver
+ * - Teal Yowl-Wave sonic projectile + expanding sonic rings
+ * - Enemies (Snail, Bat, Frog)
+ * - 3-Phase Crystalline Owl Boss
  */
 
 import { aabbOverlap, PHYSICS } from "../engine/physics.js";
@@ -16,11 +14,13 @@ export function createPlayer(spawn, abilities = {}) {
     y: spawn.y,
     prevX: spawn.x,
     prevY: spawn.y,
-    w: 44,
-    h: 52,
+    w: 28,
+    h: 30,
     vx: 0,
     vy: 0,
     facing: 1,
+    scaleX: 1,
+    scaleY: 1,
     onGround: false,
     standingPlatform: null,
     climbing: false,
@@ -39,6 +39,7 @@ export function createPlayer(spawn, abilities = {}) {
     maxHp: 4,
     stompCombo: 0,
     animTime: 0,
+    stepDustTimer: 0,
     abilities: {
       airDash: Boolean(abilities.airDash),
       doubleJump: Boolean(abilities.doubleJump),
@@ -47,26 +48,28 @@ export function createPlayer(spawn, abilities = {}) {
 }
 
 export function resolvePlayerAnimation(player, input) {
-  if (player.invulnTimer > 0.75) return { anim: "hurt", frame: 18 };
-  if (player.pounceTimer > 0) return { anim: "pounce", frame: player.pounceTimer > 0.1 ? 16 : 17 };
+  if (player.invulnTimer > 0.75) return { anim: "hurt", frame: 27 };
+  if (player.dashTimer > 0) return { anim: "dash", frame: 25 + (Math.floor(player.animTime * 14) % 2) };
+  if (player.pounceTimer > 0) return { anim: "pounce", frame: player.pounceTimer > 0.1 ? 23 : 24 };
   if (player.climbing) {
-    const f = Math.floor(player.animTime * 8) % 2;
-    return { anim: "climb", frame: 14 + f };
+    const f = Math.floor(player.animTime * 8) % 4;
+    return { anim: "climb", frame: 19 + f };
   }
   if (!player.onGround) {
-    return { anim: player.vy < 0 ? "jump" : "fall", frame: player.vy < 0 ? 10 : 11 };
+    if (player.vy < 0) return { anim: "jump", frame: player.vy < -180 ? 12 : 13 };
+    return { anim: "fall", frame: player.vy < 180 ? 14 : 15 };
   }
-  if (player.slideTimer > 0) return { anim: "slide", frame: 13 };
-  if (input.crouch) return { anim: "crouch", frame: 12 };
-  if (Math.abs(player.vx) > 25) {
-    const f = Math.floor(player.animTime * 14) % 6;
+  if (player.slideTimer > 0) return { anim: "slide", frame: 17 + (Math.floor(player.animTime * 10) % 2) };
+  if (input.crouch) return { anim: "crouch", frame: 16 };
+  if (Math.abs(player.vx) > 18) {
+    const f = Math.floor(player.animTime * 14) % 8;
     return { anim: "run", frame: f };
   }
-  const f = Math.floor(player.animTime * 5) % 4;
-  return { anim: "idle", frame: 6 + f };
+  const f = Math.floor(player.animTime * 4) % 4;
+  return { anim: "idle", frame: 8 + f };
 }
 
-export function spawnParticles(particles, x, y, color, count = 8, speed = 150) {
+export function spawnParticles(particles, x, y, color, count = 8, speed = 110) {
   for (let i = 0; i < count; i++) {
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
     const spd = speed * (0.45 + Math.random() * 0.75);
@@ -74,10 +77,10 @@ export function spawnParticles(particles, x, y, color, count = 8, speed = 150) {
       x,
       y,
       vx: Math.cos(angle) * spd,
-      vy: Math.sin(angle) * spd - 40,
-      life: 0.35 + Math.random() * 0.25,
-      maxLife: 0.6,
-      size: 3 + Math.random() * 4,
+      vy: Math.sin(angle) * spd - 28,
+      life: 0.3 + Math.random() * 0.25,
+      maxLife: 0.55,
+      size: 2 + Math.floor(Math.random() * 3),
       color,
     });
   }
@@ -94,31 +97,31 @@ export function updateEnemies(enemies, world, dt, elapsed) {
     if (e.hurtTimer > 0) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
 
     if (e.kind === "snail") {
-      e.x += (e.vx || -55) * dt;
+      e.x += (e.vx || -38) * dt;
       if (e.x <= e.minX) {
         e.x = e.minX;
-        e.vx = Math.abs(e.vx || 55);
+        e.vx = Math.abs(e.vx || 38);
       } else if (e.x + e.w >= e.maxX) {
         e.x = e.maxX - e.w;
-        e.vx = -Math.abs(e.vx || 55);
+        e.vx = -Math.abs(e.vx || 38);
       }
       e.facing = e.vx >= 0 ? 1 : -1;
     } else if (e.kind === "bat") {
-      e.x += (e.vx || -95) * dt;
+      e.x += (e.vx || -64) * dt;
       if (e.x <= e.minX) {
         e.x = e.minX;
-        e.vx = Math.abs(e.vx || 95);
+        e.vx = Math.abs(e.vx || 64);
       } else if (e.x + e.w >= e.maxX) {
         e.x = e.maxX - e.w;
-        e.vx = -Math.abs(e.vx || 95);
+        e.vx = -Math.abs(e.vx || 64);
       }
-      e.y = (e.baseY ?? e.y) + Math.sin(elapsed * 3.4 + (e.phase || 0)) * (e.ampY || 26);
+      e.y = (e.baseY ?? e.y) + Math.sin(elapsed * 3.4 + (e.phase || 0)) * (e.ampY || 16);
       e.facing = e.vx >= 0 ? 1 : -1;
     } else if (e.kind === "frog") {
       e.jumpTimer = (e.jumpTimer ?? 1.2) - dt;
       if (e.onGround && e.jumpTimer <= 0) {
-        e.vy = -420;
-        e.vx = (e.dir || -1) * 120;
+        e.vy = -280;
+        e.vx = (e.dir || -1) * 85;
         e.onGround = false;
         e.jumpTimer = 1.45;
       }
@@ -167,7 +170,7 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
 
   if (boss.state === "stunned") {
     boss.pose = "stunned";
-    boss.y += Math.sin(elapsed * 14) * 0.6;
+    boss.y += Math.sin(elapsed * 14) * 0.4;
     if (boss.stateTimer <= 0) {
       boss.state = "hover";
       boss.stateTimer = boss.phase === 3 ? 0.9 : 1.3;
@@ -177,8 +180,10 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
 
   if (boss.state === "hover") {
     boss.pose = "idle";
-    const targetX = boss.arenaMinX + (boss.arenaMaxX - boss.arenaMinX) * (0.5 + 0.36 * Math.sin(elapsed * (boss.phase === 3 ? 1.9 : 1.2)));
-    const targetY = boss.baseY + Math.sin(elapsed * 2.6) * 22;
+    const targetX =
+      boss.arenaMinX +
+      (boss.arenaMaxX - boss.arenaMinX) * (0.5 + 0.36 * Math.sin(elapsed * (boss.phase === 3 ? 1.9 : 1.2)));
+    const targetY = boss.baseY + Math.sin(elapsed * 2.6) * 14;
     boss.x += (targetX - boss.x) * Math.min(1, dt * 3.5);
     boss.y += (targetY - boss.y) * Math.min(1, dt * 3.5);
     boss.facing = player.x < boss.x ? -1 : 1;
@@ -186,20 +191,21 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
     if (boss.stateTimer <= 0) {
       boss.state = "telegraph";
       boss.stateTimer = boss.phase === 3 ? 0.55 : 0.75;
-      boss.nextAction = boss.phase === 1 ? "swoop" : boss.phase === 2 ? "volley" : boss.cycle % 2 === 0 ? "dash" : "volley";
+      boss.nextAction =
+        boss.phase === 1 ? "swoop" : boss.phase === 2 ? "volley" : boss.cycle % 2 === 0 ? "dash" : "volley";
       boss.cycle += 1;
     }
   } else if (boss.state === "telegraph") {
     boss.pose = boss.nextAction === "volley" ? "volley" : "swoop";
-    boss.y += Math.sin(elapsed * 26) * 1.2;
+    boss.y += Math.sin(elapsed * 26) * 0.8;
     if (boss.stateTimer <= 0) {
       boss.state = boss.nextAction;
       if (boss.state === "swoop") {
-        boss.stateTimer = 1.15;
+        boss.stateTimer = 1.1;
         boss.swoopStartX = boss.x;
-        boss.swoopTargetX = Math.max(boss.arenaMinX + 40, Math.min(boss.arenaMaxX - boss.w - 40, player.x));
+        boss.swoopTargetX = Math.max(boss.arenaMinX + 24, Math.min(boss.arenaMaxX - boss.w - 24, player.x));
       } else if (boss.state === "volley") {
-        boss.stateTimer = 0.9;
+        boss.stateTimer = 0.85;
         const count = boss.phase === 3 ? 5 : 3;
         for (let i = 0; i < count; i++) {
           const spread = (i - (count - 1) / 2) * 0.28;
@@ -207,26 +213,26 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
           const dy = player.y + player.h * 0.5 - (boss.y + boss.h * 0.5);
           const baseAngle = Math.atan2(dy, dx) + spread;
           bossProjectiles.push({
-            x: boss.x + boss.w * 0.5 - 10,
-            y: boss.y + boss.h * 0.5 - 10,
-            w: 20,
-            h: 20,
-            vx: Math.cos(baseAngle) * (boss.phase === 3 ? 285 : 230),
-            vy: Math.sin(baseAngle) * (boss.phase === 3 ? 285 : 230),
+            x: boss.x + boss.w * 0.5 - 6,
+            y: boss.y + boss.h * 0.5 - 6,
+            w: 12,
+            h: 12,
+            vx: Math.cos(baseAngle) * (boss.phase === 3 ? 190 : 155),
+            vy: Math.sin(baseAngle) * (boss.phase === 3 ? 190 : 155),
             life: 3.5,
           });
         }
       } else if (boss.state === "dash") {
         boss.stateTimer = 0.85;
         const dir = player.x < boss.x ? -1 : 1;
-        boss.dashVx = dir * 440;
+        boss.dashVx = dir * 290;
       }
     }
   } else if (boss.state === "swoop") {
     boss.pose = "swoop";
-    const t = 1 - Math.max(0, boss.stateTimer / 1.15);
+    const t = 1 - Math.max(0, boss.stateTimer / 1.1);
     boss.x = boss.swoopStartX + (boss.swoopTargetX - boss.swoopStartX) * t;
-    boss.y = boss.baseY + Math.sin(t * Math.PI) * 155;
+    boss.y = boss.baseY + Math.sin(t * Math.PI) * 95;
     if (boss.stateTimer <= 0) {
       boss.state = "hover";
       boss.stateTimer = 1.1;
@@ -240,10 +246,10 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
   } else if (boss.state === "dash") {
     boss.pose = "swoop";
     boss.x = Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - boss.w, boss.x + boss.dashVx * dt));
-    boss.y += (boss.baseY + 125 - boss.y) * Math.min(1, dt * 6);
+    boss.y += (boss.baseY + 80 - boss.y) * Math.min(1, dt * 6);
     if (boss.stateTimer <= 0) {
       boss.state = "stunned";
-      boss.stateTimer = 1.25; // Vulnerability window after enraged dash!
+      boss.stateTimer = 1.35;
     }
   }
 }

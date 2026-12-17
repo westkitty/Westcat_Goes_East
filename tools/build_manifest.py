@@ -28,10 +28,10 @@ ASSET_SPECS = {
     "world_tiles": {
         "path": "assets/sprites/world_tiles.png",
         "kind": "tileset",
-        "cellWidth": 64,
-        "cellHeight": 64,
-        "columns": 8,
-        "rows": 2,
+        "cellWidth": 16,
+        "cellHeight": 16,
+        "columns": 16,
+        "rows": 16,
     },
     "title_hero": {
         "path": "assets/ui/title_hero.png",

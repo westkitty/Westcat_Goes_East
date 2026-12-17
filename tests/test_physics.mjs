@@ -36,7 +36,7 @@ test("player lands on static platform and jumps with coyote time", () => {
 test("collapsing platform shakes then falls and respawns", () => {
   const plats = [{ kind: "collapsing", x: 100, y: 300, w: 120, h: 24, collapseDelay: 0.2, respawnTime: 0.5, state: "solid" }];
   const world = { width: 800, height: 720, platforms: plats, ladders: [] };
-  const player = createPlayer({ x: 120, y: 248 });
+  const player = createPlayer({ x: 120, y: 266 });
   const idleInput = { moveX: 0, moveY: 0, crouch: false, jumpPressed: false, jumpReleased: false };
 
   // Step onto platform
