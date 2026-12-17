@@ -19,9 +19,10 @@
           <div id="hud-hearts" class="hud-hearts" aria-label="Health"></div>
           <span id="hud-lives" class="hud-pill">LIVES 3</span>
           <span id="hud-level" class="hud-pill">1. Sunlit West Meadow</span>
+          <div id="hud-buffs" class="hud-buffs"></div>
         </div>
         <div class="hud-group hud-right">
-          <span id="hud-coins" class="hud-pill hud-gold">FISH 0</span>
+          <span id="hud-coins" class="hud-pill hud-gold"><span class="px-icon px-fish" aria-hidden="true"></span><span id="hud-coins-val">0</span></span>
           <span id="hud-score" class="hud-pill">SCORE 0</span>
           <span id="hud-timer" class="hud-pill">0:00</span>
           <button id="btn-pause" type="button" class="hud-btn" aria-label="Pause game">PAUSE</button>
@@ -32,31 +33,29 @@
       <div id="hud-boss-wrap" class="hud-boss hidden" aria-label="Boss health">
         <span class="boss-label">Crystalline Owl — Eastern Spire Guardian</span>
         <div class="boss-bar-track">
+          <div id="hud-boss-trail" class="boss-bar-trail"></div>
           <div id="hud-boss-fill" class="boss-bar-fill"></div>
           <span class="boss-tick" style="left:33.3%"></span>
           <span class="boss-tick" style="left:66.6%"></span>
         </div>
       </div>
 
-      <!-- Title Screen -->
+      <!-- Title Screen (Top Crest + Bottom Menu Bar, leaving center bridge art unobstructed) -->
       <section id="screen-title" class="overlay-screen title-screen" aria-label="Title screen">
-        <div class="title-card">
-          <div class="title-art">
-            <img src="./assets/ui/title_hero.png" alt="West Cat mid-lunge" class="title-hero-img">
-          </div>
-          <div class="title-copy">
-            <p class="eyebrow">Stinky Weasel Productions • Modern Pixel-Art Platformer</p>
-            <h1>West Cat Goes East</h1>
-            <p class="subtitle">Dash, pounce, and yowl-wave across four handcrafted lands to face the Crystalline Owl.</p>
-            <div class="menu-actions">
-              <button id="btn-play" type="button" class="btn btn-primary">Start Adventure</button>
-              <button id="btn-continue" type="button" class="btn btn-secondary hidden">Continue</button>
-              <button id="btn-levels" type="button" class="btn btn-secondary">Level Select</button>
-              <button id="btn-skins" type="button" class="btn btn-secondary">Skins</button>
-              <button id="btn-options" type="button" class="btn btn-secondary">Options</button>
-              <button id="btn-tutorial" type="button" class="btn btn-ghost">How to Play</button>
-              <button id="btn-credits" type="button" class="btn btn-ghost">Credits</button>
-            </div>
+        <div class="title-crest">
+          <p class="eyebrow">Stinky Weasel Productions • Modern Pixel-Art Platformer</p>
+          <h1>West Cat Goes East</h1>
+        </div>
+        <div class="title-dock">
+          <img src="./assets/ui/westcat_portrait.png" alt="West Cat portrait" class="title-hero-img">
+          <div class="menu-actions">
+            <button id="btn-play" type="button" class="btn btn-primary">Start Adventure</button>
+            <button id="btn-continue" type="button" class="btn btn-secondary hidden">Continue</button>
+            <button id="btn-levels" type="button" class="btn btn-secondary">Level Select</button>
+            <button id="btn-skins" type="button" class="btn btn-secondary">Skins</button>
+            <button id="btn-options" type="button" class="btn btn-secondary">Options</button>
+            <button id="btn-tutorial" type="button" class="btn btn-ghost">How to Play</button>
+            <button id="btn-credits" type="button" class="btn btn-ghost">Credits</button>
           </div>
         </div>
       </section>

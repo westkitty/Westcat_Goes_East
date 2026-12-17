@@ -191,11 +191,59 @@ html, body {
   overflow: hidden;
 }
 
+.px-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background-image: url("./assets/sprites/world_tiles.png");
+  background-size: 64px 64px;
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+.px-heart {
+  background-position: -32px -32px;
+}
+
+.px-heart.empty {
+  filter: grayscale(1) brightness(0.35);
+}
+
+.px-fish {
+  background-position: -16px -32px;
+  margin-right: 5px;
+}
+
+.hud-buffs {
+  display: flex;
+  gap: 5px;
+}
+
+.hud-buff {
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--accent);
+  box-shadow: 0 2px 0 #070b14;
+}
+
+.boss-bar-trail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: #ffe047;
+  transition: width 0.45s ease-out;
+}
+
 .boss-bar-fill {
+  position: relative;
   height: 100%;
   width: 100%;
   background: linear-gradient(90deg, #45e0d0, #a855f7, #f15bb5);
-  transition: width 0.16s ease-out;
+  transition: width 0.14s ease-out;
 }
 
 .boss-tick {
@@ -220,31 +268,45 @@ html, body {
 }
 
 .title-screen {
-  background: linear-gradient(180deg, rgba(8, 13, 26, 0.25) 0%, rgba(8, 13, 26, 0.65) 100%);
+  background: linear-gradient(180deg, rgba(8, 13, 26, 0.55) 0%, rgba(8, 13, 26, 0.08) 38%, rgba(8, 13, 26, 0.12) 68%, rgba(8, 13, 26, 0.78) 100%);
   backdrop-filter: none;
-  align-items: flex-end;
-  padding-bottom: 24px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 20px;
 }
 
-.title-card {
-  display: grid;
-  grid-template-columns: minmax(110px, 150px) 1fr;
-  gap: 18px;
-  align-items: center;
-  max-width: 820px;
-  width: 100%;
-  background: rgba(11, 16, 32, 0.84);
+.title-crest {
+  text-align: center;
+  background: rgba(11, 16, 32, 0.78);
   border: 2px solid rgba(69, 224, 208, 0.55);
-  border-radius: 14px;
-  padding: 16px 20px;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  border-radius: 8px;
+  padding: 10px 26px;
+  box-shadow: 0 4px 0 #070b14;
+}
+
+.title-crest h1 {
+  margin: 0;
+  text-shadow: 2px 2px 0 #070b14;
+}
+
+.title-dock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 920px;
+  width: 100%;
+  background: rgba(11, 16, 32, 0.88);
+  border: 2px solid rgba(69, 224, 208, 0.55);
+  border-radius: 8px;
+  padding: 10px 16px;
+  box-shadow: 0 4px 0 #070b14;
 }
 
 .title-hero-img {
-  width: 100%;
-  max-height: 130px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
 }
 
 .eyebrow {

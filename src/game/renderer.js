@@ -1,9 +1,10 @@
 /**
- * Native 640x360 AAA Studio Pixel-Art Renderer:
- * - Seamless 256x32 terrain strips (Meadow, Rock Strata, Bamboo, Obsidian, Wood, Collapsing, Astral, Lava)
- * - Hanging vines beneath floating ledges & grounded contact shadows
- * - Pre-baked offscreen glow sprites (zero per-frame gradient allocations)
- * - 64x64 West Cat with squash-and-stretch + afterimages + 48x48 enemies + 128x128 Boss Owl
+ * Native 640x360 AAA Commercial Pixel-Art Renderer:
+ * - Zero-seam mirrored 244px terrain strip tiling (crops 6px edge margins + mirrors odd spans)
+ * - Deterministic environmental props (swaying grass, mini-lanterns, crystal clusters) & hanging vines
+ * - Height-responsive raycasted ground shadow beneath West Cat + subtle run-lean tilt
+ * - Pre-baked offscreen glow sprites & twinkle sparkles on collectibles
+ * - 4th-plane foreground silhouette framing (1.22x parallax)
  */
 
 import { isPlatformSolid } from "../engine/physics.js";
@@ -69,17 +70,68 @@ function drawTile(ctx, bundle, tileId, dx, dy, dw = 32, dh = 32, alpha = 1, filt
   ctx.restore();
 }
 
+// Zero-seam horizontal strip tiling: crops 6px outer margins and mirrors odd chunks
 function drawStripSpan(ctx, bundle, stripRow, dx, dy, width, height = 32, alpha = 1) {
   const img = bundle.images.terrain_strips;
   if (!img) return;
   const sy = stripRow * 32;
+  const usableW = 244;
   ctx.save();
   if (alpha !== 1) ctx.globalAlpha = alpha;
-  for (let ox = 0; ox < width; ox += 256) {
-    const segW = Math.min(256, width - ox);
-    ctx.drawImage(img, 0, sy, segW, 32, Math.round(dx + ox), Math.round(dy), segW, height);
+  let idx = 0;
+  for (let ox = 0; ox < width; ox += usableW) {
+    const segW = Math.min(usableW, width - ox);
+    const drawX = Math.round(dx + ox);
+    const drawY = Math.round(dy);
+    if (idx % 2 === 1) {
+      ctx.save();
+      ctx.translate(drawX + segW, drawY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, 6, sy, segW, 32, 0, 0, segW, height);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, 6, sy, segW, 32, drawX, drawY, segW, height);
+    }
+    idx += 1;
   }
   ctx.restore();
+}
+
+function drawPlatformProps(ctx, p, px, py, elapsed) {
+  const theme = p.theme || "grass";
+  const sway = Math.round(Math.sin(elapsed * 2.6 + p.x * 0.04));
+
+  for (let ox = 24; ox < p.w - 24; ox += 48) {
+    const hash = (Math.round(p.x) + ox * 7) % 13;
+    const x = px + ox;
+    if (theme === "grass" && hash < 7) {
+      // Swaying pixel grass blades + occasional wildflower
+      ctx.fillStyle = "#3a8f47";
+      ctx.fillRect(x, py - 4, 2, 4);
+      ctx.fillRect(x + 4, py - 5, 2, 5);
+      ctx.fillStyle = "#7fe06c";
+      ctx.fillRect(x + sway, py - 6, 2, 2);
+      if (hash === 2) {
+        ctx.fillStyle = "#ffe047";
+        ctx.fillRect(x + 3, py - 7, 3, 3);
+      }
+    } else if (theme === "bamboo" && hash === 4) {
+      // Warm bamboo bridge post lantern
+      ctx.fillStyle = "#4a2e1b";
+      ctx.fillRect(x, py - 10, 2, 10);
+      ctx.fillStyle = "#ffbe4f";
+      ctx.fillRect(x - 2, py - 14, 6, 5);
+      drawGlow(ctx, x + 1, py - 12, 14, "amber", "rgba(255, 195, 80, 0.25)");
+    } else if (theme === "obsidian" && hash === 3) {
+      // Glowing cyan crystal spire cluster
+      ctx.fillStyle = "#167580";
+      ctx.fillRect(x, py - 6, 4, 6);
+      ctx.fillStyle = "#45e0d0";
+      ctx.fillRect(x + 1, py - 9, 2, 7);
+      ctx.fillStyle = "#d9fff9";
+      ctx.fillRect(x + 1, py - 9, 1, 3);
+    }
+  }
 }
 
 function drawTiledPlatform(ctx, bundle, p, camX, camY, elapsed) {
@@ -93,12 +145,10 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, elapsed) {
       p.kind === "collapsing" ? STRIP.COLLAPSE : p.kind === "disappearing" ? STRIP.ASTRAL : STRIP.WOOD;
     const alpha = p.kind === "disappearing" && p.warningNow ? (Math.sin(elapsed * 28) > 0 ? 0.95 : 0.3) : 1;
 
-    // Subtle shadow under floating platform
     ctx.fillStyle = "rgba(8, 12, 24, 0.35)";
     ctx.fillRect(px + 2, py + p.h, p.w - 4, 3);
     drawStripSpan(ctx, bundle, stripId, px, py - 4, p.w, 24, alpha);
 
-    // Decorative hanging vines on floating one-way ledges
     if (p.oneWay && p.w >= 80) {
       ctx.fillStyle = "#2d5e36";
       const v1 = px + 18;
@@ -117,22 +167,35 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, elapsed) {
 
   const theme = p.theme || "grass";
   const topStrip = theme === "bamboo" ? STRIP.BAMBOO : theme === "obsidian" ? STRIP.OBSIDIAN : STRIP.GRASS;
-  const fillStrip = theme === "obsidian" ? STRIP.OBSIDIAN : theme === "bamboo" ? STRIP.ROCK : STRIP.ROCK;
+  const fillStrip = theme === "obsidian" ? STRIP.OBSIDIAN : STRIP.ROCK;
 
-  // Solid deep strata fill
   ctx.fillStyle = theme === "obsidian" ? "#1c1e2e" : "#3a281d";
   ctx.fillRect(px, py + 6, p.w, p.h - 6);
 
   for (let ry = 32; ry < p.h; ry += 32) {
     drawStripSpan(ctx, bundle, fillStrip, px, py + ry, p.w, Math.min(32, p.h - ry));
   }
-  // Seamless grass/bamboo/obsidian top edge (with 6px grass overhang above collision surface)
   drawStripSpan(ctx, bundle, topStrip, px, py - 6, p.w, 38);
 
   // Crisp 2px dark beveled cliff edges
   ctx.fillStyle = "rgba(12, 14, 22, 0.65)";
   ctx.fillRect(px, py, 2, p.h);
   ctx.fillRect(px + p.w - 2, py, 2, p.h);
+
+  drawPlatformProps(ctx, p, px, py, elapsed);
+}
+
+function findGroundYBelow(player, platforms) {
+  const cx = player.x + player.w * 0.5;
+  const feet = player.y + player.h;
+  let best = null;
+  for (const p of platforms) {
+    if (!isPlatformSolid(p)) continue;
+    if (cx >= p.x && cx <= p.x + p.w && p.y >= feet - 4) {
+      if (best === null || p.y < best) best = p.y;
+    }
+  }
+  return best;
 }
 
 export function renderGame(ctx, bundle, state, alpha) {
@@ -151,14 +214,15 @@ export function renderGame(ctx, bundle, state, alpha) {
     popups,
     elapsed,
     settings,
+    lowQuality,
   } = state;
 
   const vw = camera.viewW;
   const vh = camera.viewH;
   const cam = getCameraOffset(camera);
 
-  // 1. 3-Plane Studio Pixel-Art Panorama + Horizon Mist + Weather
-  renderBiomeBackground(ctx, bundle, level, cam.x, elapsed, vw, vh, settings.highContrast);
+  // 1. 3-Plane Studio Pixel-Art Panorama + Cached Mist + Adaptive Weather
+  renderBiomeBackground(ctx, bundle, level, cam.x, elapsed, vw, vh, settings.highContrast, lowQuality);
 
   // 2. Ladders
   for (const lad of level.ladders || []) {
@@ -173,7 +237,7 @@ export function renderGame(ctx, bundle, state, alpha) {
     }
   }
 
-  // 3. Seamless Terrain Strips & Hanging Vines
+  // 3. Zero-Seam Terrain Strips & Environmental Props
   for (const p of level.platforms) {
     drawTiledPlatform(ctx, bundle, p, cam.x, cam.y, elapsed);
   }
@@ -251,7 +315,7 @@ export function renderGame(ctx, bundle, state, alpha) {
     drawGlow(ctx, gx + 16, gy + 8, 32, "amber", "rgba(255, 210, 90, 0.25)");
   }
 
-  // 7. Collectibles & Power-ups
+  // 7. Collectibles & Twinkling Sparkle Glints
   for (const c of level.collectibles || []) {
     if (c.collected) continue;
     const bob = Math.round(Math.sin(elapsed * 4.5 + c.x * 0.08) * 2);
@@ -263,6 +327,16 @@ export function renderGame(ctx, bundle, state, alpha) {
     else if (c.kind === "shield") tid = TILE.SHIELD;
     else if (c.kind === "relic") tid = TILE.RELIC;
     drawTile(ctx, bundle, tid, cx - 2, cy - 2, 20, 20);
+
+    // Periodic crisp pixel `+` glint
+    if (Math.sin(elapsed * 6 + c.x * 0.13) > 0.72) {
+      const gx = cx + 14;
+      const gy = cy + 1;
+      ctx.fillStyle = "#fffbe0";
+      ctx.fillRect(gx - 1, gy, 3, 1);
+      ctx.fillRect(gx, gy - 1, 1, 3);
+    }
+
     if (c.kind === "relic" || c.kind === "zoomies" || c.kind === "shield") {
       drawGlow(
         ctx,
@@ -362,7 +436,7 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.restore();
   }
 
-  // 11. Dash / Zoomies Afterimages + Interpolated West Cat
+  // 11. Height-Responsive Ground Shadow + Afterimages + West Cat
   for (const ghost of afterimages || []) {
     bundle.drawAtlasFrame(ctx, "westcat_atlas", ghost.frame, ghost.x - cam.x, ghost.y - cam.y, 48, 48, {
       flipX: ghost.flipX,
@@ -376,9 +450,17 @@ export function renderGame(ctx, bundle, state, alpha) {
   const px = Math.round(ix - cam.x);
   const py = Math.round(iy - cam.y);
 
-  if (player.onGround) {
-    ctx.fillStyle = "rgba(8, 12, 24, 0.4)";
-    ctx.fillRect(px + 3, py + player.h - 2, player.w - 6, 3);
+  const groundY = findGroundYBelow(player, level.platforms);
+  if (groundY !== null) {
+    const dist = Math.max(0, groundY - (iy + player.h));
+    const ratio = Math.max(0, 1 - dist / 140);
+    if (ratio > 0.08) {
+      ctx.save();
+      ctx.fillStyle = `rgba(8, 12, 24, ${(0.42 * ratio).toFixed(2)})`;
+      const sw = Math.round((player.w - 4) * (0.45 + 0.55 * ratio));
+      ctx.fillRect(Math.round(px + player.w * 0.5 - sw * 0.5), Math.round(groundY - cam.y - 2), sw, 3);
+      ctx.restore();
+    }
   }
 
   const blinkHide = player.invulnTimer > 0 && Math.floor(elapsed * 20) % 2 === 0;
@@ -398,11 +480,13 @@ export function renderGame(ctx, bundle, state, alpha) {
       ctx.restore();
     }
 
+    const lean = player.onGround ? player.vx * 0.0004 : 0;
     bundle.drawAtlasFrame(ctx, "westcat_atlas", frame, drawX, drawY, 48, 48, {
       flipX: player.facing < 0,
       skinId: settings.skin || "classic",
       scaleX: player.scaleX,
       scaleY: player.scaleY,
+      rotation: lean,
     });
   }
 
@@ -429,7 +513,16 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.restore();
   }
 
-  // 13. Tutorial Sign Tooltips (above player & foreground)
+  // 13. 4th-Plane Foreground Silhouette Tufts (1.22x parallax)
+  ctx.fillStyle = "rgba(8, 12, 20, 0.55)";
+  const fgOff = Math.round(cam.x * 1.22) % 180;
+  for (let x = -180; x < vw + 180; x += 180) {
+    const fx = x - fgOff;
+    ctx.fillRect(fx, vh - 8, 18, 8);
+    ctx.fillRect(fx + 4, vh - 13, 6, 5);
+  }
+
+  // 14. Tutorial Sign Tooltips (above player & foreground)
   for (const s of level.signs || []) {
     if (Math.abs(player.x - s.x) >= 75) continue;
     const sx = Math.round(s.x - cam.x);
@@ -450,7 +543,7 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.restore();
   }
 
-  // 14. Subtle Stage Fade-In Curtain (first 0.4s) & Edge Vignette
+  // 15. Subtle Stage Fade-In Curtain (first 0.4s)
   if (elapsed < 0.4) {
     ctx.fillStyle = `rgba(8, 12, 24, ${(1 - elapsed / 0.4).toFixed(2)})`;
     ctx.fillRect(0, 0, vw, vh);

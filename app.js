@@ -27,10 +27,12 @@ const els = {
   hearts: document.getElementById("hud-hearts"),
   lives: document.getElementById("hud-lives"),
   level: document.getElementById("hud-level"),
-  coins: document.getElementById("hud-coins"),
+  coins: document.getElementById("hud-coins-val"),
   score: document.getElementById("hud-score"),
   timer: document.getElementById("hud-timer"),
+  buffs: document.getElementById("hud-buffs"),
   bossWrap: document.getElementById("hud-boss-wrap"),
+  bossTrail: document.getElementById("hud-boss-trail"),
   bossFill: document.getElementById("hud-boss-fill"),
   stageBanner: document.getElementById("stage-banner"),
   touch: document.getElementById("touch-controls"),
@@ -118,17 +120,38 @@ function formatTime(sec) {
 function syncHud() {
   if (!gameState) return;
   const { player, level, score, coins, lives, stageTimer, boss } = gameState;
-  const hearts = Array.from({ length: player.maxHp }, (_, i) => (i < player.hp ? "♥" : "♡")).join(" ");
-  els.hearts.textContent = hearts;
+  els.hearts.innerHTML = Array.from(
+    { length: player.maxHp },
+    (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}"></span>`
+  ).join("");
   els.lives.textContent = `LIVES ${lives}`;
   els.level.textContent = `${level.id}. ${level.name}`;
-  els.coins.textContent = `FISH ${coins}`;
+  els.coins.textContent = `${coins}`;
   els.score.textContent = `SCORE ${score}`;
   els.timer.textContent = formatTime(stageTimer);
 
+  const buffHtml = [];
+  if (player.abilities.airDash) {
+    buffHtml.push(
+      `<span class="hud-buff">${player.dashCooldown > 0 ? "DASH..." : "DASH READY"}</span>`
+    );
+  }
+  if (player.abilities.doubleJump) {
+    buffHtml.push(`<span class="hud-buff">2X JUMP</span>`);
+  }
+  if (player.zoomiesTimer > 0) {
+    buffHtml.push(`<span class="hud-buff">ZOOM ${Math.ceil(player.zoomiesTimer)}s</span>`);
+  }
+  if (player.shieldTimer > 0) {
+    buffHtml.push(`<span class="hud-buff">SHIELD ${Math.ceil(player.shieldTimer)}s</span>`);
+  }
+  els.buffs.innerHTML = buffHtml.join("");
+
   if (boss && boss.active && !boss.defeated) {
     els.bossWrap.classList.remove("hidden");
-    els.bossFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+    const pct = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+    els.bossFill.style.width = pct;
+    els.bossTrail.style.width = pct;
   } else {
     els.bossWrap.classList.add("hidden");
   }
