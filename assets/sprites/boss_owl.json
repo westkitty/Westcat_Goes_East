@@ -1,0 +1,13 @@
+{
+  "image": "assets/sprites/boss_owl.png",
+  "cellWidth": 192,
+  "cellHeight": 192,
+  "columns": 2,
+  "rows": 2,
+  "poses": {
+    "idle": 0,
+    "swoop": 1,
+    "volley": 2,
+    "stunned": 3
+  }
+}

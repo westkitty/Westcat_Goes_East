@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "project": "Westcat_Goes_East",
+  "assets": {
+    "westcat_atlas": {
+      "path": "assets/sprites/westcat_atlas.png",
+      "kind": "spritesheet",
+      "bytes": 286632,
+      "sha256": "4656801681248496ee9b26dbf41a157f1599c29a3de2dd680c9c628688fd222d",
+      "meta": "assets/sprites/westcat_atlas.json",
+      "metaSha256": "4109a6ccc77539fbee47db4900a55fdcc68df0e5080392a3c13120574582801e",
+      "data": {
+        "image": "assets/sprites/westcat_atlas.png",
+        "cellWidth": 128,
+        "cellHeight": 128,
+        "columns": 6,
+        "rows": 4,
+        "anchor": {
+          "x": 64,
+          "y": 124
+        },
+        "animations": {
+          "run": {
+            "frames": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "fps": 14,
+            "loop": true
+          },
+          "idle": {
+            "frames": [
+              6,
+              7,
+              8,
+              9
+            ],
+            "fps": 5,
+            "loop": true
+          },
+          "jump": {
+            "frames": [
+              10
+            ],
+            "fps": 1,
+            "loop": false
+          },
+          "fall": {
+            "frames": [
+              11
+            ],
+            "fps": 1,
+            "loop": false
+          },
+          "crouch": {
+            "frames": [
+              12
+            ],
+            "fps": 1,
+            "loop": false
+          },
+          "slide": {
+            "frames": [
+              13
+            ],
+            "fps": 1,
+            "loop": false
+          },
+          "climb": {
+            "frames": [
+              14,
+              15
+            ],
+            "fps": 8,
+            "loop": true
+          },
+          "pounce": {
+            "frames": [
+              16,
+              17
+            ],
+            "fps": 12,
+            "loop": false
+          },
+          "hurt": {
+            "frames": [
+              18
+            ],
+            "fps": 1,
+            "loop": false
+          },
+          "victory": {
+            "frames": [
+              19,
+              20
+            ],
+            "fps": 6,
+            "loop": true
+          },
+          "sleep": {
+            "frames": [
+              21
+            ],
+            "fps": 1,
+            "loop": true
+          }
+        }
+      }
+    },
+    "enemies_atlas": {
+      "path": "assets/sprites/enemies_atlas.png",
+      "kind": "spritesheet",
+      "bytes": 128193,
+      "sha256": "6678148eb9acb2d4e2b3a9227c90ceabf8bd0b8337ac37c4ca61156b912ed33a",
+      "meta": "assets/sprites/enemies_atlas.json",
+      "metaSha256": "a65dab441d97a80ae496a4d8ae39e848dfa6ce1cbc3fdb787682ce2cc45948c4",
+      "data": {
+        "image": "assets/sprites/enemies_atlas.png",
+        "cellWidth": 96,
+        "cellHeight": 96,
+        "columns": 4,
+        "rows": 3,
+        "animations": {
+          "snail": {
+            "frames": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "fps": 6,
+            "loop": true
+          },
+          "bat": {
+            "frames": [
+              4,
+              5,
+              6,
+              7
+            ],
+            "fps": 10,
+            "loop": true
+          },
+          "frog": {
+            "frames": [
+              8,
+              9,
+              10,
+              11
+            ],
+            "fps": 6,
+            "loop": true
+          }
+        }
+      }
+    },
+    "boss_owl": {
+      "path": "assets/sprites/boss_owl.png",
+      "kind": "spritesheet",
+      "bytes": 165257,
+      "sha256": "9589ac1d188f2d9168633120a7e76da90262ecb2dde1f03d39996cf814341c7a",
+      "meta": "assets/sprites/boss_owl.json",
+      "metaSha256": "e7857cef2e6d3d1dfe47b6a0e03d97a1294f0a0a742c1bf77db30f7fbce50377",
+      "data": {
+        "image": "assets/sprites/boss_owl.png",
+        "cellWidth": 192,
+        "cellHeight": 192,
+        "columns": 2,
+        "rows": 2,
+        "poses": {
+          "idle": 0,
+          "swoop": 1,
+          "volley": 2,
+          "stunned": 3
+        }
+      }
+    },
+    "world_tiles": {
+      "path": "assets/sprites/world_tiles.png",
+      "kind": "tileset",
+      "bytes": 20413,
+      "sha256": "b036df0af463ffb28cdc3dc44a02906d33dab2b66cf15e8f0d8dd0f55a56216f",
+      "cellWidth": 64,
+      "cellHeight": 64,
+      "columns": 8,
+      "rows": 2
+    },
+    "title_hero": {
+      "path": "assets/ui/title_hero.png",
+      "kind": "ui",
+      "bytes": 207679,
+      "sha256": "d502ad2efd1bf3990141a218b9005e3c21ae0c022807da3b9ea7d98104c5c6fd"
+    },
+    "westcat_portrait": {
+      "path": "assets/ui/westcat_portrait.png",
+      "kind": "ui",
+      "bytes": 142691,
+      "sha256": "30310b37b62bbb7dd8802a5f2fba171e33ce4c7f7934b3124f904ee8c9fde034"
+    }
+  }
+}
