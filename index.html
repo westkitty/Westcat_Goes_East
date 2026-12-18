@@ -25,9 +25,9 @@
         </div>
         <div class="hud-group hud-right">
           <span id="hud-coins" class="hud-pill hud-gold"><span class="px-icon px-fish" aria-hidden="true"></span><span id="hud-coins-val">0</span></span>
-          <span id="hud-score" class="hud-pill">SCORE 0</span>
-          <span id="hud-timer" class="hud-pill">0:00</span>
-          <button id="btn-pause" type="button" class="hud-btn" aria-label="Pause game">PAUSE</button>
+          <span id="hud-score" class="hud-pill hud-minimal-hide">SCORE 0</span>
+          <span id="hud-timer" class="hud-pill hud-minimal-hide">0:00</span>
+          <button id="btn-pause" type="button" class="hud-btn" aria-label="Pause game">⏸</button>
         </div>
       </header>
 
@@ -138,6 +138,7 @@
             <li><strong>Crouch / Slide:</strong> Down or S while running to slide under hazards</li>
             <li><strong>Yowl-Wave Attack:</strong> X, J, Enter, or Yowl Button (or stomp enemies from above!)</li>
             <li><strong>Air Dash (Level 2 Relic):</strong> Shift, K, C, or Dash Button</li>
+            <li><strong>PlayStation Bluetooth Controller:</strong> Left Stick/D-Pad: Move, Cross (✕): Jump/Confirm, Square (□)/Circle (○): Yowl/Back, R1/R2/L1/L2/△: Air Dash, Options: Pause</li>
           </ul>
         </div>
       </section>
@@ -208,8 +209,10 @@
           <h2>Smudge Reclaims the East Gate!</h2>
           <p id="ending-summary" class="results-summary"></p>
           <div id="ending-recap" class="comic-panels"></div>
+          <p id="ending-office-gag" class="office-gag hidden"></p>
           <div class="menu-actions">
             <button id="btn-ending-replay" type="button" class="btn btn-primary">Play Again</button>
+            <button id="btn-check-office" type="button" class="btn btn-ghost">Check Business Business...</button>
             <button id="btn-ending-title" type="button" class="btn btn-secondary">Title Screen</button>
           </div>
         </div>

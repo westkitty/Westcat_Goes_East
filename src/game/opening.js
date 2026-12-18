@@ -185,8 +185,8 @@ function drawSmudgeInOffice(ctx, t, rm) {
 
   const walkBob = walking && !rm ? Math.round(Math.abs(Math.sin(t * 10)) * 3) : 0;
 
-  // Tail (single sharp tap at 6.6..7.2s)
-  const tailTap = t >= 6.6 && t < 7.2 ? 6 : 0;
+  // Tail (single sharp tap at 6.2..6.7s, then stops dead)
+  const tailTap = t >= 6.2 && t < 6.7 ? 6 : 0;
   ctx.fillStyle = "#3c2920";
   ctx.fillRect(sx - 24, sy - 14 + tailTap, 10, 5);
   ctx.fillRect(sx - 28, sy - 22 + tailTap, 6, 10);
@@ -233,32 +233,43 @@ export function renderOpening(ctx, intro, vw = 640, vh = 360) {
 
   // Scene Cut to Charles Hoey Park & E&N Station sightline at t >= 20.0
   if (t >= 20.0) {
-    ctx.fillStyle = "#1a2b44";
+    // Broad Pacific Northwest dawn sky + distant Mt. Tzouhalem on eastern horizon
+    ctx.fillStyle = "#182844";
     ctx.fillRect(0, 0, vw, vh);
-    ctx.fillStyle = "#48749e";
-    ctx.fillRect(0, 0, vw, 220);
-    // Warm dawn horizon & 1912 E&N Station silhouette
+    ctx.fillStyle = "#3f6a94";
+    ctx.fillRect(0, 64, vw, 160);
     ctx.fillStyle = "#f2b872";
-    ctx.fillRect(0, 176, vw, 44);
+    ctx.fillRect(0, 176, vw, 46);
+    // Distant Mt. Tzouhalem ridge silhouette
+    ctx.fillStyle = "#2b425c";
+    ctx.beginPath();
+    ctx.moveTo(390, 224);
+    ctx.lineTo(500, 134);
+    ctx.lineTo(585, 152);
+    ctx.lineTo(640, 194);
+    ctx.lineTo(640, 224);
+    ctx.closePath();
+    ctx.fill();
+    // 1912 E&N Station silhouette
     ctx.fillStyle = "#5c3329";
-    ctx.fillRect(260, 194, 120, 74);
+    ctx.fillRect(220, 194, 120, 74);
     ctx.fillStyle = "#2c3345";
-    ctx.fillRect(298, 168, 44, 28);
+    ctx.fillRect(258, 168, 44, 28);
     ctx.fillStyle = "#fff3c4";
-    ctx.fillRect(312, 176, 16, 14);
+    ctx.fillRect(272, 176, 16, 14);
     // Green park turf & yellow footprints
     ctx.fillStyle = "#2d5e36";
     ctx.fillRect(0, 268, vw, 92);
     ctx.fillStyle = "#ffd447";
-    for (let fx = 140; fx < 340; fx += 28) {
+    for (let fx = 140; fx < 360; fx += 28) {
       ctx.fillRect(fx, 278, 8, 4);
       ctx.fillRect(fx + 12, 283, 8, 4);
     }
     // Smudge stepping onto safe Duncan park turf
     ctx.fillStyle = "#e8d6bc";
-    ctx.fillRect(104, 240, 22, 24);
+    ctx.fillRect(96, 240, 22, 24);
     ctx.fillStyle = "#3c2920";
-    ctx.fillRect(108, 228, 14, 12);
+    ctx.fillRect(100, 228, 14, 12);
     return;
   }
 

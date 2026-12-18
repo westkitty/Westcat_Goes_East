@@ -134,6 +134,7 @@ export const LEVEL_1 = {
       landmarks: [
         { kind: "footprints", x: 128, y: 300, count: 6 },
         { kind: "footprints", x: 656, y: 300, count: 6 },
+        { kind: "city_square", x: 752, y: 240 },
         { kind: "totem_marker", x: 1008, y: 240 },
       ],
       companions: [

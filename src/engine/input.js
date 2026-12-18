@@ -1,6 +1,7 @@
 /**
- * Unified Keyboard, Radial-Deadzone Gamepad, and >=56px Touch Input Manager.
- * Blur-safe key clearing, haptic vibration support, and edge-triggered actions.
+ * Unified Keyboard, PlayStation Bluetooth (DualSense / DualShock 4) Gamepad,
+ * and Auto-Hiding Touch Input Manager.
+ * Blur-safe key/touch clearing, dual-rumble haptics, and edge-triggered actions.
  */
 
 export function applyRadialDeadzone(x, y, deadzone = 0.25) {
@@ -12,8 +13,20 @@ export function applyRadialDeadzone(x, y, deadzone = 0.25) {
   return { x: nx, y: ny };
 }
 
+export function isPlayStationController(pad) {
+  const id = String(pad?.id || "").toLowerCase();
+  return (
+    id.includes("dualsense") ||
+    id.includes("dualshock") ||
+    id.includes("playstation") ||
+    id.includes("wireless controller") ||
+    id.includes("054c")
+  );
+}
+
 export function createInputManager(options = {}) {
   const keys = new Set();
+  const touchButtons = [];
   const touchState = {
     left: false,
     right: false,
@@ -28,27 +41,59 @@ export function createInputManager(options = {}) {
   let prevYowl = false;
   let prevDash = false;
   let prevPause = false;
+  let prevConfirm = false;
+  let prevCancel = false;
+  let prevHold = false;
   let padConnected = false;
+  let activePad = null;
+
+  const coarseInitial =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches;
+  let inputMode = coarseInitial ? "touch" : "keyboard";
 
   const getSettings = options.getSettings || (() => ({ autoRun: false, vibration: true }));
   const onAnyInput = options.onAnyInput || (() => {});
+  const onInputModeChange = options.onInputModeChange || (() => {});
+
+  function setInputMode(next) {
+    if (inputMode !== next) {
+      inputMode = next;
+      onInputModeChange(next);
+    }
+  }
 
   function clearAll() {
     keys.clear();
     for (const k of Object.keys(touchState)) {
       touchState[k] = false;
     }
+    for (const tb of touchButtons) {
+      tb.activePointers.clear();
+      tb.el.classList.remove("is-pressed");
+    }
+    prevJump = false;
+    prevYowl = false;
+    prevDash = false;
+    prevPause = false;
+    prevConfirm = false;
+    prevCancel = false;
+    prevHold = false;
   }
 
   function onKeyDown(e) {
     const code = e.code;
+    const tag = document.activeElement?.tagName;
     if (
       ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code) &&
-      document.activeElement === document.body
+      tag !== "INPUT" &&
+      tag !== "TEXTAREA"
     ) {
       e.preventDefault();
     }
     keys.add(code);
+    setInputMode("keyboard");
     onAnyInput();
   }
 
@@ -56,21 +101,48 @@ export function createInputManager(options = {}) {
     keys.delete(e.code);
   }
 
+  function onPointerDownGlobal(e) {
+    if (e.pointerType === "touch") {
+      setInputMode("touch");
+    }
+  }
+
+  function onGamepadConnected(e) {
+    padConnected = true;
+    activePad = e.gamepad || null;
+    setInputMode("gamepad");
+    onAnyInput();
+  }
+
+  function onGamepadDisconnected() {
+    const pads = typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : [];
+    const stillConnected = Array.from(pads || []).some(Boolean);
+    padConnected = stillConnected;
+    if (!stillConnected) activePad = null;
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) clearAll();
+  }
+
   window.addEventListener("keydown", onKeyDown, { passive: false });
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", clearAll);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) clearAll();
-  });
+  window.addEventListener("pointerdown", onPointerDownGlobal, { passive: true });
+  window.addEventListener("gamepadconnected", onGamepadConnected);
+  window.addEventListener("gamepaddisconnected", onGamepadDisconnected);
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   function bindTouchButton(el, action) {
     if (!el) return;
     const activePointers = new Set();
+    touchButtons.push({ el, activePointers });
     const down = (e) => {
       e.preventDefault();
       activePointers.add(e.pointerId);
       touchState[action] = true;
       el.classList.add("is-pressed");
+      setInputMode("touch");
       onAnyInput();
       vibrate(8);
     };
@@ -89,7 +161,21 @@ export function createInputManager(options = {}) {
 
   function vibrate(ms = 12) {
     const s = getSettings();
-    if (s.vibration && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    if (!s.vibration) return;
+    // PlayStation DualSense / DualShock Bluetooth dual-rumble support
+    if (activePad?.vibrationActuator && typeof activePad.vibrationActuator.playEffect === "function") {
+      try {
+        activePad.vibrationActuator.playEffect("dual-rumble", {
+          startDelay: 0,
+          duration: Math.max(25, Math.min(250, ms * 2)),
+          weakMagnitude: 0.35,
+          strongMagnitude: ms >= 30 ? 0.55 : 0.2,
+        });
+      } catch {
+        // Ignore unsupported rumble actuator errors
+      }
+    }
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       try {
         navigator.vibrate(ms);
       } catch {
@@ -118,23 +204,49 @@ export function createInputManager(options = {}) {
     let dashHeld =
       keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("KeyK") || keys.has("KeyC") || touchState.dash;
     let pauseHeld = keys.has("Escape") || keys.has("KeyP");
+    let confirmHeld = false;
+    let cancelHeld = false;
+    let holdHeld = false;
 
     padConnected = false;
+    activePad = null;
     const pads = typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : [];
-    for (const pad of pads) {
-      if (!pad) continue;
+    for (const pad of pads || []) {
+      if (!pad || pad.connected === false) continue;
       padConnected = true;
+      activePad = pad;
+
       const stick = applyRadialDeadzone(pad.axes[0] || 0, pad.axes[1] || 0, 0.25);
+      const b = pad.buttons || [];
+      const pressed = (idx) => Boolean(b[idx]?.pressed || (b[idx]?.value || 0) > 0.35);
+
+      let padActive = Math.abs(stick.x) > 0.05 || Math.abs(stick.y) > 0.05;
       if (Math.abs(stick.x) > 0.05) moveX = stick.x;
       if (Math.abs(stick.y) > 0.05) moveY = stick.y;
-      if (pad.buttons[14]?.pressed) moveX = -1;
-      if (pad.buttons[15]?.pressed) moveX = 1;
-      if (pad.buttons[12]?.pressed) moveY = -1;
-      if (pad.buttons[13]?.pressed) moveY = 1;
-      if (pad.buttons[0]?.pressed) jumpHeld = true;
-      if (pad.buttons[2]?.pressed || pad.buttons[1]?.pressed) yowlHeld = true;
-      if (pad.buttons[5]?.pressed || pad.buttons[7]?.pressed) dashHeld = true;
-      if (pad.buttons[9]?.pressed) pauseHeld = true;
+
+      // Standard PlayStation Bluetooth mapping (DualSense / DualShock 4):
+      // D-Pad: 12=Up, 13=Down, 14=Left, 15=Right
+      // Face: 0=Cross(Jump/Confirm), 1=Circle(Yowl/Back), 2=Square(Yowl), 3=Triangle(Dash)
+      // Shoulders/Triggers: 4=L1, 5=R1, 6=L2, 7=R2 (Dash)
+      // System: 8=Create/Share(Hold), 9=Options(Pause)
+      if (pressed(14)) { moveX = -1; padActive = true; }
+      if (pressed(15)) { moveX = 1; padActive = true; }
+      if (pressed(12)) { moveY = -1; padActive = true; }
+      if (pressed(13)) { moveY = 1; padActive = true; }
+      if (pressed(0)) { jumpHeld = true; confirmHeld = true; padActive = true; }
+      if (pressed(1)) { yowlHeld = true; cancelHeld = true; padActive = true; }
+      if (pressed(2)) { yowlHeld = true; padActive = true; }
+      if (pressed(3) || pressed(4) || pressed(5) || pressed(6) || pressed(7)) {
+        dashHeld = true;
+        padActive = true;
+      }
+      if (pressed(8)) { holdHeld = true; padActive = true; }
+      if (pressed(9)) { pauseHeld = true; padActive = true; }
+
+      if (padActive) {
+        setInputMode("gamepad");
+        onAnyInput();
+      }
       break;
     }
 
@@ -153,13 +265,21 @@ export function createInputManager(options = {}) {
       yowlPressed: yowlHeld && !prevYowl,
       dashPressed: dashHeld && !prevDash,
       pausePressed: pauseHeld && !prevPause,
+      confirmPressed: confirmHeld && !prevConfirm,
+      cancelPressed: cancelHeld && !prevCancel,
+      holdPressed: holdHeld && !prevHold,
       padConnected,
+      isPlayStation: isPlayStationController(activePad),
+      inputMode,
     };
 
     prevJump = jumpHeld;
     prevYowl = yowlHeld;
     prevDash = dashHeld;
     prevPause = pauseHeld;
+    prevConfirm = confirmHeld;
+    prevCancel = cancelHeld;
+    prevHold = holdHeld;
 
     return state;
   }
@@ -169,11 +289,16 @@ export function createInputManager(options = {}) {
     bindTouchButton,
     vibrate,
     clearAll,
+    getInputMode: () => inputMode,
     isPadConnected: () => padConnected,
     destroy() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", clearAll);
+      window.removeEventListener("pointerdown", onPointerDownGlobal);
+      window.removeEventListener("gamepadconnected", onGamepadConnected);
+      window.removeEventListener("gamepaddisconnected", onGamepadDisconnected);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     },
   };
 }

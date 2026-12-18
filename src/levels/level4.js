@@ -34,6 +34,7 @@ export const LEVEL_4 = {
       },
       landmarks: [
         { kind: "trailhead_board", x: 128, y: 268 },
+        { kind: "trestle_bents", x: 240, y: 216 },
         { kind: "trestle_bents", x: 384, y: 216 },
       ],
       companions: [

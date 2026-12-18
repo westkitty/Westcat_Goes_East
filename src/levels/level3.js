@@ -104,6 +104,7 @@ export const LEVEL_3 = {
         { kind: "disappearing", x: 384, y: 272, w: 96, h: 16, period: 3.6, duty: 0.65, phase: 0 },
         { x: 544, y: 288, w: 320, h: 80, theme: "obsidian" },
         { x: 656, y: 208, w: 128, h: 16, oneWay: true, emberRoute: true },
+        { x: 784, y: 128, w: 128, h: 16, oneWay: true },
         { kind: "moving", x: 928, y: 272, originX: 960, originY: 272, rangeX: 40, rangeY: 0, speed: 1.7, w: 80, h: 16, theme: "obsidian" },
         { x: 1056, y: 304, w: 160, h: 64, theme: "obsidian" },
       ],
@@ -117,6 +118,7 @@ export const LEVEL_3 = {
       collectibles: [
         { kind: "fish", x: 416, y: 248, w: 16, h: 16 },
         { kind: "relic", ability: "doubleJump", x: 704, y: 184, w: 16, h: 16 },
+        { kind: "fish", x: 832, y: 104, w: 16, h: 16 },
         { kind: "zoomies", x: 624, y: 264, w: 16, h: 16 },
         { kind: "fish", x: 960, y: 248, w: 16, h: 16 },
         { kind: "fish", x: 1104, y: 280, w: 16, h: 16 },
@@ -140,6 +142,7 @@ export const LEVEL_3 = {
       platforms: [
         { x: 0, y: 304, w: 288, h: 64, theme: "bamboo" },
         { kind: "disappearing", x: 352, y: 256, w: 96, h: 16, period: 5.2, duty: 0.78, phase: 0 },
+        { x: 464, y: 256, w: 64, h: 16, oneWay: true },
         { x: 512, y: 208, w: 128, h: 16, theme: "bamboo" },
         { kind: "collapsing", x: 704, y: 224, w: 80, h: 16, collapseDelay: 0.55, state: "solid" },
         { x: 864, y: 304, w: 384, h: 64, theme: "bamboo" },

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyRadialDeadzone } from "../src/engine/input.js";
+import { applyRadialDeadzone, createInputManager, isPlayStationController } from "../src/engine/input.js";
 import { aabbOverlap, PHYSICS, stepPlayerPhysics, updatePlatformStates } from "../src/engine/physics.js";
 import { createPlayer } from "../src/game/entities.js";
 
@@ -84,4 +84,112 @@ test("wall-slide caps fall speed and wall-jump kicks away from wall", () => {
   stepPlayerPhysics(player, { moveX: 1, moveY: 0, crouch: false, jumpPressed: true, jumpReleased: false }, world, 1 / 60);
   assert.ok(player.vx < 0);
   assert.ok(player.vy < 0);
+});
+
+test("input clearAll resets held keys and touch button highlights without stuck state", () => {
+  const listeners = {};
+  const origWin = globalThis.window;
+  const origDoc = globalThis.document;
+  globalThis.window = {
+    addEventListener(ev, fn) {
+      listeners[ev] = fn;
+    },
+    removeEventListener() {},
+  };
+  globalThis.document = {
+    activeElement: null,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+
+  try {
+    const mgr = createInputManager();
+    const btnListeners = {};
+    let hasPressed = false;
+    const fakeBtn = {
+      addEventListener(ev, fn) {
+        btnListeners[ev] = fn;
+      },
+      classList: {
+        add(c) {
+          if (c === "is-pressed") hasPressed = true;
+        },
+        remove(c) {
+          if (c === "is-pressed") hasPressed = false;
+        },
+      },
+    };
+    mgr.bindTouchButton(fakeBtn, "right");
+    btnListeners.pointerdown({ preventDefault() {}, pointerId: 1 });
+    assert.equal(hasPressed, true);
+    assert.equal(mgr.poll().moveX, 1);
+
+    mgr.clearAll();
+    assert.equal(hasPressed, false);
+    assert.equal(mgr.poll().moveX, 0);
+    mgr.destroy();
+  } finally {
+    globalThis.window = origWin;
+    globalThis.document = origDoc;
+  }
+});
+
+test("PlayStation Bluetooth controller mapping and auto-hide inputMode switching", () => {
+  const origWin = globalThis.window;
+  const origDoc = globalThis.document;
+  const origNav = globalThis.navigator;
+  let fakePad = null;
+  let lastMode = null;
+
+  globalThis.window = {
+    matchMedia: () => ({ matches: false }),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.document = { activeElement: null, addEventListener() {}, removeEventListener() {} };
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: {
+      getGamepads: () => (fakePad ? [fakePad] : []),
+    },
+  });
+
+  try {
+    assert.equal(isPlayStationController({ id: "DualSense Wireless Controller (054c)" }), true);
+    const mgr = createInputManager({
+      onInputModeChange: (m) => {
+        lastMode = m;
+      },
+    });
+    assert.equal(mgr.getInputMode(), "keyboard");
+
+    const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
+    buttons[0] = { pressed: true, value: 1 }; // Cross -> Jump / Confirm
+    buttons[2] = { pressed: true, value: 1 }; // Square -> Yowl
+    buttons[7] = { pressed: false, value: 0.8 }; // R2 analog -> Dash
+    buttons[9] = { pressed: true, value: 1 }; // Options -> Pause
+    fakePad = {
+      id: "DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)",
+      connected: true,
+      axes: [0.6, 0],
+      buttons,
+    };
+
+    const st = mgr.poll();
+    assert.equal(st.isPlayStation, true);
+    assert.equal(st.padConnected, true);
+    assert.equal(st.jumpPressed, true);
+    assert.equal(st.confirmPressed, true);
+    assert.equal(st.yowlPressed, true);
+    assert.equal(st.dashPressed, true);
+    assert.equal(st.pausePressed, true);
+    assert.ok(st.moveX > 0.3);
+    assert.equal(lastMode, "gamepad");
+
+    mgr.destroy();
+  } finally {
+    globalThis.window = origWin;
+    globalThis.document = origDoc;
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: origNav });
+  }
 });

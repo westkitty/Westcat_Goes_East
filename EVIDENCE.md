@@ -3,7 +3,7 @@
 ## Automated Checks (2026-12-17 — `work/duncan-layout-rebuild`)
 - `python3 tools/build_manifest.py --verify` → `PASS: verified 12 manifest assets`
 - `python3 -m unittest discover -s tests -v` → `Ran 8 tests ... OK`
-- `node --test tests/*.mjs` → `16 passed, 0 failed` (Business Business verbatim opening + single-handoff convergence, 5 unique fairy IDs + anti-farming + single-spend rescue + boss safe reset, 5 levels × 3 sections = 15 playable sections, `16px` grid alignment, `<=120px` gaps, non-interactive totem/memorial clearance, companion recurrence, physics invariants, and `tests/test_storage.mjs` corrupt/conflict/quota preservation)
+- `node --test tests/*.mjs` → `18 passed, 0 failed` (includes PlayStation DualSense Bluetooth mapping, auto-hide `inputMode` switching, `input.clearAll()` blur/cancel safety, Business Business verbatim opening + single-handoff convergence, 5 unique fairy IDs + anti-farming + single-spend rescue + boss safe reset, 5 levels × 3 sections = 15 playable sections, `16px` grid alignment, `<=120px` gaps, non-interactive totem/memorial clearance, companion recurrence, physics invariants, and `tests/test_storage.mjs` corrupt/conflict/quota preservation)
 - `node --check app.js` → exit `0`
 - `git diff --check` → exit `0`
 

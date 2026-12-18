@@ -1,7 +1,7 @@
 # Project State
 
 - **Repository:** https://github.com/westkitty/Westcat_Goes_East
-- **Branch:** `work/duncan-layout-rebuild` (based on `main` @ `488feacc12d4fbbc60ed6522a54a345db48d3c10`)
+- **Branch:** `main` (merged from `work/duncan-layout-rebuild`, deployed to GitHub Pages)
 - **Live Site:** https://westkitty.github.io/Westcat_Goes_East/
 - **Owner:** Andrew Dolby (Stinky Weasel Productions)
 - **Status:** Duncan, BC 15-Section Campaign Rebuild (Local Branch)

@@ -836,3 +836,93 @@ h2 {
     font-size: 0.72rem;
   }
 }
+
+.office-gag {
+  background: rgba(30, 41, 59, 0.92);
+  border: 1px dashed var(--gold);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  color: var(--gold);
+}
+
+/* Ultra-Minimal 10% UI/UX Pass — unobstructed pixel-art canvas */
+.hud {
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  opacity: 0.86;
+}
+
+.hud-hearts,
+.hud-pill,
+.hud-btn {
+  background: rgba(11, 16, 32, 0.38);
+  border: 1px solid rgba(248, 250, 252, 0.14);
+  box-shadow: none;
+  padding: 2px 6px;
+  font-size: 0.68rem;
+  backdrop-filter: blur(2px);
+}
+
+.hud-minimal-hide {
+  display: none !important;
+}
+
+.hud-buff {
+  background: rgba(11, 16, 32, 0.42);
+  border: 1px solid rgba(69, 224, 208, 0.35);
+  padding: 1px 5px;
+  font-size: 0.62rem;
+}
+
+.stage-banner {
+  top: 10%;
+  background: rgba(11, 16, 32, 0.56);
+  border: none;
+  box-shadow: none;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+
+.companion-cue {
+  bottom: 10px;
+  background: rgba(11, 16, 32, 0.66);
+  border: 1px solid rgba(248, 250, 252, 0.16);
+  box-shadow: none;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+}
+
+.title-crest .eyebrow,
+.title-hero-img {
+  display: none;
+}
+
+.title-dock {
+  background: rgba(11, 16, 32, 0.42);
+  border: 1px solid rgba(248, 250, 252, 0.14);
+  box-shadow: none;
+  padding: 8px 12px;
+  backdrop-filter: blur(4px);
+}
+
+.title-dock .btn {
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  box-shadow: none;
+}
+
+.modal-card {
+  background: rgba(11, 16, 32, 0.84);
+  border: 1px solid rgba(248, 250, 252, 0.18);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.tc-btn {
+  background: rgba(11, 16, 32, 0.36);
+  border: 1px solid rgba(248, 250, 252, 0.25);
+  opacity: 0.72;
+}

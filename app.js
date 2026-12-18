@@ -79,6 +79,7 @@ const els = {
   ending: document.getElementById("screen-ending"),
   endingSummary: document.getElementById("ending-summary"),
   endingRecap: document.getElementById("ending-recap"),
+  endingOfficeGag: document.getElementById("ending-office-gag"),
   results: document.getElementById("screen-results"),
   levelGrid: document.getElementById("level-grid"),
   skinsGrid: document.getElementById("skins-grid"),
@@ -103,6 +104,7 @@ const audio = createAudioEngine(() => save.settings);
 const inputManager = createInputManager({
   getSettings: () => save.settings,
   onAnyInput: () => audio.unlock(),
+  onInputModeChange: () => syncTouchControlsVisibility(),
 });
 
 inputManager.bindTouchButton(document.getElementById("tc-left"), "left");
@@ -117,9 +119,8 @@ function syncTouchControlsVisibility() {
     els.touch.classList.add("hidden");
     return;
   }
-  const isTouchDevice =
-    "ontouchstart" in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
-  els.touch.classList.toggle("hidden", !isTouchDevice);
+  const showTouch = inputManager.getInputMode() === "touch" && !inputManager.isPadConnected();
+  els.touch.classList.toggle("hidden", !showTouch);
 }
 
 function resizeCanvas() {
@@ -192,10 +193,10 @@ function syncHud() {
     { length: player.maxHp },
     (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}"></span>`
   ).join("");
-  els.lives.textContent = `LIVES ${lives}`;
-  els.level.textContent = `${level.id}-${level.sectionIndex} · ${level.sectionName}`;
+  els.lives.textContent = `×${lives}`;
+  els.level.textContent = `${level.id}-${level.sectionIndex}`;
   els.coins.textContent = `${coins}`;
-  els.score.textContent = `SCORE ${score}`;
+  els.score.textContent = `${score}`;
   els.timer.textContent = formatTime(stageTimer);
 
   const buffHtml = [];
@@ -460,6 +461,11 @@ function completeStage() {
         .map((line) => `<div class="comic-panel">${line}</div>`)
         .join("");
     }
+    if (els.endingOfficeGag) {
+      els.endingOfficeGag.classList.add("hidden");
+      els.endingOfficeGag.textContent = "";
+    }
+    inputManager.clearAll();
     showOverlay(els.ending);
     document.getElementById("btn-ending-replay")?.focus();
     return;
@@ -506,6 +512,7 @@ function finishOpening() {
   introState.handedOff = true;
   const wasReplay = introState.replayOnly;
   introState = null;
+  inputManager.clearAll();
   if (wasReplay) {
     mode = "title";
     audio.setBgmTheme("none");
@@ -513,25 +520,60 @@ function finishOpening() {
     document.getElementById("btn-play")?.focus();
     return;
   }
-  inputManager.poll();
   startLevel(0, false, 0);
   canvas?.focus?.();
 }
 
 function updateGame(dt) {
-  if (mode === "title") {
-    titleTime += dt;
+  // Poll PlayStation / Bluetooth gamepad in menus & intro too so controller works everywhere
+  if (mode !== "playing") {
+    const padInput = inputManager.poll();
+    if (mode === "title") {
+      titleTime += dt;
+      if (padInput.confirmPressed || padInput.pausePressed) {
+        startOpening({ replayOnly: false });
+      }
+      return;
+    }
+    if (mode === "intro" && introState) {
+      if (padInput.confirmPressed || padInput.cancelPressed || padInput.pausePressed) {
+        if (skipOpening(introState)) finishOpening();
+        return;
+      }
+      if (padInput.holdPressed) {
+        toggleOpeningHold(introState);
+        syncIntroOverlay();
+      }
+      const res = stepOpening(introState, dt);
+      if (res.audioCue === "desk") audio.sfx?.checkpoint?.();
+      if (res.audioCue === "outdoor") audio.sfx?.wind?.();
+      syncIntroOverlay();
+      if (res.done) finishOpening();
+      return;
+    }
+    if (mode === "comic" && gameState && (padInput.confirmPressed || padInput.pausePressed)) {
+      beginPlayingStage();
+      return;
+    }
+    if (mode === "paused" && (padInput.pausePressed || padInput.cancelPressed)) {
+      mode = "playing";
+      showOverlay(null);
+      loop.setPaused(false);
+      syncTouchControlsVisibility();
+      return;
+    }
+    if (mode === "results" && padInput.confirmPressed) {
+      if (currentLevelIndex < LEVELS.length - 1) startLevel(currentLevelIndex + 1, true, 0);
+      else startLevel(currentLevelIndex, false, 0);
+      return;
+    }
+    if (mode === "ending" && padInput.confirmPressed) {
+      startLevel(0, true, 0);
+      return;
+    }
     return;
   }
-  if (mode === "intro" && introState) {
-    const res = stepOpening(introState, dt);
-    if (res.audioCue === "desk") audio.sfx?.checkpoint?.();
-    if (res.audioCue === "outdoor") audio.sfx?.wind?.();
-    syncIntroOverlay();
-    if (res.done) finishOpening();
-    return;
-  }
-  if (mode !== "playing" || !gameState) return;
+  if (!gameState) return;
 
   const state = gameState;
   const { level, player, enemies, boss, yowls, bossProjectiles, bossLances, windState, particles, rings, afterimages, popups, camera } = state;
@@ -661,7 +703,7 @@ function updateGame(dt) {
       triggerResonatorReveal(state);
     }
 
-    // Yowl-Wave Crystal Parry
+    // Yowl-Wave Crystal Parry -> spawn reflected cyan counter-shard toward Owl
     if (!remove) {
       for (let j = bossProjectiles.length - 1; j >= 0; j--) {
         if (aabbOverlap(yw, bossProjectiles[j])) {
@@ -671,6 +713,10 @@ function updateGame(dt) {
           state.score += 50;
           spawnParticles(particles, bp.x + 6, bp.y + 6, "#d9fff9", 8, 120);
           spawnFloatingText(popups, bp.x + 6, bp.y, "PARRY +50", "#45e0d0");
+          if (boss && boss.active && !boss.defeated) {
+            const dir = boss.x + boss.w * 0.5 >= bp.x ? 1 : -1;
+            yowls.push({ x: bp.x, y: bp.y, w: 16, h: 16, vx: dir * 420, life: 0.9 });
+          }
           audio.sfx.parry();
           break;
         }
@@ -1049,6 +1095,7 @@ function renderPauseJournal() {
 function openPauseMenu() {
   mode = "paused";
   loop.setPaused(true);
+  inputManager.clearAll();
   renderPauseJournal();
   showOverlay(els.pause);
   document.getElementById("btn-resume")?.focus();
@@ -1069,6 +1116,12 @@ function bindUI() {
   els.btnContinue.addEventListener("click", () => {
     const res = save.progress.resume || { levelIndex: (save.progress.unlockedLevel || 1) - 1, sectionIndex: 0 };
     startLevel(res.levelIndex, false, res.sectionIndex);
+  });
+  document.getElementById("btn-check-office")?.addEventListener("click", () => {
+    if (!els.endingOfficeGag) return;
+    els.endingOfficeGag.textContent =
+      "Meanwhile at Business Business — Day 2: The shareholder's meeting is somehow still going. Nobody has noticed Smudge's chair is empty.";
+    els.endingOfficeGag.classList.remove("hidden");
   });
   document.getElementById("btn-ending-replay").addEventListener("click", () => startLevel(0, true, 0));
   document.getElementById("btn-ending-title").addEventListener("click", () => {
@@ -1121,7 +1174,8 @@ function bindUI() {
     });
   });
 
-  document.getElementById("btn-pause").addEventListener("click", () => {
+  document.getElementById("btn-pause").addEventListener("click", (e) => {
+    e.currentTarget?.blur?.();
     if (mode === "playing") openPauseMenu();
   });
   document.getElementById("btn-resume").addEventListener("click", () => {
