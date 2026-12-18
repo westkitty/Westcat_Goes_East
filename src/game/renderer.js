@@ -11,6 +11,7 @@ import { isPlatformSolid } from "../engine/physics.js";
 import { renderBiomeBackground } from "./backgrounds.js";
 import { getCameraOffset } from "./camera.js";
 import { resolvePlayerAnimation } from "./entities.js";
+import { renderFairyCue, renderForgeScenery, renderOwlTell, renderResonator } from "./forge-scenes.js";
 
 const TILE = {
   SPIKES: 7,
@@ -316,6 +317,8 @@ export function renderGame(ctx, bundle, state, alpha) {
     Boolean(state.revealed)
   );
 
+  renderForgeScenery(ctx, bundle, level, cam, "back");
+
   // 2. Duncan BC Real-World Landmarks & Ladders
   drawDuncanLandmarks(ctx, level.landmarks, cam.x, cam.y);
 
@@ -345,6 +348,9 @@ export function renderGame(ctx, bundle, state, alpha) {
       ctx.fillRect(lx + i * 16 + 8, ly + 1, 6, 3);
     }
   }
+
+  renderForgeScenery(ctx, bundle, level, cam, "front");
+  renderFairyCue(ctx, level, state.fairy, cam, elapsed, settings.reducedMotion);
 
   // 4. Hazards
   for (const h of level.hazards || []) {
@@ -433,20 +439,7 @@ export function renderGame(ctx, bundle, state, alpha) {
   }
 
   if (level.resonator) {
-    const rx = Math.round(level.resonator.x - cam.x);
-    const ry = Math.round(level.resonator.y - cam.y);
-    const active = Boolean(level.resonator.activated);
-    ctx.fillStyle = "#1c2233";
-    ctx.fillRect(rx + 4, ry + 8, 24, 40);
-    ctx.fillStyle = active ? "#45e0d0" : "#5a738e";
-    ctx.fillRect(rx + 10, ry, 12, 24);
-    ctx.fillStyle = active ? "#d9fff9" : "#9fb8cc";
-    ctx.fillRect(rx + 14, ry + 4, 4, 14);
-    if (active) {
-      drawGlow(ctx, rx + 16, ry + 14, 42, "teal", "rgba(69, 224, 208, 0.55)");
-    } else {
-      drawGlow(ctx, rx + 16, ry + 14, 22, "teal", "rgba(69, 224, 208, 0.22)");
-    }
+    renderResonator(ctx, bundle, level.resonator, cam, elapsed);
   }
 
   if (level.goal) {
@@ -524,11 +517,12 @@ export function renderGame(ctx, bundle, state, alpha) {
       ctx.save();
       ctx.strokeStyle = "#45e0d0";
       ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.5 + Math.sin(elapsed * 24) * 0.4;
+      ctx.globalAlpha = settings.reducedMotion ? 0.8 : 0.5 + Math.sin(elapsed * 24) * 0.4;
       ctx.strokeRect(bx - 3, by - 3, boss.w + 6, boss.h + 6);
       ctx.restore();
     }
 
+    renderOwlTell(ctx, boss, player, cam);
     bundle.drawAtlasFrame(ctx, "boss_owl", frame, bx - 10, by - 10, boss.w + 20, boss.h + 20, {
       flipX: boss.facing > 0,
       flash: boss.hurtTimer > 0,

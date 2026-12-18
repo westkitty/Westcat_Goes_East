@@ -14,3 +14,7 @@ jobs:
           persist-credentials: false
       - name: Run validation tests
         run: python3 -m unittest discover -s tests -v
+      - name: Verify the asset manifest
+        run: python3 tools/build_manifest.py --verify
+      - name: Run game-state regression tests
+        run: node --test tests/*.mjs

@@ -3,6 +3,8 @@
  * Zero per-frame gradient allocations.
  */
 
+import { renderForgeBackdrop } from "./forge-scenes.js";
+
 const BIOME_BG = {
   1: "bg_meadow",
   2: "bg_bamboo",
@@ -81,6 +83,8 @@ export function renderBiomeBackground(ctx, bundle, level, camX, elapsed, vw, vh,
       ctx.restore();
     }
   }
+
+  if (!revealed) renderForgeBackdrop(ctx, bundle, level, camX);
 
   // Pre-baked Horizon Mist + Vignette (zero per-frame gradient allocation)
   ctx.drawImage(getMistOverlay(level.id, vw, vh, highContrast), 0, 0);

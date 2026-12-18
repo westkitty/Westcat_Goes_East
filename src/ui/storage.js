@@ -2,6 +2,8 @@
  * Persistent settings, campaign progress, 3-star records, and skin unlocks.
  */
 
+import { normalizeFairy } from "../game/fairy.js";
+
 const STORAGE_KEY = "westcat_goes_east_save_v1";
 
 export const DEFAULT_SAVE = {
@@ -25,6 +27,7 @@ export const DEFAULT_SAVE = {
       doubleJump: false,
     },
     levels: {},
+    fairy: { found: [], charge: false },
   },
 };
 
@@ -43,6 +46,7 @@ export function loadSave() {
           ...(parsed.progress?.abilities || {}),
         },
         levels: parsed.progress?.levels || {},
+        fairy: normalizeFairy(parsed.progress?.fairy),
       },
     };
   } catch {

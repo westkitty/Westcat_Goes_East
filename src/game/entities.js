@@ -149,6 +149,19 @@ export function updateEnemies(enemies, world, dt, elapsed) {
   }
 }
 
+function prepareBossAttack(boss, player, duration) {
+  boss.state = "telegraph";
+  boss.stateTimer = duration;
+  boss.nextAction = boss.phase === 1 ? "swoop"
+    : boss.phase === 2 ? "volley" : boss.cycle % 2 === 0 ? "dash" : "volley";
+  boss.cycle += 1;
+  const center = player.x + player.w * 0.5;
+  boss.tellTargetX = boss.nextAction === "swoop"
+    ? Math.max(boss.arenaMinX + 24, Math.min(boss.arenaMaxX - boss.w - 24, player.x))
+    : center;
+  boss.tellTargetY = player.y + player.h * 0.5;
+}
+
 export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks = {}) {
   if (!boss || !boss.active || boss.defeated) return;
   boss.animTime += dt;
@@ -158,8 +171,7 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
   const nextPhase = hpRatio > 0.66 ? 1 : hpRatio > 0.33 ? 2 : 3;
   if (nextPhase !== boss.phase) {
     boss.phase = nextPhase;
-    boss.state = "telegraph";
-    boss.stateTimer = 0.85;
+    prepareBossAttack(boss, player, 0.85);
     if (callbacks.onPhaseChange) callbacks.onPhaseChange(nextPhase);
   }
 
@@ -186,11 +198,7 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
     boss.facing = player.x < boss.x ? -1 : 1;
 
     if (boss.stateTimer <= 0) {
-      boss.state = "telegraph";
-      boss.stateTimer = boss.phase === 3 ? 0.55 : 0.75;
-      boss.nextAction =
-        boss.phase === 1 ? "swoop" : boss.phase === 2 ? "volley" : boss.cycle % 2 === 0 ? "dash" : "volley";
-      boss.cycle += 1;
+      prepareBossAttack(boss, player, boss.phase === 3 ? 0.55 : 0.75);
     }
   } else if (boss.state === "telegraph") {
     boss.pose = boss.nextAction === "volley" ? "volley" : "swoop";
@@ -200,14 +208,14 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
       if (boss.state === "swoop") {
         boss.stateTimer = 1.1;
         boss.swoopStartX = boss.x;
-        boss.swoopTargetX = Math.max(boss.arenaMinX + 24, Math.min(boss.arenaMaxX - boss.w - 24, player.x));
+        boss.swoopTargetX = boss.tellTargetX;
       } else if (boss.state === "volley") {
         boss.stateTimer = 0.85;
         const count = boss.phase === 3 ? 5 : 3;
         for (let i = 0; i < count; i++) {
           const spread = (i - (count - 1) / 2) * 0.28;
-          const dx = player.x + player.w * 0.5 - (boss.x + boss.w * 0.5);
-          const dy = player.y + player.h * 0.5 - (boss.y + boss.h * 0.5);
+          const dx = boss.tellTargetX - (boss.x + boss.w * 0.5);
+          const dy = boss.tellTargetY - (boss.y + boss.h * 0.5);
           const baseAngle = Math.atan2(dy, dx) + spread;
           bossProjectiles.push({
             x: boss.x + boss.w * 0.5 - 6,
@@ -221,14 +229,14 @@ export function updateBoss(boss, player, bossProjectiles, dt, elapsed, callbacks
         }
         // Telegraphed Feather Lance ground strikes (from Duncan Reclamation)
         if (boss.phase >= 2 && callbacks.onSpawnLance) {
-          callbacks.onSpawnLance(player.x + player.w * 0.5);
+          callbacks.onSpawnLance(boss.tellTargetX);
           if (boss.phase === 3) {
-            callbacks.onSpawnLance(player.x + 88);
+            callbacks.onSpawnLance(boss.tellTargetX + 88);
           }
         }
       } else if (boss.state === "dash") {
         boss.stateTimer = 0.85;
-        const dir = player.x < boss.x ? -1 : 1;
+        const dir = boss.tellTargetX < boss.x + boss.w * 0.5 ? -1 : 1;
         boss.dashVx = dir * 290;
       }
     }

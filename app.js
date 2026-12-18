@@ -13,6 +13,11 @@ import {
   updateEnemies,
 } from "./src/game/entities.js";
 import { renderGame } from "./src/game/renderer.js";
+import { consumeFairy, discoverFairy, respawnPlayer } from "./src/game/fairy.js";
+import {
+  OFFICE_LENGTH, POSTCARDS, officeBeat, owlTell, renderOffice,
+  renderOverlook, renderPostcard, resonatorPhase,
+} from "./src/game/forge-scenes.js";
 import { cloneLevel, LEVELS } from "./src/levels/index.js";
 import { isSkinUnlocked, loadSave, writeSave } from "./src/ui/storage.js";
 
@@ -34,6 +39,11 @@ const els = {
   bossWrap: document.getElementById("hud-boss-wrap"),
   bossTrail: document.getElementById("hud-boss-trail"),
   bossFill: document.getElementById("hud-boss-fill"),
+  bossTell: document.getElementById("hud-boss-tell"),
+  office: document.getElementById("screen-office"),
+  officeCue: document.getElementById("office-cue"),
+  postcards: document.getElementById("screen-postcards"),
+  postcardLabel: document.getElementById("postcard-label"),
   stageBanner: document.getElementById("stage-banner"),
   touch: document.getElementById("touch-controls"),
   title: document.getElementById("screen-title"),
@@ -67,6 +77,10 @@ let currentSectionIndex = 0;
 let titleTime = 0;
 let bannerTimeout = 0;
 let gameState = null;
+let cineTime = 0;
+let postcardIndex = 0;
+
+const calmCinematics = () => save.settings.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const audio = createAudioEngine(() => save.settings);
 const inputManager = createInputManager({
@@ -102,7 +116,7 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 function showOverlay(targetEl) {
-  [els.title, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.ending, els.results].forEach((el) => {
+  [els.title, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.office, els.postcards, els.pause, els.ending, els.results].forEach((el) => {
     if (el) el.classList.add("hidden");
   });
   if (targetEl) targetEl.classList.remove("hidden");
@@ -152,7 +166,11 @@ function syncHud() {
   if (player.shieldTimer > 0) {
     buffHtml.push(`<span class="hud-buff">SHIELD ${Math.ceil(player.shieldTimer)}s</span>`);
   }
+  if (save.progress.fairy.charge) buffHtml.push('<span class="hud-buff">FAIRY RESCUE READY</span>');
   els.buffs.innerHTML = buffHtml.join("");
+  const tell = owlTell(boss);
+  const tellText = tell ? tell.name + " • " + tell.cue : "";
+  if (els.bossTell.textContent !== tellText) els.bossTell.textContent = tellText;
 
   if (boss && boss.active && !boss.defeated) {
     els.bossWrap.classList.remove("hidden");
@@ -215,10 +233,23 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
     afterimageTimer: 0,
     revealed: false,
     settings: save.settings,
+    fairy: save.progress.fairy,
   };
 
   save.progress.resume = { levelIndex: currentLevelIndex, sectionIndex: currentSectionIndex };
   writeSave(save);
+
+  if (showComic && currentLevelIndex === 0 && currentSectionIndex === 0) {
+    mode = "office";
+    cineTime = 0;
+    els.hud.classList.add("hidden");
+    els.touch.classList.add("hidden");
+    els.officeCue.textContent = officeBeat(0, calmCinematics()).cue;
+    showOverlay(els.office);
+    document.getElementById("btn-office-go").focus();
+    loop.setPaused(false);
+    return;
+  }
 
   if (showComic && currentSectionIndex === 0 && level.comic) {
     mode = "comic";
@@ -243,24 +274,28 @@ function beginPlayingStage() {
   showOverlay(null);
   els.hud.classList.remove("hidden");
   syncTouchControlsVisibility();
-  audio.setBgmTheme(level.bgm || "level1");
+  audio.setBgmTheme("none");
   loop.setPaused(false);
   syncHud();
   showStageBanner(`${level.id}-${level.sectionIndex} · ${level.sectionName}`);
 }
 
-function triggerResonatorReveal(state) {
-  const { level, rings, particles, popups, camera } = state;
+function startResonatorCharge(state) {
+  const { level } = state;
   if (!level.resonator || level.resonator.activated) return;
   level.resonator.activated = true;
+  level.resonator.activatedAt = state.elapsed;
+  spawnFloatingText(state.popups, level.resonator.x + 16, level.resonator.y - 10, "CHARGING!", "#e5dfaa");
+}
+
+function triggerResonatorReveal(state) {
+  const { level, rings, particles, popups, camera } = state;
+  if (!level.resonator?.activated || state.revealed) return;
   state.revealed = true;
   for (const p of level.platforms) {
     if (p.requiresReveal) p.revealed = true;
   }
-  if (typeof audio.hush === "function") audio.hush(0.75);
-  setTimeout(() => {
-    if (typeof audio.sfx?.resonator === "function") audio.sfx.resonator();
-  }, 180);
+  if (typeof audio.sfx?.resonator === "function") audio.sfx.resonator();
   triggerShake(camera, 4, 0.35, save.settings.reducedMotion);
   rings.push({
     x: level.resonator.x + 16,
@@ -287,6 +322,11 @@ function damagePlayer(amount = 1) {
     return;
   }
 
+  if (amount >= player.hp) {
+    resolveLethal("hit");
+    return;
+  }
+
   player.hp -= amount;
   player.invulnTimer = 1.15;
   player.vy = -220;
@@ -296,20 +336,24 @@ function damagePlayer(amount = 1) {
   inputManager.vibrate(35);
   audio.sfx.hurt();
   spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#ff4d6d", 10, 130);
+}
 
-  if (player.hp <= 0) {
-    gameState.lives -= 1;
-    if (gameState.lives <= 0) {
-      gameState.lives = save.settings.assistMode ? 5 : 3;
-      gameState.respawn = { ...gameState.level.spawn };
-    }
-    player.x = gameState.respawn.x;
-    player.y = gameState.respawn.y;
-    player.vx = 0;
-    player.vy = 0;
-    player.hp = player.maxHp;
-    player.invulnTimer = 1.4;
+function resolveLethal(reason) {
+  const state = gameState;
+  const rescued = consumeFairy(save.progress.fairy);
+  // A fall must recover even while invulnerable or shielded, and the life
+  // must not be decremented before deciding whether the fairy intervenes.
+  respawnPlayer(state, rescued, save.settings.assistMode);
+  state.lastRecovery = rescued ? "fairy" : reason;
+  if (rescued) {
+    writeSave(save);
+    showStageBanner("The fairy caught Smudge!");
+    spawnFloatingText(state.popups, state.player.x + 12, state.player.y, "FAIRY RESCUE", "#fff1af");
+    audio.sfx.powerup();
+  } else {
+    audio.sfx.hurt();
   }
+  syncHud();
 }
 
 function completeSectionOrStage() {
@@ -359,6 +403,8 @@ function completeStage() {
 
   if (level.boss) {
     mode = "ending";
+    cineTime = 0;
+    loop.setPaused(false);
     const totalStars = Object.values(save.progress.levels).reduce((acc, r) => acc + (r.stars || 0), 0);
     els.endingSummary.textContent = `Final Score ${score} • Total Stars ${totalStars}/${LEVELS.length * 3} • Total Fish ${save.progress.totalCoins}`;
     showOverlay(els.ending);
@@ -366,6 +412,10 @@ function completeStage() {
   }
 
   mode = "results";
+  const card = document.getElementById("results-postcard");
+  const cardIds = [4, 4, 1, 2, 5];
+  card.src = "./assets/forge/postcard-postcard-" + cardIds[currentLevelIndex] + ".svg";
+  card.alt = POSTCARDS[cardIds[currentLevelIndex] - 1].title;
   els.resultsTitle.textContent = `${level.name} Cleared!`;
   els.resultsStars.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
   els.resultsSummary.textContent = `Score ${score} • Fish ${coins} • Time ${formatTime(stageTimer)}`;
@@ -378,10 +428,35 @@ function updateGame(dt) {
     titleTime += dt;
     return;
   }
+  if (mode === "office") {
+    if (calmCinematics()) return;
+    cineTime += dt;
+    const cue = officeBeat(cineTime, false).cue;
+    if (els.officeCue.textContent !== cue) els.officeCue.textContent = cue;
+    if (cineTime >= OFFICE_LENGTH && gameState) beginPlayingStage();
+    return;
+  }
+  if (mode === "postcards") {
+    if (!calmCinematics()) {
+      cineTime += dt;
+      if (cineTime >= 2) setPostcard(postcardIndex + 1);
+    }
+    return;
+  }
+  if (mode === "ending") {
+    cineTime = Math.min(4.5, cineTime + dt);
+    if (cineTime >= 4.5 || calmCinematics()) loop.setPaused(true);
+    return;
+  }
   if (mode !== "playing" || !gameState) return;
 
   const state = gameState;
   const { level, player, enemies, boss, yowls, bossProjectiles, bossLances, windState, particles, rings, afterimages, popups, camera } = state;
+  if (boss?.defeated) {
+    state.endingDelay = (state.endingDelay ?? 0.9) - dt;
+    if (state.endingDelay <= 0) completeStage();
+    return;
+  }
 
   if (state.hitstop > 0) {
     state.hitstop = Math.max(0, state.hitstop - dt);
@@ -452,7 +527,7 @@ function updateGame(dt) {
       afterimages.push({
         x: Math.round(player.x + player.w * 0.5 - 24),
         y: Math.round(player.y + player.h - 46),
-        frame: player.dashTimer > 0 ? 25 : 0,
+        frame: player.dashTimer > 0 ? (Math.floor(player.animTime * 14) % 2 === 0 ? 1 : 6) : 0,
         flipX: player.facing < 0,
         life: 0.18,
         maxLife: 0.18,
@@ -497,7 +572,7 @@ function updateGame(dt) {
 
     if (!remove && level.resonator && !level.resonator.activated && aabbOverlap(yw, level.resonator)) {
       remove = true;
-      triggerResonatorReveal(state);
+      startResonatorCharge(state);
     }
 
     // Yowl-Wave Crystal Parry
@@ -528,9 +603,7 @@ function updateGame(dt) {
         boss.defeated = true;
         state.score += 1500;
         spawnFloatingText(popups, boss.x + boss.w * 0.5, boss.y, "+1500!", "#ffe047");
-        setTimeout(() => {
-          if (mode === "playing") completeStage();
-        }, 900);
+        state.endingDelay = 0.9;
       }
     }
 
@@ -568,7 +641,7 @@ function updateGame(dt) {
   if (boss && !boss.defeated) {
     if (!boss.active && player.x >= boss.triggerX) {
       boss.active = true;
-      audio.setBgmTheme("boss");
+      audio.setBgmTheme("none");
       audio.sfx.bossPhase();
       showStageBanner("Crystalline Owl Awakens!");
     }
@@ -602,9 +675,7 @@ function updateGame(dt) {
           if (boss.hp <= 0) {
             boss.defeated = true;
             state.score += 1500;
-            setTimeout(() => {
-              if (mode === "playing") completeStage();
-            }, 900);
+            state.endingDelay = 0.9;
           }
         } else {
           damagePlayer(1);
@@ -612,6 +683,8 @@ function updateGame(dt) {
       }
     }
   }
+
+  if (boss?.defeated) return;
 
   // Boss Projectiles
   for (let i = bossProjectiles.length - 1; i >= 0; i--) {
@@ -674,7 +747,7 @@ function updateGame(dt) {
   }
 
   if (player.y > level.height + 32) {
-    damagePlayer(player.hp);
+    resolveLethal("fall");
   }
 
   // Collectibles & Power-ups
@@ -727,8 +800,19 @@ function updateGame(dt) {
     }
   }
 
-  // Ancient Resonator touch trigger (fallback in addition to Yowl-Wave)
+  if (discoverFairy(level, player, save.progress.fairy)) {
+    writeSave(save);
+    showStageBanner("A hidden fairy offers one rescue");
+    spawnFloatingText(popups, player.x + 10, player.y, "RESCUE READY", "#fff1af");
+    audio.sfx.powerup();
+  }
+
+  // Touch remains a fallback. Activation is fixed-step and cannot carry
+  // a delayed callback into a different stage or a restart.
   if (level.resonator && !level.resonator.activated && aabbOverlap(player, level.resonator)) {
+    startResonatorCharge(state);
+  }
+  if (level.resonator?.activated && state.elapsed - level.resonator.activatedAt >= 0.18) {
     triggerResonatorReveal(state);
   }
 
@@ -770,7 +854,13 @@ function updateGame(dt) {
 
 function render(alpha) {
   if (!bundle) return;
-  if (gameState && mode !== "title") {
+  if (mode === "office") {
+    renderOffice(ctx, bundle, cineTime, calmCinematics(), save.settings.skin);
+  } else if (mode === "postcards") {
+    renderPostcard(ctx, bundle, postcardIndex);
+  } else if (mode === "ending") {
+    renderOverlook(ctx, bundle, cineTime, calmCinematics(), save.settings.skin);
+  } else if (gameState && mode !== "title") {
     renderGame(ctx, bundle, gameState, alpha);
   } else {
     // Studio 32-bit Title Panorama + drifting golden motes
@@ -794,6 +884,15 @@ function render(alpha) {
     score: gameState ? gameState.score : 0,
     coins: gameState ? gameState.coins : 0,
     hp: gameState ? gameState.player.hp : null,
+    section: gameState?.level.sectionIndex ?? null,
+    player: gameState ? { x: gameState.player.x, y: gameState.player.y, grounded: gameState.player.onGround } : null,
+    bossHp: gameState?.boss?.hp ?? null,
+    lives: gameState?.lives ?? null,
+    fairy: { found: [...save.progress.fairy.found], charge: save.progress.fairy.charge },
+    recovery: gameState?.lastRecovery ?? null,
+    resonator: gameState?.level.resonator ? resonatorPhase(gameState.level.resonator, gameState.elapsed) : null,
+    revealed: Boolean(gameState?.revealed),
+    owlTell: owlTell(gameState?.boss)?.name ?? null,
   };
 }
 
@@ -853,7 +952,36 @@ function syncOptionControls() {
   document.getElementById("opt-reduced-motion").checked = Boolean(s.reducedMotion);
 }
 
+function setPostcard(index) {
+  postcardIndex = (index + POSTCARDS.length) % POSTCARDS.length;
+  cineTime = 0;
+  const card = POSTCARDS[postcardIndex];
+  els.postcardLabel.textContent = (postcardIndex + 1) + " / " + POSTCARDS.length +
+    " · " + card.title + " — " + card.caption;
+}
+
 function bindUI() {
+  document.getElementById("btn-office-go").addEventListener("click", () => {
+    if (mode === "office" && gameState) beginPlayingStage();
+  });
+  document.getElementById("btn-postcards").addEventListener("click", () => {
+    mode = "postcards";
+    setPostcard(0);
+    showOverlay(els.postcards);
+    document.getElementById("btn-postcard-next").focus();
+    loop.setPaused(false);
+  });
+  document.getElementById("btn-postcard-next").addEventListener("click", () => setPostcard(postcardIndex + 1));
+  document.getElementById("btn-postcard-prev").addEventListener("click", () => setPostcard(postcardIndex - 1));
+  document.getElementById("btn-postcard-close").addEventListener("click", () => {
+    mode = "title";
+    showOverlay(els.title);
+    document.getElementById("btn-postcards").focus();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && ["office", "postcards", "ending", "title"].includes(mode)) loop.setPaused(false);
+  });
+
   els.btnContinue.classList.toggle("hidden", (save.progress.unlockedLevel || 1) <= 1 && !(save.progress.resume?.sectionIndex > 0));
 
   document.getElementById("btn-play").addEventListener("click", () => startLevel(0, true, 0));
@@ -870,7 +998,8 @@ function bindUI() {
     if (mode === "comic" && gameState) beginPlayingStage();
   });
   window.addEventListener("keydown", (e) => {
-    if (mode === "comic" && (e.code === "Space" || e.code === "Enter")) {
+    if ((mode === "comic" || mode === "office") && (e.code === "Space" || e.code === "Enter")
+      && !e.target.closest?.("button")) {
       e.preventDefault();
       if (gameState) beginPlayingStage();
     }

@@ -57,6 +57,16 @@ ASSET_SPECS = {
 }
 
 
+FORGE_SOURCES = ROOT / "assets" / "forge" / "sources.json"
+if FORGE_SOURCES.is_file():
+    forge = json.loads(FORGE_SOURCES.read_text(encoding="utf-8"))
+    for asset_id, spec in forge.items():
+        path = Path(spec["path"])
+        if not asset_id.startswith("forge_") or path.parent != Path("assets/forge") or path.suffix not in (".png", ".svg"):
+            raise ValueError(f"Unsafe Forge manifest entry: {asset_id}")
+        ASSET_SPECS[asset_id] = spec
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -77,6 +87,8 @@ def build_manifest() -> dict:
             "bytes": file_path.stat().st_size,
             "sha256": sha256_file(file_path),
         }
+        if spec.get("sourceSha256") and entry["sha256"] != spec["sourceSha256"]:
+            raise ValueError(f"Forge source checksum changed for {asset_id}")
         if "meta" in spec:
             meta_path = ROOT / spec["meta"]
             if not meta_path.is_file():
@@ -107,17 +119,24 @@ def verify_manifest() -> int:
         print("FAIL: asset IDs mismatch")
         return 1
     for asset_id, entry in assets.items():
-        p = ROOT / entry["path"]
+        spec = ASSET_SPECS[asset_id]
+        if entry.get("path") != spec["path"] or entry.get("meta") != spec.get("meta"):
+            print(f"FAIL: unexpected manifest path for {asset_id}")
+            return 1
+        p = ROOT / spec["path"]
         if not p.is_file():
-            print(f"FAIL: missing {entry['path']}")
+            print(f"FAIL: missing {spec['path']}")
             return 1
         actual = sha256_file(p)
-        if actual != entry["sha256"]:
-            print(f"FAIL: hash mismatch for {asset_id}: {actual} != {entry['sha256']}")
+        if spec.get("sourceSha256") and actual != spec["sourceSha256"]:
+            print(f"FAIL: Forge provenance mismatch for {asset_id}")
             return 1
-        if "meta" in entry:
-            mp = ROOT / entry["meta"]
-            if not mp.is_file() or sha256_file(mp) != entry["metaSha256"]:
+        if actual != entry.get("sha256"):
+            print(f"FAIL: hash mismatch for {asset_id}")
+            return 1
+        if "meta" in spec:
+            mp = ROOT / spec["meta"]
+            if not mp.is_file() or sha256_file(mp) != entry.get("metaSha256"):
                 print(f"FAIL: metadata hash mismatch for {asset_id}")
                 return 1
     print(f"PASS: verified {len(assets)} manifest assets")

@@ -32,6 +32,7 @@
       <!-- Dramatic Bottom-Center Boss Health Bar -->
       <div id="hud-boss-wrap" class="hud-boss hidden" aria-label="Boss health">
         <span class="boss-label">Crystalline Owl — Eastern Spire Guardian</span>
+        <span id="hud-boss-tell" class="boss-tell" aria-live="polite"></span>
         <div class="boss-bar-track">
           <div id="hud-boss-trail" class="boss-bar-trail"></div>
           <div id="hud-boss-fill" class="boss-bar-fill"></div>
@@ -55,6 +56,7 @@
             <button id="btn-skins" type="button" class="btn btn-secondary">Skins</button>
             <button id="btn-options" type="button" class="btn btn-secondary">Options</button>
             <button id="btn-tutorial" type="button" class="btn btn-ghost">How to Play</button>
+            <button id="btn-postcards" type="button" class="btn btn-ghost">Travel Postcards</button>
             <button id="btn-credits" type="button" class="btn btn-ghost">Credits</button>
           </div>
         </div>
@@ -157,6 +159,25 @@
         </div>
       </section>
 
+      <section id="screen-office" class="overlay-screen cine-overlay hidden" aria-label="Business Business prologue">
+        <div class="cine-strip">
+          <p class="eyebrow">Business Business • Opening Scene</p>
+          <p id="office-cue" aria-live="polite"></p>
+          <button id="btn-office-go" type="button" class="btn btn-primary">Start the adventure</button>
+        </div>
+      </section>
+
+      <section id="screen-postcards" class="overlay-screen cine-overlay hidden" aria-label="Travel postcards">
+        <div class="cine-strip">
+          <p id="postcard-label"></p>
+          <div class="menu-actions">
+            <button id="btn-postcard-prev" type="button" class="btn btn-ghost">Previous</button>
+            <button id="btn-postcard-next" type="button" class="btn btn-ghost">Next</button>
+            <button id="btn-postcard-close" type="button" class="btn btn-primary">Title Screen</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Stage Comic Intro -->
       <section id="screen-comic" class="overlay-screen hidden" aria-label="Stage story intro">
         <div class="modal-card comic-card">
@@ -183,14 +204,14 @@
       </section>
 
       <!-- Campaign Ending Epilogue -->
-      <section id="screen-ending" class="overlay-screen hidden" aria-label="Campaign ending">
+      <section id="screen-ending" class="overlay-screen cine-ending hidden" aria-label="Campaign ending">
         <div class="modal-card comic-card">
           <p class="eyebrow">Sunrise Over Duncan &amp; Cowichan Bay</p>
           <h2>West Cat Reclaims the East Gate!</h2>
           <p id="ending-summary" class="results-summary"></p>
           <div class="comic-panels">
             <div class="comic-panel">From 6030 Stoneridge Rd to Mount Tzouhalem, the Crystalline Owl's storm clears at dawn.</div>
-            <div class="comic-panel">The Ancient Resonator hums softly above Kinsol Trestle as the Cowichan Valley wakes.</div>
+            <div class="comic-panel">The Ancient Resonator settles above Kinsol Trestle, over the Koksilah River, as the Cowichan Valley wakes.</div>
             <div class="comic-panel"><strong>Astral Guardian</strong> coat unlocked! Replay any stage for 3-Star mastery.</div>
           </div>
           <div class="menu-actions">
@@ -204,6 +225,7 @@
       <section id="screen-results" class="overlay-screen hidden" aria-label="Stage results">
         <div class="modal-card compact">
           <h2 id="results-title">Stage Clear!</h2>
+          <img id="results-postcard" class="results-postcard" alt="" width="320" height="180">
           <div id="results-stars" class="results-stars" aria-label="Star rating"></div>
           <p id="results-summary" class="results-summary"></p>
           <div class="menu-actions vertical">

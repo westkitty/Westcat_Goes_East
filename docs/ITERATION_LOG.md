@@ -121,3 +121,6 @@ Every loop below improved a concrete visual, mechanical, audio, level-design, or
 98. Completed 100-loop record in `docs/ITERATION_LOG.md`.
 99. Committed and pushed final release to `origin/main` and verified `HEAD == origin/main`.
 100. Verified `Deploy GitHub Pages` workflow completed green and `https://westkitty.github.io/Westcat_Goes_East/` returned `HTTP/2 200`.
+
+## Follow-up: DEX//FORGE runtime integrations (Dec 18, 2026)
+An isolated candidate wires 10‑02 and studies 50‑01 through 50‑10 into the actual campaign and records remaining visual approvals. See [Forge integration](FORGE_INTEGRATION.md) for checks and limitations. This entry does not assert deployment.

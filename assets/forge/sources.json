@@ -1,0 +1,188 @@
+{
+  "forge_station_far": {
+    "path": "assets/forge/station-far.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-01/far.svg",
+    "sourceSha256": "84261aaa45e3cd8d7c62292708ea24aafbf70bc478e4f16c2e66291510b01708"
+  },
+  "forge_station_mid": {
+    "path": "assets/forge/station-mid.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-01/mid.svg",
+    "sourceSha256": "45ff5b3c1d08ec49a2a0a2acc614ec3aba4215cb4e386897c1c4ff2e95b21505"
+  },
+  "forge_station_foreground": {
+    "path": "assets/forge/station-foreground.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-01/foreground.svg",
+    "sourceSha256": "550ae20dfcc240be1e56c0f60a2b5400149fa833fcabf4919d523df9d7ac571b"
+  },
+  "forge_kinsol_bent_short": {
+    "path": "assets/forge/kinsol-bent-short.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-02/bent-short.svg",
+    "sourceSha256": "4ccfc40bb49bd9babe19b44fd369c68a45ef0b18c7f62fe075139d4ac51dda69"
+  },
+  "forge_kinsol_bent_mid": {
+    "path": "assets/forge/kinsol-bent-mid.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-02/bent-mid.svg",
+    "sourceSha256": "dcc6a4f6f147591ee50e771cf4de8698d415aa72d00a27f87a13cda0f3919e12"
+  },
+  "forge_kinsol_bent_tall": {
+    "path": "assets/forge/kinsol-bent-tall.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-02/bent-tall.svg",
+    "sourceSha256": "125ff9cedc0a2958d8cf71a2f78e4ba14178d311876130d169f5204e802bf01b"
+  },
+  "forge_kinsol_deck": {
+    "path": "assets/forge/kinsol-deck.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-02/deck.svg",
+    "sourceSha256": "47d34de91b9e14c3e5163d0c2de8ef9c49a1f64610187c9d0656ae432561673f"
+  },
+  "forge_office_boardroom_set": {
+    "path": "assets/forge/office-boardroom-set.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-03/boardroom-set.svg",
+    "sourceSha256": "a48a3b5d73cb3c6f8152f19d7679ade1cd303df2f23440dec5bf7f0cf40c2947"
+  },
+  "forge_river_bank_shelf": {
+    "path": "assets/forge/river-bank-shelf.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-04/bank-shelf.svg",
+    "sourceSha256": "8a214a9315bce0b388da5ed5429dbaba1445497984b742a11dcc6d49242e891c"
+  },
+  "forge_river_overlay_reeds": {
+    "path": "assets/forge/river-overlay-reeds.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-04/overlay-reeds.svg",
+    "sourceSha256": "4f733260e1efa93ca8688acb1f69b4bcd29d98dcb300f707cf254c4b11088b89"
+  },
+  "forge_river_water_rim": {
+    "path": "assets/forge/river-water-rim.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-04/water-rim.svg",
+    "sourceSha256": "6988633af355905dcbaf6d4dc5850c6a00a5e069b1bf412fba965237d446873a"
+  },
+  "forge_ridge_east_far": {
+    "path": "assets/forge/ridge-east-far.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-05/east-far.svg",
+    "sourceSha256": "764953f1a32e060d17888e79099307c364a3836b5aa54115e96b89f5c3ff9a46"
+  },
+  "forge_ridge_east_near": {
+    "path": "assets/forge/ridge-east-near.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-05/east-near.svg",
+    "sourceSha256": "c288da391b6aa2b0cb529f54fa65880cb15b14a71afd4e7e5861e4a4cc7cf2d6"
+  },
+  "forge_ridge_west_far": {
+    "path": "assets/forge/ridge-west-far.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-05/west-far.svg",
+    "sourceSha256": "e27d8259b0d62865ed722c73186b4591e513e49dbf6226dc87ac48c668b14ab1"
+  },
+  "forge_ridge_west_near": {
+    "path": "assets/forge/ridge-west-near.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-05/west-near.svg",
+    "sourceSha256": "341b0af578aed74fc84f3c851a17fc95fe28ccf96fca0051a779313cb3bb5058"
+  },
+  "forge_resonator_charging": {
+    "path": "assets/forge/resonator-charging.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-06/charging.svg",
+    "sourceSha256": "bea7662954c19e367667e8e7781f820efd61522a41c450321c0e95fc76aa6cbc"
+  },
+  "forge_resonator_dormant": {
+    "path": "assets/forge/resonator-dormant.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-06/dormant.svg",
+    "sourceSha256": "7e9ee3c1890dfba25c44b711bbf58f918e18ae07a80e9da51ada14a63c0cc3df"
+  },
+  "forge_resonator_resonating": {
+    "path": "assets/forge/resonator-resonating.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-06/resonating.svg",
+    "sourceSha256": "7b0170fea290df269dc4976599ea111ca5227525e693e2b2da1a7df1e1d097c5"
+  },
+  "forge_resonator_spent": {
+    "path": "assets/forge/resonator-spent.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-06/spent.svg",
+    "sourceSha256": "ae9dcdd30b592010c358a5f080e50f6ad543a6828153e7346abbf8cf565dd2d6"
+  },
+  "forge_postcard_postcard_1": {
+    "path": "assets/forge/postcard-postcard-1.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-09/postcard-1.svg",
+    "sourceSha256": "20769bef9a366130f6471d4e189d70ad2b9304003209ab717ed274384c000d61"
+  },
+  "forge_postcard_postcard_2": {
+    "path": "assets/forge/postcard-postcard-2.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-09/postcard-2.svg",
+    "sourceSha256": "39fc38ee626fb580997b9f2b6d333bd2272d1590dc243464fa7cfc8f9d41362f"
+  },
+  "forge_postcard_postcard_3": {
+    "path": "assets/forge/postcard-postcard-3.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-09/postcard-3.svg",
+    "sourceSha256": "202a36bc625da9813094f47b562e67e6f10c140a74eb754c95a5ad2b39447b10"
+  },
+  "forge_postcard_postcard_4": {
+    "path": "assets/forge/postcard-postcard-4.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-09/postcard-4.svg",
+    "sourceSha256": "ea1d4d84fe5bcf39e6efaad3b68294fd1ae265e707206aff1f5a2ccc704fc481"
+  },
+  "forge_postcard_postcard_5": {
+    "path": "assets/forge/postcard-postcard-5.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-09/postcard-5.svg",
+    "sourceSha256": "175f1f01834159ff2ee44bf10884f8c0e91533124439ede9232af0675fbd653a"
+  },
+  "forge_ending_far_sky": {
+    "path": "assets/forge/ending-far-sky.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-10/far-sky.svg",
+    "sourceSha256": "50e629f72a2c65806aa64955851af286e2e3bf19a3298cceaf1ea67dd74bec0d"
+  },
+  "forge_ending_mid_valley": {
+    "path": "assets/forge/ending-mid-valley.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-10/mid-valley.svg",
+    "sourceSha256": "156bbbb0dfb25f63af3855a0a124c7e54f076a74c531494f19a99ac385df4555"
+  },
+  "forge_ending_near_ledge": {
+    "path": "assets/forge/ending-near-ledge.svg",
+    "kind": "art",
+    "origin": "DEX//FORGE 50-10/near-ledge.svg",
+    "sourceSha256": "8875ac06fc66c63cd6e41f9f0721ed7754445d7756c6b1683784200cc5e2a0e3"
+  },
+  "forge_prop_baggage_cart": {
+    "path": "assets/forge/prop-baggage-cart.png",
+    "kind": "art",
+    "origin": "DEX//FORGE 10-02/baggage-cart.png",
+    "sourceSha256": "e43adf4f36e8738fb76144be45915c4f7b2e95de60f663b3a4e51f5d27f5b9f6"
+  },
+  "forge_prop_platform_edge": {
+    "path": "assets/forge/prop-platform-edge.png",
+    "kind": "art",
+    "origin": "DEX//FORGE 10-02/platform-edge.png",
+    "sourceSha256": "eb915ddfa357dd9b626d542169be33a8775d5de8878016530bccb5efa98a16af"
+  },
+  "forge_prop_station_bench": {
+    "path": "assets/forge/prop-station-bench.png",
+    "kind": "art",
+    "origin": "DEX//FORGE 10-02/station-bench.png",
+    "sourceSha256": "b129312c54857639f411646c360b8ae0ce117d027d57e33d93d2c21a94696590"
+  },
+  "forge_prop_trackside_post": {
+    "path": "assets/forge/prop-trackside-post.png",
+    "kind": "art",
+    "origin": "DEX//FORGE 10-02/trackside-post.png",
+    "sourceSha256": "e8d74f78bd8b540d63951be505d94531444deac067652f1e79771f9af6ef3376"
+  }
+}

@@ -81,6 +81,10 @@ export async function loadAssetBundle(manifestUrl = "./assets/manifest.json") {
       const cw = info.cellWidth;
       const ch = info.cellHeight;
       const cols = info.columns;
+      if (!Number.isInteger(frameIdx) || frameIdx < 0 || !Number.isInteger(cols) || cols <= 0 ||
+        !Number.isFinite(cw) || cw <= 0 || !Number.isFinite(ch) || ch <= 0) return;
+      const rows = Math.floor(img.height / ch);
+      if (frameIdx >= cols * rows || (frameIdx % cols + 1) * cw > img.width) return;
       const sx = (frameIdx % cols) * cw;
       const sy = Math.floor(frameIdx / cols) * ch;
 

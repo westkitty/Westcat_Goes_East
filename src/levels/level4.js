@@ -1,11 +1,11 @@
 export const LEVEL_4 = {
   id: 4,
-  name: "Kinsol Trestle & Cowichan River",
+  name: "Kinsol Trestle & Koksilah River",
   subtitle: "Timber Wall-Jumps → Crosswind Gorge → Ancient Resonator",
   parTime: 110,
   bgm: "level2",
   comic: {
-    kicker: "Cowichan Valley — Cedar Climb",
+    kicker: "Koksilah River Crossing — Timber Climb",
     panels: [
       "4-1 Establish: Scale the Kinsol cedar shafts with Wall-Slide & Wall-Jump.",
       "4-2 Transform: Read the Valley Crosswind gusts across the mid-span.",
