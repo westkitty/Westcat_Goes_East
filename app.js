@@ -5,6 +5,7 @@ import { createGameLoop } from "./src/engine/loop.js";
 import { aabbOverlap, PHYSICS, stepPlayerPhysics, updatePlatformStates } from "./src/engine/physics.js";
 import { renderBiomeBackground } from "./src/game/backgrounds.js";
 import { createCamera, triggerShake, updateCamera } from "./src/game/camera.js";
+import { updateCompanions } from "./src/game/companions.js";
 import {
   createPlayer,
   spawnFloatingText,
@@ -12,9 +13,28 @@ import {
   updateBoss,
   updateEnemies,
 } from "./src/game/entities.js";
+import {
+  attemptFairyRescue,
+  stepRescueAnimation,
+  updateFairyEncounters,
+} from "./src/game/fairies.js";
+import {
+  buildEndingRecap,
+  buildJournalViewModel,
+  recordLegComplete,
+  recordSectionVisit,
+} from "./src/game/journal.js";
+import {
+  createOpeningState,
+  getActiveOpeningBeat,
+  renderOpening,
+  skipOpening,
+  stepOpening,
+  toggleOpeningHold,
+} from "./src/game/opening.js";
 import { renderGame } from "./src/game/renderer.js";
 import { cloneLevel, LEVELS } from "./src/levels/index.js";
-import { isSkinUnlocked, loadSave, writeSave } from "./src/ui/storage.js";
+import { getStorageStatus, isSkinUnlocked, loadSave, writeSave } from "./src/ui/storage.js";
 
 const VIEW_W = 640;
 const VIEW_H = 360;
@@ -35,6 +55,8 @@ const els = {
   bossTrail: document.getElementById("hud-boss-trail"),
   bossFill: document.getElementById("hud-boss-fill"),
   stageBanner: document.getElementById("stage-banner"),
+  saveNotice: document.getElementById("save-notice"),
+  companionCue: document.getElementById("companion-cue"),
   touch: document.getElementById("touch-controls"),
   title: document.getElementById("screen-title"),
   levels: document.getElementById("screen-levels"),
@@ -46,9 +68,18 @@ const els = {
   comic: document.getElementById("screen-comic"),
   comicKicker: document.getElementById("comic-kicker"),
   comicTitle: document.getElementById("comic-title"),
+  comicSchematic: document.getElementById("comic-schematic"),
   comicPanels: document.getElementById("comic-panels"),
+  intro: document.getElementById("screen-intro"),
+  introTag: document.getElementById("intro-scene-tag"),
+  introCaption: document.getElementById("intro-caption"),
+  btnIntroHold: document.getElementById("btn-intro-hold"),
+  btnIntroSkip: document.getElementById("btn-intro-skip"),
+  pauseJournal: document.getElementById("pause-journal"),
   ending: document.getElementById("screen-ending"),
   endingSummary: document.getElementById("ending-summary"),
+  endingRecap: document.getElementById("ending-recap"),
+  endingOfficeGag: document.getElementById("ending-office-gag"),
   results: document.getElementById("screen-results"),
   levelGrid: document.getElementById("level-grid"),
   skinsGrid: document.getElementById("skins-grid"),
@@ -61,7 +92,8 @@ const els = {
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "playing" | "paused" | "results" | "comic" | "ending"
+let mode = "title"; // "title" | "intro" | "playing" | "paused" | "results" | "comic" | "ending"
+let introState = null;
 let currentLevelIndex = 0;
 let currentSectionIndex = 0;
 let titleTime = 0;
@@ -72,6 +104,7 @@ const audio = createAudioEngine(() => save.settings);
 const inputManager = createInputManager({
   getSettings: () => save.settings,
   onAnyInput: () => audio.unlock(),
+  onInputModeChange: () => syncTouchControlsVisibility(),
 });
 
 inputManager.bindTouchButton(document.getElementById("tc-left"), "left");
@@ -86,9 +119,8 @@ function syncTouchControlsVisibility() {
     els.touch.classList.add("hidden");
     return;
   }
-  const isTouchDevice =
-    "ontouchstart" in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
-  els.touch.classList.toggle("hidden", !isTouchDevice);
+  const showTouch = inputManager.getInputMode() === "touch" && !inputManager.isPadConnected();
+  els.touch.classList.toggle("hidden", !showTouch);
 }
 
 function resizeCanvas() {
@@ -102,10 +134,40 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 function showOverlay(targetEl) {
-  [els.title, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.ending, els.results].forEach((el) => {
+  [els.title, els.intro, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.ending, els.results].forEach((el) => {
     if (el) el.classList.add("hidden");
   });
   if (targetEl) targetEl.classList.remove("hidden");
+}
+
+let saveNoticeTimeout = 0;
+function showSaveNotice(msg) {
+  if (!els.saveNotice || !msg) return;
+  if (saveNoticeTimeout) clearTimeout(saveNoticeTimeout);
+  els.saveNotice.textContent = msg;
+  els.saveNotice.classList.remove("hidden");
+  saveNoticeTimeout = window.setTimeout(() => {
+    els.saveNotice.classList.add("hidden");
+  }, 5500);
+}
+
+function persistSave() {
+  const res = writeSave(save);
+  if (!res.ok && res.message) {
+    showSaveNotice(res.message);
+  }
+  return res;
+}
+
+function showCompanionCue(cue) {
+  if (!els.companionCue) return;
+  if (!cue) {
+    els.companionCue.classList.add("hidden");
+    return;
+  }
+  const visual = cue.audioCueText ? `<span class="cue-visual">[Cue: ${cue.audioCueText}]</span>` : "";
+  els.companionCue.innerHTML = `<span class="cue-speaker">${cue.speaker}:</span>${cue.line}${visual}`;
+  els.companionCue.classList.remove("hidden");
 }
 
 function showStageBanner(text) {
@@ -131,10 +193,10 @@ function syncHud() {
     { length: player.maxHp },
     (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}"></span>`
   ).join("");
-  els.lives.textContent = `LIVES ${lives}`;
-  els.level.textContent = `${level.id}-${level.sectionIndex} · ${level.sectionName}`;
+  els.lives.textContent = `×${lives}`;
+  els.level.textContent = `${level.id}-${level.sectionIndex}`;
   els.coins.textContent = `${coins}`;
-  els.score.textContent = `SCORE ${score}`;
+  els.score.textContent = `${score}`;
   els.timer.textContent = formatTime(stageTimer);
 
   const buffHtml = [];
@@ -151,6 +213,10 @@ function syncHud() {
   }
   if (player.shieldTimer > 0) {
     buffHtml.push(`<span class="hud-buff">SHIELD ${Math.ceil(player.shieldTimer)}s</span>`);
+  }
+  const bankedFairies = save.progress.fairies?.banked || 0;
+  if (bankedFairies > 0) {
+    buffHtml.push(`<span class="hud-buff">FAIRY x${bankedFairies}</span>`);
   }
   els.buffs.innerHTML = buffHtml.join("");
 
@@ -175,6 +241,7 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
     name: levelMeta.name,
     parTime: levelMeta.parTime,
     bgm: levelMeta.bgm,
+    travelCut: levelMeta.travelCut || null,
     comic: levelMeta.comic,
     sectionIndex: sec.index,
     sectionName: sec.name,
@@ -214,11 +281,24 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
     hitstop: 0,
     afterimageTimer: 0,
     revealed: false,
+    companionFlags: {},
+    companionCueTimer: 0,
+    lastSafePos: { ...level.spawn },
+    rescueAnim: null,
+    fairyNoticeTimer: 0,
+    saveRef: save,
     settings: save.settings,
   };
 
+  showCompanionCue(null);
+  save.progress.journal = recordSectionVisit(
+    save.progress.journal,
+    level.id,
+    level.sectionIndex,
+    level.sectionName
+  );
   save.progress.resume = { levelIndex: currentLevelIndex, sectionIndex: currentSectionIndex };
-  writeSave(save);
+  persistSave();
 
   if (showComic && currentSectionIndex === 0 && level.comic) {
     mode = "comic";
@@ -227,10 +307,20 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
     els.touch.classList.add("hidden");
     els.comicKicker.textContent = level.comic.kicker;
     els.comicTitle.textContent = `${level.id}. ${level.name}`;
+    if (els.comicSchematic) {
+      if (level.travelCut) {
+        els.comicSchematic.classList.remove("hidden");
+        els.comicSchematic.innerHTML = `<div class="postcard-cut-label">REGIONAL TRAVEL CUT: ${level.travelCut.from} → ${level.travelCut.to}</div><div>${level.travelCut.note}</div>`;
+      } else {
+        els.comicSchematic.classList.add("hidden");
+        els.comicSchematic.innerHTML = "";
+      }
+    }
     els.comicPanels.innerHTML = level.comic.panels
       .map((p, i) => `<div class="comic-panel"><strong>${i + 1}.</strong> ${p}</div>`)
       .join("");
     showOverlay(els.comic);
+    document.getElementById("btn-comic-go")?.focus();
     return;
   }
 
@@ -298,6 +388,10 @@ function damagePlayer(amount = 1) {
   spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#ff4d6d", 10, 130);
 
   if (player.hp <= 0) {
+    if (attemptFairyRescue(gameState, save, persistSave, showCompanionCue)) {
+      syncHud();
+      return;
+    }
     gameState.lives -= 1;
     if (gameState.lives <= 0) {
       gameState.lives = save.settings.assistMode ? 5 : 3;
@@ -341,6 +435,7 @@ function completeStage() {
   save.progress.unlockedLevel = Math.max(save.progress.unlockedLevel, Math.min(LEVELS.length, level.id + 1));
   save.progress.totalCoins = (save.progress.totalCoins || 0) + coins;
   if (level.boss) save.progress.bossDefeated = true;
+  save.progress.journal = recordLegComplete(save.progress.journal, level.id);
   save.progress.resume = {
     levelIndex: Math.min(LEVELS.length - 1, currentLevelIndex + (level.boss ? 0 : 1)),
     sectionIndex: 0,
@@ -352,7 +447,7 @@ function completeStage() {
     bestScore: Math.max(prev.bestScore, score),
     bestTime: prev.bestTime ? Math.min(prev.bestTime, stageTimer) : stageTimer,
   };
-  writeSave(save);
+  persistSave();
 
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
@@ -361,7 +456,18 @@ function completeStage() {
     mode = "ending";
     const totalStars = Object.values(save.progress.levels).reduce((acc, r) => acc + (r.stars || 0), 0);
     els.endingSummary.textContent = `Final Score ${score} • Total Stars ${totalStars}/${LEVELS.length * 3} • Total Fish ${save.progress.totalCoins}`;
+    if (els.endingRecap) {
+      els.endingRecap.innerHTML = buildEndingRecap(LEVELS, save.progress.journal)
+        .map((line) => `<div class="comic-panel">${line}</div>`)
+        .join("");
+    }
+    if (els.endingOfficeGag) {
+      els.endingOfficeGag.classList.add("hidden");
+      els.endingOfficeGag.textContent = "";
+    }
+    inputManager.clearAll();
     showOverlay(els.ending);
+    document.getElementById("btn-ending-replay")?.focus();
     return;
   }
 
@@ -373,15 +479,112 @@ function completeStage() {
   showOverlay(els.results);
 }
 
-function updateGame(dt) {
-  if (mode === "title") {
-    titleTime += dt;
+function syncIntroOverlay() {
+  if (!introState) return;
+  const beat = getActiveOpeningBeat(introState.t);
+  if (els.introTag) els.introTag.textContent = beat.tag;
+  if (els.introCaption) {
+    els.introCaption.textContent = beat.speaker ? `${beat.speaker}: ${beat.caption}` : beat.caption;
+  }
+  if (els.btnIntroHold) {
+    els.btnIntroHold.textContent = introState.held ? "Resume" : "Hold";
+  }
+}
+
+function startOpening({ replayOnly = false } = {}) {
+  if (mode === "intro" && introState && !introState.handedOff) return;
+  introState = createOpeningState({
+    replayOnly,
+    reducedMotion: Boolean(save.settings.reducedMotion),
+  });
+  mode = "intro";
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  showCompanionCue(null);
+  showOverlay(els.intro);
+  syncIntroOverlay();
+  loop.setPaused(false);
+  els.btnIntroSkip?.focus();
+}
+
+function finishOpening() {
+  if (!introState || introState.handedOff) return;
+  introState.handedOff = true;
+  const wasReplay = introState.replayOnly;
+  introState = null;
+  inputManager.clearAll();
+  if (wasReplay) {
+    mode = "title";
+    audio.setBgmTheme("none");
+    showOverlay(els.title);
+    document.getElementById("btn-play")?.focus();
     return;
   }
-  if (mode !== "playing" || !gameState) return;
+  startLevel(0, false, 0);
+  canvas?.focus?.();
+}
+
+function updateGame(dt) {
+  // Poll PlayStation / Bluetooth gamepad in menus & intro too so controller works everywhere
+  if (mode !== "playing") {
+    const padInput = inputManager.poll();
+    if (mode === "title") {
+      titleTime += dt;
+      if (padInput.confirmPressed || padInput.pausePressed) {
+        startOpening({ replayOnly: false });
+      }
+      return;
+    }
+    if (mode === "intro" && introState) {
+      if (padInput.confirmPressed || padInput.cancelPressed || padInput.pausePressed) {
+        if (skipOpening(introState)) finishOpening();
+        return;
+      }
+      if (padInput.holdPressed) {
+        toggleOpeningHold(introState);
+        syncIntroOverlay();
+      }
+      const res = stepOpening(introState, dt);
+      if (res.audioCue === "desk") audio.sfx?.checkpoint?.();
+      if (res.audioCue === "outdoor") audio.sfx?.wind?.();
+      syncIntroOverlay();
+      if (res.done) finishOpening();
+      return;
+    }
+    if (mode === "comic" && gameState && (padInput.confirmPressed || padInput.pausePressed)) {
+      beginPlayingStage();
+      return;
+    }
+    if (mode === "paused" && (padInput.pausePressed || padInput.cancelPressed)) {
+      mode = "playing";
+      showOverlay(null);
+      loop.setPaused(false);
+      syncTouchControlsVisibility();
+      return;
+    }
+    if (mode === "results" && padInput.confirmPressed) {
+      if (currentLevelIndex < LEVELS.length - 1) startLevel(currentLevelIndex + 1, true, 0);
+      else startLevel(currentLevelIndex, false, 0);
+      return;
+    }
+    if (mode === "ending" && padInput.confirmPressed) {
+      startLevel(0, true, 0);
+      return;
+    }
+    return;
+  }
+  if (!gameState) return;
 
   const state = gameState;
   const { level, player, enemies, boss, yowls, bossProjectiles, bossLances, windState, particles, rings, afterimages, popups, camera } = state;
+
+  if (state.rescueAnim?.active) {
+    state.elapsed += dt;
+    stepRescueAnimation(state, dt);
+    updateCamera(camera, player, dt);
+    syncHud();
+    return;
+  }
 
   if (state.hitstop > 0) {
     state.hitstop = Math.max(0, state.hitstop - dt);
@@ -397,9 +600,7 @@ function updateGame(dt) {
   state.input = input;
 
   if (input.pausePressed) {
-    mode = "paused";
-    loop.setPaused(true);
-    showOverlay(els.pause);
+    openPauseMenu();
     return;
   }
 
@@ -418,6 +619,8 @@ function updateGame(dt) {
   }
 
   updatePlatformStates(level.platforms, dt, state.elapsed);
+  updateCompanions(state, dt, showCompanionCue);
+  updateFairyEncounters(state, save, dt, persistSave, showCompanionCue);
 
   stepPlayerPhysics(player, input, level, dt, {
     windForce: windState.force,
@@ -500,7 +703,7 @@ function updateGame(dt) {
       triggerResonatorReveal(state);
     }
 
-    // Yowl-Wave Crystal Parry
+    // Yowl-Wave Crystal Parry -> spawn reflected cyan counter-shard toward Owl
     if (!remove) {
       for (let j = bossProjectiles.length - 1; j >= 0; j--) {
         if (aabbOverlap(yw, bossProjectiles[j])) {
@@ -510,6 +713,10 @@ function updateGame(dt) {
           state.score += 50;
           spawnParticles(particles, bp.x + 6, bp.y + 6, "#d9fff9", 8, 120);
           spawnFloatingText(popups, bp.x + 6, bp.y, "PARRY +50", "#45e0d0");
+          if (boss && boss.active && !boss.defeated) {
+            const dir = boss.x + boss.w * 0.5 >= bp.x ? 1 : -1;
+            yowls.push({ x: bp.x, y: bp.y, w: 16, h: 16, vx: dir * 420, life: 0.9 });
+          }
           audio.sfx.parry();
           break;
         }
@@ -674,6 +881,10 @@ function updateGame(dt) {
   }
 
   if (player.y > level.height + 32) {
+    if (attemptFairyRescue(state, save, persistSave, showCompanionCue)) {
+      syncHud();
+      return;
+    }
     damagePlayer(player.hp);
   }
 
@@ -710,7 +921,7 @@ function updateGame(dt) {
           save.progress.abilities.doubleJump = true;
           spawnFloatingText(popups, c.x + 8, c.y, "DOUBLE JUMP!", "#f15bb5");
         }
-        writeSave(save);
+        persistSave();
         audio.sfx.powerup();
       }
       spawnParticles(particles, c.x + 8, c.y + 8, "#ffe047", 8, 90);
@@ -770,7 +981,9 @@ function updateGame(dt) {
 
 function render(alpha) {
   if (!bundle) return;
-  if (gameState && mode !== "title") {
+  if (mode === "intro" && introState) {
+    renderOpening(ctx, introState, VIEW_W, VIEW_H);
+  } else if (gameState && mode !== "title") {
     renderGame(ctx, bundle, gameState, alpha);
   } else {
     // Studio 32-bit Title Panorama + drifting golden motes
@@ -835,7 +1048,7 @@ function populateSkins() {
     btn.innerHTML = `<strong>${skin.name}</strong><br><small>${unlocked ? "Unlocked" : `Unlock: ${skin.unlock}`}</small>`;
     btn.addEventListener("click", () => {
       save.settings.skin = skin.id;
-      writeSave(save);
+      persistSave();
       populateSkins();
     });
     els.skinsGrid.appendChild(btn);
@@ -853,13 +1066,62 @@ function syncOptionControls() {
   document.getElementById("opt-reduced-motion").checked = Boolean(s.reducedMotion);
 }
 
+function renderPauseJournal() {
+  if (!els.pauseJournal) return;
+  const vm = buildJournalViewModel(
+    LEVELS,
+    save.progress.journal,
+    currentLevelIndex,
+    currentSectionIndex,
+    save.progress.fairies
+  );
+  const stripHtml = vm.legs
+    .map((leg) => {
+      const cut = leg.travelCutBefore ? `<span class="journal-cut">[CUT]</span>` : "";
+      const mark = leg.status === "done" ? "✓ " : leg.status === "here" ? "▶ " : "";
+      const stamp = leg.fairyFound ? " ★" : "";
+      return `${cut}<span class="journal-leg ${leg.status}">${mark}${leg.id}. ${leg.name}${stamp}</span>`;
+    })
+    .join("");
+  els.pauseJournal.innerHTML = `<div class="journal-meta">
+    <div><strong>Where:</strong> ${vm.currentPlace}</div>
+    <div><strong>Last Landmark:</strong> ${vm.lastLandmark}</div>
+    <div><strong>Next:</strong> ${vm.nextObjective}</div>
+    <div><strong>Rescues:</strong> ${vm.fairySummary}</div>
+  </div>
+  <div class="journal-strip">${stripHtml}</div>`;
+}
+
+function openPauseMenu() {
+  mode = "paused";
+  loop.setPaused(true);
+  inputManager.clearAll();
+  renderPauseJournal();
+  showOverlay(els.pause);
+  document.getElementById("btn-resume")?.focus();
+}
+
 function bindUI() {
   els.btnContinue.classList.toggle("hidden", (save.progress.unlockedLevel || 1) <= 1 && !(save.progress.resume?.sectionIndex > 0));
 
-  document.getElementById("btn-play").addEventListener("click", () => startLevel(0, true, 0));
+  document.getElementById("btn-play").addEventListener("click", () => startOpening({ replayOnly: false }));
+  document.getElementById("btn-watch-opening")?.addEventListener("click", () => startOpening({ replayOnly: true }));
+  els.btnIntroHold?.addEventListener("click", () => {
+    toggleOpeningHold(introState);
+    syncIntroOverlay();
+  });
+  els.btnIntroSkip?.addEventListener("click", () => {
+    if (skipOpening(introState)) finishOpening();
+  });
   els.btnContinue.addEventListener("click", () => {
     const res = save.progress.resume || { levelIndex: (save.progress.unlockedLevel || 1) - 1, sectionIndex: 0 };
     startLevel(res.levelIndex, false, res.sectionIndex);
+  });
+  document.getElementById("btn-check-office")?.addEventListener("click", () => {
+    if (!els.endingOfficeGag) return;
+    els.endingOfficeGag.textContent =
+      "Meanwhile at Business Business — Day 2: The shareholder's meeting is somehow still going. Nobody has noticed Smudge's chair is empty.";
+    els.endingOfficeGag.classList.remove("hidden");
   });
   document.getElementById("btn-ending-replay").addEventListener("click", () => startLevel(0, true, 0));
   document.getElementById("btn-ending-title").addEventListener("click", () => {
@@ -870,9 +1132,25 @@ function bindUI() {
     if (mode === "comic" && gameState) beginPlayingStage();
   });
   window.addEventListener("keydown", (e) => {
+    if (mode === "intro" && introState) {
+      if (e.code === "Escape" || e.code === "Enter") {
+        e.preventDefault();
+        if (skipOpening(introState)) finishOpening();
+      } else if (e.code === "Space" || e.code === "KeyP") {
+        e.preventDefault();
+        toggleOpeningHold(introState);
+        syncIntroOverlay();
+      }
+      return;
+    }
     if (mode === "comic" && (e.code === "Space" || e.code === "Enter")) {
       e.preventDefault();
       if (gameState) beginPlayingStage();
+    } else if (mode === "paused" && e.code === "Escape") {
+      e.preventDefault();
+      mode = "playing";
+      showOverlay(null);
+      loop.setPaused(false);
     }
   });
   document.getElementById("btn-levels").addEventListener("click", () => {
@@ -896,12 +1174,9 @@ function bindUI() {
     });
   });
 
-  document.getElementById("btn-pause").addEventListener("click", () => {
-    if (mode === "playing") {
-      mode = "paused";
-      loop.setPaused(true);
-      showOverlay(els.pause);
-    }
+  document.getElementById("btn-pause").addEventListener("click", (e) => {
+    e.currentTarget?.blur?.();
+    if (mode === "playing") openPauseMenu();
   });
   document.getElementById("btn-resume").addEventListener("click", () => {
     mode = "playing";
@@ -918,10 +1193,11 @@ function bindUI() {
     audio.setBgmTheme("none");
     els.hud.classList.add("hidden");
     els.touch.classList.add("hidden");
+    showCompanionCue(null);
     showOverlay(els.title);
   });
 
-  els.btnNextLevel.addEventListener("click", () => startLevel(currentLevelIndex + 1));
+  els.btnNextLevel.addEventListener("click", () => startLevel(currentLevelIndex + 1, true, 0));
   document.getElementById("btn-replay-level").addEventListener("click", () => startLevel(currentLevelIndex));
   document.getElementById("btn-results-title").addEventListener("click", () => {
     mode = "title";
@@ -931,7 +1207,7 @@ function bindUI() {
   document.getElementById("opt-volume").addEventListener("input", (e) => {
     save.settings.volume = Number(e.target.value) / 100;
     audio.syncVolume();
-    writeSave(save);
+    persistSave();
   });
   const toggleMap = {
     "opt-muted": "muted",
@@ -945,13 +1221,17 @@ function bindUI() {
     document.getElementById(elId).addEventListener("change", (e) => {
       save.settings[key] = e.target.checked;
       audio.syncVolume();
-      writeSave(save);
+      persistSave();
     });
   });
 }
 
 async function init() {
   bindUI();
+  const initialStorage = getStorageStatus();
+  if (!initialStorage.ok && initialStorage.message) {
+    showSaveNotice(initialStorage.message);
+  }
   bundle = await loadAssetBundle("./assets/manifest.json");
   loop.start();
 
