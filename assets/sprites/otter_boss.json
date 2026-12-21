@@ -1,0 +1,24 @@
+{
+  "cellWidth": 64,
+  "cellHeight": 64,
+  "columns": 4,
+  "rows": 1,
+  "anchor": [
+    32,
+    59
+  ],
+  "animations": {
+    "idle": [
+      0
+    ],
+    "inhale": [
+      1
+    ],
+    "blow": [
+      2
+    ],
+    "cloud": [
+      3
+    ]
+  }
+}

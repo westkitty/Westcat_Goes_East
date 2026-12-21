@@ -1,10 +1,24 @@
-import { LEVEL_1 } from "./level1.js";
-import { LEVEL_2 } from "./level2.js";
-import { LEVEL_3 } from "./level3.js";
-import { LEVEL_4 } from "./level4.js";
-import { LEVEL_5 } from "./level5.js";
+import { LEVEL_1_OFFICE } from "./level1_office.js";
+import { LEVEL_2_DOWNTOWN } from "./level2_downtown.js";
+import { LEVEL_3_RIVER } from "./level3_river.js";
+import { LEVEL_4_TREES } from "./level4_trees.js";
+import { LEVEL_5_TRESTLE } from "./level5_trestle.js";
+import { LEVEL_6_OWL } from "./level6_owl.js";
+import { LEVEL_7_BAY } from "./level7_bay.js";
 
-export const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5];
+export const LEVELS = [
+  LEVEL_1_OFFICE,
+  LEVEL_2_DOWNTOWN,
+  LEVEL_3_RIVER,
+  LEVEL_4_TREES,
+  LEVEL_5_TRESTLE,
+  LEVEL_6_OWL,
+  LEVEL_7_BAY,
+];
+
+export function getLevelById(levelId) {
+  return LEVELS.find((l) => l.levelId === levelId) || LEVELS[0];
+}
 
 export function cloneLevel(level) {
   return structuredClone(level);

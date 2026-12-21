@@ -1,0 +1,20 @@
+{
+  "cellWidth": 64,
+  "cellHeight": 64,
+  "columns": 4,
+  "rows": 2,
+  "anchor": [
+    32,
+    58
+  ],
+  "frames": {
+    "employee_suit": 0,
+    "employee_elder": 1,
+    "employee_blazer": 2,
+    "employee_vest": 3,
+    "timbit_catch": 4,
+    "resident_greet": 5,
+    "timbits_box": 6,
+    "spray_can": 7
+  }
+}

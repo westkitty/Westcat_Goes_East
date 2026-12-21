@@ -1,24 +1,31 @@
 /**
- * Hidden Fairy Encounters (5 unique one-time pickups, 1 per themed level)
+ * Hidden Fairy Encounters (6 unique one-time pickups, 1 per numbered level)
  * and Automatic Single-Spend Rescue Continue System.
  *
- * Character reference: Fairy-Rescue-Character-Reference.png
- * (brown hair & beard, dark glasses, leaf-green jagged tunic/shorts,
+ * Character reference: Fairy-Rescue-Character-Reference.png & g12_fairy_deposit_r02.png
+ * (male Fairy: brown hair & beard, dark glasses, leaf-green jagged tunic/shorts,
  * yellow pom-pom shoe accents, iridescent 4-lobe wings, star wand).
- * Distinct from Smudge, Dexter, Ember, Timbit, and the office human.
  */
 
 export const FAIRY_IDS = [
+  "fairy_business_business",
   "fairy_duncan_station",
-  "fairy_ccc_plaza",
   "fairy_cowichan_trail",
+  "fairy_climbing_trees",
   "fairy_kinsol_bluff",
   "fairy_tzouhalem_ridge",
 ];
 
+export const LEGACY_FAIRY_IDS = [
+  "fairy_ccc_plaza",
+];
+
+const ALL_KNOWN_FAIRY_IDS = new Set([...FAIRY_IDS, ...LEGACY_FAIRY_IDS]);
+
 export function createEmptyFairies() {
   return {
     foundIds: [],
+    legacyIds: [],
     banked: 0,
     spentCount: 0,
   };
@@ -26,13 +33,33 @@ export function createEmptyFairies() {
 
 export function normalizeFairies(raw) {
   if (!raw || typeof raw !== "object") return createEmptyFairies();
-  const validSet = new Set(FAIRY_IDS);
-  const foundIds = Array.isArray(raw.foundIds)
-    ? [...new Set(raw.foundIds.filter((id) => typeof id === "string" && validSet.has(id)))]
-    : [];
-  const banked = Math.max(0, Math.min(5, Math.trunc(Number(raw.banked) || 0)));
+  const activeSet = new Set(FAIRY_IDS);
+  const legacySet = new Set(LEGACY_FAIRY_IDS);
+
+  const rawFound = Array.isArray(raw.foundIds) ? raw.foundIds : [];
+  const rawLegacy = Array.isArray(raw.legacyIds) ? raw.legacyIds : [];
+
+  const foundIds = [];
+  const legacyIds = [];
+
+  for (const id of rawFound) {
+    if (typeof id !== "string") continue;
+    if (activeSet.has(id) && !foundIds.includes(id)) {
+      foundIds.push(id);
+    } else if (legacySet.has(id) && !legacyIds.includes(id)) {
+      legacyIds.push(id);
+    }
+  }
+  for (const id of rawLegacy) {
+    if (typeof id === "string" && ALL_KNOWN_FAIRY_IDS.has(id) && !legacyIds.includes(id) && !foundIds.includes(id)) {
+      legacyIds.push(id);
+    }
+  }
+
+  // Never clamp banked to 5; preserve all earned legacy & active credits
+  const banked = Math.max(0, Math.trunc(Number(raw.banked) || 0));
   const spentCount = Math.max(0, Math.trunc(Number(raw.spentCount) || 0));
-  return { foundIds, banked, spentCount };
+  return { foundIds, legacyIds, banked, spentCount };
 }
 
 export function collectFairyEncounter(fairiesRaw, fairyId) {
@@ -40,23 +67,49 @@ export function collectFairyEncounter(fairiesRaw, fairyId) {
   if (!FAIRY_IDS.includes(fairyId) || f.foundIds.includes(fairyId)) {
     return { collected: false, fairies: f };
   }
-  if (f.foundIds.length >= 5) {
-    return { collected: false, fairies: f };
-  }
   f.foundIds.push(fairyId);
-  f.banked = Math.min(5, f.banked + 1);
+  f.banked += 1;
   return { collected: true, fairies: f };
 }
 
 export function isValidSafeAnchor(pos, level) {
   if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return false;
-  if (pos.x < 0 || pos.x > (level?.width || 1280) - 16) return false;
-  if (pos.y < 0 || pos.y >= (level?.height || 360) - 16) return false;
+  const w = level?.width || 1280;
+  const h = level?.height || 360;
+  if (pos.x < 0 || pos.x > w - 16) return false;
+  if (pos.y < 0 || pos.y >= h - 16) return false;
+
+  // Reject positions overlapping any hazard
+  const hazards = level?.hazards || [];
+  for (const hz of hazards) {
+    if (pos.x + 24 > hz.x && pos.x < hz.x + hz.w && pos.y + 28 > hz.y && pos.y < hz.y + hz.h) {
+      return false;
+    }
+  }
+
+  // Verify supported ground below feet when platforms are defined
+  const platforms = level?.platforms || [];
+  if (platforms.length > 0) {
+    const footY = pos.y + 30;
+    const midX = pos.x + 14;
+    const hasSupport = platforms.some(
+      (p) =>
+        !p.requiresReveal &&
+        p.kind !== "collapsing" &&
+        midX >= p.x - 4 &&
+        midX <= p.x + p.w + 4 &&
+        Math.abs(p.y - footY) <= 14
+    );
+    if (!hasSupport) return false;
+  }
+
   return true;
 }
 
 export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = null) {
   if (!state || !save?.progress) return false;
+  // Never spend Fairy during scripted transitions (e.g., Prevost gust / Timbit catch)
+  if (state.scriptedTransition) return false;
   // Simultaneous fail events in the same tick/animation must spend only once
   if (state.rescueAnim?.active) return true;
 
@@ -64,17 +117,15 @@ export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = nu
   save.progress.fairies = fairies;
   if (fairies.banked <= 0) return false;
 
-  fairies.banked -= 1;
-  fairies.spentCount += 1;
-  if (typeof persistSaveFn === "function") {
-    persistSaveFn();
-  }
-
   const dest = isValidSafeAnchor(state.lastSafePos, state.level)
     ? { ...state.lastSafePos }
     : isValidSafeAnchor(state.respawn, state.level)
     ? { ...state.respawn }
     : { ...state.level.spawn };
+
+  // Atomic debit + destination + full 9 HP restoration committed together
+  fairies.banked -= 1;
+  fairies.spentCount += 1;
 
   const player = state.player;
   const fromX = player.x;
@@ -82,7 +133,7 @@ export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = nu
 
   player.vx = 0;
   player.vy = 0;
-  player.hp = Math.max(2, Math.min(player.maxHp, Math.ceil(player.maxHp * 0.75)));
+  player.hp = player.maxHp; // Full 9 HP restored on Fairy rescue
   player.invulnTimer = 2.4;
   player.dashTimer = 0;
   player.climbing = false;
@@ -91,6 +142,7 @@ export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = nu
   if (state.boss && state.boss.active && !state.boss.defeated) {
     state.bossProjectiles.length = 0;
     state.bossLances.length = 0;
+    if (state.boss.clouds) state.boss.clouds.length = 0;
     state.boss.state = "hover";
     state.boss.stateTimer = 1.25;
   }
@@ -104,6 +156,10 @@ export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = nu
     toX: dest.x,
     toY: dest.y,
   };
+
+  if (typeof persistSaveFn === "function") {
+    persistSaveFn();
+  }
 
   if (typeof onCue === "function") {
     onCue({
@@ -148,7 +204,10 @@ export function updateFairyEncounters(state, save, dt, persistSaveFn = null, onC
   ) {
     const p = player.standingPlatform;
     const safeX = Math.max(p.x + 4, Math.min(p.x + p.w - player.w - 4, player.x));
-    state.lastSafePos = { x: safeX, y: p.y - player.h };
+    const candidate = { x: safeX, y: p.y - player.h };
+    if (isValidSafeAnchor(candidate, level)) {
+      state.lastSafePos = candidate;
+    }
   }
 
   if (state.fairyNoticeTimer > 0) {
@@ -173,7 +232,7 @@ export function updateFairyEncounters(state, save, dt, persistSaveFn = null, onC
         onCue({
           who: "fairy",
           speaker: "Fairy",
-          line: f.line || `Found a hidden Fairy! (${res.fairies.banked}/5 banked)`,
+          line: f.line || `Found the Fairy! (${res.fairies.banked} banked)`,
           audioCueText: "Iridescent wing shimmer — +1 Fairy Rescue",
         });
       }

@@ -25,11 +25,21 @@ export const COMPANION_PROFILES = {
     role: "Smudge's imaginary friend — subjective shimmer",
     color: "#7ef5e8",
   },
+  owl_npc: {
+    name: "Crystalline Owl",
+    role: "Unappointed observer",
+    color: "#45e0d0",
+  },
 };
 
 export function updateCompanions(state, dt, onCue = null) {
   const { level, player } = state;
-  if (!state.companionFlags) state.companionFlags = {};
+  if (!state.companionFlags) state.companionFlags = {  owl_npc: {
+    name: "Crystalline Owl",
+    role: "Unappointed observer",
+    color: "#45e0d0",
+  },
+};
   if (state.companionCueTimer > 0) {
     state.companionCueTimer = Math.max(0, state.companionCueTimer - dt);
     if (state.companionCueTimer <= 0 && onCue) onCue(null);
@@ -47,6 +57,10 @@ export function updateCompanions(state, dt, onCue = null) {
         state.companionFlags.emberRoute = c.effect;
       } else if (c.who === "timbit" && c.effect) {
         state.companionFlags.timbitHint = c.effect;
+      }
+      if (c.triggersGraffiti && state.saveRef?.progress?.campaign) {
+        state.saveRef.progress.campaign.graffitiTagged = true;
+        if (typeof state.persistSaveFn === "function") state.persistSaveFn();
       }
       state.companionCueTimer = c.duration || 4.8;
       if (onCue) {
@@ -102,8 +116,8 @@ function drawEmberSprite(ctx, sx, sy, elapsed) {
   ctx.fillRect(sx - 3, sy - 12, 6, 9);
   ctx.fillRect(sx - 5, sy - 3, 3, 3);
   ctx.fillRect(sx + 2, sy - 3, 3, 3);
-  // Bright blue eyes (matching pixel pose)
-  ctx.fillStyle = "#38bdf8";
+  // Yellow eyes (Ember canon)
+  ctx.fillStyle = "#facc15";
   ctx.fillRect(sx - 3, sy - 18, 2, 2);
   ctx.fillRect(sx + 1, sy - 18, 2, 2);
   // Curved tail
@@ -158,6 +172,12 @@ export function drawCompanions(ctx, state, camX, camY) {
       drawEmberSprite(ctx, sx, sy, elapsed);
     } else if (c.who === "timbit") {
       drawTimbitSprite(ctx, sx, sy, elapsed);
+    } else if (c.who === "owl_npc") {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(sx - 10, sy - 28, 20, 26);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(sx - 6, sy - 22, 4, 4);
+      ctx.fillRect(sx + 2, sy - 22, 4, 4);
     }
   }
 

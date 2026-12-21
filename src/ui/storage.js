@@ -1,24 +1,46 @@
 /**
- * Persistent settings, campaign progress, 3-star records, and skin unlocks.
- * Includes revision/timestamp conflict detection, corrupt-byte preservation,
- * and truthful write-failure reporting.
+ * Persistent settings, v2 campaign progress, legacy v1 migration,
+ * revision/timestamp conflict detection, corrupt-byte preservation,
+ * and practice/replay write isolation.
  */
 
 import { createEmptyFairies, normalizeFairies } from "../game/fairies.js";
 import { createEmptyJournal, normalizeJournal } from "../game/journal.js";
 
 export const STORAGE_KEY = "westcat_goes_east_save_v1";
+export const LEGACY_BACKUP_KEY = "westcat_goes_east_save_v1_backup";
+
+export const DEFAULT_CAMPAIGN = {
+  levelId: "office",
+  checkpointId: "cp_office_start",
+  finaleRound: 1,
+  pendingEventId: null,
+  completedEventIds: [],
+  graffitiTagged: false,
+  bossesCleared: [],
+  bayPrincipalsSeen: [],
+  stingerSeen: false,
+  creditsReached: false,
+  tzouhalemCamera: null,
+};
 
 export const DEFAULT_SAVE = {
+  schemaVersion: 2,
   settings: {
     volume: 0.65,
+    musicVolume: 0.75,
+    sfxVolume: 0.85,
+    dialogueVolume: 1.0,
     muted: false,
     vibration: true,
     autoRun: false,
     assistMode: false,
     highContrast: false,
     reducedMotion: false,
+    captionSize: "medium",
+    captionBg: true,
     skin: "classic",
+    keybinds: {},
   },
   progress: {
     unlockedLevel: 1,
@@ -32,6 +54,7 @@ export const DEFAULT_SAVE = {
     journal: createEmptyJournal(),
     fairies: createEmptyFairies(),
     levels: {},
+    campaign: structuredClone(DEFAULT_CAMPAIGN),
   },
 };
 
@@ -41,19 +64,62 @@ function clampInt(val, min, max, fallback) {
   return Math.max(min, Math.min(max, Math.trunc(n)));
 }
 
+function normalizeStringArray(arr) {
+  if (!Array.isArray(arr)) return [];
+  return [...new Set(arr.filter((v) => typeof v === "string" && v.length > 0))];
+}
+
+const LEGACY_TO_V6_LEVEL_MAP = ["office", "downtown", "river", "trees", "trestle", "owl_finale", "epilogue"];
+
+function mergeCampaign(rawCampaign, parsedProgress) {
+  const c = rawCampaign && typeof rawCampaign === "object" ? rawCampaign : {};
+  const legacyIdx = clampInt(parsedProgress?.resume?.levelIndex, 0, 6, 0);
+  const inferredLevelId = LEGACY_TO_V6_LEVEL_MAP[legacyIdx] || "office";
+
+  return {
+    levelId: typeof c.levelId === "string" ? c.levelId : inferredLevelId,
+    checkpointId: typeof c.checkpointId === "string" ? c.checkpointId : `cp_${inferredLevelId}_start`,
+    finaleRound: clampInt(c.finaleRound, 1, 3, 1),
+    pendingEventId: typeof c.pendingEventId === "string" ? c.pendingEventId : null,
+    completedEventIds: normalizeStringArray(c.completedEventIds),
+    graffitiTagged: Boolean(c.graffitiTagged),
+    bossesCleared: normalizeStringArray(c.bossesCleared),
+    bayPrincipalsSeen: normalizeStringArray(c.bayPrincipalsSeen),
+    stingerSeen: Boolean(c.stingerSeen),
+    creditsReached: Boolean(c.creditsReached),
+    tzouhalemCamera: c.tzouhalemCamera && typeof c.tzouhalemCamera === "object" ? { ...c.tzouhalemCamera } : null,
+  };
+}
+
 function mergeSaveData(parsed) {
   const resumeRaw = parsed.progress?.resume || {};
+  const isV1 = !parsed.schemaVersion || Number(parsed.schemaVersion) < 2;
+  const maxUnlocked = isV1 ? 5 : 7;
+  let unlocked = clampInt(parsed.progress?.unlockedLevel, 1, maxUnlocked, 1);
+  let levelIdx = clampInt(resumeRaw.levelIndex, 0, 6, 0);
+
+  // Legacy v1 saves started at Downtown (0..4); shift resume forward if v1 had progress
+  if (isV1 && parsed.progress?.bossDefeated) {
+    unlocked = 7;
+    levelIdx = 6;
+  }
+
   return {
-    settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings || {}) },
+    schemaVersion: 2,
+    settings: {
+      ...DEFAULT_SAVE.settings,
+      ...(parsed.settings || {}),
+      keybinds: parsed.settings?.keybinds && typeof parsed.settings.keybinds === "object" ? { ...parsed.settings.keybinds } : {},
+    },
     progress: {
       ...DEFAULT_SAVE.progress,
       ...(parsed.progress || {}),
-      unlockedLevel: clampInt(parsed.progress?.unlockedLevel, 1, 5, 1),
+      unlockedLevel: unlocked,
       totalCoins: Math.max(0, Number(parsed.progress?.totalCoins) || 0),
       bossDefeated: Boolean(parsed.progress?.bossDefeated),
       resume: {
-        levelIndex: clampInt(resumeRaw.levelIndex, 0, 4, 0),
-        sectionIndex: clampInt(resumeRaw.sectionIndex, 0, 2, 0),
+        levelIndex: levelIdx,
+        sectionIndex: clampInt(resumeRaw.sectionIndex, 0, 5, 0),
       },
       abilities: {
         ...DEFAULT_SAVE.progress.abilities,
@@ -62,6 +128,7 @@ function mergeSaveData(parsed) {
       journal: normalizeJournal(parsed.progress?.journal),
       fairies: normalizeFairies(parsed.progress?.fairies),
       levels: parsed.progress?.levels && typeof parsed.progress.levels === "object" ? { ...parsed.progress.levels } : {},
+      campaign: mergeCampaign(parsed.progress?.campaign, parsed.progress),
     },
   };
 }
@@ -87,6 +154,19 @@ function isRemoteNewer(remoteMeta, loadedRev, loadedUpdatedAt, tabId) {
   if (rRev > loadedRev) return true;
   if (rRev === loadedRev && rTime > loadedUpdatedAt) return true;
   return false;
+}
+
+export function hasCommittedSave(save) {
+  if (!save?.progress) return false;
+  const p = save.progress;
+  return Boolean(
+    p.unlockedLevel > 1 ||
+      p.totalCoins > 0 ||
+      p.bossDefeated ||
+      (p.campaign?.completedEventIds && p.campaign.completedEventIds.length > 0) ||
+      (p.campaign?.levelId && p.campaign.levelId !== "office") ||
+      (p.fairies?.foundIds && p.fairies.foundIds.length > 0)
+  );
 }
 
 export function createSaveManager(storageProvider = null) {
@@ -145,13 +225,27 @@ export function createSaveManager(storageProvider = null) {
       return structuredClone(DEFAULT_SAVE);
     }
 
+    // Preserve unmodified raw v1 bytes on first migration
+    if ((!res.parsed.schemaVersion || Number(res.parsed.schemaVersion) < 2) && raw) {
+      try {
+        if (!storage.getItem(LEGACY_BACKUP_KEY)) {
+          storage.setItem(LEGACY_BACKUP_KEY, raw);
+        }
+      } catch {
+        // Non-fatal if backup quota fails
+      }
+    }
+
     loadedRev = Number(res.parsed._meta?.rev) || 0;
     loadedUpdatedAt = Number(res.parsed._meta?.updatedAt) || 0;
     lastStatus = { ok: true, reason: "ok", message: "" };
     return mergeSaveData(res.parsed);
   }
 
-  function writeSave(save) {
+  function writeSave(save, options = {}) {
+    if (options.practiceMode) {
+      return { ok: true, reason: "practice_isolated", message: "" };
+    }
     if (lastStatus.reason === "corrupt") {
       return lastStatus;
     }
@@ -198,6 +292,7 @@ export function createSaveManager(storageProvider = null) {
     const nextRev = loadedRev + 1;
     const nextUpdatedAt = Date.now();
     const payload = {
+      schemaVersion: 2,
       settings: save.settings,
       progress: save.progress,
       _meta: {
@@ -236,8 +331,8 @@ export function loadSave() {
   return defaultManager.loadSave();
 }
 
-export function writeSave(save) {
-  return defaultManager.writeSave(save);
+export function writeSave(save, options = {}) {
+  return defaultManager.writeSave(save, options);
 }
 
 export function getStorageStatus() {
@@ -246,7 +341,7 @@ export function getStorageStatus() {
 
 export function isSkinUnlocked(skinId, progress) {
   if (skinId === "classic") return true;
-  if (skinId === "moonlight") return Boolean(progress.levels?.[1]?.cleared);
+  if (skinId === "moonlight") return Boolean(progress.levels?.[1]?.cleared || progress.levels?.[2]?.cleared);
   if (skinId === "sunset") return (progress.totalCoins || 0) >= 30;
   if (skinId === "astral") return Boolean(progress.bossDefeated);
   return false;

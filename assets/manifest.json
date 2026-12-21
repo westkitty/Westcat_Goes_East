@@ -238,6 +238,350 @@
       "kind": "ui",
       "bytes": 142691,
       "sha256": "30310b37b62bbb7dd8802a5f2fba171e33ce4c7f7934b3124f904ee8c9fde034"
+    },
+    "otter_boss": {
+      "path": "assets/sprites/otter_boss.png",
+      "kind": "spritesheet",
+      "bytes": 850,
+      "sha256": "731c126c299bb8d5028258121287997a8a29e3910326e684125e7d3aec91cd77",
+      "meta": "assets/sprites/otter_boss.json",
+      "metaSha256": "b273ece2a9e13564b75ff78dee6843749da486e937c8a7db64b6b0559570f0bf",
+      "data": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "anchor": [
+          32,
+          59
+        ],
+        "animations": {
+          "idle": [
+            0
+          ],
+          "inhale": [
+            1
+          ],
+          "blow": [
+            2
+          ],
+          "cloud": [
+            3
+          ]
+        }
+      }
+    },
+    "squirrel_boss": {
+      "path": "assets/sprites/squirrel_boss.png",
+      "kind": "spritesheet",
+      "bytes": 861,
+      "sha256": "d62927083b91eac01346d23763986fd7fa22906ac4fd9b63856e7bd5cb84a4dc",
+      "meta": "assets/sprites/squirrel_boss.json",
+      "metaSha256": "dcd79bb611cfb0433023893256bd4e5107d61ca116356b9f2ed84e0676d0085a",
+      "data": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 1,
+        "anchor": [
+          32,
+          56
+        ],
+        "animations": {
+          "sticky": [
+            0
+          ],
+          "peel": [
+            1
+          ],
+          "rush": [
+            2
+          ],
+          "recovery": [
+            3
+          ]
+        }
+      }
+    },
+    "cast_atlas": {
+      "path": "assets/sprites/cast_atlas.png",
+      "kind": "spritesheet",
+      "bytes": 1120,
+      "sha256": "a0e122e1f1c7484c154a5a5a37a3a70323a3193c3e1ff3412ccc4377b622e29b",
+      "meta": "assets/sprites/cast_atlas.json",
+      "metaSha256": "4fc6562d0783b5564477f9d146444577b166af847cc37ee1d664ddc5fa0d4df2",
+      "data": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "columns": 4,
+        "rows": 2,
+        "anchor": [
+          32,
+          58
+        ],
+        "frames": {
+          "employee_suit": 0,
+          "employee_elder": 1,
+          "employee_blazer": 2,
+          "employee_vest": 3,
+          "timbit_catch": 4,
+          "resident_greet": 5,
+          "timbits_box": 6,
+          "spray_can": 7
+        }
+      }
+    },
+    "bg_office": {
+      "path": "assets/bg/bg_office.png",
+      "kind": "background",
+      "bytes": 63850,
+      "sha256": "b13df6b00f91f9b5612d07849be5dbbda943e90c66ee74f14ec5d81fb82259e8"
+    },
+    "bg_duncan": {
+      "path": "assets/bg/bg_duncan.png",
+      "kind": "background",
+      "bytes": 95099,
+      "sha256": "0b1b775794ab22b2223da86f1173ddbc2b07772afaa97f65e3dc964afaac7d4b"
+    },
+    "bg_river": {
+      "path": "assets/bg/bg_river.png",
+      "kind": "background",
+      "bytes": 152653,
+      "sha256": "4d7ee7f28225c2c576b11aaf6fd5ec866fdc5cc4b9c5b51d28df8e1f6467acb0"
+    },
+    "bg_trees": {
+      "path": "assets/bg/bg_trees.png",
+      "kind": "background",
+      "bytes": 114107,
+      "sha256": "a79af99acad9644aa7856474ee8309561df65bb1448aa34c04cebde46e65c02e"
+    },
+    "bg_trestle": {
+      "path": "assets/bg/bg_trestle.png",
+      "kind": "background",
+      "bytes": 125491,
+      "sha256": "abc7b314249e9491c4184a43ae5e7ee4aa80be7a06d59b3f6ed65357b9299062"
+    },
+    "bg_tzouhalem": {
+      "path": "assets/bg/bg_tzouhalem.png",
+      "kind": "background",
+      "bytes": 100781,
+      "sha256": "26dbf024e02b6b95c1a69d8d9336ad71187c017e1bb9602647e91abfb948eaf2"
+    },
+    "bg_prevost": {
+      "path": "assets/bg/bg_prevost.png",
+      "kind": "background",
+      "bytes": 77991,
+      "sha256": "490fd1e074ce2b08fa777a362e18eebbfbef0532739ce65da64c46d3309b7518"
+    },
+    "bg_estuary": {
+      "path": "assets/bg/bg_estuary.png",
+      "kind": "background",
+      "bytes": 99289,
+      "sha256": "b5bc3a23d58027d5d73bac28066db864810703583952d0ddbda9cf7ab2321315"
+    },
+    "bg_bay": {
+      "path": "assets/bg/bg_bay.png",
+      "kind": "background",
+      "bytes": 158591,
+      "sha256": "387d3d8789105693775a7bca9bdce03fbd4a47bd2b51877eecdc8bf90ad06ba6"
+    },
+    "music_01": {
+      "path": "assets/music/01_Office_Window_Seat_A.mp3",
+      "kind": "audio",
+      "bytes": 2431535,
+      "sha256": "050d7fd982855f8111dcecb8849ca613fe4093969dd09dfabad498c574f93b11"
+    },
+    "music_02": {
+      "path": "assets/music/02_Duncan_Sidewalk_Syncopation_A.mp3",
+      "kind": "audio",
+      "bytes": 2885579,
+      "sha256": "f878f4e9d06f91e9b4cb572e765d66bc847e6a69092e38cb8af6b161eea78711"
+    },
+    "music_03": {
+      "path": "assets/music/03_River_Water_Climbs_the_Branches_A.mp3",
+      "kind": "audio",
+      "bytes": 1086227,
+      "sha256": "e8ce7264b24afa8cc44c4d9f776bc96cbbd280dffa9732b8e87d4b1f9fbe7e04"
+    },
+    "music_04": {
+      "path": "assets/music/04_Trees_Water_Climbs_the_Branches_B.mp3",
+      "kind": "audio",
+      "bytes": 2046520,
+      "sha256": "e426ea58df444ed354ce12405f7295338830043e89395765cdb3ceaca81b5d37"
+    },
+    "music_05": {
+      "path": "assets/music/05_Trestle_Sidewalk_Syncopation_B.mp3",
+      "kind": "audio",
+      "bytes": 2852760,
+      "sha256": "0fbf059f57e0f59f84c78a683b6a3d81e6b81e9215ba5780cb4535c38fa19cf1"
+    },
+    "music_06": {
+      "path": "assets/music/06_Owl_Eyes_Above_the_Switchback_A.mp3",
+      "kind": "audio",
+      "bytes": 2819842,
+      "sha256": "6305996cb4edabdfcbc7b84c05c81d87a5f18006a648afd2f59ca52401fb9c55"
+    },
+    "music_07": {
+      "path": "assets/music/07_Bay_Window_Seat_B.mp3",
+      "kind": "audio",
+      "bytes": 2978088,
+      "sha256": "a34338cbaf233d0550851c419c9ba1c7d626169fd43ff91f545a52d22cd5c47a"
+    },
+    "music_08": {
+      "path": "assets/music/08_Boss_Eyes_Above_the_Switchback_B.mp3",
+      "kind": "audio",
+      "bytes": 2853727,
+      "sha256": "1964808419fb5923cc1662a14703fd047e8fd86d1f1353396c6ecc4b59dc0fc7"
+    },
+    "film_start": {
+      "path": "assets/media/start.mp4",
+      "kind": "video",
+      "bytes": 4375677,
+      "sha256": "88693fabb099aeb63660870e2ecc9522dbe87c0bad1d7980a5b7cffd92474b65"
+    },
+    "film_after_l1": {
+      "path": "assets/media/after_L1.mp4",
+      "kind": "video",
+      "bytes": 5573796,
+      "sha256": "50e081618cf1cf6e995fd2f76c9e6031c5d519b6f4c8063653f34c0ecc85d07a"
+    },
+    "film_prevost": {
+      "path": "assets/media/prevost.mp4",
+      "kind": "video",
+      "bytes": 2436426,
+      "sha256": "25b97cd5c66e7b1dcf0c2008b4c5028a5e79b13c4420d4e19dea596dee759a6d"
+    },
+    "biz_01": {
+      "path": "assets/media/business/01_climbing_4s.mp4",
+      "kind": "video",
+      "bytes": 4201150,
+      "sha256": "6739a542f567b29e6d812cb30f6e1540d57c0dafe52694f344179af51d0e141a"
+    },
+    "biz_02": {
+      "path": "assets/media/business/02_branches_4s.mp4",
+      "kind": "video",
+      "bytes": 3656185,
+      "sha256": "99e68ed7ac938013a3427a09ba4f0f92ee726d9f14016d3fdbaef3837df5711e"
+    },
+    "biz_03": {
+      "path": "assets/media/business/03_rope_4s.mp4",
+      "kind": "video",
+      "bytes": 2742766,
+      "sha256": "b2f99a2945a7dc0ceb55acd2be4feacca59a69e1ca541d5116747813b88881c9"
+    },
+    "biz_04": {
+      "path": "assets/media/business/04_wooden_4s.mp4",
+      "kind": "video",
+      "bytes": 2962715,
+      "sha256": "f3384b0021fc0111871d31b2cae042b8684dd51ae7a811e6766b33908b6a1b18"
+    },
+    "biz_05": {
+      "path": "assets/media/business/05_storm_4s.mp4",
+      "kind": "video",
+      "bytes": 3573261,
+      "sha256": "9f3ed4840c19cb8b3d341d4d6289ecc769dd6001fd19cc6538ac3220ec71264c"
+    },
+    "biz_06": {
+      "path": "assets/media/business/06_scrambling_4s.mp4",
+      "kind": "video",
+      "bytes": 4199640,
+      "sha256": "f9fbb33fefd2dec14c6a98b0780835a7ca507ac42dd98bf3229cb5614f36edbd"
+    },
+    "biz_07": {
+      "path": "assets/media/business/07_struggling_4s.mp4",
+      "kind": "video",
+      "bytes": 4776974,
+      "sha256": "7a06dc6ebbac3da39eee7166b0890c59932ce79b742df6387a596ed44aff8c84"
+    },
+    "biz_08": {
+      "path": "assets/media/business/08_owl1_4s.mp4",
+      "kind": "video",
+      "bytes": 3762338,
+      "sha256": "9d314b938afd2c59936ffa980068faf56353bed591887e3d3f76846a90007c3b"
+    },
+    "biz_09": {
+      "path": "assets/media/business/09_owl2_4s.mp4",
+      "kind": "video",
+      "bytes": 5226869,
+      "sha256": "8a6ed243bd52d09d3145e056b676bb24745c951499e4b0f3572f462a82a924ca"
+    },
+    "biz_10": {
+      "path": "assets/media/business/10_boardwalk_4s.mp4",
+      "kind": "video",
+      "bytes": 3537146,
+      "sha256": "ae85c23bf7ec4387be185e67cb240d163199065959cd82ee4191a685c6610449"
+    },
+    "still_boardroom_fallback": {
+      "path": "assets/media/stills/boardroom_fallback.jpg",
+      "kind": "still",
+      "bytes": 50997,
+      "sha256": "6564f974cb67dce26a7cc167276f014692f1176d7fb6c213bfe7d872a11fb8a4"
+    },
+    "still_search_office": {
+      "path": "assets/media/stills/search_office.jpg",
+      "kind": "still",
+      "bytes": 42689,
+      "sha256": "d49c328e7cd797f37cbbe0ed39ff6e83b80353e359517a86ac7a6397bf187f23"
+    },
+    "still_search_station": {
+      "path": "assets/media/stills/search_station.jpg",
+      "kind": "still",
+      "bytes": 56786,
+      "sha256": "f25615a6688610a66c22fff867c4e726b453b22836a2b95b048b66f541778d18"
+    },
+    "still_search_cafe": {
+      "path": "assets/media/stills/search_cafe.jpg",
+      "kind": "still",
+      "bytes": 59144,
+      "sha256": "a88a6aae41eae5aeec69104fcc088dc5a6f1effd7386de280d38ba0ba161a940"
+    },
+    "still_start_01": {
+      "path": "assets/media/stills/start_01.jpg",
+      "kind": "still",
+      "bytes": 43143,
+      "sha256": "5e01691ee8a78a27555241f133c8821dfe762fdb0926973cefc6c3ec7b727c7e"
+    },
+    "still_start_02": {
+      "path": "assets/media/stills/start_02.jpg",
+      "kind": "still",
+      "bytes": 42345,
+      "sha256": "4ef889fee1df824cb15187c220059b517fd1e6dc5d3d3a45dfebf3db6fae4594"
+    },
+    "still_start_03": {
+      "path": "assets/media/stills/start_03.jpg",
+      "kind": "still",
+      "bytes": 43136,
+      "sha256": "5ab757bccfbf52872061ad5569470c89086e9696ca7c9d0f263706e62b3cab13"
+    },
+    "still_after_l1_01": {
+      "path": "assets/media/stills/after_l1_01.jpg",
+      "kind": "still",
+      "bytes": 46418,
+      "sha256": "64d393492ab0d83f3d15e9412ca29fc3a67f6bb1531f5cbe7a3efd940a08c32f"
+    },
+    "still_after_l1_02": {
+      "path": "assets/media/stills/after_l1_02.jpg",
+      "kind": "still",
+      "bytes": 46625,
+      "sha256": "93fa2e02bc7fd752ed903fdccc02bc4a220e0ec9fb9dac1bdd7ebaf5d5a53164"
+    },
+    "still_after_l1_03": {
+      "path": "assets/media/stills/after_l1_03.jpg",
+      "kind": "still",
+      "bytes": 45443,
+      "sha256": "5bfa16b98504387bd6a4e055162c61c050a70697ef35dad8af62bfe32d1add14"
+    },
+    "still_prevost_01": {
+      "path": "assets/media/stills/prevost_01.jpg",
+      "kind": "still",
+      "bytes": 27867,
+      "sha256": "6726882110224fd39c6f39c54ea4586fec6b7ad5dffde81ab1c7b1aa095d7da1"
+    },
+    "still_prevost_02": {
+      "path": "assets/media/stills/prevost_02.jpg",
+      "kind": "still",
+      "bytes": 21044,
+      "sha256": "71701f818badb34b699225091771d175f96319c85c7f7cdc564c46bb62c871b5"
     }
   }
 }

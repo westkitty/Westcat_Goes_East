@@ -1,76 +1,33 @@
 /**
- * Multi-Channel 16-Bit SNES / Genesis WebAudio Synthesizer:
- * - Lead Pulse + Harmony Arpeggio + Triangle Bass + Noise Percussion (Kick/Snare/Hi-Hat)
- * - 5 Distinct Themes: title, level1 (Meadow), level2 (Bamboo), level3 (Obsidian), boss
- * - Combo-pitched SFX & zero external audio dependencies
+ * Audio Engine (v6):
+ * - Plays the 8 approved Round II MP3s via WebAudio AudioBufferSourceNode with exact loopStart/loopEnd
+ *   (and graceful HTMLAudioElement fallback if decodeAudioData is unavailable).
+ * - Preserves 16-bit WebAudio SFX synthesizers.
+ * - Independent musicVolume, sfxVolume, dialogueVolume, and master muted.
+ * - Single active music instance guarantee, boss offset save/restore, dialogue ducking, and blur pause.
  */
 
-const THEMES = {
-  title: {
-    bpmMs: 260,
-    wave: "triangle",
-    melody: [523.25, 0, 659.25, 783.99, 659.25, 0, 587.33, 523.25, 440.0, 0, 523.25, 659.25, 587.33, 0, 392.0, 0],
-    bass: [130.81, 0, 196.0, 0, 146.83, 0, 196.0, 0, 110.0, 0, 164.81, 0, 146.83, 0, 196.0, 0],
-  },
-  level1: {
-    bpmMs: 225,
-    wave: "square",
-    melody: [
-      523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33,
-      523.25, 587.33, 659.25, 783.99, 659.25, 0, 587.33, 0,
-      698.46, 880.0, 1046.5, 880.0, 783.99, 659.25, 587.33, 523.25,
-      587.33, 659.25, 783.99, 880.0, 783.99, 0, 659.25, 0,
-    ],
-    bass: [
-      130.81, 0, 196.0, 0, 146.83, 0, 196.0, 0,
-      164.81, 0, 196.0, 0, 146.83, 164.81, 196.0, 0,
-      174.61, 0, 220.0, 0, 164.81, 0, 196.0, 0,
-      146.83, 0, 196.0, 0, 130.81, 0, 196.0, 0,
-    ],
-  },
-  level2: {
-    bpmMs: 235,
-    wave: "triangle",
-    // Pentatonic bamboo groove
-    melody: [
-      587.33, 659.25, 880.0, 659.25, 1046.5, 880.0, 659.25, 587.33,
-      440.0, 587.33, 659.25, 880.0, 659.25, 0, 587.33, 0,
-    ],
-    bass: [146.83, 0, 220.0, 0, 164.81, 0, 220.0, 0, 110.0, 0, 164.81, 0, 146.83, 0, 220.0, 0],
-  },
-  level3: {
-    bpmMs: 210,
-    wave: "sawtooth",
-    melody: [
-      329.63, 0, 392.0, 440.0, 493.88, 440.0, 392.0, 329.63,
-      293.66, 329.63, 392.0, 493.88, 440.0, 0, 392.0, 0,
-    ],
-    bass: [110.0, 110.0, 164.81, 0, 123.47, 123.47, 164.81, 0, 98.0, 98.0, 146.83, 0, 110.0, 0, 164.81, 0],
-  },
-  boss: {
-    bpmMs: 185,
-    wave: "sawtooth",
-    melody: [
-      329.63, 392.0, 493.88, 392.0, 523.25, 493.88, 440.0, 392.0,
-      349.23, 440.0, 523.25, 440.0, 587.33, 523.25, 493.88, 440.0,
-      329.63, 493.88, 659.25, 587.33, 523.25, 493.88, 440.0, 392.0,
-      349.23, 392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 0,
-    ],
-    bass: [
-      110.0, 164.81, 110.0, 164.81, 130.81, 196.0, 130.81, 196.0,
-      116.54, 174.61, 116.54, 174.61, 146.83, 220.0, 146.83, 220.0,
-    ],
-  },
-};
+import { MUSIC_TRACKS, resolveTrackForTheme } from "./music_loops.js";
 
 export function createAudioEngine(getSettings) {
   let ctx = null;
   let masterGain = null;
+  let musicGain = null;
+  let sfxGain = null;
   let noiseBuffer = null;
-  let bgmTimer = 0;
-  let stepIndex = 0;
-  let currentTheme = "none";
-  let hushUntil = 0;
+
+  let currentTrackId = "none";
+  let currentSource = null;
+  let currentStartTime = 0;
+  let currentStartOffset = 0;
+  let fallbackAudio = null;
+  let ducked = false;
+  let paused = false;
+  let requestSeq = 0;
+
+  const decodedBuffers = new Map();
+  const pendingDecodes = new Map();
+  const savedOffsets = new Map(); // trackId -> offsetSeconds
 
   function ensureContext() {
     if (typeof window === "undefined") return null;
@@ -79,30 +36,173 @@ export function createAudioEngine(getSettings) {
       if (!AC) return null;
       ctx = new AC();
       masterGain = ctx.createGain();
+      musicGain = ctx.createGain();
+      sfxGain = ctx.createGain();
+      musicGain.connect(masterGain);
+      sfxGain.connect(masterGain);
       masterGain.connect(ctx.destination);
-      // Pre-build short noise buffer for 16-bit snare / hi-hat
+
       noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
       const ch = noiseBuffer.getChannelData(0);
       for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
       syncVolume();
     }
-    if (ctx.state === "suspended") {
+    if (ctx.state === "suspended" && !paused) {
       ctx.resume().catch(() => {});
     }
     return ctx;
   }
 
   function syncVolume() {
-    if (!masterGain || !ctx) return;
-    const s = getSettings();
-    const vol = s.muted ? 0 : Math.max(0, Math.min(1, s.volume ?? 0.65));
-    masterGain.gain.setTargetAtTime(vol, ctx.currentTime, 0.02);
+    if (!ctx || !masterGain || !musicGain || !sfxGain) return;
+    const s = getSettings() || {};
+    const master = s.muted ? 0 : Math.max(0, Math.min(1, s.volume ?? 0.65));
+    const mVol = Math.max(0, Math.min(1, s.musicVolume ?? 0.75)) * (ducked ? 0.28 : 1.0);
+    const sVol = Math.max(0, Math.min(1, s.sfxVolume ?? 0.85));
+    const now = ctx.currentTime;
+    masterGain.gain.setTargetAtTime(master, now, 0.03);
+    musicGain.gain.setTargetAtTime(mVol, now, 0.06);
+    sfxGain.gain.setTargetAtTime(sVol, now, 0.02);
+    if (fallbackAudio) {
+      fallbackAudio.volume = master * mVol;
+      fallbackAudio.muted = Boolean(s.muted);
+    }
+  }
+
+  function getCurrentPlaybackOffset() {
+    const track = MUSIC_TRACKS[currentTrackId];
+    if (!track) return 0;
+    if (ctx && currentSource) {
+      const elapsed = Math.max(0, ctx.currentTime - currentStartTime);
+      const span = Math.max(1, track.loopEnd - track.loopStart);
+      const raw = currentStartOffset + elapsed;
+      if (raw >= track.loopEnd) {
+        return track.loopStart + ((raw - track.loopStart) % span);
+      }
+      return raw;
+    }
+    if (fallbackAudio && Number.isFinite(fallbackAudio.currentTime)) {
+      return fallbackAudio.currentTime;
+    }
+    return savedOffsets.get(currentTrackId) || track.loopStart;
+  }
+
+  function stopCurrentMusic(saveOffset = false) {
+    if (saveOffset && currentTrackId !== "none") {
+      savedOffsets.set(currentTrackId, getCurrentPlaybackOffset());
+    }
+    if (currentSource) {
+      try {
+        currentSource.onended = null;
+        currentSource.stop();
+        currentSource.disconnect();
+      } catch {
+        // Already stopped
+      }
+      currentSource = null;
+    }
+    if (fallbackAudio) {
+      try {
+        fallbackAudio.pause();
+        fallbackAudio.src = "";
+      } catch {
+        // Ignore
+      }
+      fallbackAudio = null;
+    }
+  }
+
+  async function loadTrackBuffer(track) {
+    if (decodedBuffers.has(track.id)) return decodedBuffers.get(track.id);
+    if (pendingDecodes.has(track.id)) return pendingDecodes.get(track.id);
+
+    const c = ensureContext();
+    if (!c || typeof fetch !== "function") return null;
+
+    const promise = (async () => {
+      try {
+        const res = await fetch(track.path);
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        const buf = await c.decodeAudioData(arr);
+        decodedBuffers.set(track.id, buf);
+        return buf;
+      } catch {
+        return null;
+      } finally {
+        pendingDecodes.delete(track.id);
+      }
+    })();
+
+    pendingDecodes.set(track.id, promise);
+    return promise;
+  }
+
+  function startBufferPlayback(track, buffer, offset) {
+    const c = ensureContext();
+    if (!c || !musicGain) return;
+    stopCurrentMusic(false);
+
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.loopStart = Math.max(0, Math.min(track.loopStart, buffer.duration - 0.5));
+    src.loopEnd = Math.min(buffer.duration, track.loopEnd);
+    const safeOffset = Math.max(src.loopStart, Math.min(offset, src.loopEnd - 0.1));
+
+    src.connect(musicGain);
+    src.start(0, safeOffset);
+    currentSource = src;
+    currentStartTime = c.currentTime;
+    currentStartOffset = safeOffset;
+    syncVolume();
+  }
+
+  function startFallbackPlayback(track, offset) {
+    if (typeof Audio === "undefined") return;
+    stopCurrentMusic(false);
+    const el = new Audio(track.path);
+    el.loop = true;
+    el.currentTime = Math.max(0, offset);
+    const s = getSettings() || {};
+    el.muted = Boolean(s.muted);
+    el.volume = (s.muted ? 0 : s.volume ?? 0.65) * (s.musicVolume ?? 0.75);
+    el.play().catch(() => {});
+    fallbackAudio = el;
+  }
+
+  async function setBgmTheme(themeName, options = {}) {
+    const track = resolveTrackForTheme(themeName);
+    const nextId = track ? track.id : "none";
+    if (currentTrackId === nextId && !options.forceRestart) return;
+
+    const seq = ++requestSeq;
+    const savePrev = options.saveOffset !== undefined ? options.saveOffset : currentTrackId !== "boss" && nextId === "boss";
+    stopCurrentMusic(savePrev);
+    currentTrackId = nextId;
+
+    if (!track) return;
+
+    const startOffset =
+      options.resumeOffset && savedOffsets.has(track.id)
+        ? savedOffsets.get(track.id)
+        : track.loopStart;
+
+    if (typeof window === "undefined") return;
+    const buffer = await loadTrackBuffer(track);
+    if (seq !== requestSeq || currentTrackId !== track.id) return;
+
+    if (buffer) {
+      startBufferPlayback(track, buffer, startOffset);
+    } else {
+      startFallbackPlayback(track, startOffset);
+    }
   }
 
   function playTone(freq, duration, type = "square", gainVal = 0.1, slideTo = null) {
     const c = ensureContext();
-    if (!c || !masterGain || freq <= 0) return;
-    if (getSettings().muted) return;
+    if (!c || !sfxGain || freq <= 0) return;
+    if (getSettings()?.muted) return;
 
     const now = c.currentTime;
     const osc = c.createOscillator();
@@ -117,14 +217,14 @@ export function createAudioEngine(getSettings) {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     osc.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxGain);
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
 
   function playNoise(duration, gainVal = 0.04, highpass = 1200) {
     const c = ensureContext();
-    if (!c || !masterGain || !noiseBuffer || getSettings().muted) return;
+    if (!c || !sfxGain || !noiseBuffer || getSettings()?.muted) return;
     const now = c.currentTime;
     const src = c.createBufferSource();
     src.buffer = noiseBuffer;
@@ -136,58 +236,57 @@ export function createAudioEngine(getSettings) {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxGain);
     src.start(now);
     src.stop(now + duration);
   }
 
-  function tickBgm() {
-    const theme = THEMES[currentTheme];
-    if (!theme || getSettings().muted || !ctx || ctx.state !== "running") return;
-    if (performance.now() < hushUntil) return;
-
-    const i = stepIndex;
-    const mFreq = theme.melody[i % theme.melody.length];
-    const bFreq = theme.bass[i % theme.bass.length];
-
-    if (mFreq > 0) {
-      playTone(mFreq, 0.13, theme.wave, 0.045);
-    }
-    if (bFreq > 0) {
-      playTone(bFreq, 0.16, "triangle", 0.075);
-    }
-    // 16-bit percussion groove
-    if (i % 4 === 0) playTone(110, 0.07, "sine", 0.09, 42); // Kick
-    else if (i % 4 === 2) playNoise(0.06, 0.035, 1800); // Snare
-    else if (i % 2 === 1) playNoise(0.025, 0.018, 4500); // Hi-hat
-
-    stepIndex += 1;
-  }
-
-  function setBgmTheme(themeName) {
-    if (currentTheme === themeName) return;
-    currentTheme = themeName;
-    if (bgmTimer) {
-      clearInterval(bgmTimer);
-      bgmTimer = 0;
-    }
-    const theme = THEMES[themeName];
-    if (theme) {
-      stepIndex = 0;
-      bgmTimer = window.setInterval(tickBgm, theme.bpmMs);
-    }
-  }
-
   return {
     unlock() {
+      paused = false;
       ensureContext();
       syncVolume();
     },
+    pauseAll() {
+      paused = true;
+      if (ctx && ctx.state === "running") {
+        ctx.suspend().catch(() => {});
+      }
+      if (fallbackAudio && !fallbackAudio.paused) {
+        fallbackAudio.pause();
+      }
+    },
+    resumeAll() {
+      paused = false;
+      if (ctx && ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      if (fallbackAudio && fallbackAudio.paused && currentTrackId !== "none") {
+        fallbackAudio.play().catch(() => {});
+      }
+    },
+    duckForDialogue(active) {
+      ducked = Boolean(active);
+      syncVolume();
+    },
     hush(seconds = 0.75) {
-      hushUntil = performance.now() + seconds * 1000;
+      ducked = true;
+      syncVolume();
+      if (typeof window !== "undefined") {
+        window.setTimeout(() => {
+          ducked = false;
+          syncVolume();
+        }, seconds * 1000);
+      }
     },
     syncVolume,
     setBgmTheme,
+    getActiveTrackId() {
+      return currentTrackId;
+    },
+    getSavedOffset(trackId) {
+      return savedOffsets.get(trackId) || 0;
+    },
     sfx: {
       jump(isDouble = false) {
         playTone(isDouble ? 440 : 330, 0.13, "square", 0.09, isDouble ? 820 : 640);
@@ -241,7 +340,7 @@ export function createAudioEngine(getSettings) {
       },
     },
     destroy() {
-      if (bgmTimer) clearInterval(bgmTimer);
+      stopCurrentMusic(false);
       if (ctx) ctx.close().catch(() => {});
     },
   };

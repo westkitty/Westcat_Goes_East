@@ -1,0 +1,24 @@
+{
+  "cellWidth": 64,
+  "cellHeight": 64,
+  "columns": 4,
+  "rows": 1,
+  "anchor": [
+    32,
+    56
+  ],
+  "animations": {
+    "sticky": [
+      0
+    ],
+    "peel": [
+      1
+    ],
+    "rush": [
+      2
+    ],
+    "recovery": [
+      3
+    ]
+  }
+}

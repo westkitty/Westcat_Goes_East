@@ -52,11 +52,14 @@ export async function loadAssetBundle(manifestUrl = "./assets/manifest.json") {
   const images = {};
   const meta = {};
 
+  const IMAGE_KINDS = new Set(["spritesheet", "tileset", "background", "ui", "still"]);
   await Promise.all(
-    Object.entries(manifest.assets).map(async ([id, entry]) => {
-      images[id] = await loadImage(`./${entry.path}`);
-      meta[id] = entry.data || entry;
-    })
+    Object.entries(manifest.assets)
+      .filter(([, entry]) => IMAGE_KINDS.has(entry.kind))
+      .map(async ([id, entry]) => {
+        images[id] = await loadImage(`./${entry.path}`);
+        meta[id] = entry.data || entry;
+      })
   );
 
   const skinSheets = { classic: images.westcat_atlas };

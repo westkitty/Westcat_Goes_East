@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { MUSIC_TRACKS, resolveTrackForTheme } from "../src/engine/music_loops.js";
+import {
+  completeCutawayOnce,
+  createCutawayState,
+  CUTAWAY_EVENTS,
+  EXTRAS_SEARCH_SHORT_CLIPS,
+  getActiveCaption,
+  skipCutaway,
+} from "../src/game/cutaways.js";
+import { allBayPrincipalsSeen, BAY_PRINCIPALS, STRANDED_FINAL_LINE } from "../src/game/epilogue.js";
+import { createSaveManager, LEGACY_BACKUP_KEY, STORAGE_KEY } from "../src/ui/storage.js";
+
+test("v6 cutaway registry binds exact films, delayed 'Mostly.' caption, and 10-clip Search Short", () => {
+  assert.equal(CUTAWAY_EVENTS.ev_start_film.src, "./assets/media/start.mp4");
+  assert.equal(CUTAWAY_EVENTS.ev_start_film.preserveAudio, true);
+
+  assert.equal(CUTAWAY_EVENTS.ev_after_l1.src, "./assets/media/after_L1.mp4");
+  assert.equal(CUTAWAY_EVENTS.ev_after_l1.music, "silence");
+  // Delayed "Mostly." caption must NOT appear before 7.2s
+  assert.equal(getActiveCaption(CUTAWAY_EVENTS.ev_after_l1, 6.5), null);
+  assert.equal(getActiveCaption(CUTAWAY_EVENTS.ev_after_l1, 7.5).text, "Mostly.");
+
+  assert.equal(CUTAWAY_EVENTS.ev_prevost_gust.src, "./assets/media/prevost.mp4");
+  assert.equal(CUTAWAY_EVENTS.ev_prevost_gust.preserveAudio, false);
+
+  assert.equal(EXTRAS_SEARCH_SHORT_CLIPS.length, 10);
+  assert.ok(EXTRAS_SEARCH_SHORT_CLIPS[0].endsWith("06_scrambling_4s.mp4"));
+  assert.ok(EXTRAS_SEARCH_SHORT_CLIPS[9].endsWith("10_boardwalk_4s.mp4"));
+});
+
+test("cutaway completion is idempotent, clears pendingEventId, and respects practice isolation", () => {
+  let calls = 0;
+  const save = { progress: { campaign: { pendingEventId: "ev_after_l1", completedEventIds: [] } } };
+  const cs = createCutawayState("ev_after_l1", { onComplete: () => { calls += 1; } });
+
+  assert.equal(skipCutaway(cs), true);
+  assert.equal(skipCutaway(cs), false);
+  assert.equal(completeCutawayOnce(cs, save, null), true);
+  assert.equal(completeCutawayOnce(cs, save, null), false);
+  assert.equal(calls, 1);
+  assert.equal(save.progress.campaign.pendingEventId, null);
+  assert.deepEqual(save.progress.campaign.completedEventIds, ["ev_after_l1"]);
+});
+
+test("8-track Round II soundtrack routes all levels, bosses, Bay, and excludes Score/", () => {
+  assert.equal(Object.keys(MUSIC_TRACKS).length, 8);
+  for (const t of Object.values(MUSIC_TRACKS)) {
+    assert.ok(t.path.startsWith("./assets/music/"), `Invalid track path: ${t.path}`);
+    assert.ok(t.loopEnd > t.loopStart, `Invalid loop points for ${t.id}`);
+  }
+  assert.equal(resolveTrackForTheme("office").id, "office");
+  assert.equal(resolveTrackForTheme("boss").id, "boss");
+  assert.equal(resolveTrackForTheme("silence"), null);
+});
+
+test("v1->v2 migration preserves raw v1 backup and practiceMode never writes to storage", () => {
+  const rawV1 = JSON.stringify({
+    settings: { volume: 0.5 },
+    progress: { unlockedLevel: 4, totalCoins: 22, fairies: { foundIds: ["fairy_ccc_plaza"], banked: 2, spentCount: 0 } },
+  });
+  const store = new Map([[STORAGE_KEY, rawV1]]);
+  const mgr = createSaveManager({
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v),
+  });
+
+  const loaded = mgr.loadSave();
+  assert.equal(loaded.schemaVersion, 2);
+  assert.equal(store.get(LEGACY_BACKUP_KEY), rawV1);
+
+  // Practice write must be ignored
+  const before = store.get(STORAGE_KEY);
+  const res = mgr.writeSave(loaded, { practiceMode: true });
+  assert.equal(res.reason, "practice_isolated");
+  assert.equal(store.get(STORAGE_KEY), before);
+});
+
+test("epilogue principal cast & exact stranded line", () => {
+  assert.equal(STRANDED_FINAL_LINE, "Dude, what the fuck?");
+  assert.equal(allBayPrincipalsSeen([]), false);
+  assert.equal(allBayPrincipalsSeen(BAY_PRINCIPALS.map((p) => p.id)), true);
+});

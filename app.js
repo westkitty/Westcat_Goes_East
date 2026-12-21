@@ -4,8 +4,22 @@ import { createInputManager } from "./src/engine/input.js";
 import { createGameLoop } from "./src/engine/loop.js";
 import { aabbOverlap, PHYSICS, stepPlayerPhysics, updatePlatformStates } from "./src/engine/physics.js";
 import { renderBiomeBackground } from "./src/game/backgrounds.js";
+import {
+  checkPlayerHitByLocalHazards,
+  updateOtterBoss,
+  updateSquirrelBoss,
+} from "./src/game/bosses.js";
 import { createCamera, triggerShake, updateCamera } from "./src/game/camera.js";
 import { updateCompanions } from "./src/game/companions.js";
+import {
+  completeCutawayOnce,
+  createCutawayState,
+  EXTRAS_SEARCH_SHORT_CLIPS,
+  getActiveCaption,
+  renderCutawayFallback,
+  skipCutaway,
+  stepCutawayState,
+} from "./src/game/cutaways.js";
 import {
   createPlayer,
   spawnFloatingText,
@@ -14,27 +28,39 @@ import {
   updateEnemies,
 } from "./src/game/entities.js";
 import {
+  allBayPrincipalsSeen,
+  BAY_PRINCIPALS,
+  createStingerState,
+  renderStinger,
+  stepStingerState,
+} from "./src/game/epilogue.js";
+import {
   attemptFairyRescue,
   stepRescueAnimation,
   updateFairyEncounters,
 } from "./src/game/fairies.js";
 import {
-  buildEndingRecap,
   buildJournalViewModel,
   recordLegComplete,
   recordSectionVisit,
 } from "./src/game/journal.js";
-import {
-  createOpeningState,
-  getActiveOpeningBeat,
-  renderOpening,
-  skipOpening,
-  stepOpening,
-  toggleOpeningHold,
-} from "./src/game/opening.js";
 import { renderGame } from "./src/game/renderer.js";
-import { cloneLevel, LEVELS } from "./src/levels/index.js";
-import { getStorageStatus, isSkinUnlocked, loadSave, writeSave } from "./src/ui/storage.js";
+import {
+  createTitleState,
+  renderTitleScreen,
+  startTitleTransition,
+  stepTitleState,
+  triggerGlassRipple,
+} from "./src/game/title.js";
+import { cloneLevel, getLevelById, LEVELS } from "./src/levels/index.js";
+import {
+  DEFAULT_CAMPAIGN,
+  getStorageStatus,
+  hasCommittedSave,
+  isSkinUnlocked,
+  loadSave,
+  writeSave,
+} from "./src/ui/storage.js";
 
 const VIEW_W = 640;
 const VIEW_H = 360;
@@ -52,6 +78,7 @@ const els = {
   timer: document.getElementById("hud-timer"),
   buffs: document.getElementById("hud-buffs"),
   bossWrap: document.getElementById("hud-boss-wrap"),
+  bossLabel: document.getElementById("hud-boss-label"),
   bossTrail: document.getElementById("hud-boss-trail"),
   bossFill: document.getElementById("hud-boss-fill"),
   stageBanner: document.getElementById("stage-banner"),
@@ -59,52 +86,60 @@ const els = {
   companionCue: document.getElementById("companion-cue"),
   touch: document.getElementById("touch-controls"),
   title: document.getElementById("screen-title"),
+  titleHints: document.getElementById("title-device-hints"),
+  confirmNew: document.getElementById("screen-confirm-new"),
+  extras: document.getElementById("screen-extras"),
+  cutaway: document.getElementById("screen-cutaway"),
+  cutawayVideo: document.getElementById("cutaway-video"),
+  cutawaySpeaker: document.getElementById("cutaway-speaker"),
+  cutawayCaption: document.getElementById("cutaway-caption"),
+  btnCutawayRetry: document.getElementById("btn-cutaway-retry"),
+  btnCutawaySkip: document.getElementById("btn-cutaway-skip"),
   levels: document.getElementById("screen-levels"),
   skins: document.getElementById("screen-skins"),
   options: document.getElementById("screen-options"),
   tutorial: document.getElementById("screen-tutorial"),
   credits: document.getElementById("screen-credits"),
+  creditsNote: document.getElementById("credits-epilogue-note"),
+  btnCreditsWaterfront: document.getElementById("btn-credits-waterfront"),
   pause: document.getElementById("screen-pause"),
-  comic: document.getElementById("screen-comic"),
-  comicKicker: document.getElementById("comic-kicker"),
-  comicTitle: document.getElementById("comic-title"),
-  comicSchematic: document.getElementById("comic-schematic"),
-  comicPanels: document.getElementById("comic-panels"),
-  intro: document.getElementById("screen-intro"),
-  introTag: document.getElementById("intro-scene-tag"),
-  introCaption: document.getElementById("intro-caption"),
-  btnIntroHold: document.getElementById("btn-intro-hold"),
-  btnIntroSkip: document.getElementById("btn-intro-skip"),
   pauseJournal: document.getElementById("pause-journal"),
-  ending: document.getElementById("screen-ending"),
-  endingSummary: document.getElementById("ending-summary"),
-  endingRecap: document.getElementById("ending-recap"),
-  endingOfficeGag: document.getElementById("ending-office-gag"),
-  results: document.getElementById("screen-results"),
   levelGrid: document.getElementById("level-grid"),
   skinsGrid: document.getElementById("skins-grid"),
-  resultsTitle: document.getElementById("results-title"),
-  resultsStars: document.getElementById("results-stars"),
-  resultsSummary: document.getElementById("results-summary"),
+  btnPlay: document.getElementById("btn-play"),
   btnContinue: document.getElementById("btn-continue"),
-  btnNextLevel: document.getElementById("btn-next-level"),
+  btnNewGame: document.getElementById("btn-new-game"),
 };
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "intro" | "playing" | "paused" | "results" | "comic" | "ending"
-let introState = null;
+let mode = "title"; // "title" | "cutaway" | "playing" | "paused" | "stinger" | "credits"
+let titleState = createTitleState();
+let cutawayState = null;
+let stingerState = null;
+let practiceMode = false;
 let currentLevelIndex = 0;
 let currentSectionIndex = 0;
-let titleTime = 0;
 let bannerTimeout = 0;
 let gameState = null;
+let lastModalReturnFocusId = "btn-play";
+let skipFreshInputGuard = false;
+let searchShortQueue = null;
 
 const audio = createAudioEngine(() => save.settings);
 const inputManager = createInputManager({
   getSettings: () => save.settings,
-  onAnyInput: () => audio.unlock(),
-  onInputModeChange: () => syncTouchControlsVisibility(),
+  onAnyInput: () => {
+    audio.unlock();
+    if (mode === "title" && audio.getActiveTrackId() === "none") {
+      audio.setBgmTheme("office");
+    }
+    updateTitleDeviceHints();
+  },
+  onInputModeChange: () => {
+    syncTouchControlsVisibility();
+    updateTitleDeviceHints();
+  },
 });
 
 inputManager.bindTouchButton(document.getElementById("tc-left"), "left");
@@ -113,6 +148,18 @@ inputManager.bindTouchButton(document.getElementById("tc-down"), "down");
 inputManager.bindTouchButton(document.getElementById("tc-jump"), "jump");
 inputManager.bindTouchButton(document.getElementById("tc-yowl"), "yowl");
 inputManager.bindTouchButton(document.getElementById("tc-dash"), "dash");
+
+function updateTitleDeviceHints() {
+  if (!els.titleHints) return;
+  const m = inputManager.getInputMode();
+  if (m === "gamepad") {
+    els.titleHints.textContent = "D-Pad / Stick: Navigate • Cross (✕): Confirm • Circle (○): Back";
+  } else if (m === "touch") {
+    els.titleHints.textContent = "Tap any control to select";
+  } else {
+    els.titleHints.textContent = "Arrows / WASD: Move • Enter / Space: Confirm • Esc: Back";
+  }
+}
 
 function syncTouchControlsVisibility() {
   if (mode !== "playing") {
@@ -134,7 +181,18 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 function showOverlay(targetEl) {
-  [els.title, els.intro, els.levels, els.skins, els.options, els.tutorial, els.credits, els.comic, els.pause, els.ending, els.results].forEach((el) => {
+  [
+    els.title,
+    els.confirmNew,
+    els.extras,
+    els.cutaway,
+    els.levels,
+    els.skins,
+    els.options,
+    els.tutorial,
+    els.credits,
+    els.pause,
+  ].forEach((el) => {
     if (el) el.classList.add("hidden");
   });
   if (targetEl) targetEl.classList.remove("hidden");
@@ -152,7 +210,8 @@ function showSaveNotice(msg) {
 }
 
 function persistSave() {
-  const res = writeSave(save);
+  if (practiceMode) return { ok: true, reason: "practice_isolated", message: "" };
+  const res = writeSave(save, { practiceMode });
   if (!res.ok && res.message) {
     showSaveNotice(res.message);
   }
@@ -186,24 +245,32 @@ function formatTime(sec) {
   return `${m}:${rem}`;
 }
 
+function syncCaptionStyling() {
+  if (!els.cutaway) return;
+  els.cutaway.classList.remove("caption-small", "caption-medium", "caption-large", "caption-no-bg");
+  els.cutaway.classList.add(`caption-${save.settings.captionSize || "medium"}`);
+  if (save.settings.captionBg === false) {
+    els.cutaway.classList.add("caption-no-bg");
+  }
+}
+
 function syncHud() {
   if (!gameState) return;
-  const { player, level, score, coins, lives, stageTimer, boss } = gameState;
+  const { player, level, score, coins, stageTimer, boss } = gameState;
   els.hearts.innerHTML = Array.from(
     { length: player.maxHp },
     (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}"></span>`
   ).join("");
-  els.lives.textContent = `×${lives}`;
-  els.level.textContent = `${level.id}-${level.sectionIndex}`;
+  const bankedFairies = save.progress.fairies?.banked || 0;
+  els.lives.textContent = `FAIRY ×${bankedFairies}`;
+  els.level.textContent = `${level.name} · ${level.sectionName}`;
   els.coins.textContent = `${coins}`;
   els.score.textContent = `${score}`;
   els.timer.textContent = formatTime(stageTimer);
 
   const buffHtml = [];
   if (player.abilities.airDash) {
-    buffHtml.push(
-      `<span class="hud-buff">${player.dashCooldown > 0 ? "DASH..." : "DASH READY"}</span>`
-    );
+    buffHtml.push(`<span class="hud-buff">${player.dashCooldown > 0 ? "DASH..." : "DASH READY"}</span>`);
   }
   if (player.abilities.doubleJump) {
     buffHtml.push(`<span class="hud-buff">2X JUMP</span>`);
@@ -214,23 +281,37 @@ function syncHud() {
   if (player.shieldTimer > 0) {
     buffHtml.push(`<span class="hud-buff">SHIELD ${Math.ceil(player.shieldTimer)}s</span>`);
   }
-  const bankedFairies = save.progress.fairies?.banked || 0;
-  if (bankedFairies > 0) {
-    buffHtml.push(`<span class="hud-buff">FAIRY x${bankedFairies}</span>`);
+  if (practiceMode) {
+    buffHtml.push(`<span class="hud-buff">PRACTICE</span>`);
   }
   els.buffs.innerHTML = buffHtml.join("");
 
   if (boss && boss.active && !boss.defeated) {
     els.bossWrap.classList.remove("hidden");
-    const pct = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
-    els.bossFill.style.width = pct;
-    els.bossTrail.style.width = pct;
+    if (els.bossLabel) els.bossLabel.textContent = boss.name || "Boss";
+    const ratio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+    els.bossFill.style.transform = `scaleX(${ratio})`;
+    els.bossTrail.style.transform = `scaleX(${ratio})`;
   } else {
     els.bossWrap.classList.add("hidden");
   }
 }
 
-function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
+function refreshTitleMenu() {
+  const valid = hasCommittedSave(save);
+  els.btnContinue.classList.toggle("hidden", !valid);
+  els.btnNewGame.classList.toggle("hidden", !valid);
+  els.btnPlay.classList.toggle("hidden", valid);
+  if (valid) {
+    const lvl = getLevelById(save.progress.campaign?.levelId);
+    els.btnContinue.textContent = `Continue (${lvl.name})`;
+    els.btnContinue.focus();
+  } else {
+    els.btnPlay.focus();
+  }
+}
+
+function startLevel(index, sectionIdx = 0, carry = null) {
   currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
   const levelMeta = LEVELS[currentLevelIndex];
   currentSectionIndex = Math.max(0, Math.min(levelMeta.sections.length - 1, sectionIdx));
@@ -238,35 +319,32 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
   const level = {
     ...sec,
     id: levelMeta.id,
+    levelId: levelMeta.levelId,
     name: levelMeta.name,
     parTime: levelMeta.parTime,
     bgm: levelMeta.bgm,
-    travelCut: levelMeta.travelCut || null,
-    comic: levelMeta.comic,
+    exitEventId: levelMeta.exitEventId || null,
+    isEpilogue: Boolean(levelMeta.isEpilogue),
     sectionIndex: sec.index,
     sectionName: sec.name,
     sectionRole: sec.role,
   };
 
   const player = createPlayer(level.spawn, save.progress.abilities);
-  if (save.settings.assistMode) {
-    player.maxHp = 6;
-    player.hp = 6;
-  }
-  if (carry) {
-    player.hp = Math.min(player.maxHp, carry.hp);
-  }
+  player.hp = carry ? Math.min(player.maxHp, carry.hp) : player.maxHp;
 
   gameState = {
     level,
     player,
     respawn: { ...level.spawn },
     camera: createCamera(VIEW_W, VIEW_H, level.width, level.height),
-    enemies: level.enemies.map((e) => ({ ...e, alive: true, hurtTimer: 0 })),
+    enemies: (level.enemies || []).map((e) => ({ ...e, alive: true, hurtTimer: 0 })),
     boss: level.boss ? { ...level.boss } : null,
     yowls: [],
     bossProjectiles: [],
     bossLances: [],
+    bossClouds: [],
+    syrupDrips: [],
     windState: { active: false, dir: 1, force: 0 },
     particles: [],
     rings: [],
@@ -275,7 +353,6 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
     input: inputManager.poll(),
     score: carry ? carry.score : 0,
     coins: carry ? carry.coins : 0,
-    lives: carry ? carry.lives : save.settings.assistMode ? 5 : 3,
     elapsed: 0,
     stageTimer: carry ? carry.stageTimer : 0,
     hitstop: 0,
@@ -286,57 +363,150 @@ function startLevel(index, showComic = false, sectionIdx = 0, carry = null) {
     lastSafePos: { ...level.spawn },
     rescueAnim: null,
     fairyNoticeTimer: 0,
+    scriptedTransition: false,
     saveRef: save,
+    persistSaveFn: persistSave,
     settings: save.settings,
   };
 
   showCompanionCue(null);
-  save.progress.journal = recordSectionVisit(
-    save.progress.journal,
-    level.id,
-    level.sectionIndex,
-    level.sectionName
-  );
-  save.progress.resume = { levelIndex: currentLevelIndex, sectionIndex: currentSectionIndex };
-  persistSave();
-
-  if (showComic && currentSectionIndex === 0 && level.comic) {
-    mode = "comic";
-    loop.setPaused(true);
-    els.hud.classList.add("hidden");
-    els.touch.classList.add("hidden");
-    els.comicKicker.textContent = level.comic.kicker;
-    els.comicTitle.textContent = `${level.id}. ${level.name}`;
-    if (els.comicSchematic) {
-      if (level.travelCut) {
-        els.comicSchematic.classList.remove("hidden");
-        els.comicSchematic.innerHTML = `<div class="postcard-cut-label">REGIONAL TRAVEL CUT: ${level.travelCut.from} → ${level.travelCut.to}</div><div>${level.travelCut.note}</div>`;
-      } else {
-        els.comicSchematic.classList.add("hidden");
-        els.comicSchematic.innerHTML = "";
-      }
-    }
-    els.comicPanels.innerHTML = level.comic.panels
-      .map((p, i) => `<div class="comic-panel"><strong>${i + 1}.</strong> ${p}</div>`)
-      .join("");
-    showOverlay(els.comic);
-    document.getElementById("btn-comic-go")?.focus();
-    return;
+  if (!practiceMode) {
+    save.progress.journal = recordSectionVisit(
+      save.progress.journal,
+      level.id,
+      level.sectionIndex,
+      level.sectionName
+    );
+    save.progress.resume = { levelIndex: currentLevelIndex, sectionIndex: currentSectionIndex };
+    save.progress.campaign.levelId = level.levelId;
+    save.progress.campaign.finaleRound = level.finaleRound || save.progress.campaign.finaleRound;
+    persistSave();
   }
 
-  beginPlayingStage();
-}
-
-function beginPlayingStage() {
-  const level = gameState.level;
   mode = "playing";
   showOverlay(null);
   els.hud.classList.remove("hidden");
   syncTouchControlsVisibility();
-  audio.setBgmTheme(level.bgm || "level1");
+
+  // Bosses in L3, L4, L6 use 08_Boss_Eyes_Above_the_Switchback_B.mp3
+  if (level.boss && level.boss.active) {
+    audio.setBgmTheme("boss", { saveOffset: false });
+  } else {
+    audio.setBgmTheme(level.bgm || "office", { resumeOffset: true });
+  }
+
   loop.setPaused(false);
   syncHud();
-  showStageBanner(`${level.id}-${level.sectionIndex} · ${level.sectionName}`);
+  showStageBanner(`${level.name} · ${level.sectionName}`);
+}
+
+function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) {
+  const cs = createCutawayState(eventId, {
+    reducedMotion: Boolean(save.settings.reducedMotion),
+    practiceOnly: Boolean(practiceOnly || practiceMode),
+    onComplete,
+  });
+  if (!cs) {
+    if (typeof onComplete === "function") onComplete({ skipped: false, eventId });
+    return;
+  }
+
+  if (!cs.practiceOnly && save.progress?.campaign) {
+    save.progress.campaign.pendingEventId = eventId;
+    persistSave();
+  }
+
+  cutawayState = cs;
+  mode = "cutaway";
+  skipFreshInputGuard = true;
+  loop.setPaused(false);
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  showCompanionCue(null);
+  syncCaptionStyling();
+  showOverlay(els.cutaway);
+  els.btnCutawayRetry?.classList.add("hidden");
+  els.btnCutawaySkip?.focus();
+
+  if (cs.def.music === "silence") {
+    audio.setBgmTheme("silence", { saveOffset: false });
+  } else if (cs.def.music) {
+    audio.setBgmTheme(cs.def.music, { saveOffset: false });
+  }
+
+  const v = els.cutawayVideo;
+  if (!cs.fallbackMode && cs.def.kind === "video" && v) {
+    v.src = cs.def.src;
+    v.muted = !cs.def.preserveAudio || Boolean(save.settings.muted);
+    v.volume = Math.max(0, Math.min(1, (save.settings.volume ?? 0.65) * (save.settings.dialogueVolume ?? 1.0)));
+    v.classList.remove("hidden");
+    v.onended = () => {
+      if (cutawayState === cs) finishCutaway();
+    };
+    v.onerror = () => {
+      if (cutawayState === cs) activateCutawayFallback(cs);
+    };
+    const p = v.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        if (cutawayState === cs) activateCutawayFallback(cs);
+      });
+    }
+  } else {
+    v?.classList.add("hidden");
+  }
+}
+
+function activateCutawayFallback(cs) {
+  if (!cs) return;
+  cs.fallbackMode = true;
+  cs.videoFailed = true;
+  els.cutawayVideo?.classList.add("hidden");
+  els.btnCutawayRetry?.classList.remove("hidden");
+}
+
+function finishCutaway() {
+  const cs = cutawayState;
+  if (!cs || cs.completedOnce) return;
+  cutawayState = null;
+  const v = els.cutawayVideo;
+  if (v) {
+    v.onended = null;
+    v.onerror = null;
+    v.pause();
+    v.removeAttribute("src");
+    v.load();
+    v.classList.add("hidden");
+  }
+  inputManager.clearAll();
+  completeCutawayOnce(cs, save, persistSave);
+}
+
+function syncCutawayCaption() {
+  if (!cutawayState) return;
+  const cap = getActiveCaption(cutawayState.def, cutawayState.t);
+  if (els.cutawaySpeaker) {
+    els.cutawaySpeaker.textContent = cap?.speaker || "";
+  }
+  if (els.cutawayCaption) {
+    els.cutawayCaption.textContent = cap?.text || "";
+  }
+}
+
+function startNewCampaignRun() {
+  practiceMode = false;
+  save.progress.unlockedLevel = 1;
+  save.progress.campaign = structuredClone(DEFAULT_CAMPAIGN);
+  save.progress.abilities = { airDash: false, doubleJump: false };
+  save.progress.fairies = { foundIds: [], legacyIds: [], banked: 0, spentCount: 0 };
+  save.progress.resume = { levelIndex: 0, sectionIndex: 0 };
+  persistSave();
+
+  playCutaway("ev_start_film", {
+    onComplete: () => {
+      startLevel(0, 0);
+    },
+  });
 }
 
 function triggerResonatorReveal(state) {
@@ -347,10 +517,8 @@ function triggerResonatorReveal(state) {
   for (const p of level.platforms) {
     if (p.requiresReveal) p.revealed = true;
   }
-  if (typeof audio.hush === "function") audio.hush(0.75);
-  setTimeout(() => {
-    if (typeof audio.sfx?.resonator === "function") audio.sfx.resonator();
-  }, 180);
+  audio.hush(0.75);
+  setTimeout(() => audio.sfx?.resonator?.(), 180);
   triggerShake(camera, 4, 0.35, save.settings.reducedMotion);
   rings.push({
     x: level.resonator.x + 16,
@@ -368,6 +536,7 @@ function triggerResonatorReveal(state) {
 
 function damagePlayer(amount = 1) {
   const { player, camera, particles } = gameState;
+  if (gameState.scriptedTransition || gameState.level.isEpilogue) return;
   if (player.invulnTimer > 0) return;
   if (player.shieldTimer > 0) {
     player.shieldTimer = 0;
@@ -392,28 +561,95 @@ function damagePlayer(amount = 1) {
       syncHud();
       return;
     }
-    gameState.lives -= 1;
-    if (gameState.lives <= 0) {
-      gameState.lives = save.settings.assistMode ? 5 : 3;
-      gameState.respawn = { ...gameState.level.spawn };
-    }
+    // No Fairy banked: restart at latest valid checkpoint with full 9 HP (never finite-lives Game Over)
     player.x = gameState.respawn.x;
     player.y = gameState.respawn.y;
     player.vx = 0;
     player.vy = 0;
     player.hp = player.maxHp;
-    player.invulnTimer = 1.4;
+    player.invulnTimer = 1.6;
+    if (gameState.boss && gameState.boss.active && !gameState.boss.defeated) {
+      gameState.bossProjectiles.length = 0;
+      gameState.bossLances.length = 0;
+      gameState.bossClouds.length = 0;
+      gameState.syrupDrips.length = 0;
+      gameState.boss.state = gameState.boss.kind === "otter" ? "idle" : gameState.boss.kind === "squirrel" ? "sticky" : "hover";
+      gameState.boss.stateTimer = 1.2;
+    }
+    showStageBanner("Returned to Latest Checkpoint (9 HP)");
   }
+}
+
+function handleBossDefeated() {
+  const { level, boss, camera } = gameState;
+  boss.defeated = true;
+  gameState.bossProjectiles.length = 0;
+  gameState.bossLances.length = 0;
+  gameState.bossClouds.length = 0;
+  gameState.syrupDrips.length = 0;
+  gameState.score += 1500;
+
+  if (!practiceMode) {
+    if (!save.progress.campaign.bossesCleared.includes(`${level.levelId}_${level.sectionIndex}`)) {
+      save.progress.campaign.bossesCleared.push(`${level.levelId}_${level.sectionIndex}`);
+    }
+    if (level.levelId === "owl_finale" && level.finaleRound === 1) {
+      save.progress.campaign.tzouhalemCamera = { x: camera.x, y: camera.y };
+    }
+    persistSave();
+  }
+
+  if (level.levelId === "owl_finale" && level.finaleRound === 2) {
+    // Mount Prevost clear -> authored gust + Timbit catch (no Fairy spend) -> Round 3 Estuary
+    gameState.scriptedTransition = true;
+    playCutaway("ev_prevost_gust", {
+      onComplete: () => {
+        startLevel(currentLevelIndex, 2, {
+          score: gameState.score,
+          coins: gameState.coins,
+          hp: gameState.player.hp,
+          stageTimer: gameState.stageTimer,
+        });
+      },
+    });
+    return;
+  }
+
+  if (level.levelId === "owl_finale" && level.finaleRound === 3) {
+    // Estuary box reveal -> drop pursuit music -> quiet nod -> Owl walkaway -> L6 Business insert -> Bay
+    audio.setBgmTheme("silence", { saveOffset: false });
+    if (!practiceMode) {
+      save.progress.bossDefeated = true;
+      save.progress.unlockedLevel = 7;
+      persistSave();
+    }
+    showStageBanner("Timbit Discovers Timbits! The Owl chooses to walk away.");
+    setTimeout(() => {
+      if (mode === "playing") completeStage();
+    }, 1200);
+    return;
+  }
+
+  if (level.levelId === "owl_finale" && level.finaleRound === 1) {
+    showStageBanner("The Owl carries Smudge toward Mount Prevost!");
+    setTimeout(() => {
+      if (mode === "playing") completeSectionOrStage();
+    }, 900);
+    return;
+  }
+
+  // Otter (L3) or Squirrel (L4): restore exploration music offset and unlock exit
+  audio.setBgmTheme(level.bgm, { resumeOffset: true });
+  showStageBanner(`${boss.name} Cleared! Head east to the exit.`);
 }
 
 function completeSectionOrStage() {
   const levelMeta = LEVELS[currentLevelIndex];
   if (currentSectionIndex < levelMeta.sections.length - 1) {
     audio.sfx.checkpoint();
-    startLevel(currentLevelIndex, false, currentSectionIndex + 1, {
+    startLevel(currentLevelIndex, currentSectionIndex + 1, {
       score: gameState.score,
       coins: gameState.coins,
-      lives: gameState.lives,
       hp: gameState.player.hp,
       stageTimer: gameState.stageTimer,
     });
@@ -423,160 +659,143 @@ function completeSectionOrStage() {
 }
 
 function completeStage() {
-  loop.setPaused(true);
-  audio.setBgmTheme("none");
-  audio.sfx.victory();
-
   const { level, score, coins, stageTimer, player } = gameState;
-  let stars = 1;
-  if (stageTimer <= level.parTime) stars += 1;
-  if (coins >= 8 || player.hp >= player.maxHp - 1) stars += 1;
+  const nextIndex = Math.min(LEVELS.length - 1, currentLevelIndex + 1);
 
-  save.progress.unlockedLevel = Math.max(save.progress.unlockedLevel, Math.min(LEVELS.length, level.id + 1));
-  save.progress.totalCoins = (save.progress.totalCoins || 0) + coins;
-  if (level.boss) save.progress.bossDefeated = true;
-  save.progress.journal = recordLegComplete(save.progress.journal, level.id);
-  save.progress.resume = {
-    levelIndex: Math.min(LEVELS.length - 1, currentLevelIndex + (level.boss ? 0 : 1)),
-    sectionIndex: 0,
-  };
-  const prev = save.progress.levels[level.id] || { stars: 0, bestScore: 0 };
-  save.progress.levels[level.id] = {
-    cleared: true,
-    stars: Math.max(prev.stars, stars),
-    bestScore: Math.max(prev.bestScore, score),
-    bestTime: prev.bestTime ? Math.min(prev.bestTime, stageTimer) : stageTimer,
-  };
-  persistSave();
+  if (!practiceMode) {
+    save.progress.unlockedLevel = Math.max(save.progress.unlockedLevel, Math.min(LEVELS.length, level.id + 1));
+    save.progress.totalCoins = (save.progress.totalCoins || 0) + coins;
+    save.progress.journal = recordLegComplete(save.progress.journal, level.id);
+    save.progress.resume = { levelIndex: nextIndex, sectionIndex: 0 };
+    const prev = save.progress.levels[level.id] || { stars: 0, bestScore: 0 };
+    let stars = 1;
+    if (stageTimer <= level.parTime) stars += 1;
+    if (coins >= 5 || player.hp >= player.maxHp - 1) stars += 1;
+    save.progress.levels[level.id] = {
+      cleared: true,
+      stars: Math.max(prev.stars, stars),
+      bestScore: Math.max(prev.bestScore, score),
+      bestTime: prev.bestTime ? Math.min(prev.bestTime, stageTimer) : stageTimer,
+    };
+    persistSave();
+  }
 
-  els.hud.classList.add("hidden");
-  els.touch.classList.add("hidden");
-
-  if (level.boss) {
-    mode = "ending";
-    const totalStars = Object.values(save.progress.levels).reduce((acc, r) => acc + (r.stars || 0), 0);
-    els.endingSummary.textContent = `Final Score ${score} • Total Stars ${totalStars}/${LEVELS.length * 3} • Total Fish ${save.progress.totalCoins}`;
-    if (els.endingRecap) {
-      els.endingRecap.innerHTML = buildEndingRecap(LEVELS, save.progress.journal)
-        .map((line) => `<div class="comic-panel">${line}</div>`)
-        .join("");
-    }
-    if (els.endingOfficeGag) {
-      els.endingOfficeGag.classList.add("hidden");
-      els.endingOfficeGag.textContent = "";
-    }
-    inputManager.clearAll();
-    showOverlay(els.ending);
-    document.getElementById("btn-ending-replay")?.focus();
+  if (practiceMode) {
+    mode = "title";
+    practiceMode = false;
+    els.hud.classList.add("hidden");
+    els.touch.classList.add("hidden");
+    audio.setBgmTheme("office");
+    showOverlay(els.title);
+    refreshTitleMenu();
     return;
   }
 
-  mode = "results";
-  els.resultsTitle.textContent = `${level.name} Cleared!`;
-  els.resultsStars.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
-  els.resultsSummary.textContent = `Score ${score} • Fish ${coins} • Time ${formatTime(stageTimer)}`;
-  els.btnNextLevel.classList.toggle("hidden", currentLevelIndex >= LEVELS.length - 1);
-  showOverlay(els.results);
-}
-
-function syncIntroOverlay() {
-  if (!introState) return;
-  const beat = getActiveOpeningBeat(introState.t);
-  if (els.introTag) els.introTag.textContent = beat.tag;
-  if (els.introCaption) {
-    els.introCaption.textContent = beat.speaker ? `${beat.speaker}: ${beat.caption}` : beat.caption;
-  }
-  if (els.btnIntroHold) {
-    els.btnIntroHold.textContent = introState.held ? "Resume" : "Hold";
+  if (level.exitEventId) {
+    playCutaway(level.exitEventId, {
+      onComplete: () => {
+        startLevel(nextIndex, 0, {
+          score,
+          coins,
+          hp: player.hp,
+          stageTimer: 0,
+        });
+      },
+    });
+  } else {
+    startLevel(nextIndex, 0, { score, coins, hp: player.hp, stageTimer: 0 });
   }
 }
 
-function startOpening({ replayOnly = false } = {}) {
-  if (mode === "intro" && introState && !introState.handedOff) return;
-  introState = createOpeningState({
-    replayOnly,
-    reducedMotion: Boolean(save.settings.reducedMotion),
-  });
-  mode = "intro";
+function triggerStrandedStinger() {
+  mode = "stinger";
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
   showCompanionCue(null);
-  showOverlay(els.intro);
-  syncIntroOverlay();
-  loop.setPaused(false);
-  els.btnIntroSkip?.focus();
+  audio.setBgmTheme("silence", { saveOffset: false });
+  stingerState = createStingerState(save.progress.campaign?.tzouhalemCamera);
 }
 
-function finishOpening() {
-  if (!introState || introState.handedOff) return;
-  introState.handedOff = true;
-  const wasReplay = introState.replayOnly;
-  introState = null;
-  inputManager.clearAll();
-  if (wasReplay) {
-    mode = "title";
-    audio.setBgmTheme("none");
-    showOverlay(els.title);
-    document.getElementById("btn-play")?.focus();
-    return;
+function finishStrandedStinger() {
+  stingerState = null;
+  if (!practiceMode) {
+    save.progress.campaign.stingerSeen = true;
+    save.progress.campaign.creditsReached = true;
+    save.progress.resume = { levelIndex: LEVELS.length - 1, sectionIndex: 0 };
+    persistSave();
   }
-  startLevel(0, false, 0);
-  canvas?.focus?.();
+  mode = "credits";
+  audio.setBgmTheme("bay", { saveOffset: false });
+  els.creditsNote?.classList.remove("hidden");
+  els.btnCreditsWaterfront?.classList.remove("hidden");
+  showOverlay(els.credits);
+  els.btnCreditsWaterfront?.focus();
 }
 
 function updateGame(dt) {
-  // Poll PlayStation / Bluetooth gamepad in menus & intro too so controller works everywhere
-  if (mode !== "playing") {
-    const padInput = inputManager.poll();
-    if (mode === "title") {
-      titleTime += dt;
-      if (padInput.confirmPressed || padInput.pausePressed) {
-        startOpening({ replayOnly: false });
-      }
-      return;
-    }
-    if (mode === "intro" && introState) {
-      if (padInput.confirmPressed || padInput.cancelPressed || padInput.pausePressed) {
-        if (skipOpening(introState)) finishOpening();
-        return;
-      }
-      if (padInput.holdPressed) {
-        toggleOpeningHold(introState);
-        syncIntroOverlay();
-      }
-      const res = stepOpening(introState, dt);
-      if (res.audioCue === "desk") audio.sfx?.checkpoint?.();
-      if (res.audioCue === "outdoor") audio.sfx?.wind?.();
-      syncIntroOverlay();
-      if (res.done) finishOpening();
-      return;
-    }
-    if (mode === "comic" && gameState && (padInput.confirmPressed || padInput.pausePressed)) {
-      beginPlayingStage();
-      return;
-    }
-    if (mode === "paused" && (padInput.pausePressed || padInput.cancelPressed)) {
-      mode = "playing";
-      showOverlay(null);
-      loop.setPaused(false);
-      syncTouchControlsVisibility();
-      return;
-    }
-    if (mode === "results" && padInput.confirmPressed) {
-      if (currentLevelIndex < LEVELS.length - 1) startLevel(currentLevelIndex + 1, true, 0);
-      else startLevel(currentLevelIndex, false, 0);
-      return;
-    }
-    if (mode === "ending" && padInput.confirmPressed) {
-      startLevel(0, true, 0);
-      return;
+  if (mode === "title") {
+    stepTitleState(titleState, dt);
+    const pad = inputManager.poll();
+    if (pad.confirmPressed) {
+      document.activeElement?.click?.();
     }
     return;
   }
-  if (!gameState) return;
 
+  if (mode === "cutaway" && cutawayState) {
+    const pad = inputManager.poll();
+    if (skipFreshInputGuard) {
+      if (!pad.confirm && !pad.cancel && !pad.pause) {
+        skipFreshInputGuard = false;
+      }
+    } else if (pad.cancelPressed || pad.pausePressed) {
+      if (skipCutaway(cutawayState)) finishCutaway();
+      return;
+    }
+    const done = stepCutawayState(cutawayState, dt, els.cutawayVideo);
+    syncCutawayCaption();
+    if (done) finishCutaway();
+    return;
+  }
+
+  if (mode === "stinger" && stingerState) {
+    if (stepStingerState(stingerState, dt)) {
+      finishStrandedStinger();
+    }
+    return;
+  }
+
+  if (mode !== "playing") {
+    const pad = inputManager.poll();
+    if (mode === "paused" && (pad.pausePressed || pad.cancelPressed)) {
+      mode = "playing";
+      showOverlay(null);
+      loop.setPaused(false);
+      audio.resumeAll();
+      syncTouchControlsVisibility();
+    }
+    return;
+  }
+
+  if (!gameState) return;
   const state = gameState;
-  const { level, player, enemies, boss, yowls, bossProjectiles, bossLances, windState, particles, rings, afterimages, popups, camera } = state;
+  const {
+    level,
+    player,
+    enemies,
+    boss,
+    yowls,
+    bossProjectiles,
+    bossLances,
+    bossClouds,
+    syrupDrips,
+    windState,
+    particles,
+    rings,
+    afterimages,
+    popups,
+    camera,
+  } = state;
 
   if (state.rescueAnim?.active) {
     state.elapsed += dt;
@@ -604,15 +823,13 @@ function updateGame(dt) {
     return;
   }
 
-  // Valley Crosswind Gusts (Kinsol Trestle)
-  if (level.windGusts) {
-    const wg = level.windGusts;
-    const cycle = state.elapsed % wg.period;
-    const active = cycle < wg.period * wg.activeRatio;
-    const dir = Math.floor(state.elapsed / wg.period) % 2 === 0 ? 1 : -1;
-    windState.active = active;
-    windState.dir = dir;
-    windState.force = active ? dir * wg.strength : 0;
+  // Wind gusts (Trestle & Prevost)
+  if (level.wind) {
+    const w = level.wind;
+    const cycle = state.elapsed % w.interval;
+    windState.active = cycle < w.duration;
+    windState.dir = w.dir;
+    windState.force = windState.active ? w.dir * w.force : 0;
   } else {
     windState.active = false;
     windState.force = 0;
@@ -638,7 +855,6 @@ function updateGame(dt) {
     },
   });
 
-  // Footstep dust when running
   if (player.onGround && Math.abs(player.vx) > 95) {
     player.stepDustTimer -= dt;
     if (player.stepDustTimer <= 0) {
@@ -647,7 +863,6 @@ function updateGame(dt) {
     }
   }
 
-  // Dash / Zoomies afterimage ghosts
   if (player.dashTimer > 0 || player.zoomiesTimer > 0) {
     state.afterimageTimer -= dt;
     if (state.afterimageTimer <= 0) {
@@ -655,7 +870,7 @@ function updateGame(dt) {
       afterimages.push({
         x: Math.round(player.x + player.w * 0.5 - 24),
         y: Math.round(player.y + player.h - 46),
-        frame: player.dashTimer > 0 ? 25 : 0,
+        frame: player.dashTimer > 0 ? 1 : 0,
         flipX: player.facing < 0,
         life: 0.18,
         maxLife: 0.18,
@@ -674,7 +889,6 @@ function updateGame(dt) {
     audio.sfx.yowl();
   }
 
-  // Update Yowl-Wave projectiles
   for (let i = yowls.length - 1; i >= 0; i--) {
     const yw = yowls[i];
     yw.x += yw.vx * dt;
@@ -689,7 +903,6 @@ function updateGame(dt) {
         if (e.hp <= 0) {
           e.alive = false;
           state.score += 150;
-          state.hitstop = 0.04;
           spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#45e0d0", 10, 110);
           spawnFloatingText(popups, e.x + e.w * 0.5, e.y, "+150");
           audio.sfx.stomp(1);
@@ -703,7 +916,6 @@ function updateGame(dt) {
       triggerResonatorReveal(state);
     }
 
-    // Yowl-Wave Crystal Parry -> spawn reflected cyan counter-shard toward Owl
     if (!remove) {
       for (let j = bossProjectiles.length - 1; j >= 0; j--) {
         if (aabbOverlap(yw, bossProjectiles[j])) {
@@ -711,9 +923,8 @@ function updateGame(dt) {
           bossProjectiles.splice(j, 1);
           remove = true;
           state.score += 50;
-          spawnParticles(particles, bp.x + 6, bp.y + 6, "#d9fff9", 8, 120);
           spawnFloatingText(popups, bp.x + 6, bp.y, "PARRY +50", "#45e0d0");
-          if (boss && boss.active && !boss.defeated) {
+          if (boss && boss.active && !boss.defeated && boss.kind === "owl") {
             const dir = boss.x + boss.w * 0.5 >= bp.x ? 1 : -1;
             yowls.push({ x: bp.x, y: bp.y, w: 16, h: 16, vx: dir * 420, life: 0.9 });
           }
@@ -728,23 +939,14 @@ function updateGame(dt) {
       boss.hurtTimer = 0.18;
       remove = true;
       state.score += 100;
-      state.hitstop = 0.045;
       spawnParticles(particles, yw.x + 8, yw.y + 8, "#45e0d0", 8, 100);
       audio.sfx.stomp(2);
-      if (boss.hp <= 0) {
-        boss.defeated = true;
-        state.score += 1500;
-        spawnFloatingText(popups, boss.x + boss.w * 0.5, boss.y, "+1500!", "#ffe047");
-        setTimeout(() => {
-          if (mode === "playing") completeStage();
-        }, 900);
-      }
+      if (boss.hp <= 0) handleBossDefeated();
     }
 
     if (remove) yowls.splice(i, 1);
   }
 
-  // Enemies & Stomp
   updateEnemies(enemies, level, dt, state.elapsed);
   for (const e of enemies) {
     if (!e.alive) continue;
@@ -753,17 +955,10 @@ function updateGame(dt) {
       if (stomp) {
         e.alive = false;
         player.vy = PHYSICS.BOUNCE_VEL;
-        player.scaleX = 0.82;
-        player.scaleY = 1.22;
         player.airJumpsLeft = player.abilities.doubleJump ? 1 : 0;
         player.stompCombo += 1;
-        state.hitstop = 0.045;
-        const pts = 100 * Math.min(4, player.stompCombo);
-        state.score += pts;
-        spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#ffe047", 10, 120);
-        spawnFloatingText(popups, e.x + e.w * 0.5, e.y, player.stompCombo > 1 ? `${player.stompCombo}x +${pts}` : `+${pts}`);
+        state.score += 100 * player.stompCombo;
         audio.sfx.stomp(player.stompCombo);
-        inputManager.vibrate(14);
       } else {
         damagePlayer(1);
       }
@@ -771,56 +966,50 @@ function updateGame(dt) {
   }
   if (player.onGround) player.stompCombo = 0;
 
-  // Boss
+  // Bosses (Otter, Squirrel, or Crystalline Owl)
   if (boss && !boss.defeated) {
-    if (!boss.active && player.x >= boss.triggerX) {
-      boss.active = true;
-      audio.setBgmTheme("boss");
-      audio.sfx.bossPhase();
-      showStageBanner("Crystalline Owl Awakens!");
-    }
     if (boss.active) {
-      updateBoss(boss, player, bossProjectiles, dt, state.elapsed, {
-        onPhaseChange: (phase) => {
-          audio.sfx.bossPhase();
-          triggerShake(camera, 5, 0.22, save.settings.reducedMotion);
-          showStageBanner(`Owl Phase ${phase}!`);
-        },
-        onSpawnLance: (targetX) => {
-          bossLances.push({
-            x: Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - 24, Math.round(targetX - 12))),
-            w: 24,
-            phase: "warn",
-            timer: 0.65,
-          });
-        },
-      });
+      if (boss.kind === "otter") {
+        updateOtterBoss(boss, player, bossClouds, dt, state.elapsed);
+      } else if (boss.kind === "squirrel") {
+        updateSquirrelBoss(boss, player, syrupDrips, dt, state.elapsed);
+      } else {
+        updateBoss(boss, player, bossProjectiles, dt, state.elapsed, {
+          onPhaseChange: (phase) => {
+            audio.sfx.bossPhase();
+            triggerShake(camera, 5, 0.22, save.settings.reducedMotion);
+            showStageBanner(`Owl Phase ${phase}!`);
+          },
+          onSpawnLance: (targetX) => {
+            bossLances.push({
+              x: Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - 24, Math.round(targetX - 12))),
+              w: 24,
+              phase: "warn",
+              timer: 0.65,
+            });
+          },
+        });
+      }
 
       if (aabbOverlap(player, boss)) {
         const stomp = player.vy > 0 && player.prevY + player.h <= boss.y + 24;
         if (stomp) {
           player.vy = PHYSICS.BOUNCE_VEL;
-          boss.hp -= boss.state === "stunned" ? 2 : 1;
+          boss.hp -= 1;
           boss.hurtTimer = 0.2;
-          state.hitstop = 0.06;
           state.score += 200;
-          spawnFloatingText(popups, boss.x + boss.w * 0.5, boss.y, "+200");
           audio.sfx.stomp(3);
-          if (boss.hp <= 0) {
-            boss.defeated = true;
-            state.score += 1500;
-            setTimeout(() => {
-              if (mode === "playing") completeStage();
-            }, 900);
-          }
+          if (boss.hp <= 0) handleBossDefeated();
         } else {
           damagePlayer(1);
         }
       }
+      if (checkPlayerHitByLocalHazards(player, bossClouds, syrupDrips)) {
+        damagePlayer(1);
+      }
     }
   }
 
-  // Boss Projectiles
   for (let i = bossProjectiles.length - 1; i >= 0; i--) {
     const bp = bossProjectiles[i];
     bp.x += bp.vx * dt;
@@ -834,49 +1023,21 @@ function updateGame(dt) {
     if (bp.life <= 0) bossProjectiles.splice(i, 1);
   }
 
-  // Boss Feather Lance Ground Strikes
   for (let i = bossLances.length - 1; i >= 0; i--) {
     const l = bossLances[i];
     l.timer -= dt;
     if (l.phase === "warn" && l.timer <= 0) {
       l.phase = "strike";
       l.timer = 0.28;
-      triggerShake(camera, 3, 0.12, save.settings.reducedMotion);
     } else if (l.phase === "strike") {
-      if (player.x + player.w > l.x + 2 && player.x < l.x + l.w - 2) {
-        damagePlayer(1);
-      }
+      if (player.x + player.w > l.x + 2 && player.x < l.x + l.w - 2) damagePlayer(1);
       if (l.timer <= 0) bossLances.splice(i, 1);
     }
   }
 
-  // Hazards
   for (const h of level.hazards || []) {
-    if (h.kind === "bus") {
-      h.x += (h.vx || 135) * dt;
-      if (h.x + h.w >= h.maxX) {
-        h.x = h.minX;
-      }
-    } else if (h.kind === "falling_rock") {
-      if (!h.triggered && Math.abs(player.x - h.x) < 60 && player.y > h.y) {
-        h.triggered = true;
-      }
-      if (h.triggered) {
-        h.vy = (h.vy || 0) + 600 * dt;
-        h.y += h.vy * dt;
-        if (h.y > level.height + 40) {
-          h.y = h.originY;
-          h.vy = 0;
-          h.triggered = false;
-        }
-      }
-    } else if (h.kind === "laser") {
-      const period = h.period || 3.0;
-      const t = ((state.elapsed + (h.phase || 0)) % period) / period;
-      if (t >= 0.45) continue;
-    }
     if (aabbOverlap(player, h)) {
-      damagePlayer(h.kind === "lava" && !save.settings.assistMode ? 2 : 1);
+      damagePlayer(1);
     }
   }
 
@@ -888,68 +1049,101 @@ function updateGame(dt) {
     damagePlayer(player.hp);
   }
 
-  // Collectibles & Power-ups
-  for (const c of level.collectibles || []) {
-    if (c.collected) continue;
-    if (aabbOverlap(player, c)) {
+  // Coins & Pickups
+  for (const c of level.coins || []) {
+    if (!c.collected && aabbOverlap(player, { x: c.x, y: c.y, w: 16, h: 16 })) {
       c.collected = true;
-      if (c.kind === "fish") {
-        state.coins += 1;
-        state.score += 50;
-        spawnFloatingText(popups, c.x + 8, c.y, "+50", "#ffe047");
-        audio.sfx.coin(state.coins % 6);
-      } else if (c.kind === "heart") {
+      state.coins += 1;
+      state.score += 50;
+      audio.sfx.coin(state.coins % 6);
+    }
+  }
+  for (const pk of level.pickups || []) {
+    if (!pk.collected && aabbOverlap(player, { x: pk.x, y: pk.y, w: 20, h: 20 })) {
+      pk.collected = true;
+      if (pk.kind === "heart") {
         player.hp = Math.min(player.maxHp, player.hp + 1);
-        spawnFloatingText(popups, c.x + 8, c.y, "+1 HP", "#ff4d6d");
-        audio.sfx.powerup();
-      } else if (c.kind === "zoomies") {
+      } else if (pk.kind === "zoomies") {
         player.zoomiesTimer = 7.0;
-        spawnFloatingText(popups, c.x + 8, c.y, "ZOOMIES!", "#ffe047");
-        audio.sfx.powerup();
-      } else if (c.kind === "shield") {
+      } else if (pk.kind === "shield") {
         player.shieldTimer = 10.0;
-        spawnFloatingText(popups, c.x + 8, c.y, "SHIELD!", "#45e0d0");
-        audio.sfx.powerup();
-      } else if (c.kind === "relic") {
-        if (c.ability === "airDash") {
-          player.abilities.airDash = true;
-          save.progress.abilities.airDash = true;
-          spawnFloatingText(popups, c.x + 8, c.y, "AIR DASH!", "#f15bb5");
-        } else if (c.ability === "doubleJump") {
-          player.abilities.doubleJump = true;
-          player.airJumpsLeft = 1;
-          save.progress.abilities.doubleJump = true;
-          spawnFloatingText(popups, c.x + 8, c.y, "DOUBLE JUMP!", "#f15bb5");
-        }
-        persistSave();
-        audio.sfx.powerup();
+      } else if (pk.kind === "airDash") {
+        player.abilities.airDash = true;
+        if (!practiceMode) save.progress.abilities.airDash = true;
+        showStageBanner(pk.label || "Air Dash Unlocked!");
+      } else if (pk.kind === "doubleJump") {
+        player.abilities.doubleJump = true;
+        player.airJumpsLeft = 1;
+        if (!practiceMode) save.progress.abilities.doubleJump = true;
+        showStageBanner(pk.label || "Double Jump Unlocked!");
       }
-      spawnParticles(particles, c.x + 8, c.y + 8, "#ffe047", 8, 90);
+      persistSave();
+      audio.sfx.powerup();
     }
   }
 
   // Checkpoints
   for (const cp of level.checkpoints || []) {
-    if (!cp.activated && aabbOverlap(player, cp)) {
+    if (!cp.activated && aabbOverlap(player, { x: cp.x, y: cp.y - 16, w: 24, h: 48 })) {
       cp.activated = true;
-      state.respawn = { x: cp.x, y: cp.y - 14 };
+      state.respawn = { x: cp.x, y: cp.y };
+      if (!practiceMode && cp.id) {
+        save.progress.campaign.checkpointId = cp.id;
+        persistSave();
+      }
       spawnFloatingText(popups, cp.x + 8, cp.y, "CHECKPOINT!", "#45e0d0");
       audio.sfx.checkpoint();
     }
   }
 
-  // Ancient Resonator touch trigger (fallback in addition to Yowl-Wave)
   if (level.resonator && !level.resonator.activated && aabbOverlap(player, level.resonator)) {
     triggerResonatorReveal(state);
   }
 
+  // Cowichan Bay Epilogue principal encounters
+  if (level.isEpilogue) {
+    for (const npc of BAY_PRINCIPALS) {
+      if (Math.abs(player.x + player.w * 0.5 - npc.x) <= 34) {
+        const seen = save.progress.campaign.bayPrincipalsSeen;
+        const firstTime = !seen.includes(npc.id);
+        if (firstTime) {
+          seen.push(npc.id);
+          persistSave();
+          if (npc.triggersCutaway && !save.progress.campaign.completedEventIds.includes(npc.triggersCutaway)) {
+            playCutaway(npc.triggersCutaway, {
+              onComplete: () => {
+                mode = "playing";
+                showOverlay(null);
+                els.hud.classList.remove("hidden");
+                showCompanionCue({ who: "bay", speaker: npc.speaker, line: npc.line });
+              },
+            });
+            return;
+          }
+        }
+        if (state.lastBayNpcId !== npc.id) {
+          state.lastBayNpcId = npc.id;
+          showCompanionCue({ who: "bay", speaker: npc.speaker, line: npc.line });
+        }
+      }
+    }
+    if (
+      !save.progress.campaign.stingerSeen &&
+      allBayPrincipalsSeen(save.progress.campaign.bayPrincipalsSeen) &&
+      level.goal &&
+      aabbOverlap(player, level.goal)
+    ) {
+      triggerStrandedStinger();
+      return;
+    }
+  }
+
   // Goal
-  if (!level.boss && level.goal && aabbOverlap(player, level.goal)) {
+  if (!level.isEpilogue && (!level.goal?.requiresBoss || boss?.defeated) && level.goal && aabbOverlap(player, level.goal)) {
     completeSectionOrStage();
     return;
   }
 
-  // Particles, Rings, Afterimages, Popups
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
     pt.x += pt.vx * dt;
@@ -981,32 +1175,26 @@ function updateGame(dt) {
 
 function render(alpha) {
   if (!bundle) return;
-  if (mode === "intro" && introState) {
-    renderOpening(ctx, introState, VIEW_W, VIEW_H);
-  } else if (gameState && mode !== "title") {
+  if (mode === "title") {
+    renderTitleScreen(ctx, titleState, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H);
+  } else if (mode === "cutaway" && cutawayState) {
+    renderCutawayFallback(ctx, cutawayState, bundle, VIEW_W, VIEW_H);
+  } else if (mode === "stinger" && stingerState) {
+    renderStinger(ctx, stingerState, bundle, VIEW_W, VIEW_H);
+  } else if (gameState) {
     renderGame(ctx, bundle, gameState, alpha);
-  } else {
-    // Studio 32-bit Title Panorama + drifting golden motes
-    if (bundle.images.bg_title) {
-      ctx.drawImage(bundle.images.bg_title, 0, 0, VIEW_W, VIEW_H);
-    } else {
-      renderBiomeBackground(ctx, bundle, LEVELS[0], titleTime * 20, titleTime, VIEW_W, VIEW_H, save.settings.highContrast);
-    }
-    ctx.fillStyle = "rgba(255, 240, 170, 0.75)";
-    for (let i = 0; i < 18; i++) {
-      const mx = Math.round(((i * 59 + titleTime * 16) % VIEW_W + VIEW_W) % VIEW_W);
-      const my = Math.round(((i * 37 + Math.sin(titleTime * 2 + i) * 8) % VIEW_H + VIEW_H) % VIEW_H);
-      ctx.fillRect(mx, my, 2, 2);
-    }
   }
 
   window.__GAME_STATUS__ = {
     ready: true,
     mode,
     level: gameState ? gameState.level.id : null,
+    levelId: gameState ? gameState.level.levelId : null,
     score: gameState ? gameState.score : 0,
     coins: gameState ? gameState.coins : 0,
     hp: gameState ? gameState.player.hp : null,
+    activeTrack: audio.getActiveTrackId(),
+    practiceMode,
   };
 }
 
@@ -1014,9 +1202,19 @@ const loop = createGameLoop({
   onUpdate: updateGame,
   onRender: render,
   onPauseChange: (paused, reason) => {
-    if (paused && reason === "visibility" && mode === "playing") {
-      mode = "paused";
-      showOverlay(els.pause);
+    if (paused && reason === "visibility") {
+      audio.pauseAll();
+      if (mode === "cutaway" && els.cutawayVideo && !els.cutawayVideo.paused) {
+        els.cutawayVideo.pause();
+      }
+      if (mode === "playing") {
+        openPauseMenu();
+      }
+    } else if (!paused) {
+      audio.resumeAll();
+      if (mode === "cutaway" && cutawayState && !cutawayState.fallbackMode && els.cutawayVideo?.paused) {
+        els.cutawayVideo.play().catch(() => {});
+      }
     }
   },
 });
@@ -1024,15 +1222,14 @@ const loop = createGameLoop({
 function populateLevels() {
   els.levelGrid.innerHTML = "";
   LEVELS.forEach((lvl, idx) => {
-    const unlocked = lvl.id <= save.progress.unlockedLevel;
-    const rec = save.progress.levels[lvl.id];
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `card-tile${unlocked ? "" : " locked"}`;
-    btn.disabled = !unlocked;
-    const stars = rec ? "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars) : "☆☆☆";
-    btn.innerHTML = `<strong>${lvl.id}. ${lvl.name}</strong><br><small>${lvl.subtitle}</small><br><small>${stars}</small>`;
-    btn.addEventListener("click", () => startLevel(idx));
+    btn.className = "card-tile";
+    btn.innerHTML = `<strong>${lvl.name}</strong><br><small>Practice (No Save Writes)</small>`;
+    btn.addEventListener("click", () => {
+      practiceMode = true;
+      startLevel(idx, 0);
+    });
     els.levelGrid.appendChild(btn);
   });
 }
@@ -1057,13 +1254,26 @@ function populateSkins() {
 
 function syncOptionControls() {
   const s = save.settings;
-  document.getElementById("opt-volume").value = Math.round((s.volume ?? 0.65) * 100);
+  const vol = Math.round((s.volume ?? 0.65) * 100);
+  const mVol = Math.round((s.musicVolume ?? 0.75) * 100);
+  const sVol = Math.round((s.sfxVolume ?? 0.85) * 100);
+  const dVol = Math.round((s.dialogueVolume ?? 1.0) * 100);
+  document.getElementById("opt-volume").value = vol;
+  document.getElementById("opt-music-volume").value = mVol;
+  document.getElementById("opt-sfx-volume").value = sVol;
+  document.getElementById("opt-dialogue-volume").value = dVol;
+  document.getElementById("opt-volume-val").textContent = `${vol}%`;
+  document.getElementById("opt-music-volume-val").textContent = `${mVol}%`;
+  document.getElementById("opt-sfx-volume-val").textContent = `${sVol}%`;
+  document.getElementById("opt-dialogue-volume-val").textContent = `${dVol}%`;
   document.getElementById("opt-muted").checked = Boolean(s.muted);
   document.getElementById("opt-vibration").checked = Boolean(s.vibration);
   document.getElementById("opt-autorun").checked = Boolean(s.autoRun);
   document.getElementById("opt-assist").checked = Boolean(s.assistMode);
   document.getElementById("opt-contrast").checked = Boolean(s.highContrast);
   document.getElementById("opt-reduced-motion").checked = Boolean(s.reducedMotion);
+  document.getElementById("opt-caption-size").value = s.captionSize || "medium";
+  document.getElementById("opt-caption-bg").checked = s.captionBg !== false;
 }
 
 function renderPauseJournal() {
@@ -1075,21 +1285,11 @@ function renderPauseJournal() {
     currentSectionIndex,
     save.progress.fairies
   );
-  const stripHtml = vm.legs
-    .map((leg) => {
-      const cut = leg.travelCutBefore ? `<span class="journal-cut">[CUT]</span>` : "";
-      const mark = leg.status === "done" ? "✓ " : leg.status === "here" ? "▶ " : "";
-      const stamp = leg.fairyFound ? " ★" : "";
-      return `${cut}<span class="journal-leg ${leg.status}">${mark}${leg.id}. ${leg.name}${stamp}</span>`;
-    })
-    .join("");
   els.pauseJournal.innerHTML = `<div class="journal-meta">
     <div><strong>Where:</strong> ${vm.currentPlace}</div>
-    <div><strong>Last Landmark:</strong> ${vm.lastLandmark}</div>
     <div><strong>Next:</strong> ${vm.nextObjective}</div>
     <div><strong>Rescues:</strong> ${vm.fairySummary}</div>
-  </div>
-  <div class="journal-strip">${stripHtml}</div>`;
+  </div>`;
 }
 
 function openPauseMenu() {
@@ -1101,58 +1301,130 @@ function openPauseMenu() {
   document.getElementById("btn-resume")?.focus();
 }
 
-function bindUI() {
-  els.btnContinue.classList.toggle("hidden", (save.progress.unlockedLevel || 1) <= 1 && !(save.progress.resume?.sectionIndex > 0));
-
-  document.getElementById("btn-play").addEventListener("click", () => startOpening({ replayOnly: false }));
-  document.getElementById("btn-watch-opening")?.addEventListener("click", () => startOpening({ replayOnly: true }));
-  els.btnIntroHold?.addEventListener("click", () => {
-    toggleOpeningHold(introState);
-    syncIntroOverlay();
-  });
-  els.btnIntroSkip?.addEventListener("click", () => {
-    if (skipOpening(introState)) finishOpening();
-  });
-  els.btnContinue.addEventListener("click", () => {
-    const res = save.progress.resume || { levelIndex: (save.progress.unlockedLevel || 1) - 1, sectionIndex: 0 };
-    startLevel(res.levelIndex, false, res.sectionIndex);
-  });
-  document.getElementById("btn-check-office")?.addEventListener("click", () => {
-    if (!els.endingOfficeGag) return;
-    els.endingOfficeGag.textContent =
-      "Meanwhile at Business Business — Day 2: The shareholder's meeting is somehow still going. Nobody has noticed Smudge's chair is empty.";
-    els.endingOfficeGag.classList.remove("hidden");
-  });
-  document.getElementById("btn-ending-replay").addEventListener("click", () => startLevel(0, true, 0));
-  document.getElementById("btn-ending-title").addEventListener("click", () => {
+function playNextSearchShortClip() {
+  if (!searchShortQueue || searchShortQueue.length === 0) {
+    searchShortQueue = null;
     mode = "title";
+    practiceMode = false;
+    showOverlay(els.extras);
+    document.getElementById("btn-search-short")?.focus();
+    return;
+  }
+  const src = searchShortQueue.shift();
+  const cs = createCutawayState("ev_l3_business", {
+    reducedMotion: Boolean(save.settings.reducedMotion),
+    practiceOnly: true,
+    onComplete: () => playNextSearchShortClip(),
+  });
+  cs.def = {
+    ...cs.def,
+    src,
+    captions: [{ start: 0, end: 4, speaker: "Search Short", text: `Business Business Search Party (${10 - searchShortQueue.length}/10)` }],
+  };
+  cutawayState = cs;
+  mode = "cutaway";
+  showOverlay(els.cutaway);
+  const v = els.cutawayVideo;
+  if (v && !cs.fallbackMode) {
+    v.src = src;
+    v.muted = true;
+    v.classList.remove("hidden");
+    v.onended = () => {
+      if (cutawayState === cs) finishCutaway();
+    };
+    v.onerror = () => {
+      if (cutawayState === cs) activateCutawayFallback(cs);
+    };
+    v.play().catch(() => activateCutawayFallback(cs));
+  }
+}
+
+function bindUI() {
+  refreshTitleMenu();
+
+  // Glass ripple on Start / Continue focus
+  [els.btnPlay, els.btnContinue].forEach((btn) => {
+    btn?.addEventListener("focus", () => triggerGlassRipple(titleState));
+  });
+
+  els.btnPlay.addEventListener("click", () => {
+    audio.unlock();
+    startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => startNewCampaignRun());
+  });
+
+  els.btnNewGame.addEventListener("click", () => {
+    lastModalReturnFocusId = "btn-new-game";
+    showOverlay(els.confirmNew);
+    document.getElementById("btn-cancel-new")?.focus();
+  });
+
+  document.getElementById("btn-cancel-new").addEventListener("click", () => {
     showOverlay(els.title);
+    els.btnNewGame?.focus();
   });
-  document.getElementById("btn-comic-go").addEventListener("click", () => {
-    if (mode === "comic" && gameState) beginPlayingStage();
+
+  document.getElementById("btn-confirm-new").addEventListener("click", () => {
+    audio.unlock();
+    startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => startNewCampaignRun());
   });
-  window.addEventListener("keydown", (e) => {
-    if (mode === "intro" && introState) {
-      if (e.code === "Escape" || e.code === "Enter") {
-        e.preventDefault();
-        if (skipOpening(introState)) finishOpening();
-      } else if (e.code === "Space" || e.code === "KeyP") {
-        e.preventDefault();
-        toggleOpeningHold(introState);
-        syncIntroOverlay();
-      }
+
+  els.btnContinue.addEventListener("click", () => {
+    audio.unlock();
+    practiceMode = false;
+    const camp = save.progress.campaign || {};
+    if (camp.pendingEventId) {
+      playCutaway(camp.pendingEventId, {
+        onComplete: () => {
+          const res = save.progress.resume || { levelIndex: 0, sectionIndex: 0 };
+          startLevel(res.levelIndex, res.sectionIndex);
+        },
+      });
       return;
     }
-    if (mode === "comic" && (e.code === "Space" || e.code === "Enter")) {
-      e.preventDefault();
-      if (gameState) beginPlayingStage();
-    } else if (mode === "paused" && e.code === "Escape") {
-      e.preventDefault();
-      mode = "playing";
-      showOverlay(null);
-      loop.setPaused(false);
+    const res = save.progress.resume || { levelIndex: 0, sectionIndex: 0 };
+    startLevel(res.levelIndex, res.sectionIndex);
+  });
+
+  document.getElementById("btn-extras").addEventListener("click", () => {
+    lastModalReturnFocusId = "btn-extras";
+    showOverlay(els.extras);
+    document.getElementById("btn-levels")?.focus();
+  });
+
+  document.getElementById("btn-watch-opening").addEventListener("click", () => {
+    practiceMode = true;
+    playCutaway("ev_start_film", {
+      practiceOnly: true,
+      onComplete: () => {
+        mode = "title";
+        practiceMode = false;
+        showOverlay(els.extras);
+        document.getElementById("btn-watch-opening")?.focus();
+      },
+    });
+  });
+
+  document.getElementById("btn-search-short").addEventListener("click", () => {
+    practiceMode = true;
+    searchShortQueue = [...EXTRAS_SEARCH_SHORT_CLIPS];
+    playNextSearchShortClip();
+  });
+
+  els.btnCutawaySkip.addEventListener("click", () => {
+    if (cutawayState && skipCutaway(cutawayState)) {
+      searchShortQueue = null;
+      finishCutaway();
     }
   });
+
+  els.btnCutawayRetry.addEventListener("click", () => {
+    if (!cutawayState) return;
+    const id = cutawayState.eventId;
+    const cb = cutawayState.onComplete;
+    const po = cutawayState.practiceOnly;
+    playCutaway(id, { practiceOnly: po, onComplete: cb });
+  });
+
   document.getElementById("btn-levels").addEventListener("click", () => {
     populateLevels();
     showOverlay(els.levels);
@@ -1162,15 +1434,35 @@ function bindUI() {
     showOverlay(els.skins);
   });
   document.getElementById("btn-options").addEventListener("click", () => {
+    lastModalReturnFocusId = "btn-options";
     syncOptionControls();
     showOverlay(els.options);
   });
   document.getElementById("btn-tutorial").addEventListener("click", () => showOverlay(els.tutorial));
-  document.getElementById("btn-credits").addEventListener("click", () => showOverlay(els.credits));
+  document.getElementById("btn-credits").addEventListener("click", () => {
+    lastModalReturnFocusId = "btn-credits";
+    els.creditsNote?.classList.add("hidden");
+    els.btnCreditsWaterfront?.classList.add("hidden");
+    showOverlay(els.credits);
+  });
+  els.btnCreditsWaterfront?.addEventListener("click", () => {
+    practiceMode = false;
+    startLevel(LEVELS.length - 1, 0);
+  });
 
   document.querySelectorAll(".btn-close").forEach((btn) => {
     btn.addEventListener("click", () => {
-      showOverlay(mode === "paused" ? els.pause : els.title);
+      if (mode === "paused") {
+        showOverlay(els.pause);
+      } else if (mode === "credits") {
+        mode = "title";
+        audio.setBgmTheme("office");
+        showOverlay(els.title);
+        refreshTitleMenu();
+      } else {
+        showOverlay(els.title);
+        document.getElementById(lastModalReturnFocusId)?.focus();
+      }
     });
   });
 
@@ -1182,33 +1474,58 @@ function bindUI() {
     mode = "playing";
     showOverlay(null);
     loop.setPaused(false);
+    audio.resumeAll();
   });
-  document.getElementById("btn-restart").addEventListener("click", () => startLevel(currentLevelIndex));
+  document.getElementById("btn-restart").addEventListener("click", () => startLevel(currentLevelIndex, currentSectionIndex));
   document.getElementById("btn-pause-options").addEventListener("click", () => {
     syncOptionControls();
     showOverlay(els.options);
   });
   document.getElementById("btn-quit-title").addEventListener("click", () => {
     mode = "title";
-    audio.setBgmTheme("none");
+    practiceMode = false;
+    audio.setBgmTheme("office");
     els.hud.classList.add("hidden");
     els.touch.classList.add("hidden");
     showCompanionCue(null);
     showOverlay(els.title);
+    refreshTitleMenu();
   });
 
-  els.btnNextLevel.addEventListener("click", () => startLevel(currentLevelIndex + 1, true, 0));
-  document.getElementById("btn-replay-level").addEventListener("click", () => startLevel(currentLevelIndex));
-  document.getElementById("btn-results-title").addEventListener("click", () => {
-    mode = "title";
-    showOverlay(els.title);
-  });
-
+  // Settings bindings
   document.getElementById("opt-volume").addEventListener("input", (e) => {
-    save.settings.volume = Number(e.target.value) / 100;
+    const pct = Math.round(Number(e.target.value));
+    save.settings.volume = pct / 100;
+    document.getElementById("opt-volume-val").textContent = `${pct}%`;
     audio.syncVolume();
     persistSave();
   });
+  document.getElementById("opt-music-volume").addEventListener("input", (e) => {
+    const pct = Math.round(Number(e.target.value));
+    save.settings.musicVolume = pct / 100;
+    document.getElementById("opt-music-volume-val").textContent = `${pct}%`;
+    audio.syncVolume();
+    persistSave();
+  });
+  document.getElementById("opt-sfx-volume").addEventListener("input", (e) => {
+    const pct = Math.round(Number(e.target.value));
+    save.settings.sfxVolume = pct / 100;
+    document.getElementById("opt-sfx-volume-val").textContent = `${pct}%`;
+    audio.syncVolume();
+    persistSave();
+  });
+  document.getElementById("opt-dialogue-volume").addEventListener("input", (e) => {
+    const pct = Math.round(Number(e.target.value));
+    save.settings.dialogueVolume = pct / 100;
+    document.getElementById("opt-dialogue-volume-val").textContent = `${pct}%`;
+    persistSave();
+  });
+  document.getElementById("opt-caption-size").addEventListener("change", (e) => {
+    save.settings.captionSize = e.target.value;
+    syncCaptionStyling();
+    persistSave();
+  });
+
   const toggleMap = {
     "opt-muted": "muted",
     "opt-vibration": "vibration",
@@ -1216,13 +1533,57 @@ function bindUI() {
     "opt-assist": "assistMode",
     "opt-contrast": "highContrast",
     "opt-reduced-motion": "reducedMotion",
+    "opt-caption-bg": "captionBg",
   };
   Object.entries(toggleMap).forEach(([elId, key]) => {
     document.getElementById(elId).addEventListener("change", (e) => {
       save.settings[key] = e.target.checked;
       audio.syncVolume();
+      syncCaptionStyling();
       persistSave();
     });
+  });
+
+  window.addEventListener("keydown", (e) => {
+    const activeDialog = document.querySelector('.overlay-screen[role="dialog"]:not(.hidden)');
+    if (e.code === "Tab" && activeDialog) {
+      const focusable = Array.from(
+        activeDialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => !el.classList.contains("hidden"));
+      if (focusable.length > 0) {
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+    if (e.code === "Escape" && activeDialog) {
+      e.preventDefault();
+      if (activeDialog === els.pause) {
+        mode = "playing";
+        showOverlay(null);
+        loop.setPaused(false);
+        audio.resumeAll();
+      } else if (activeDialog === els.confirmNew) {
+        document.getElementById("btn-cancel-new")?.click();
+      } else {
+        activeDialog.querySelector(".btn-close")?.click();
+      }
+      return;
+    }
+    if (mode === "cutaway" && cutawayState && !skipFreshInputGuard) {
+      if (e.code === "Escape") {
+        e.preventDefault();
+        searchShortQueue = null;
+        if (skipCutaway(cutawayState)) finishCutaway();
+      }
+    }
   });
 }
 
@@ -1234,14 +1595,6 @@ async function init() {
   }
   bundle = await loadAssetBundle("./assets/manifest.json");
   loop.start();
-
-  // Optional direct stage/section launch via ?level=1..5&section=1..3 for QA/playtesting
-  const params = new URLSearchParams(window.location.search);
-  const lvlParam = Number(params.get("level"));
-  const secParam = Number(params.get("section")) || 1;
-  if (lvlParam >= 1 && lvlParam <= LEVELS.length) {
-    startLevel(lvlParam - 1, false, Math.max(0, Math.min(2, secParam - 1)));
-  }
 }
 
 init().catch((err) => {

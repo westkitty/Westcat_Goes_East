@@ -38,11 +38,10 @@ test("opening Play, Skip, Hold, and repeated-step handoff converge cleanly", () 
 
   assert.equal(skipOpening(intro), true);
   assert.equal(intro.finished, true);
-  // Repeated skip must return false (cannot double-trigger handoff)
   assert.equal(skipOpening(intro), false);
 });
 
-test("fairy encounters bank max 5, never farm on revisit, and default to 0 on legacy saves", () => {
+test("fairy encounters bank all 6 numbered-level encounters without cap, never farm on revisit, and preserve legacy credits", () => {
   let f = createEmptyFairies();
   for (const id of FAIRY_IDS) {
     const first = collectFairyEncounter(f, id);
@@ -52,58 +51,84 @@ test("fairy encounters bank max 5, never farm on revisit, and default to 0 on le
     const revisit = collectFairyEncounter(f, id);
     assert.equal(revisit.collected, false);
   }
-  assert.equal(f.banked, 5);
-  assert.equal(f.foundIds.length, 5);
+  assert.equal(f.banked, 6);
+  assert.equal(f.foundIds.length, 6);
 
   const legacyStore = new Map([
-    [STORAGE_KEY, JSON.stringify({ settings: {}, progress: { unlockedLevel: 3, totalCoins: 15 } })],
+    [
+      STORAGE_KEY,
+      JSON.stringify({
+        settings: {},
+        progress: {
+          unlockedLevel: 3,
+          totalCoins: 15,
+          fairies: {
+            foundIds: ["fairy_duncan_station", "fairy_ccc_plaza"],
+            banked: 6,
+            spentCount: 1,
+          },
+        },
+      }),
+    ],
   ]);
   const mgr = createSaveManager({
     getItem: (k) => (legacyStore.has(k) ? legacyStore.get(k) : null),
     setItem: (k, v) => legacyStore.set(k, v),
   });
   const loaded = mgr.loadSave();
-  assert.deepEqual(loaded.progress.fairies, { foundIds: [], banked: 0, spentCount: 0 });
+  assert.deepEqual(loaded.progress.fairies, {
+    foundIds: ["fairy_duncan_station"],
+    legacyIds: ["fairy_ccc_plaza"],
+    banked: 6,
+    spentCount: 1,
+  });
   assert.equal(loaded.progress.unlockedLevel, 3);
 });
 
-test("automatic fairy rescue spends once on simultaneous fails, restores safe pos, and resets boss safely", () => {
+test("automatic fairy rescue spends once on simultaneous fails, restores 9 HP and safe pos, and skips scripted transitions", () => {
   const save = {
     progress: {
-      fairies: { foundIds: ["fairy_duncan_station"], banked: 1, spentCount: 0 },
+      fairies: { foundIds: ["fairy_duncan_station"], legacyIds: [], banked: 1, spentCount: 0 },
     },
   };
   const state = {
-    level: { width: 1152, height: 360, spawn: { x: 48, y: 260 } },
+    level: { width: 1152, height: 360, spawn: { x: 48, y: 260 }, platforms: [{ x: 0, y: 298, w: 600, h: 62 }] },
     respawn: { x: 48, y: 260 },
     lastSafePos: { x: 300, y: 268 },
-    player: { x: 510, y: 396, w: 28, h: 30, hp: 0, maxHp: 4, vx: 120, vy: 300, invulnTimer: 0 },
+    player: { x: 510, y: 396, w: 28, h: 30, hp: 0, maxHp: 9, vx: 120, vy: 300, invulnTimer: 0 },
     boss: { active: true, defeated: false, state: "swoop", stateTimer: 0.2 },
     bossProjectiles: [{ x: 100, y: 100 }],
     bossLances: [{ x: 200, phase: "strike" }],
     rescueAnim: null,
+    scriptedTransition: false,
   };
 
-  // First fail intercepts and spends 1 rescue
+  // Scripted transition (e.g. Prevost gust) must NEVER spend Fairy
+  state.scriptedTransition = true;
+  assert.equal(attemptFairyRescue(state, save, null, null), false);
+  assert.equal(save.progress.fairies.banked, 1);
+  state.scriptedTransition = false;
+
+  // First genuine fail intercepts, spends 1 rescue, and restores full 9 HP
   assert.equal(attemptFairyRescue(state, save, null, null), true);
   assert.equal(save.progress.fairies.banked, 0);
   assert.equal(save.progress.fairies.spentCount, 1);
+  assert.equal(state.player.hp, 9);
   assert.equal(state.boss.state, "hover");
   assert.equal(state.boss.defeated, false);
   assert.equal(state.bossProjectiles.length, 0);
   assert.equal(state.bossLances.length, 0);
 
-  // Simultaneous second fail in the same frame/animation must be intercepted without spending
+  // Simultaneous second fail in same tick/animation must not spend twice
   assert.equal(attemptFairyRescue(state, save, null, null), true);
   assert.equal(save.progress.fairies.banked, 0);
   assert.equal(save.progress.fairies.spentCount, 1);
 
-  // Complete relocation animation and verify safe position
   stepRescueAnimation(state, 1.2);
   assert.equal(state.rescueAnim.active, false);
   assert.equal(state.player.x, 300);
   assert.equal(state.player.y, 268);
 
-  // Zero banked rescues returns false so ordinary failure/death runs unchanged
+  // Zero banked rescues returns false so ordinary checkpoint retry runs
   assert.equal(attemptFairyRescue(state, save, null, null), false);
 });

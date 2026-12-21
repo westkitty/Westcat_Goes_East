@@ -2,25 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <title>West Cat Goes East</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <main id="app" class="app-shell">
+    <h1 class="sr-only">West Cat Goes East</h1>
     <div class="stage-frame">
       <canvas id="game-canvas" width="640" height="360" aria-label="West Cat Goes East game canvas"></canvas>
       <div id="stage-banner" class="stage-banner hidden" aria-live="polite"></div>
       <div id="save-notice" class="save-notice hidden" role="status" aria-live="polite"></div>
       <div id="companion-cue" class="companion-cue hidden" aria-live="polite"></div>
 
-      <!-- Live HUD -->
+      <!-- Live HUD (9 HP, Fairy Rescue Bank, Location, Fish) -->
       <header id="hud" class="hud hidden" aria-label="Game status">
         <div class="hud-group">
-          <div id="hud-hearts" class="hud-hearts" aria-label="Health"></div>
-          <span id="hud-lives" class="hud-pill">LIVES 3</span>
-          <span id="hud-level" class="hud-pill">1. Sunlit West Meadow</span>
+          <div id="hud-hearts" class="hud-hearts" aria-label="Health (9 max)"></div>
+          <span id="hud-lives" class="hud-pill" title="Banked Fairy Rescues">FAIRY ×0</span>
+          <span id="hud-level" class="hud-pill">1-1 · Business Business</span>
           <div id="hud-buffs" class="hud-buffs"></div>
         </div>
         <div class="hud-group hud-right">
@@ -31,9 +32,9 @@
         </div>
       </header>
 
-      <!-- Dramatic Bottom-Center Boss Health Bar -->
+      <!-- Boss Health Bar -->
       <div id="hud-boss-wrap" class="hud-boss hidden" aria-label="Boss health">
-        <span class="boss-label">Crystalline Owl — Eastern Spire Guardian</span>
+        <span id="hud-boss-label" class="boss-label">Crystalline Owl</span>
         <div class="boss-bar-track">
           <div id="hud-boss-trail" class="boss-bar-trail"></div>
           <div id="hud-boss-fill" class="boss-bar-fill"></div>
@@ -42,32 +43,71 @@
         </div>
       </div>
 
-      <!-- Title Screen (Top Crest + Bottom Menu Bar, leaving center bridge art unobstructed) -->
-      <section id="screen-title" class="overlay-screen title-screen" aria-label="Title screen">
-        <div class="title-crest">
-          <p class="eyebrow">Stinky Weasel Productions • Smudge's Duncan, BC Platformer</p>
-          <h1>West Cat Goes East</h1>
+      <!-- Bespoke Boardroom Title Screen (Canvas renders the boardroom & stepped wordmark) -->
+      <section id="screen-title" class="overlay-screen title-screen v6-title" aria-label="Title screen">
+        <div class="v6-title-dock">
+          <div class="menu-actions v6-menu-actions" role="menu">
+            <button id="btn-continue" type="button" class="btn btn-primary hidden">Continue</button>
+            <button id="btn-play" type="button" class="btn btn-primary">Start</button>
+            <button id="btn-new-game" type="button" class="btn btn-secondary hidden">New Game</button>
+            <button id="btn-options" type="button" class="btn btn-secondary">Settings</button>
+            <button id="btn-extras" type="button" class="btn btn-ghost">Extras</button>
+          </div>
+          <p id="title-device-hints" class="title-hints">Arrows / WASD: Move • Enter / Space: Confirm • Esc: Back</p>
         </div>
-        <div class="title-dock">
-          <img src="./assets/ui/westcat_portrait.png" alt="Smudge the West Cat portrait" class="title-hero-img">
+      </section>
+
+      <!-- New Game Confirmation (Cancel focused by default) -->
+      <section id="screen-confirm-new" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Confirm new game">
+        <div class="modal-card compact">
+          <h2>Start New Game?</h2>
+          <p class="results-summary">This will replace your current committed campaign progress once the new run begins.</p>
           <div class="menu-actions">
-            <button id="btn-play" type="button" class="btn btn-primary">Start Adventure</button>
-            <button id="btn-continue" type="button" class="btn btn-secondary hidden">Continue</button>
-            <button id="btn-watch-opening" type="button" class="btn btn-ghost">Watch Opening</button>
-            <button id="btn-levels" type="button" class="btn btn-secondary">Level Select</button>
-            <button id="btn-skins" type="button" class="btn btn-secondary">Skins</button>
-            <button id="btn-options" type="button" class="btn btn-secondary">Options</button>
+            <button id="btn-cancel-new" type="button" class="btn btn-primary">Cancel</button>
+            <button id="btn-confirm-new" type="button" class="btn btn-secondary">Replace Save &amp; Start</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Extras (Practice, Replay Opening, Search Short, Skins, How to Play, Credits) -->
+      <section id="screen-extras" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Extras">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2>Extras (Sandboxed)</h2>
+            <button type="button" class="btn btn-ghost btn-close" data-close="screen-extras">Back</button>
+          </div>
+          <p class="results-summary">Practice and replays never overwrite your campaign save.</p>
+          <div class="menu-actions vertical">
+            <button id="btn-levels" type="button" class="btn btn-primary">Stage Practice</button>
+            <button id="btn-watch-opening" type="button" class="btn btn-secondary">Replay Opening Film</button>
+            <button id="btn-search-short" type="button" class="btn btn-secondary">Business Business: Complete Search Short</button>
+            <button id="btn-skins" type="button" class="btn btn-secondary">West Cat Skins</button>
             <button id="btn-tutorial" type="button" class="btn btn-ghost">How to Play</button>
             <button id="btn-credits" type="button" class="btn btn-ghost">Credits</button>
           </div>
         </div>
       </section>
 
-      <!-- Level Select -->
-      <section id="screen-levels" class="overlay-screen hidden" aria-label="Level select">
+      <!-- Cutaway / Film Player Overlay -->
+      <section id="screen-cutaway" class="overlay-screen cutaway-screen hidden" aria-label="Story film">
+        <video id="cutaway-video" class="cutaway-video hidden" playsinline preload="metadata"></video>
+        <div class="intro-bar cutaway-bar">
+          <div class="intro-copy">
+            <span id="cutaway-speaker" class="intro-tag"></span>
+            <p id="cutaway-caption" class="intro-caption"></p>
+          </div>
+          <div class="intro-actions">
+            <button id="btn-cutaway-retry" type="button" class="btn btn-secondary hidden">Retry</button>
+            <button id="btn-cutaway-skip" type="button" class="btn btn-primary">Skip</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stage Practice -->
+      <section id="screen-levels" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Stage practice">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>Select Stage</h2>
+            <h2>Stage Practice (Zero Save Writes)</h2>
             <button type="button" class="btn btn-ghost btn-close" data-close="screen-levels">Back</button>
           </div>
           <div id="level-grid" class="level-grid"></div>
@@ -75,7 +115,7 @@
       </section>
 
       <!-- Skins Selector -->
-      <section id="screen-skins" class="overlay-screen hidden" aria-label="Cat skins">
+      <section id="screen-skins" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Cat skins">
         <div class="modal-card">
           <div class="modal-head">
             <h2>West Cat Skins</h2>
@@ -85,17 +125,29 @@
         </div>
       </section>
 
-      <!-- Options -->
-      <section id="screen-options" class="overlay-screen hidden" aria-label="Options">
+      <!-- Settings -->
+      <section id="screen-options" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Settings">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>Options</h2>
+            <h2>Settings</h2>
             <button type="button" class="btn btn-ghost btn-close" data-close="screen-options">Back</button>
           </div>
           <div class="options-list">
             <label class="opt-row">
-              <span>Sound Volume</span>
-              <input id="opt-volume" type="range" min="0" max="100" value="65">
+              <span>Master Volume</span>
+              <span class="opt-range-wrap"><input id="opt-volume" type="range" min="0" max="100" value="65"><output id="opt-volume-val" for="opt-volume">65%</output></span>
+            </label>
+            <label class="opt-row">
+              <span>Music Volume</span>
+              <span class="opt-range-wrap"><input id="opt-music-volume" type="range" min="0" max="100" value="75"><output id="opt-music-volume-val" for="opt-music-volume">75%</output></span>
+            </label>
+            <label class="opt-row">
+              <span>SFX Volume</span>
+              <span class="opt-range-wrap"><input id="opt-sfx-volume" type="range" min="0" max="100" value="85"><output id="opt-sfx-volume-val" for="opt-sfx-volume">85%</output></span>
+            </label>
+            <label class="opt-row">
+              <span>Dialogue Volume</span>
+              <span class="opt-range-wrap"><input id="opt-dialogue-volume" type="range" min="0" max="100" value="100"><output id="opt-dialogue-volume-val" for="opt-dialogue-volume">100%</output></span>
             </label>
             <label class="opt-row">
               <span>Mute Audio</span>
@@ -110,7 +162,7 @@
               <input id="opt-autorun" type="checkbox">
             </label>
             <label class="opt-row">
-              <span>Assist Mode (+2 Hearts, Gentle Hazards)</span>
+              <span>Assist Mode</span>
               <input id="opt-assist" type="checkbox">
             </label>
             <label class="opt-row">
@@ -118,15 +170,27 @@
               <input id="opt-contrast" type="checkbox">
             </label>
             <label class="opt-row">
-              <span>Reduced Motion (No Screen Shake)</span>
+              <span>Reduced Motion (Direct Cuts, No Shake)</span>
               <input id="opt-reduced-motion" type="checkbox">
+            </label>
+            <label class="opt-row">
+              <span>Caption Size</span>
+              <select id="opt-caption-size">
+                <option value="small">Small</option>
+                <option value="medium" selected>Medium</option>
+                <option value="large">Large</option>
+              </select>
+            </label>
+            <label class="opt-row">
+              <span>Caption Background</span>
+              <input id="opt-caption-bg" type="checkbox" checked>
             </label>
           </div>
         </div>
       </section>
 
       <!-- Tutorial Overlay -->
-      <section id="screen-tutorial" class="overlay-screen hidden" aria-label="How to play">
+      <section id="screen-tutorial" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="How to play">
         <div class="modal-card">
           <div class="modal-head">
             <h2>How to Play</h2>
@@ -134,17 +198,17 @@
           </div>
           <ul class="tutorial-list">
             <li><strong>Move / Climb:</strong> Arrow Keys, WASD, or Left D-Pad</li>
-            <li><strong>Jump / Double Jump:</strong> Space, W, Up, Z, or Jump Button (tap higher by holding)</li>
-            <li><strong>Crouch / Slide:</strong> Down or S while running to slide under hazards</li>
-            <li><strong>Yowl-Wave Attack:</strong> X, J, Enter, or Yowl Button (or stomp enemies from above!)</li>
-            <li><strong>Air Dash (Level 2 Relic):</strong> Shift, K, C, or Dash Button</li>
-            <li><strong>PlayStation Bluetooth Controller:</strong> Left Stick/D-Pad: Move, Cross (✕): Jump/Confirm, Square (□)/Circle (○): Yowl/Back, R1/R2/L1/L2/△: Air Dash, Options: Pause</li>
+            <li><strong>Jump / Double Jump:</strong> Space, W, Up, Z, or Jump Button</li>
+            <li><strong>Crouch / Slide:</strong> Down or S while running</li>
+            <li><strong>Yowl-Wave / Parry:</strong> X, J, Enter, or Yowl Button (or stomp enemies!)</li>
+            <li><strong>Air Dash (Duncan Relic):</strong> Shift, K, C, or Dash Button</li>
+            <li><strong>Controller:</strong> Stick/D-Pad Move, Cross (✕) Jump/Confirm, Square/Circle Yowl/Back, R1/R2/L1/L2/△ Dash, Options Pause</li>
           </ul>
         </div>
       </section>
 
       <!-- Credits -->
-      <section id="screen-credits" class="overlay-screen hidden" aria-label="Credits">
+      <section id="screen-credits" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Credits">
         <div class="modal-card">
           <div class="modal-head">
             <h2>Credits</h2>
@@ -155,13 +219,17 @@
             <div>
               <p><strong>West Cat Goes East</strong></p>
               <p>Created by Andrew Dolby — Stinky Weasel Productions</p>
-              <p>Fixed-Step 60Hz Canvas2D Engine • WebAudio 16-Bit Synth • Zero-Dependency Web Build</p>
+              <p>Round II Soundtrack by Andrew Dolby • Fixed-Step 60Hz Canvas2D Engine</p>
+              <p id="credits-epilogue-note" class="hidden">Safe waterfront exploration unlocked — Continue anytime at Cowichan Bay.</p>
             </div>
+          </div>
+          <div class="menu-actions" style="margin-top:12px;">
+            <button id="btn-credits-waterfront" type="button" class="btn btn-primary hidden">Return to Cowichan Bay</button>
           </div>
         </div>
       </section>
 
-      <!-- Business Business Animated Opening Controls & Captions -->
+      <!-- Legacy Intro Overlay (kept for compatibility) -->
       <section id="screen-intro" class="intro-overlay hidden" aria-label="Business Business opening">
         <div class="intro-bar">
           <div class="intro-copy">
@@ -175,59 +243,16 @@
         </div>
       </section>
 
-      <!-- Stage Comic / Postcard Intro -->
-      <section id="screen-comic" class="overlay-screen hidden" aria-label="Stage story intro">
-        <div class="modal-card comic-card">
-          <p id="comic-kicker" class="eyebrow"></p>
-          <h2 id="comic-title"></h2>
-          <div id="comic-schematic" class="postcard-schematic hidden"></div>
-          <div id="comic-panels" class="comic-panels"></div>
-          <div class="menu-actions">
-            <button id="btn-comic-go" type="button" class="btn btn-primary">Let's Go! (Space)</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Pause Modal + Duncan Trail Journal -->
-      <section id="screen-pause" class="overlay-screen hidden" aria-label="Pause menu">
+      <!-- Pause Modal + Trail Journal -->
+      <section id="screen-pause" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Pause menu">
         <div class="modal-card pause-card">
           <h2>Paused</h2>
           <div id="pause-journal" class="pause-journal" aria-label="Duncan Trail Journal"></div>
           <div class="menu-actions">
             <button id="btn-resume" type="button" class="btn btn-primary">Resume</button>
             <button id="btn-restart" type="button" class="btn btn-secondary">Restart Stage</button>
-            <button id="btn-pause-options" type="button" class="btn btn-secondary">Options</button>
+            <button id="btn-pause-options" type="button" class="btn btn-secondary">Settings</button>
             <button id="btn-quit-title" type="button" class="btn btn-ghost">Return to Title</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Campaign Ending Epilogue -->
-      <section id="screen-ending" class="overlay-screen hidden" aria-label="Campaign ending">
-        <div class="modal-card comic-card">
-          <p class="eyebrow">Sunrise Over Duncan &amp; Cowichan Bay</p>
-          <h2>Smudge Reclaims the East Gate!</h2>
-          <p id="ending-summary" class="results-summary"></p>
-          <div id="ending-recap" class="comic-panels"></div>
-          <p id="ending-office-gag" class="office-gag hidden"></p>
-          <div class="menu-actions">
-            <button id="btn-ending-replay" type="button" class="btn btn-primary">Play Again</button>
-            <button id="btn-check-office" type="button" class="btn btn-ghost">Check Business Business...</button>
-            <button id="btn-ending-title" type="button" class="btn btn-secondary">Title Screen</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Results Screen -->
-      <section id="screen-results" class="overlay-screen hidden" aria-label="Stage results">
-        <div class="modal-card compact">
-          <h2 id="results-title">Stage Clear!</h2>
-          <div id="results-stars" class="results-stars" aria-label="Star rating"></div>
-          <p id="results-summary" class="results-summary"></p>
-          <div class="menu-actions vertical">
-            <button id="btn-next-level" type="button" class="btn btn-primary">Next Stage</button>
-            <button id="btn-replay-level" type="button" class="btn btn-secondary">Replay Stage</button>
-            <button id="btn-results-title" type="button" class="btn btn-ghost">Title Screen</button>
           </div>
         </div>
       </section>

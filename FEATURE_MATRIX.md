@@ -1,17 +1,16 @@
-# Feature Matrix
+# Feature Matrix (v6)
 
 | Feature | Status | Verification |
 |---|---|---|
-| Real-Asset Smudge Sprite Atlas (`westcat_atlas.png`) | Implemented (Provisional) | `tools/build_manifest.py --verify` + Browser QA |
-| Enemy & Boss Atlases (`enemies_atlas.png`, `boss_owl.png`) | Implemented | `tools/build_manifest.py --verify` |
-| Fixed-Step 60Hz Loop + `640×360` Pixel Canvas | Implemented | `tests/test_physics.mjs` + Browser QA |
-| Coyote Time, Jump Buffer, Slide, Climb, Wall-Jump, Relics | Implemented | `tests/test_physics.mjs` + Browser QA (`2-2`, `4-3`, `5-3`) |
-| Static, One-Way, Moving, Collapsing, Disappearing, Astral Platforms | Implemented | `tests/test_physics.mjs` + `tests/test_levels.mjs` |
-| 5-Level × 3-Section Duncan, BC Campaign (15 sections) | Implemented | `tests/test_levels.mjs` (15/15 structural); Browser QA (`1-1`, `2-2`, `4-3`, `5-3`) |
-| Consequential Companions (Dexter, Ember, Timbit) | Implemented | `tests/test_levels.mjs` + Browser QA (`1-1` Dexter, `4-3` Timbit) |
-| Animated Business Business Opening (`src/game/opening.js`) | Implemented | `tests/test_fairies_and_intro.mjs` + Browser QA (`#btn-play`, Skip, Hold, Watch Opening, Continue, `390×844`) |
-| 5 Hidden Fairy Encounters & Single-Spend Rescue (`src/game/fairies.js`) | Implemented | `tests/test_fairies_and_intro.mjs` + Browser QA (`1-1` collect + real fall rescue + `0`-charge death) |
-| Non-Interactive Totem & Memorial Respect Clearance | Implemented | `tests/test_levels.mjs` (0 overlaps across all 15 sections) |
-| Storage Integrity (Corrupt/Conflict Preservation + Quota Notice) | Implemented | `tests/test_storage.mjs` (4/4 Node tests); browser `localStorage` injection blocked in `webview_browser` |
-| Touch Controls (`>=56px`), Gamepad Deadzone, Haptics | Implemented | `tests/test_physics.mjs` + Browser QA (`390×844` mobile layout fix applied) |
-| GitHub Pages CI/CD | Existing | `.github/workflows/pages.yml` (`main` -> `dist-pages/`) |
+| Package Intake (`v4 Part1/2`, `v5 Media`, `v6 Flow2`) | Verified | `tools/verify_intake.py` (`103` v4, `18` v5, `10` v6) |
+| Asset Manifest & Consumer Ledger (`57` assets) | Verified | `tools/build_manifest.py --verify` + `docs/MEDIA_CONSUMER_LEDGER.md` |
+| Bespoke Boardroom Pixel Title Screen (`src/game/title.js`) | Implemented & Verified | Browser QA (`http://127.0.0.1:8000/`) |
+| Cutaway & Film Player (`start.mp4`, `after_L1.mp4`, `prevost.mp4`, 10 Business clips, Search Collapse) | Implemented & Verified | `tests/test_cutaways_and_audio.mjs` + Browser QA |
+| Approved 8-Track Round II Soundtrack (`src/engine/audio.js`, `music_loops.js`) | Implemented & Audited | `docs/AUDIO_LOOP_AUDIT.md` + `tests/test_cutaways_and_audio.mjs` |
+| 6-Level Campaign + Cowichan Bay Epilogue (`src/levels/`) | Implemented & Verified | `tests/test_levels.mjs` + Browser QA (L1 -> L2, L3 Practice) |
+| Eggplant Otter & Maple Syrup Squirrel Bosses (`src/game/bosses.js`) | Implemented | `tests/test_levels.mjs` + static/atlas checks |
+| 3-Round Crystalline Owl Finale & Prevost Timbit Catch | Implemented | `tests/test_levels.mjs` + `tests/test_fairies_and_intro.mjs` |
+| Cowichan Bay Callbacks & Stranded Dexter/Ember Stinger (`src/game/epilogue.js`) | Implemented | `tests/test_levels.mjs` + `tests/test_cutaways_and_audio.mjs` |
+| 9 HP & 6-Fairy Atomic Rescue + Legacy CCC Migration (`src/game/fairies.js`) | Implemented & Verified | `tests/test_fairies_and_intro.mjs` |
+| v2 Save Migration, Conflict/Corrupt/Quota & Practice Isolation (`src/ui/storage.js`) | Implemented & Verified | `tests/test_storage.mjs` + `tests/test_cutaways_and_audio.mjs` |
+| Mobile (`390×844`) & Accessibility Controls | Implemented & Verified | Browser QA (`390×844` + Settings modal) |

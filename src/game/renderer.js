@@ -9,10 +9,12 @@
 
 import { isPlatformSolid } from "../engine/physics.js";
 import { renderBiomeBackground } from "./backgrounds.js";
+import { drawLocalBoss } from "./bosses.js";
 import { getCameraOffset } from "./camera.js";
 import { drawCompanions } from "./companions.js";
 import { resolvePlayerAnimation } from "./entities.js";
-import { drawFairyEncounters } from "./fairies.js";
+import { BAY_PRINCIPALS } from "./epilogue.js";
+import { drawFairyEncounters, drawFairySprite } from "./fairies.js";
 
 const TILE = {
   SPIKES: 7,
@@ -587,28 +589,92 @@ export function renderGame(ctx, bundle, state, alpha) {
     });
   }
 
-  // 9. Crystalline Owl Boss (128x128 studio pixel cells)
+  // 9. Bosses (Crystalline Owl or Local Otter / Squirrel)
   if (boss && boss.active && !boss.defeated) {
-    const bx = Math.round(boss.x - cam.x);
-    const by = Math.round(boss.y - cam.y);
-    const poseMap = { idle: 0, swoop: 1, volley: 2, stunned: 3 };
-    const frame = poseMap[boss.pose] ?? 0;
+    if (boss.kind === "otter" || boss.kind === "squirrel") {
+      drawLocalBoss(ctx, bundle, boss, state.bossClouds || [], state.syrupDrips || [], cam.x, cam.y, elapsed);
+    } else {
+      const bx = Math.round(boss.x - cam.x);
+      const by = Math.round(boss.y - cam.y);
+      const poseMap = { idle: 0, swoop: 1, volley: 2, stunned: 3 };
+      const frame = poseMap[boss.pose] ?? 0;
 
-    drawGlow(ctx, bx + boss.w * 0.5, by + boss.h * 0.5, 68, "teal", "rgba(69, 224, 208, 0.28)");
+      drawGlow(ctx, bx + boss.w * 0.5, by + boss.h * 0.5, 68, "teal", "rgba(69, 224, 208, 0.28)");
 
-    if (boss.state === "telegraph") {
-      ctx.save();
-      ctx.strokeStyle = "#45e0d0";
-      ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.5 + Math.sin(elapsed * 24) * 0.4;
-      ctx.strokeRect(bx - 3, by - 3, boss.w + 6, boss.h + 6);
-      ctx.restore();
+      if (boss.state === "telegraph") {
+        ctx.save();
+        ctx.strokeStyle = "#45e0d0";
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.5 + Math.sin(elapsed * 24) * 0.4;
+        ctx.strokeRect(bx - 3, by - 3, boss.w + 6, boss.h + 6);
+        ctx.restore();
+      }
+
+      bundle.drawAtlasFrame(ctx, "boss_owl", frame, bx - 10, by - 10, boss.w + 20, boss.h + 20, {
+        flipX: boss.facing > 0,
+        flash: boss.hurtTimer > 0,
+      });
     }
+  }
 
-    bundle.drawAtlasFrame(ctx, "boss_owl", frame, bx - 10, by - 10, boss.w + 20, boss.h + 20, {
-      flipX: boss.facing > 0,
-      flash: boss.hurtTimer > 0,
-    });
+  // L1 Office Props (spilled glass, empty chair, employees) & L2 GET SMUDGED wall decal
+  for (const prop of level.props || []) {
+    const px = Math.round(prop.x - cam.x);
+    const py = Math.round(prop.y - cam.y);
+    if (prop.kind === "spilled_glass") {
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillRect(px - 10, py + 8, 28, 4); // Spilled water puddle
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(px, py + 2, 12, 7); // Tipped glass
+    } else if (prop.kind === "empty_chair") {
+      ctx.fillStyle = "#3f2c1f";
+      ctx.fillRect(px, py - 14, 30, 32);
+    } else if (prop.kind === "office_employees" && bundle?.images?.cast_atlas) {
+      for (let i = 0; i < 4; i++) {
+        bundle.drawAtlasFrame(ctx, "cast_atlas", i, px - 40 + i * 34, py - 42, 44, 44, {});
+      }
+    }
+  }
+
+  if (level.levelId === "downtown" && state.saveRef?.progress?.campaign?.graffitiTagged) {
+    const gx = Math.round(1220 - cam.x);
+    const gy = Math.round(216 - cam.y);
+    if (gx > -140 && gx < vw + 40) {
+      ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
+      ctx.fillRect(gx, gy, 118, 36);
+      ctx.fillStyle = "#f472b6";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("GET SMUDGED", gx + 59, gy + 22);
+    }
+  }
+
+  // L4 Distant Owl perched only AFTER Squirrel is defeated
+  if (level.revealDistantOwlOnClear && boss?.defeated) {
+    const ox = Math.round(840 - cam.x);
+    const oy = Math.round(74 - cam.y);
+    bundle.drawAtlasFrame(ctx, "boss_owl", 0, ox, oy, 48, 48, { alpha: 0.72 });
+  }
+
+  // L7 Cowichan Bay Principal Cast
+  if (level.levelId === "epilogue") {
+    const seen = new Set(state.saveRef?.progress?.campaign?.bayPrincipalsSeen || []);
+    for (const npc of BAY_PRINCIPALS) {
+      const nx = Math.round(npc.x - cam.x);
+      const ny = Math.round(npc.y - cam.y);
+      if (nx < -64 || nx > vw + 64) continue;
+      if (npc.isFairy) {
+        drawFairySprite(ctx, nx, ny + 44, "hover", elapsed);
+      } else if (bundle?.images?.cast_atlas) {
+        bundle.drawAtlasFrame(ctx, "cast_atlas", npc.spriteFrame ?? 5, nx - 24, ny - 4, 48, 48, {});
+        if (npc.hasBoxAndTimbit) {
+          bundle.drawAtlasFrame(ctx, "cast_atlas", 6, nx + 24, ny + 12, 36, 36, {});
+          bundle.drawAtlasFrame(ctx, "cast_atlas", 4, nx + 56, ny + 2, 42, 42, { alpha: 0.68 });
+        }
+      }
+      ctx.fillStyle = seen.has(npc.id) ? "#4ade80" : "#fde047";
+      ctx.fillRect(nx - 3, ny - 14, 6, 4);
+    }
   }
 
   // 10. Boss Crystal Projectiles & Player Yowl-Wave + Sonic Rings

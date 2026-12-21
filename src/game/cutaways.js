@@ -1,0 +1,259 @@
+/**
+ * Single Cutaway & Film Transition Owner (v6):
+ * - Owns all story films, Business Group 4s inserts, search collapse sequence,
+ *   Prevost gust + Timbit catch bridge, and Extras sandboxed search short.
+ * - Preloads only the imminent clip, locks gameplay, hides HUD, preserves aspect ratio,
+ *   respects reduced motion, requires fresh input for Skip, and provides timed-still fallback.
+ */
+
+export const CUTAWAY_EVENTS = {
+  ev_start_film: {
+    id: "ev_start_film",
+    kind: "video",
+    src: "./assets/media/start.mp4",
+    duration: 12.0,
+    preserveAudio: true,
+    music: "silence",
+    destinationLevelId: "office",
+    stills: [
+      { start: 0, end: 4.5, imgId: "still_start_01" },
+      { start: 4.5, end: 9.0, imgId: "still_start_02" },
+      { start: 9.0, end: 12.0, imgId: "still_start_03" },
+    ],
+    captions: [
+      { start: 0.3, end: 3.4, speaker: "Human", text: "Smudge, this isn't really appropriate." },
+      { start: 3.5, end: 6.2, speaker: "Human", text: "We have the shareholders' meeting." },
+      { start: 6.4, end: 10.2, speaker: "Human", text: "This isn't really the time to go on an adventure, even if you're bored." },
+      { start: 10.2, end: 12.0, speaker: "", text: "[Water glass tips — Smudge drops onto the office floor]" },
+    ],
+  },
+  ev_after_l1: {
+    id: "ev_after_l1",
+    kind: "video",
+    src: "./assets/media/after_L1.mp4",
+    duration: 10.0,
+    preserveAudio: true,
+    music: "silence", // No score over the punchline
+    destinationLevelId: "downtown",
+    stills: [
+      { start: 0, end: 4.0, imgId: "still_after_l1_01" },
+      { start: 4.0, end: 7.0, imgId: "still_after_l1_02" },
+      { start: 7.0, end: 10.0, imgId: "still_after_l1_03" },
+    ],
+    captions: [
+      { start: 1.2, end: 3.2, speaker: "Human", text: "I'm sure he'll be back any minute." },
+      { start: 4.4, end: 5.9, speaker: "Human", text: "This isn't like him." },
+      { start: 7.2, end: 8.8, speaker: "Human", text: "Mostly." },
+    ],
+  },
+  ev_l2_search_collapse: {
+    id: "ev_l2_search_collapse",
+    kind: "stills",
+    duration: 5.2,
+    preserveAudio: false,
+    music: "downtown",
+    destinationLevelId: "river",
+    stills: [
+      { start: 0.0, end: 1.8, imgId: "still_search_office" },
+      { start: 1.8, end: 3.5, imgId: "still_search_station" },
+      { start: 3.5, end: 5.2, imgId: "still_search_cafe" },
+    ],
+    captions: [
+      { start: 0.0, end: 1.8, speaker: "Search Party", text: "Confidence collapses — scattered agendas in the office." },
+      { start: 1.8, end: 3.5, speaker: "Search Party", text: "Four drenched coworkers scramble past the E&N Station." },
+      { start: 3.5, end: 5.2, speaker: "Search Party", text: "Hurrying past the café puddle — an unseen pink friend laughs." },
+    ],
+  },
+  ev_l3_business: {
+    id: "ev_l3_business",
+    kind: "video",
+    src: "./assets/media/business/07_struggling_4s.mp4",
+    duration: 4.0,
+    preserveAudio: false,
+    music: "river",
+    destinationLevelId: "trees",
+    stills: [{ start: 0, end: 4.0, imgId: "still_search_station" }],
+    captions: [
+      { start: 0.0, end: 4.0, speaker: "Search Party", text: "Trying to cross the river in office shoes — trailing far behind Smudge." },
+    ],
+  },
+  ev_l4_business: {
+    id: "ev_l4_business",
+    kind: "video",
+    src: "./assets/media/business/03_rope_4s.mp4",
+    duration: 4.0,
+    preserveAudio: false,
+    music: "trees",
+    destinationLevelId: "trestle",
+    stills: [{ start: 0, end: 4.0, imgId: "still_search_office" }],
+    captions: [
+      { start: 0.0, end: 4.0, speaker: "Search Party", text: "Balance recovery on the steep trail — still nowhere near the cat." },
+    ],
+  },
+  ev_l5_business: {
+    id: "ev_l5_business",
+    kind: "video",
+    src: "./assets/media/business/05_storm_4s.mp4",
+    duration: 4.0,
+    preserveAudio: false,
+    music: "trestle",
+    destinationLevelId: "owl_finale",
+    stills: [{ start: 0, end: 4.0, imgId: "still_search_cafe" }],
+    captions: [
+      { start: 0.0, end: 4.0, speaker: "Search Party", text: "Bunched together against the gorge crosswind." },
+    ],
+  },
+  ev_prevost_gust: {
+    id: "ev_prevost_gust",
+    kind: "video",
+    src: "./assets/media/prevost.mp4",
+    duration: 7.2, // Cut cleanly before Owl/grip/geography discontinuity
+    preserveAudio: false,
+    music: "boss",
+    destinationLevelId: "owl_finale",
+    stills: [
+      { start: 0, end: 4.2, imgId: "still_prevost_01" },
+      { start: 4.2, end: 7.2, imgId: "still_prevost_02" },
+    ],
+    captions: [
+      { start: 0.0, end: 4.2, speaker: "Mount Prevost", text: "A sudden mountain gust sweeps both Smudge and the Owl off the ledge!" },
+      { start: 4.2, end: 7.2, speaker: "Timbit", text: "Only Smudge sees Timbit catch him mid-air toward the Cowichan Estuary." },
+    ],
+  },
+  ev_l6_business_owl: {
+    id: "ev_l6_business_owl",
+    kind: "video",
+    src: "./assets/media/business/08_owl1_4s.mp4",
+    duration: 4.0,
+    preserveAudio: false,
+    music: "silence",
+    destinationLevelId: "epilogue",
+    stills: [{ start: 0, end: 4.0, imgId: "still_search_office" }],
+    captions: [
+      { start: 0.0, end: 4.0, speaker: "Minutes earlier", text: "Minutes earlier: the search party's own ridge encounter." },
+    ],
+  },
+  ev_bay_boardwalk: {
+    id: "ev_bay_boardwalk",
+    kind: "video",
+    src: "./assets/media/business/10_boardwalk_4s.mp4",
+    duration: 4.0,
+    preserveAudio: false,
+    music: "bay",
+    destinationLevelId: "epilogue",
+    stills: [{ start: 0, end: 4.0, imgId: "still_search_cafe" }],
+    captions: [
+      { start: 0.0, end: 4.0, speaker: "Cowichan Bay", text: "Four exhausted coworkers finally reach the waterfront — Smudge is already comfortable." },
+    ],
+  },
+};
+
+export const EXTRAS_SEARCH_SHORT_CLIPS = [
+  "./assets/media/business/06_scrambling_4s.mp4",
+  "./assets/media/business/07_struggling_4s.mp4",
+  "./assets/media/business/01_climbing_4s.mp4",
+  "./assets/media/business/02_branches_4s.mp4",
+  "./assets/media/business/03_rope_4s.mp4",
+  "./assets/media/business/04_wooden_4s.mp4",
+  "./assets/media/business/05_storm_4s.mp4",
+  "./assets/media/business/08_owl1_4s.mp4",
+  "./assets/media/business/09_owl2_4s.mp4",
+  "./assets/media/business/10_boardwalk_4s.mp4",
+];
+
+export function getActiveCaption(eventDef, t) {
+  if (!eventDef?.captions) return null;
+  for (const c of eventDef.captions) {
+    if (t >= c.start && t < c.end) return c;
+  }
+  return null;
+}
+
+export function getActiveStillId(eventDef, t) {
+  if (!eventDef?.stills || eventDef.stills.length === 0) return "still_boardroom_fallback";
+  for (const s of eventDef.stills) {
+    if (t >= s.start && t < s.end) return s.imgId;
+  }
+  return eventDef.stills[eventDef.stills.length - 1].imgId;
+}
+
+export function createCutawayState(eventId, options = {}) {
+  const def = CUTAWAY_EVENTS[eventId];
+  if (!def) return null;
+  return {
+    eventId,
+    def,
+    t: 0,
+    finished: false,
+    skipped: false,
+    completedOnce: false,
+    fallbackMode: Boolean(options.reducedMotion || def.kind === "stills" || options.forceFallback),
+    videoReady: false,
+    videoFailed: false,
+    practiceOnly: Boolean(options.practiceOnly),
+    onComplete: options.onComplete || null,
+  };
+}
+
+export function stepCutawayState(cs, dt, videoEl = null) {
+  if (!cs || cs.finished) return true;
+  if (!cs.fallbackMode && videoEl && !videoEl.paused && Number.isFinite(videoEl.currentTime)) {
+    cs.t = videoEl.currentTime;
+    if (videoEl.ended || cs.t >= cs.def.duration - 0.04) {
+      cs.finished = true;
+      return true;
+    }
+    return false;
+  }
+  cs.t = Math.min(cs.def.duration, cs.t + dt);
+  if (cs.t >= cs.def.duration) {
+    cs.finished = true;
+    return true;
+  }
+  return false;
+}
+
+export function skipCutaway(cs) {
+  if (!cs || cs.finished) return false;
+  cs.skipped = true;
+  cs.finished = true;
+  cs.t = cs.def.duration;
+  return true;
+}
+
+export function completeCutawayOnce(cs, save = null, persistFn = null) {
+  if (!cs || cs.completedOnce) return false;
+  cs.completedOnce = true;
+  cs.finished = true;
+
+  if (!cs.practiceOnly && save?.progress?.campaign) {
+    const camp = save.progress.campaign;
+    if (camp.pendingEventId === cs.eventId) {
+      camp.pendingEventId = null;
+    }
+    if (!camp.completedEventIds.includes(cs.eventId)) {
+      camp.completedEventIds.push(cs.eventId);
+    }
+    if (typeof persistFn === "function") {
+      persistFn();
+    }
+  }
+
+  if (typeof cs.onComplete === "function") {
+    cs.onComplete({ skipped: cs.skipped, eventId: cs.eventId });
+  }
+  return true;
+}
+
+export function renderCutawayFallback(ctx, cs, bundle, vw = 640, vh = 360) {
+  const imgId = getActiveStillId(cs.def, cs.t);
+  const img = bundle?.images?.[imgId] || bundle?.images?.still_boardroom_fallback;
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, vw, vh);
+  if (img) {
+    ctx.drawImage(img, 0, 0, vw, vh);
+  }
+  // Subtle pixel frame border
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.strokeRect(0.5, 0.5, vw - 1, vh - 1);
+}

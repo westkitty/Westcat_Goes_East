@@ -4,27 +4,40 @@
  */
 
 const BIOME_BG = {
-  1: "bg_meadow",
-  2: "bg_bamboo",
-  3: "bg_obsidian",
-  4: "bg_bamboo",
-  5: "bg_spire",
+  1: "bg_office",
+  2: "bg_duncan",
+  3: "bg_river",
+  4: "bg_trees",
+  5: "bg_trestle",
+  6: "bg_tzouhalem",
+  7: "bg_bay",
+  office: "bg_office",
+  downtown: "bg_duncan",
+  river: "bg_river",
+  trees: "bg_trees",
+  trestle: "bg_trestle",
+  owl_finale: "bg_tzouhalem",
+  epilogue: "bg_bay",
 };
 
 const MIST_COLORS = {
-  1: "rgba(210, 238, 255, 0.22)",
-  2: "rgba(165, 225, 208, 0.24)",
-  3: "rgba(110, 42, 48, 0.24)",
-  4: "rgba(165, 225, 208, 0.26)",
-  5: "rgba(24, 52, 86, 0.26)",
+  1: "rgba(235, 215, 185, 0.14)",
+  2: "rgba(180, 225, 235, 0.18)",
+  3: "rgba(145, 215, 200, 0.22)",
+  4: "rgba(110, 175, 140, 0.22)",
+  5: "rgba(175, 210, 235, 0.22)",
+  6: "rgba(24, 52, 86, 0.24)",
+  7: "rgba(210, 238, 255, 0.18)",
 };
 
 const MID_SILHOUETTE = {
-  1: "rgba(38, 86, 56, 0.36)",
-  2: "rgba(22, 62, 50, 0.42)",
-  3: "rgba(32, 18, 34, 0.46)",
-  4: "rgba(20, 56, 48, 0.44)",
-  5: "rgba(14, 24, 46, 0.48)",
+  1: "rgba(62, 42, 28, 0.20)",
+  2: "rgba(38, 72, 66, 0.30)",
+  3: "rgba(22, 62, 54, 0.38)",
+  4: "rgba(18, 52, 40, 0.42)",
+  5: "rgba(28, 46, 68, 0.40)",
+  6: "rgba(14, 24, 46, 0.46)",
+  7: "rgba(34, 74, 98, 0.24)",
 };
 
 const MIST_CACHE = {};
@@ -57,8 +70,13 @@ function getMistOverlay(levelId, vw, vh, highContrast) {
 }
 
 export function renderBiomeBackground(ctx, bundle, level, camX, elapsed, vw, vh, highContrast, lowQuality = false, sectionTint = null, revealed = false) {
-  const bgId = revealed && level.id === 4 ? "bg_spire" : BIOME_BG[level.id] || "bg_meadow";
-  const img = bundle.images[bgId];
+  let bgId = BIOME_BG[level.levelId || level.id] || "bg_duncan";
+  if (level.bgOverride && bundle?.images?.[level.bgOverride]) {
+    bgId = level.bgOverride;
+  } else if (revealed && (level.id === 5 || level.levelId === "trestle")) {
+    bgId = "bg_spire";
+  }
+  const img = bundle?.images?.[bgId];
 
   if (img) {
     // Far Plane: Seamless mirrored horizontal parallax scroll (0.20x camera speed)
