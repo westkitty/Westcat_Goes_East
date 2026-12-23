@@ -4,6 +4,7 @@
  * and practice/replay write isolation.
  */
 
+import { ALL_SECRETS } from "../game/secrets.js";
 import { cleanBinds } from "./keybinds.js";
 import { createEmptyFairies, normalizeFairies } from "../game/fairies.js";
 import { normalizeLeft } from "../game/left_behind.js";
@@ -25,6 +26,7 @@ export const DEFAULT_CAMPAIGN = {
   bayPrincipalsSeen: [],
   stingerSeen: false,
   creditsReached: false,
+  journey: 1,
   tzouhalemCamera: null,
   left: {},
   deeds: {},
@@ -102,6 +104,7 @@ function mergeCampaign(rawCampaign, parsedProgress) {
     bayPrincipalsSeen: normalizeStringArray(c.bayPrincipalsSeen),
     stingerSeen: Boolean(c.stingerSeen),
     creditsReached: Boolean(c.creditsReached),
+    journey: clampInt(c.journey, 1, 2, 1),
     tzouhalemCamera: c.tzouhalemCamera && typeof c.tzouhalemCamera === "object" ? { ...c.tzouhalemCamera } : null,
     left: normalizeLeft(c.left),
     deeds: normalizeDeeds(c.deeds),
@@ -390,5 +393,6 @@ export function isSkinUnlocked(skinId, progress) {
   if (skinId === "moonlight") return Boolean(progress.levels?.[1]?.cleared || progress.levels?.[2]?.cleared);
   if (skinId === "sunset") return (progress.totalCoins || 0) >= 30;
   if (skinId === "astral") return Boolean(progress.bossDefeated);
+  if (skinId === "smores") return ALL_SECRETS.every((s) => progress.collection?.secrets?.includes(s.id));
   return false;
 }

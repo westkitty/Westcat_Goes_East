@@ -53,6 +53,7 @@ const ENTRIES = {
 export const TOUCHES = {
   classic: { print: "paw", waits: 0, voice: 1 }, moonlight: { print: "moon", waits: 1, voice: 0.82 },
   sunset: { print: "sun", waits: 2, voice: 1.16 }, astral: { print: "star", waits: 1, voice: 0.7 },
+  smores: { print: "paw", waits: 2, voice: 0.88 },
 };
 
 export function createAntics(level, { hat = null, found = [], duck = false, first = false } = {}) {

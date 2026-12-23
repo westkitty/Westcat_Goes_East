@@ -3,6 +3,8 @@
  * his nameplate, looks at you, and puts it on the floor. Later the plate comes back up.
  * The window and the table also know how far east he has got.
  */
+import { drawToy, TOY_SPOTS } from "./toys.js";
+import { drawSheet, picture } from "./sheets.js";
 const TABLE_Y = 243;
 export const BORED_AFTER = 16;
 // [until (seconds into the bit), clip, where he stands at the end of it, facing left?]
@@ -68,23 +70,26 @@ export function drawTitleSky(ctx, far) {
   ctx.restore();
 }
 
-/** Things he has brought back and put on the meeting. */
-export function drawSouvenirs(ctx, far) {
-  const b = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-  const I = "#1c1626";
-  const y = TABLE_Y + 2;
-  if (far >= 3) { // a spray can from Duncan
-    b(I, 176, y - 30, 16, 31); b("#ff4fa3", 178, y - 22, 12, 21); b("#ff9fd0", 179, y - 21, 3, 19); b("#c9d3de", 180, y - 28, 8, 5);
+/** Things he has brought back: on the windowsill, on top of the books, and toys on the table. */
+const SHELF = [[178, 224], [203, 224], [228, 224], [252, 224], [277, 224], [303, 222], [456, 138], [480, 138]];
+export function drawSouvenirs(ctx, have, t = 0) {
+  (have?.souvenirs || []).forEach((i) => drawSheet(ctx, "ss_souvenirs", i, ...SHELF[i], { scale: 0.62 }));
+  for (const id of have?.toys || []) if (TOY_SPOTS[id]) drawToy(ctx, id, ...TOY_SPOTS[id], t);
+}
+/** All 21 pieces of it, on the wall across the street. A second time round, it gets a gold frame. */
+export function drawMuralOutside(ctx, gold) {
+  const img = picture("ss_mural");
+  if (!img) return;
+  ctx.save();
+  ctx.beginPath();
+  for (const pane of PANES) ctx.rect(...pane);
+  ctx.clip();
+  if (gold) {
+    ctx.fillStyle = "#ffd447";
+    ctx.fillRect(18, 112, 310, 94);
   }
-  if (far >= 4) { // one eggplant
-    b(I, 196, y - 13, 27, 14); b("#5b2a86", 198, y - 11, 23, 10); b("#8a53b8", 201, y - 10, 12, 3); b(I, 218, y - 16, 9, 9); b("#3f8a4a", 219, y - 14, 6, 6);
-  }
-  if (far >= 5) { // maple syrup
-    b(I, 152, y - 32, 18, 33); b("#a9551c", 154, y - 24, 14, 23); b("#e08a35", 155, y - 23, 3, 20); b("#d9415d", 158, y - 30, 6, 6); b("#fbf3df", 158, y - 17, 8, 8);
-  }
-  if (far >= 7) { // a feather that is definitely glass
-    b(I, 164, y + 4, 46, 6); b("#45e0d0", 166, y + 6, 42, 2); b("#d9fff9", 174, y + 6, 26, 1);
-  }
+  ctx.drawImage(img, 0, 0, img.width, img.height, 24, 116, 298, 86);
+  ctx.restore();
 }
 /** After all that, there is a note where the nameplate goes. */
 export function drawOutNote(ctx, x, y) {

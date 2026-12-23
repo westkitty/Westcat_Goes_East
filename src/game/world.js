@@ -18,7 +18,7 @@ export function createWorld(level) {
     pushing: null,
     wind: { force: 0, next: 0, sheltered: false, steady: true },
     lifted: false,
-    owl: level.owlZones ? createOwl() : null,
+    owl: level.owlZones ? Object.assign(createOwl(), { tricky: Boolean(level.boss?.tricky) }) : null,
     feather: 0,
     featherTimer: 0,
     flying: [],

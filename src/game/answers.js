@@ -8,7 +8,7 @@ const METAL = new Set(["cabinet", "iron", "bus", "vent", "caboose", "lift", "roo
 const HOLLOW = new Set(["rider", "sinker", "roller", "wood", "trunk", "deadfall", "boardwalk", "deck", "jam", "timber", "biglimb"]);
 const GLASS = new Set(["crystal", "amber", "astral", "syrup", "amberclock"]);
 
-export function answerYowl(state, audio) {
+export function answerYowl(state, audio, rude) {
   const { player: p, level } = state;
   const x = p.x + 14;
   const y = p.y + 14;
@@ -20,6 +20,8 @@ export function answerYowl(state, audio) {
   // Somebody's car takes it personally.
   for (const c of state.street?.parked || []) if (Math.abs(c.x - x) < 240 && !(c.alarm > 0)) c.alarm = 2.6, said += 1;
   if (said) sfx.alarm();
+  // Somebody with wings, or antlers, had been having a nice time.
+  if (rude && ((state.gulls || []).some((g) => Math.abs(g.x - x) < 200) || (state.wild?.list || []).some((a) => !a.away && Math.abs(a.x - state.camera.x * a.depth - 320) < 300) || /duncan|bay/.test(level.key))) rude();
   // Everybody indoors draws the curtains.
   const near = (state.windows || []).filter((w) => Math.abs(w.x - x) < 170 && Math.abs(w.y - y) < 150);
   for (const w of near) w.shut = state.elapsed + 2.2 + (w.x % 7) * 0.12;

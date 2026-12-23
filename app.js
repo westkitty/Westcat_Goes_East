@@ -1,3 +1,9 @@
+import { drawCast } from "./src/game/cast.js";
+import { createExtras } from "./src/ui/extras.js";
+import { drawSheet } from "./src/game/sheets.js";
+import { createRoll, drawRoll, stepRoll } from "./src/game/credits_roll.js";
+import { stepShop } from "./src/game/toys.js";
+import { bringForward, finished, medalFor, MOMENTS, nextSticker, onShow, stepMoments, TOYS, watchHim } from "./src/game/rewards.js";
 import { createYarn, stepYarn } from "./src/game/yarn.js";
 import { stepWild } from "./src/game/wildlife.js";
 import { stepViews } from "./src/game/views.js";
@@ -8,7 +14,7 @@ import { stepStreet } from "./src/game/street_life.js";
 import { createAntics, stepAntics, TOUCHES, drawWorn } from "./src/game/antics.js";
 import { padLight } from "./src/engine/pad_light.js";
 import { keepTime } from "./src/game/sway.js";
-import { rememberEvents } from "./src/game/deeds.js";
+import { deed, rememberEvents } from "./src/game/deeds.js";
 import { addFx, createEffects, stepEffects } from "./src/game/effects.js";
 import { drawBars, hintFor as glance, stepDirector } from "./src/game/director.js";
 import { loadAssetBundle, SKINS } from "./src/engine/assets.js";
@@ -84,7 +90,7 @@ import { ghostAt, loadRecords, newRun, openTrail, settleRun, traceRun, writeReco
 import { createResults, drawResults, stepResults } from "./src/game/results.js";
 import { secretHint, SECRETS, secretMissed, secretsFound, stepSecret } from "./src/game/secrets.js";
 import { attachStrays, minutesNow, previously, stepStrays } from "./src/game/strays.js";
-import { keep } from "./src/game/collection.js";
+import { fishLeft, keep, keepMedal } from "./src/game/collection.js";
 import { boredNoise } from "./src/game/title_life.js";
 import { drawTrailMap } from "./src/game/trail_map.js";
 import { createPace } from "./src/engine/pace.js";
@@ -143,6 +149,9 @@ const els = {
   titleHints: document.getElementById("title-device-hints"),
   confirmNew: document.getElementById("screen-confirm-new"),
   extras: document.getElementById("screen-extras"),
+  shelf: document.getElementById("screen-shelf"),
+  stickerNote: document.getElementById("sticker-note"),
+  titleClip: document.getElementById("title-clip"),
   cutaway: document.getElementById("screen-cutaway"),
   cutawayVideo: document.getElementById("cutaway-video"),
   cutawaySpeaker: document.getElementById("cutaway-speaker"),
@@ -202,6 +211,8 @@ let records = loadRecords();
 let mapOpen = 0; // how long the pause map has been up
 const pace = createPace();
 let practiceMode = false;
+let visit = null; // somewhere he went from Extras, and which page to put him back on
+let roll = null; // everybody he met, going past
 let currentLevelIndex = 0;
 let currentSectionIndex = 0;
 let bannerTimeout = 0;
@@ -216,6 +227,8 @@ const inputManager = createInputManager({
   getSettings: () => save.settings,
   onAnyInput: () => {
     audio.unlock();
+    stopTitleClip();
+    if (mode === "title") titleState.t0 = titleState.t;
     updateTitleDeviceHints();
   },
   onPadLost: () => {
@@ -279,6 +292,7 @@ function showOverlay(targetEl) {
     els.title,
     els.confirmNew,
     els.extras,
+    els.shelf,
     els.stamp,
     els.opening,
     els.cutaway,
@@ -312,6 +326,7 @@ function showSaveNotice(msg) {
 function persistSave() {
   if (practiceMode) return { ok: true, reason: "practice_isolated", message: "" };
   if (save.progress?.campaign?.left) save.progress.campaign.left["last:visit"] = minutesNow();
+  if (save.progress?.collection) bringForward(save);
   const res = writeSave(save, { practiceMode });
   if (!res.ok && res.message) {
     showSaveNotice(res.message);
@@ -425,6 +440,7 @@ function syncHud() {
 }
 
 function refreshTitleMenu() {
+  if (titleState) titleState.have = null;
   const target = resolveContinueTarget(save.progress);
   const valid = hasCommittedSave(save) || Boolean(save.progress.campaign?.pendingEventId) ||
     Boolean(target.checkpointId && target.checkpointId !== DEFAULT_CAMPAIGN.checkpointId);
@@ -497,7 +513,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
   const levelMeta = LEVELS[currentLevelIndex];
   currentSectionIndex = Math.max(0, Math.min(levelMeta.sections.length - 1, sectionIdx));
-  const sec = cloneLevel(levelMeta.sections[currentSectionIndex]);
+  const sec = cloneLevel(visit?.section || levelMeta.sections[currentSectionIndex]);
   const level = {
     ...sec,
     id: levelMeta.id,
@@ -511,9 +527,11 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     sectionIndex: sec.index,
     sectionName: sec.name,
     sectionRole: sec.role,
+    journey: practiceMode ? 1 : save.progress.campaign.journey || 1,
   };
+  if (level.boss) level.boss.tricky = Boolean(visit?.tricky || level.journey > 1);
 
-  if (!run || run.levelId !== level.levelId || (sectionIdx === 0 && !carry?.kept)) run = newRun(level.levelId, sectionIdx === 0 && !checkpointId);
+  if (!run || (visit && !carry) || run.levelId !== level.levelId || (sectionIdx === 0 && !carry?.kept)) run = newRun(level.levelId, Boolean(visit?.record) || (sectionIdx === 0 && !checkpointId));
   else if (!carry) run.whole = false;
   results = null;
   hideStageBanner();
@@ -521,10 +539,10 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   attachStory(level);
   attachStrays(level, save.progress.campaign);
   const checkpoint = checkpointId ? level.checkpoints?.find((cp) => cp.id === checkpointId) : null;
-  const spawn = checkpoint ? { x: checkpoint.x, y: checkpoint.y } : level.spawn;
+  const spawn = checkpoint ? { x: checkpoint.x, y: checkpoint.y } : visit?.at || level.spawn;
   if (checkpoint) checkpoint.activated = true;
   // Nobody should ever stand in front of a gap without the move it was built for.
-  const player = createPlayer(spawn, { ...abilitiesBefore(currentLevelIndex, currentSectionIndex, save.progress.abilities), ...carry?.kept?.abilities });
+  const player = createPlayer(spawn, { ...abilitiesBefore(currentLevelIndex, currentSectionIndex, save.progress.abilities), ...(visit?.all && { airDash: true, doubleJump: true }), ...carry?.kept?.abilities });
   for (const i of carry?.kept?.coins || []) if (level.coins[i]) level.coins[i].collected = true;
   for (const i of carry?.kept?.pickups || []) if (level.pickups[i] && level.pickups[i].kind !== "heart") level.pickups[i].collected = true;
   for (const i of carry?.kept?.met || []) if (level.companions[i]) level.companions[i].triggered = true;
@@ -595,7 +613,10 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     save.progress.campaign.left.hat = i;
     if (fresh) persistSave();
   };
-  gameState.onDuck = () => (run.duck = true);
+  gameState.onDuck = () => {
+    if (!run.duck) deed(gameState, "duckling");
+    run.duck = true;
+  };
   gameState.yarn = createYarn(level, left[`yarn:${level.levelId}`] === "yes");
   gameState.onYarn = () => {
     if (practiceMode) return;
@@ -823,16 +844,18 @@ function leaveOpeningCard() {
 }
 
 /** Nothing saved is touched until the card has been clicked past. */
-const beginAgain = () => {
+const beginAgain = (journey = 1) => {
   audio.unlock();
-  startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => showOpeningCard(startNewCampaignRun));
+  startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => showOpeningCard(() => startNewCampaignRun(journey)));
 };
 
-function startNewCampaignRun() {
+function startNewCampaignRun(journey = 1) {
   practiceMode = false;
+  visit = null;
+  bringForward(save);
   save.progress.unlockedLevel = 1;
-  save.progress.campaign = structuredClone(DEFAULT_CAMPAIGN);
-  save.progress.abilities = { airDash: false, doubleJump: false };
+  save.progress.campaign = { ...structuredClone(DEFAULT_CAMPAIGN), journey };
+  save.progress.abilities = { airDash: journey > 1, doubleJump: journey > 1 };
   save.progress.fairies = { foundIds: [], legacyIds: [], banked: 0, spentCount: 0 };
   save.progress.resume = { levelIndex: 0, sectionIndex: 0 };
   persistSave();
@@ -960,7 +983,8 @@ function carryPast() {
   mode = "playing";
   const at = level.checkpoints.findIndex((c) => c.id === gameState.respawnId);
   const next = level.checkpoints.slice(at + 1).find((c) => !c.activated && c.id);
-  if (next) backToLantern(player.maxHp, next.id);
+  if (goneToSee()) visitDone();
+  else if (next) backToLantern(player.maxHp, next.id);
   else if (boss && level.finaleRound === 1) startFlight();
   else if (boss && level.finaleRound === 2) startGust();
   else completeSectionOrStage();
@@ -1021,6 +1045,13 @@ function settleBoss() {
     persistSave();
   }
 
+  if (goneToSee()) {
+    gameState.scriptedTransition = true;
+    gameState.pendingAdvanceTimer = 2.4;
+    gameState.pendingAdvanceAction = "visit";
+    showStageBanner(passed ? "Right past. Again." : `${boss.name} would like it noted that it was close.`);
+    return;
+  }
   if (level.finaleRound === 1) {
     gameState.scriptedTransition = true;
     showStageBanner(passed ? "It missed. Enormously. So it picks you up." : "It has had enough. So it picks you up.", 3);
@@ -1096,6 +1127,7 @@ function startThrowScene() {
   hideStageBanner();
   skipHeld = 0;
   inputManager.clearAll();
+  if (!practiceMode && keep(save, "moments", "throw")) persistSave();
   throwScene = createThrowScene(Boolean(save.settings.reducedMotion));
   els.hud.classList.add("hidden");
   showCompanionCue(null);
@@ -1127,7 +1159,59 @@ function heldToSkip(pad, dt) {
   return skipHeld > 0.6;
 }
 
+/** One room or one moment, not a whole place. */
+const goneToSee = () => Boolean(visit && visit.kind !== "place");
+
+function goVisit(v, levelIndex, sectionIndex) {
+  practiceMode = true;
+  visit = v;
+  startLevel(levelIndex, sectionIndex);
+}
+
+/** Back to the page he came from. Nothing he did out there went into the save. */
+function endVisit() {
+  const page = visit?.page;
+  mode = "title";
+  practiceMode = false;
+  visit = null;
+  loop.setPaused(false);
+  hideStageBanner();
+  showCompanionCue(null);
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  titleMusic();
+  titleState.t0 = titleState.t;
+  refreshTitleMenu();
+  if (page === "levels") {
+    populateLevels();
+    showOverlay(els.levels);
+    els.levelGrid.querySelector("button")?.focus();
+  } else if (page) openShelf(page);
+  else showOverlay(els.title);
+}
+
+function visitDone() {
+  if (!visit?.record) return endVisit();
+  rememberPlace();
+  const { level, stageTimer } = gameState;
+  const sum = settleRun(run, { time: stageTimer, par: 0, fishThere: level.coins.length }, records[visit.record]);
+  records[visit.record] = sum.record;
+  writeRecords(records);
+  showResults(createResults(level.levelId, visit.name, sum, { calm: Boolean(save.settings.reducedMotion), fairyHere: false, secretsOf: 0 }));
+}
+
+function showResults(card) {
+  results = card;
+  mode = "results";
+  hideStageBanner();
+  showCompanionCue(null);
+  inputManager.clearAll();
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+}
+
 function completeSectionOrStage() {
+  if (goneToSee()) return visitDone();
   rememberPlace();
   const levelMeta = LEVELS[currentLevelIndex];
   if (currentSectionIndex < levelMeta.sections.length - 1) {
@@ -1148,6 +1232,7 @@ function completeSectionOrStage() {
 
 /** The card first, then whatever was coming. The Bay has its own ending and gets no marks. */
 function completeStage() {
+  if (goneToSee()) return visitDone();
   const { level, score, coins, stageTimer, player } = gameState;
   const nextIndex = Math.min(LEVELS.length - 1, currentLevelIndex + 1);
 
@@ -1177,22 +1262,25 @@ function completeStage() {
   records[level.levelId] = sum.record;
   writeRecords(records);
   const theirs = lvl.sections.find((s) => s.fairy)?.fairy.id;
-  results = createResults(level.levelId, plainName(level), sum, {
+  const medal = medalFor(stageTimer, level.parTime, run.whole);
+  if (!practiceMode) {
+    if (medal) keepMedal(save, level.levelId, medal);
+    if (run.whole && stageTimer > level.parTime * 3) deed(gameState, "slow");
+    persistSave();
+  }
+  showResults(createResults(level.levelId, plainName(level), sum, {
+    medal,
+    got: { river: "otter", trees: "squirrel", owl_finale: "owl" }[level.levelId],
     calm: Boolean(save.settings.reducedMotion),
     fairyHere: Boolean(theirs),
     secrets: secretsHere().length,
-    clue: secretMissed(level.levelId, { secrets: secretsHere() })?.clue || "",
+    clue: secretMissed(level.levelId, { secrets: secretsHere() }, journeyNow())?.clue || "",
     fairy: Boolean(save.progress.fairies?.foundIds?.includes(theirs)),
-  });
-  mode = "results";
-  hideStageBanner();
-  showCompanionCue(null);
-  inputManager.clearAll();
-  els.hud.classList.add("hidden");
-  els.touch.classList.add("hidden");
+  }));
 }
 
 function finishStage() {
+  if (goneToSee()) return endVisit();
   const { level, score, coins, player } = gameState;
   const nextIndex = Math.min(LEVELS.length - 1, currentLevelIndex + 1);
 
@@ -1203,16 +1291,7 @@ function finishStage() {
   });
 
   if (practiceMode) {
-    picture(() => {
-      mode = "title";
-      practiceMode = false;
-      showCompanionCue(null);
-      els.hud.classList.add("hidden");
-      els.touch.classList.add("hidden");
-      titleMusic();
-      showOverlay(els.title);
-      refreshTitleMenu();
-    });
+    picture(endVisit);
     return;
   }
 
@@ -1234,6 +1313,18 @@ function triggerStrandedStinger() {
   beginScene();
 }
 
+/** The last line has been said. Then everybody goes past once, and then the credits as they always were. */
+function startRoll(then) {
+  mode = "roll";
+  roll = createRoll(save, Boolean(save.settings.reducedMotion));
+  roll.then = then;
+  hideStageBanner();
+  showOverlay(null);
+  els.hud.classList.add("hidden");
+  audio.setBgmTheme("everybody", { saveOffset: false });
+  beginScene();
+}
+
 function finishStrandedStinger() {
   stingerState = null;
   showPress(null);
@@ -1243,6 +1334,14 @@ function finishStrandedStinger() {
     recordContinueTarget(save.progress, LEVELS.length - 1, 0);
     persistSave();
   }
+  practiceMode = false;
+  visit = null;
+  startRoll(showLastCredits);
+}
+
+function showLastCredits() {
+  roll = null;
+  showPress(null);
   mode = "credits";
   const knocked = messMade(save.progress.campaign.left);
   const line = document.getElementById("credits-knocked");
@@ -1436,14 +1535,18 @@ function stepStamp(dt) {
 
 const TITLE_NOISE = { paw: () => audio.sfx.clink(1), floor: () => audio.sfx.thud(0.35), back: () => audio.sfx.thud(0.2) };
 function updateGame(dt) {
+  stepStickerNote(dt);
   if (mode === "title") {
     const before = titleState.t - (titleState.t0 || 0);
     stepTitleState(titleState, dt);
+    titleState.have ??= onShow(save);
     titleState.far = save.progress.campaign?.stingerSeen ? 8 : save.progress.unlockedLevel;
     if (!save.settings.reducedMotion) TITLE_NOISE[boredNoise(before, titleState.t - (titleState.t0 || 0))]?.();
+    stepTitleClip();
     stepMenu();
     return;
   }
+  if (els.titleClip.src) stopTitleClip();
 
   if (mode === "stamp" || mode === "tvoff") {
     stepStamp(dt);
@@ -1522,6 +1625,11 @@ function updateGame(dt) {
       showPress(null);
       limbFlash.onDone();
     }
+    return;
+  }
+
+  if (mode === "roll" && roll) {
+    if (stepScene(dt, false) || stepRoll(roll, dt)) roll.then();
     return;
   }
 
@@ -1657,7 +1765,8 @@ function updateGame(dt) {
     if (state.pendingAdvanceTimer === 0) {
       const action = state.pendingAdvanceAction;
       state.pendingAdvanceAction = null;
-      if (action === "flight") startFlight();
+      if (action === "visit") visitDone();
+      else if (action === "flight") startFlight();
       else if (action === "gust") startGust();
       return;
     }
@@ -1781,6 +1890,11 @@ function updateGame(dt) {
     state.companionCueTimer = 5;
     playtest.note("secret", level.key, player.x);
   }
+  if (watchHim(state, dt)) persistSave();
+  if (!practiceMode) {
+    if (stepMoments(state, save)) persistSave();
+    if (stepShop(state, dt)) return openShop();
+  }
   if (events.some((e) => e.type === "passed")) settleBoss();
   if (boss && events.some((e) => e.type === "crystalHome") && hitBoss(boss, world)) handleBossDefeated();
   if (player.hp <= 0) {
@@ -1838,7 +1952,8 @@ function updateGame(dt) {
     yowls.push({ x: sx, y: sy, w: 16, h: 16, vx: player.facing * 350, life: 0.65 });
     rings.push({ x: sx + 8, y: sy + 8, r: 4, life: 0.25, maxLife: 0.25, color: "#45e0d0" });
     audio.sfx.yowl(TOUCHES[save.settings.skin]?.voice);
-    answerYowl(state, audio);
+    deed(state, "yowled");
+    if (answerYowl(state, audio, () => deed(state, "rude")) && !practiceMode) save.progress.campaign.deeds.yowled ||= 1;
   }
 
   for (let i = yowls.length - 1; i >= 0; i--) {
@@ -2114,6 +2229,7 @@ function updateGame(dt) {
     // The end is there every time he walks to it, not only the first.
     const greeted = practiceMode ? state.practiceBaySeen : save.progress.campaign.bayPrincipalsSeen;
     const atTheEnd = atGoal(level, player);
+    if (atTheEnd && goneToSee()) return visitDone();
     if (atTheEnd && allBayPrincipalsSeen(greeted)) {
       playCutaway(stillEventFor("epilogue"), { onComplete: triggerStrandedStinger });
       return;
@@ -2200,6 +2316,9 @@ function render(alpha) {
   } else if (mode === "tvoff") {
     renderTitleScreen(ctx, titleState, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H, bundle, Boolean(save.settings.highContrast));
     drawTvOff(ctx, stamp.t, bundle.images.still_stamp_logo, VIEW_W, VIEW_H);
+  } else if (mode === "roll" && roll) {
+    renderSparkCreditsBackdrop(ctx, bundle, roll.calm, VIEW_W, VIEW_H);
+    drawRoll(ctx, roll, VIEW_W, VIEW_H);
   } else if (mode === "credits") {
     renderSparkCreditsBackdrop(ctx, bundle, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H);
   } else if (mode === "cutaway" && cutawayState) {
@@ -2288,6 +2407,125 @@ const loop = createGameLoop({
   },
 });
 
+/** Left alone for a minute, the title remembers something he has done. Any touch and it is the title again. */
+const CLIP_AFTER = 60;
+let clipBroken = false;
+function stopTitleClip() {
+  if (!els.titleClip.src) return;
+  els.titleClip.pause();
+  els.titleClip.removeAttribute("src");
+  els.titleClip.load();
+  els.titleClip.classList.add("hidden");
+  titleState.t0 = titleState.t - 14; // back on the table, and nearly bored again
+}
+function stepTitleClip() {
+  if (els.titleClip.src) return;
+  if (clipBroken || save.settings.reducedMotion || els.title.classList.contains("hidden") || titleState.transitioning || titleState.t - (titleState.t0 || 0) < CLIP_AFTER) return;
+  const seen = MOMENTS.filter((m) => m.film && save.progress.collection?.moments?.includes(m.id));
+  if (!seen.length) return;
+  const m = seen[Math.floor(Math.random() * seen.length)];
+  const v = els.titleClip;
+  v.muted = true;
+  v.src = `./assets/media/moments/${m.id}.mp4`;
+  v.onended = stopTitleClip;
+  v.onerror = () => {
+    if (!v.src) return;
+    clipBroken = true;
+    stopTitleClip();
+  };
+  v.onplaying = () => v.classList.remove("hidden");
+  v.play().catch(stopTitleClip);
+}
+
+/** Something he has earned, slapped on in the corner. One at a time, and only when nothing is being said. */
+let stickerRest = 1;
+let stickerUp = 0;
+function stepStickerNote(dt) {
+  if (stickerUp > 0) {
+    stickerUp -= dt;
+    if (stickerUp <= 0) els.stickerNote.classList.add("hidden");
+    return;
+  }
+  stickerRest -= dt;
+  if (stickerRest > 0 || practiceMode || !["playing", "title"].includes(mode) || !bundle?.images.ss_stickers || (mode === "title" ? els.title.classList.contains("hidden") : gameState?.postcard || gameState?.entrance)) return;
+  stickerRest = 1.5;
+  const s = nextSticker(save);
+  if (!s) return;
+  persistSave();
+  const c = els.stickerNote.querySelector("canvas");
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, c.width, c.height);
+  drawSheet(g, "ss_stickers", s.cell, c.width / 2, c.height - 1, { scale: 2 });
+  els.stickerNote.querySelector("span").textContent = s.name;
+  els.stickerNote.classList.remove("hidden");
+  audio.sfx.stamp();
+  stickerUp = 3.4;
+}
+
+/* ---------- Extras: the pages ---------- */
+let shopOpen = false;
+const extras = createExtras({
+  levels: LEVELS,
+  getSave: () => save,
+  getRecords: () => records,
+  audio,
+  clock: formatTime,
+  actions: {
+    moment(m) {
+      const i = LEVELS.findIndex((l) => l.sections.some((s) => s.key === m.key));
+      const sec = LEVELS[i].sections.findIndex((s) => s.key === m.key);
+      const go = () => {
+        practiceMode = true;
+        visit = { kind: "moment", page: "moments", all: true, at: m.scene ? null : { x: m.x, y: m.y } };
+        if (m.scene === "throw") visitThrow(i);
+        else startLevel(i, sec);
+      };
+      if (whenReady(i, go)) go();
+    },
+    remix(r) {
+      goVisit({ kind: "remix", page: "harder", all: true, section: r.section, name: r.section.name, record: `remix_${r.levelId}` }, LEVELS.findIndex((l) => l.levelId === r.levelId), 0);
+    },
+    rematch(id) {
+      const [l, s, at] = { otter: [2, 5], squirrel: [3, 4], owl: [5, 1, "cp_finale_crystals"] }[id];
+      const cp = at && LEVELS[l].sections[s].checkpoints.find((c) => c.id === at);
+      goVisit({ kind: "again", page: "harder", all: true, tricky: true, at: cp ? { x: cp.x, y: cp.y } : null, name: LEVELS[l].sections[s].boss.name, record: `again_${id}` }, l, s);
+    },
+    film(id) {
+      practiceMode = true;
+      visit = { kind: "film", page: "gallery" };
+      const play = () => playCutaway(id, { practiceOnly: true, onComplete: endVisit });
+      if (whenReady(LEVELS.length - 1, play)) play();
+    },
+    readMakingOf() {
+      if (keep(save, "scenes", "making")) persistSave();
+    },
+    buy(toy) {
+      const c = save.progress.collection;
+      if (fishLeft(save) < toy.price || !keep(save, "toys", toy.id)) return audio.sfx.uiBack();
+      c.spent += toy.price;
+      persistSave();
+      audio.sfx.coin(6);
+    },
+  },
+});
+async function openShelf(page) {
+  els.shelf.querySelector(".btn-close").textContent = page === "shop" ? "Bye" : "Back";
+  await bundle.need(LEVELS.length).catch(() => {});
+  extras.open(page);
+  showOverlay(els.shelf);
+  (els.shelf.querySelector("#shelf-body button") || els.shelf.querySelector(".btn-close")).focus();
+}
+/** He sat down in front of the stall. The world waits. */
+function openShop() {
+  shopOpen = true;
+  mode = "paused";
+  loop.setPaused(true);
+  inputManager.clearAll();
+  audio.sfx.bellRing();
+  openShelf("shop");
+}
+
 function visitThrow(levelIndex) {
   startLevel(levelIndex, LEVELS[levelIndex].sections.length - 1);
   startThrowScene();
@@ -2303,10 +2541,7 @@ function populateLevels() {
       btn.type = "button";
       btn.className = className;
       btn.innerHTML = label;
-      btn.addEventListener("click", () => {
-        practiceMode = true;
-        startLevel(idx, sectionIdx);
-      });
+      btn.addEventListener("click", () => goVisit({ kind: "place", page: "levels" }, idx, sectionIdx));
       return btn;
     };
     const card = document.createElement("div");
@@ -2322,6 +2557,7 @@ function populateLevels() {
       const fresh = btn.cloneNode(true);
       fresh.addEventListener("click", () => {
         practiceMode = true;
+        visit = { kind: "place", page: "levels" };
         if (whenReady(idx, () => fresh.click())) visitThrow(idx);
       });
       parts.appendChild(fresh);
@@ -2442,9 +2678,10 @@ function journeySoFar() {
 }
 
 /** Which of the three here he has, counting this visit. */
+const journeyNow = () => (practiceMode ? 1 : save.progress.campaign.journey || 1);
 const secretsHere = () => {
   const { levelId } = LEVELS[currentLevelIndex];
-  const had = secretsFound(levelId, save.progress.collection).map((s) => s.id);
+  const had = secretsFound(levelId, save.progress.collection, journeyNow()).map((s) => s.id);
   return [...new Set([...had, ...(run?.secrets || [])])];
 };
 
@@ -2621,6 +2858,7 @@ function bindUI() {
   els.btnNewGame.addEventListener("click", () => {
     lastModalReturnFocusId = "btn-new-game";
     document.getElementById("confirm-journey").textContent = journeySoFar();
+    document.getElementById("second-journey").classList.toggle("hidden", !finished(save));
     showOverlay(els.confirmNew);
     document.getElementById("btn-cancel-new")?.focus();
   });
@@ -2630,13 +2868,13 @@ function bindUI() {
     els.btnNewGame?.focus();
   });
 
-  document.getElementById("btn-confirm-new").addEventListener("click", () => {
-    beginAgain();
-  });
+  document.getElementById("btn-confirm-new").addEventListener("click", () => beginAgain(1));
+  document.getElementById("btn-second-journey").addEventListener("click", () => beginAgain(2));
 
   els.btnContinue.addEventListener("click", () => {
     audio.unlock();
     practiceMode = false;
+    visit = null;
     const { levelIndex, sectionIndex, checkpointId } = resolveContinueTarget(save.progress);
     const recap = previously(LEVELS[levelIndex].levelId, save.progress.campaign?.left);
     const resume = () => {
@@ -2655,6 +2893,11 @@ function bindUI() {
     resume();
   });
 
+  let extrasFocus = "btn-levels";
+  els.extras.addEventListener("click", (e) => {
+    if (e.target.id?.startsWith("btn-")) extrasFocus = e.target.id;
+  });
+  document.getElementById("shelf-buttons").append(...extras.buttons(openShelf));
   document.getElementById("btn-extras").addEventListener("click", () => {
     lastModalReturnFocusId = "btn-extras";
     showOverlay(els.extras);
@@ -2719,12 +2962,20 @@ function bindUI() {
   });
   els.btnCreditsWaterfront?.addEventListener("click", () => {
     practiceMode = false;
+    visit = null;
     startLevel(LEVELS.length - 1, 0);
   });
 
   document.querySelectorAll(".btn-close").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (mode === "paused") {
+      if (shopOpen) {
+        shopOpen = false;
+        resumePlay();
+      } else if (btn.dataset.close === "screen-shelf" || ["screen-levels", "screen-skins", "screen-tutorial"].includes(btn.dataset.close)) {
+        if (btn.dataset.close === "screen-shelf") titleMusic();
+        showOverlay(els.extras);
+        document.getElementById(extrasFocus)?.focus();
+      } else if (mode === "paused") {
         showOverlay(els.pause);
       } else if (mode === "credits") {
         mode = "title";
@@ -2756,6 +3007,7 @@ function bindUI() {
   });
   document.getElementById("btn-quit-title").addEventListener("click", () => {
     playtest.note("quit", gameState?.level.key, gameState?.player.x);
+    if (visit) return endVisit();
     mode = "title";
     practiceMode = false;
     loop.setPaused(false);

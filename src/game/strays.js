@@ -5,7 +5,7 @@
  */
 import { isPlatformSolid } from "../engine/physics.js";
 import { drawCast } from "./cast.js";
-import { didIt } from "./deeds.js";
+import { deed, didIt } from "./deeds.js";
 import { fishTotal, brokenLimbs, messMade } from "./left_behind.js";
 import { box } from "./pieces.js";
 import { drawSheet } from "./sheets.js";
@@ -140,6 +140,7 @@ export function stepStrays(state, dt, say, { sfx, campaign, keep }) {
   for (const it of level.lost || []) {
     if (it.told || Math.abs(mid - it.x) > 34 || Math.abs(feet - it.y) > 60) continue;
     it.told = true;
+    deed(state, "found_lost");
     if (it.cell >= PHONE && it.cell < TIE) sfx.alarm?.();
     return void speak({ who: "smudge", speaker: "Lost property", line: it.text }, 4.6);
   }

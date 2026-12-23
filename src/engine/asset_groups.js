@@ -43,11 +43,9 @@ export const NOT_DRAWN = new Set([
   "spark_squirrel_anim", "spark_otter_cloud_proj",
   "ss_cover_background", "ss_cover_background_tall",
   "ss_lookout_night", "ss_lookout_snow",
-  "ss_mural",
   "ss_postcard_1",
   "ss_postcard_6",
   "ss_sky_3", "ss_sky_6",
-  "ss_sky_7", "ss_sky_8", "ss_souvenirs",
-  "ss_stamps", "ss_stickers",
-  "ss_ui_pieces", "ss_valley_map",
+  "ss_sky_7", "ss_sky_8",
+  "ss_valley_map",
 ]);

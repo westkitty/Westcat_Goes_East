@@ -27,6 +27,12 @@ export const SKINS = {
     unlock: "Defeat Crystalline Owl",
     filter: "hue-rotate(250deg) saturate(1.3) contrast(1.06)",
   },
+  smores: {
+    id: "smores",
+    name: "The Legendary S'mores Cat",
+    unlock: "Find all 21 secrets",
+    filter: "sepia(0.55) saturate(1.6) hue-rotate(-18deg) brightness(0.86)",
+  },
 };
 
 function loadImage(src, tries = 2) {

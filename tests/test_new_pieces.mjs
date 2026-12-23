@@ -122,8 +122,8 @@ test("Start shows the card, and only leaving the card begins the run", () => {
   const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /In Duncan, BC, the legendary S'mores Cat/);
-  assert.match(app, /showOpeningCard\(startNewCampaignRun\)/);
-  assert.equal(app.match(/startNewCampaignRun\(\)/g).length, 1, "nothing else starts a run directly");
+  assert.match(app, /showOpeningCard\(\(\) => startNewCampaignRun\(journey\)\)/);
+  assert.equal(app.match(/startNewCampaignRun\(journey\)/g).length, 1, "nothing else starts a run directly");
 });
 
 test("what anybody says is at the top, never along the floor", () => {

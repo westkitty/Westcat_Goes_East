@@ -7,6 +7,7 @@
  * - 4th-plane foreground silhouette framing (1.22x parallax)
  */
 
+import { drawShop } from "./toys.js";
 import { drawPeek, drawPosters, drawStrays } from "./strays.js";
 import { drawYarn } from "./yarn.js";
 import { drawPostcard } from "./postcard.js";
@@ -412,6 +413,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
 
   drawStrays(ctx, state, cam, elapsed, vw);
+  drawShop(ctx, state, cam, vw, elapsed);
   drawMemos(ctx, level, cam, elapsed, Boolean(settings.reducedMotion));
 
   // 6. Checkpoints & Torii Goal Shrine

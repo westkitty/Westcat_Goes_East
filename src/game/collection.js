@@ -2,7 +2,7 @@
  * Everything he keeps, in one place in the save: secrets, hats, stickers, medals, photographs,
  * souvenirs and toys. Old saves simply start with none.
  */
-export const EMPTY_COLLECTION = Object.freeze({ secrets: [], hats: [], hat: null, stickers: [], medals: {}, photos: [], moments: [], bosses: [], toys: [], spent: 0, rare: [], scenes: [] });
+export const EMPTY_COLLECTION = Object.freeze({ secrets: [], hats: [], hat: null, stickers: [], medals: {}, photos: [], moments: [], bosses: [], toys: [], spent: 0, rare: [], scenes: [], fairies: [] });
 const names = (v, most = 200) => (Array.isArray(v) ? [...new Set(v.filter((s) => typeof s === "string" && s.length > 0 && s.length < 60))].slice(0, most) : []);
 const MEDALS = ["bronze", "silver", "gold"];
 
@@ -14,7 +14,7 @@ export function normalizeCollection(raw) {
   return {
     secrets: names(c.secrets), hats, hat: hats.includes(c.hat) ? c.hat : null, stickers: names(c.stickers), medals,
     photos: Array.isArray(c.photos) ? c.photos.filter((p) => p && typeof p === "object" && typeof p.key === "string").slice(-24) : [],
-    moments: names(c.moments), bosses: names(c.bosses), toys: names(c.toys), spent: Math.max(0, Math.trunc(Number(c.spent) || 0)), rare: names(c.rare), scenes: names(c.scenes),
+    moments: names(c.moments), bosses: names(c.bosses), toys: names(c.toys), spent: Math.max(0, Math.trunc(Number(c.spent) || 0)), rare: names(c.rare), scenes: names(c.scenes), fairies: names(c.fairies),
   };
 }
 

@@ -13,7 +13,9 @@
     <h1 class="sr-only">West Cat Goes East</h1>
     <div class="stage-frame">
       <canvas id="game-canvas" width="640" height="360" aria-label="West Cat Goes East game canvas"></canvas>
+      <video id="title-clip" class="title-clip hidden" muted playsinline preload="none" aria-hidden="true"></video>
       <button id="press-on" type="button" class="press-on hidden"><span id="press-on-key" class="press-key" aria-hidden="true">✕</span><span id="press-on-word">Next</span></button>
+      <div id="sticker-note" class="sticker-note hidden" role="status"><canvas width="144" height="84" aria-hidden="true"></canvas><span></span></div>
       <div id="song-chip" class="song-chip hidden" aria-live="off"></div>
       <div id="save-notice" class="save-notice hidden" role="status" aria-live="polite"></div>
       <!-- Everything anybody says goes along the top. The floor belongs to the cat. -->
@@ -74,6 +76,10 @@
             <button id="btn-cancel-new" type="button" class="btn btn-primary">Keep my journey</button>
             <button id="btn-confirm-new" type="button" class="btn btn-secondary">Start again</button>
           </div>
+          <div id="second-journey" class="hidden">
+            <p class="results-summary">Or go round again with everything you've earned. The secrets have moved. The bosses have been practising.</p>
+            <div class="menu-actions"><button id="btn-second-journey" type="button" class="btn btn-secondary">Second journey</button></div>
+          </div>
         </div>
       </section>
 
@@ -85,6 +91,7 @@
             <button type="button" class="btn btn-ghost btn-close" data-close="screen-extras">Back</button>
           </div>
           <p class="results-summary">Nothing here changes your journey.</p>
+          <div class="extras-columns">
           <div class="menu-actions vertical">
             <button id="btn-levels" type="button" class="btn btn-primary">Visit a Place</button>
             <button id="btn-watch-opening" type="button" class="btn btn-secondary">Watch the Opening</button>
@@ -93,6 +100,19 @@
             <button id="btn-tutorial" type="button" class="btn btn-ghost">How to Play</button>
             <button id="btn-credits" type="button" class="btn btn-ghost">Credits</button>
           </div>
+          <div id="shelf-buttons" class="menu-actions vertical"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Everything he has to show for it: one screen, many pages -->
+      <section id="screen-shelf" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-labelledby="shelf-title">
+        <div class="modal-card shelf-card-frame">
+          <div class="modal-head">
+            <h2 id="shelf-title"></h2>
+            <button type="button" class="btn btn-ghost btn-close" data-close="screen-shelf">Back</button>
+          </div>
+          <div id="shelf-body" class="shelf-body"></div>
         </div>
       </section>
 

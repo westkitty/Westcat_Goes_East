@@ -26,6 +26,15 @@ const ROUNDS = {
   ],
   squirrel: [["throw", "rush", "winded"], ["throw", "slam", "slam", "winded"], ["throw", "throw", "roll", "winded"]],
 };
+/** For anybody who wants another go. New order, same fair warnings. */
+const TRICKS = {
+  otter: [
+    ["hop", "puff:low", "puff:high", "slide", "slide", "winded"],
+    ["twister", "puff:high", "swing", "puff:low", "twister", "winded"],
+    ["gust", "slide", "gust", "hop", "twister", "slide", "winded"],
+  ],
+  squirrel: [["throw", "throw", "rush", "throw", "rush", "winded"], ["slam", "throw", "slam", "slam", "winded"], ["throw", "throw", "roll", "rush", "roll", "winded"]],
+};
 const WINDED = { otter: 2.3, squirrel: 1.8 };
 const feet = (b) => b.y + b.h;
 const mid = (b) => b.x + b.w / 2;
@@ -137,14 +146,16 @@ const MOVES = {
 };
 
 function begin(boss, player) {
+  const rounds = boss.tricky ? TRICKS : ROUNDS;
+  boss.facing ??= towards(boss, player);
   if (!boss.plan?.length) {
     if (boss.kind === "otter") {
       boss.part = Math.min(3, (boss.round ||= 0) + 1);
-      boss.plan = boss.round >= 3 ? ["breath", "winded"] : [...ROUNDS.otter[boss.round]];
+      boss.plan = boss.round >= 3 ? ["breath", "winded"] : [...rounds.otter[boss.round]];
       boss.short = boss.round >= 3 ? 1.1 : 0;
     } else {
       boss.part = Math.min(3, (boss.tier || 0) + 1);
-      boss.plan = [...ROUNDS.squirrel[boss.part - 1]];
+      boss.plan = [...rounds.squirrel[boss.part - 1]];
       boss.short = 0;
     }
   }

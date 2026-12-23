@@ -221,7 +221,8 @@ export function stepOwl(level, owl, player, dt, events = []) {
     }
   } else if (owl.state === "dazed" && owl.timer <= 0) {
     owl.state = "away";
-    owl.timer = OWL.rest;
+    // A trick it has picked up since: every other miss, it comes straight back round.
+    owl.timer = owl.tricky && owl.misses % 2 === 1 ? 0.1 : OWL.rest;
   }
 
   if ((owl.state === "dive" || owl.state === "skim") && player.invulnTimer <= 0) {

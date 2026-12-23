@@ -6,6 +6,8 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {loadRecords,newRun,openTrail,settleRun} from '../src/game/records.js';
+import {medalFor} from '../src/game/rewards.js';
+import {keepMedal} from '../src/game/collection.js';
 import {createResults} from '../src/game/results.js';
 import * as S from '../src/ui/storage.js';
 import * as L from '../src/levels/index.js';
@@ -20,13 +22,13 @@ import {recordSectionVisit,recordLegComplete} from '../src/game/journal.js';
 
 const src=fs.readFileSync(new URL('../app.js', import.meta.url),'utf8');
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+1);assert.ok(i>=0&&j>i);return src.slice(i,j)};
-const code=cut('function refreshTitleMenu()', '\nfunction playCutaway(')+'\n'+cut('function completeStage()', '\nfunction triggerStrandedStinger')+'\n'+cut('  els.btnContinue.addEventListener(', '\n  document.getElementById("btn-extras")');
+const code=cut('function refreshTitleMenu()', '\nfunction playCutaway(')+'\n'+cut('function completeStage()', '\nfunction triggerStrandedStinger')+'\n'+cut('  els.btnContinue.addEventListener(', '\n  let extrasFocus');
 const makeStore=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
 function launch(storage) {
  const manager=S.createSaveManager(storage);const save=manager.loadSave();
  const el={classList:{toggle(){},add(){},remove(){}},focus(){},addEventListener(_,h){ctx.fire=h;}};
  const ctx={createEffects:()=>({}),MUSIC_TRACKS:{},bossTune,tuneFor,newRun,openTrail,settleRun,createResults,writeRecords(){},records:loadRecords(makeStore()),run:null,results:null,arrive(){},echoOf(){},playtest:{note(){}},pace:{isLight:()=>false},structuredClone,attachStory,WHY,stillEventFor,setHome,placeCast,createWorld,throwScene:null,flight:null,limbFlash:null,bundle:{ready:()=>true},rememberPlace(){},fishIn:()=>0,fishOf:()=>1,startLimbFlash(done){ctx.cutaway={id:"limbs",h:{onComplete:done}};},...L,save,DEFAULT_CAMPAIGN:S.DEFAULT_CAMPAIGN,hasCommittedSave:S.hasCommittedSave,els:{stageBanner:el,btnContinue:{...el},btnPlay:el,btnNewGame:el,hud:el,touch:el},createPlayer:p=>({...p,maxHp:9,hp:9}),persistSave:()=>assert.ok(manager.writeSave(save,{practiceMode:ctx.practiceMode}).ok),
-  audio:{unlock(){},setBgmTheme(){},setBed(){},hush(){},setRoom(){},setRain(){}},bedFor(){},sceneIdFor(){},loop:{setPaused(){}},VIEW_W:640,VIEW_H:360,createCamera(){return {};},inputManager:{poll:()=>({}),clearAll(){}},recordSectionVisit,recordLegComplete,showCompanionCue(){},showOverlay(){},syncTouchControlsVisibility(){},syncHud(){},showStageBanner(){},hideStageBanner(){},createFeel:()=>({mood:{}}),createAntics,TOUCHES,createYarn:()=>null,secretsHere:()=>[],secretMissed:()=>null,attachStrays(){},minutesNow:()=>1,previously:()=>null,startPostcard(){},showCard(){},snapCamera(){},
+  audio:{unlock(){},setBgmTheme(){},setBed(){},hush(){},setRoom(){},setRain(){}},bedFor(){},sceneIdFor(){},loop:{setPaused(){}},VIEW_W:640,VIEW_H:360,createCamera(){return {};},inputManager:{poll:()=>({}),clearAll(){}},recordSectionVisit,recordLegComplete,showCompanionCue(){},showOverlay(){},syncTouchControlsVisibility(){},syncHud(){},showStageBanner(){},hideStageBanner(){},createFeel:()=>({mood:{}}),createAntics,TOUCHES,createYarn:()=>null,secretsHere:()=>[],secretMissed:()=>null,attachStrays(){},minutesNow:()=>1,previously:()=>null,visit:null,titleState:{},goneToSee:()=>false,journeyNow:()=>1,medalFor,keepMedal,deed(){},endVisit(){},showResults(card){ctx.results=card;},startPostcard(){},showCard(){},snapCamera(){},
   playCutaway:(id,h)=>ctx.cutaway={id,h},practiceMode:false,mode:'title',gameState:null,currentLevelIndex:0,currentSectionIndex:0};
  vm.createContext(ctx);vm.runInContext(code,ctx);return ctx;
 }

@@ -6,7 +6,7 @@
 
 import { inked } from "./ink.js";
 import { drawCast, hasCast } from "./cast.js";
-import { boredom, drawOutNote, drawSouvenirs, drawTitleSky, HOME, PANES } from "./title_life.js";
+import { boredom, drawMuralOutside, drawOutNote, drawSouvenirs, drawTitleSky, HOME, PANES } from "./title_life.js";
 
 function drawImg(ctx, img, dx, dy, dw, dh, alpha = 1) {
   if (!img) return false;
@@ -42,6 +42,7 @@ export function renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, h
 
   const far = titleState?.far || 1;
   if (!highContrast) drawTitleSky(ctx, far);
+  if (titleState?.have?.mural) drawMuralOutside(ctx, titleState.have.gold);
 
   // Something pink drifts past the window now and then. Nobody at the table would notice.
   const pass = (t % 23) - 9;
@@ -80,7 +81,7 @@ export function renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, h
     ctx.drawImage(imgs.spark_title_nameplate, -39, -14, 78, 28);
     ctx.restore();
   }
-  if (!highContrast) drawSouvenirs(ctx, far);
+  if (!highContrast) drawSouvenirs(ctx, titleState?.have, t);
 
   // The name arrives once, with a bump, and points the way he is going.
   const wordmark = highContrast || reducedMotion ? imgs.spark_wordmark_alt : imgs.spark_wordmark_primary;

@@ -49,12 +49,28 @@ export const SECRETS = {
     { id: "trap", key: "bay", x: 3290, y: 304, how: "yowl", sheet: C, row: 6, sound: "peep", clue: "Shout into the crab trap by the paper boat.", line: "It wasn't a trap. It was a doughnut shop." },
   ],
 };
+/** The second time round they have all moved, and nothing says where to. */
+const AGAIN = {
+  laptop: ["office3", 1012, 480], cooler: ["office1", 3611, 208], copier: ["office3", 790, 784],
+  box: ["duncan3", 3569, 1124], meter: ["duncan5", 1774, 432], mailbox: ["duncan3", 6927, 1124],
+  duck: ["river3", 853, 224], frog: ["river4", 9020, 304], bottle: ["river4", 10880, 304],
+  hole: ["trees2", 3249, 304], mushroom: ["trees1", 702, 208], cone: ["trees4", 4279, 160],
+  button: ["trestle3", 3304, 192], lantern: ["trestle3", 3714, 192], spikes: ["trestle3", 4334, 304],
+  book: ["owl1", 2352, 304], goat: ["owl1", 6114, 304], rocks: ["owl2", 4136, 724],
+  smore: ["bay", 5434, 304], crab: ["bay", 1420, 304], trap: ["bay", 4560, 304],
+};
 export const ALL_SECRETS = Object.entries(SECRETS).flatMap(([levelId, list]) => list.map((s) => ({ ...s, levelId })));
-export const secretsFound = (levelId, collection) => (SECRETS[levelId] || []).filter((s) => collection?.secrets?.includes(s.id));
-export const secretMissed = (levelId, collection) => (SECRETS[levelId] || []).find((s) => !collection?.secrets?.includes(s.id)) || null;
+/** What is hidden in a place on this journey, and where. */
+export const secretsIn = (levelId, journey = 1) => (SECRETS[levelId] || []).map((s) => {
+  if (journey < 2) return s;
+  const [key, x, y] = AGAIN[s.id];
+  return { ...s, id: `${s.id}_2`, key, x, y, lift: 0, clue: `It moved. ${key === s.key ? "Not far." : "A long way."}`, line: `It moved. ${s.line}` };
+});
+export const secretsFound = (levelId, collection, journey = 1) => secretsIn(levelId, journey).filter((s) => collection?.secrets?.includes(s.id));
+export const secretMissed = (levelId, collection, journey = 1) => secretsIn(levelId, journey).find((s) => !collection?.secrets?.includes(s.id)) || null;
 const STILL_FOR = 1.1;
 
-const mine = (state) => (state.secrets ??= (SECRETS[state.level.levelId] || []).filter((s) => s.key === state.level.key).map((s) => ({ ...s, wait: 0, found: false, t: 0, old: Boolean(state.saveRef?.progress?.collection?.secrets?.includes(s.id)) })));
+const mine = (state) => (state.secrets ??= secretsIn(state.level.levelId, state.level.journey).filter((s) => s.key === state.level.key).map((s) => ({ ...s, wait: 0, found: false, t: 0, old: Boolean(state.saveRef?.progress?.collection?.secrets?.includes(s.id)) })));
 
 /** The nearest one he hasn't found, for his eyes and for the camera. */
 export function secretHint(state) {

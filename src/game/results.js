@@ -1,13 +1,18 @@
 /** The card at the end of a level, laid on whatever came down over it. Numbers count, then stamps land. */
+import { MEDAL_CELL } from "./rewards.js";
+import { drawSheet } from "./sheets.js";
 import { drawCurtain } from "./curtains.js";
 
 const INK = "#1c1626";
 const FONT = "ui-monospace, Menlo, Consolas, monospace";
 const COLORS = { ARRIVED: "#5a6b8c", PROMPT: "#2f7f96", "WELL FED": "#b9652a", NOSY: "#8a3f7a", LEGENDARY: "#c22f4b" };
+/** Which rubber stamp. The last three are for whoever he got past. */
+const STAMPS = { ARRIVED: 0, PROMPT: 1, "WELL FED": 2, NOSY: 3, LEGENDARY: 4 };
+const WHO = { otter: 5, squirrel: 6, owl: 7 };
 const COUNT = 0.9;
 const GAP = 0.42;
 
-export const createResults = (levelId, name, sum, { calm = false, fairy = false, fairyHere = true, secrets = 0, clue = "" } = {}) => ({ levelId, name, sum, calm, fairy, fairyHere, secrets, clue, t: calm ? 9 : 0, landed: 0, leaving: 0, stamps: ["ARRIVED", ...sum.stamps] });
+export const createResults = (levelId, name, sum, { calm = false, fairy = false, fairyHere = true, secrets = 0, secretsOf = 3, clue = "", medal = null, got = null } = {}) => ({ levelId, name, sum, calm, fairy, fairyHere, secrets, secretsOf, clue, medal, got, t: calm ? 9 : 0, landed: 0, leaving: 0, stamps: ["ARRIVED", ...sum.stamps] });
 
 /** True once he has finished with it. A press first finishes the counting, then turns the page. */
 export function stepResults(r, dt, pressed, audio) {
@@ -119,7 +124,7 @@ export function drawResults(ctx, r, vw, vh) {
     ["TIME", sum.whole ? clock(sum.time * k) : "came in halfway", sum.faster ? "NEW BEST" : sum.best !== null ? `best ${clock(sum.best)}` : ""],
     ["FISH", `${Math.round(sum.fish * k)} of ${sum.fishThere}`, ""],
     ...(r.fairyHere ? [["FAIRY", r.fairy ? "found him" : "still in there", ""]] : []),
-    ["SECRETS", `${Math.round(r.secrets * k)} of 3`, ""],
+    ...(r.secretsOf ? [["SECRETS", `${Math.round(r.secrets * k)} of ${r.secretsOf}`, ""]] : []),
   ];
   rows.forEach(([a, b, c], i) => {
     const y = -h / 2 + 76 + i * 25;
@@ -143,6 +148,20 @@ export function drawResults(ctx, r, vw, vh) {
     ctx.rotate(big ? -0.2 : [-0.12, 0.07, -0.05, 0.1][i]);
     ctx.scale(2 - age, 2 - age);
     ctx.globalAlpha = 0.9 * age;
+    // A real rubber stamp: too much ink, and never quite straight.
+    const pic = STAMPS[word];
+    if (drawSheet(ctx, "ss_stamps", pic, 0, big ? 30 : 16, { scale: big ? 1.5 : 1 })) {
+      if (age >= 1) for (let k2 = 0; k2 < 7; k2++) {
+        ctx.fillStyle = COLORS[word];
+        const a = k2 * 2.4 + i;
+        ctx.fillRect(Math.round(Math.cos(a) * (big ? 48 : 33)), Math.round(Math.sin(a) * (big ? 44 : 28) - 9), 1 + (k2 % 3), 1 + (k2 % 2));
+      }
+      ctx.fillStyle = "#fbf3df";
+      ctx.fillRect(big ? -58 : -44, big ? 32 : 17, big ? 116 : 88, big ? 20 : 15);
+      text(word, 0, big ? 48 : 29, big ? 19 : 13, COLORS[word], "center", "900");
+      ctx.restore();
+      continue;
+    }
     ctx.strokeStyle = COLORS[word];
     ctx.lineWidth = 3;
     const half = big ? 74 : 45;
@@ -152,6 +171,12 @@ export function drawResults(ctx, r, vw, vh) {
     text(word, 0, big ? 7 : 5, big ? 21 : 14, COLORS[word], "center", "900");
     ctx.restore();
   }
+  // The medal goes on last, on a pin, and swings.
+  if (r.medal && r.landed >= r.stamps.length) {
+    const s = r.calm ? 9 : r.t - COUNT - 0.3 - r.stamps.length * GAP;
+    if (s > -0.2) drawSheet(ctx, "ss_ui_pieces", MEDAL_CELL[r.medal], w / 2 - 34, -h / 2 + 128, { scale: 1.6, rotation: r.calm ? 0 : Math.sin(s * 5) * 0.3 * Math.exp(-Math.max(0, s) * 1.4) });
+  }
+  if (r.got && WHO[r.got] !== undefined && r.landed) drawSheet(ctx, "ss_stamps", WHO[r.got], w / 2 - 90, -h / 2 + 118, { rotation: 0.14, alpha: 0.85 });
   if (r.landed >= r.stamps.length && (r.calm || Math.floor(r.t * 1.6) % 2)) text("East ▶", w / 2 - 20, -h / 2 + 30, 15, INK, "right", "900");
   ctx.restore();
 }
