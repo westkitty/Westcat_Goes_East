@@ -9,12 +9,15 @@ const CELL = 64;
 const COLS = 4;
 const P = Object.fromEntries(POSES.map((name, i) => [name, 16 + i]));
 const { blink: BLINK, blinkTail: BLINK_TAIL, nap: NAP, loaf: LOAF } = P;
+export const BLINKS = new Set([BLINK, BLINK_TAIL]);
 const hold = (cell, n) => Array(n).fill(cell);
 const still = (...cells) => ({ cells, fps: 1, loop: false });
 
 export const SMUDGE_CLIPS = {
-  idle: { cells: [...hold(8, 9), BLINK, ...hold(8, 5), ...hold(9, 7), BLINK_TAIL, ...hold(9, 3)], fps: 7, loop: true, breath: 1 },
-  sit: { cells: [...hold(9, 8), BLINK_TAIL, ...hold(9, 5), ...hold(8, 9), BLINK], fps: 7, loop: true, breath: 1 },
+  idle: { cells: [...hold(8, 9), BLINK, ...hold(8, 5), ...hold(9, 7), BLINK_TAIL, ...hold(9, 3)], fps: 7, loop: true, breath: 1, uneven: true },
+  sit: { cells: [...hold(9, 8), BLINK_TAIL, ...hold(9, 5), ...hold(8, 9), BLINK], fps: 7, loop: true, breath: 1, uneven: true },
+  // Rain in his face, or the sun.
+  squint: { cells: [...hold(P.squintSit, 12), 8, 8, ...hold(P.squintSit, 7), BLINK, 8, 8, 8], fps: 7, loop: true, breath: 1 },
   idle_groom: { cells: [8, P.lick, P.lickDown, P.lick, P.lickDown, P.lick, P.lickDown, P.lick, P.lick, 8, 8], fps: 5, loop: true },
   idle_stretch: { cells: [12, P.stretch, ...hold(P.stretchDeep, 5), P.stretch, 12], fps: 6, loop: false },
   // Straight down the lens. He does not blink first.

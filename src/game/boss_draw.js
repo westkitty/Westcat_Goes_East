@@ -3,6 +3,7 @@
  * everything here only looks at them.
  */
 import { drawOwlShadow } from "./owl_shadow.js";
+import { turning } from "./sway.js";
 import { TELL } from "./boss_brains.js";
 import { drawSheet, loopCell, onceCell, picture } from "./sheets.js";
 
@@ -26,6 +27,7 @@ function otterPose(b, t) {
     case "slide": return tell ? [M, u < 0.75 ? 8 : 12, { shiver: true }] : [M, loopCell(13, 2, 9, b.t)];
     case "puff": case "gust": case "twister": return tell ? [A, Math.min(3, Math.floor(u * 4)), { swell: u * 0.08 }] : [A, onceCell(4, 2, 7, b.t)];
     case "breath": return tell ? [A, Math.min(3, Math.floor(u * 5)), { swell: u * 0.42 }] : [A, loopCell(4, 2, 9, b.t), { swell: 0.3 * Math.max(0, 1 - b.t / 1.5), shiver: true }];
+    case "hiccup": return tell ? [A, Math.min(3, Math.floor(u * 5)), { swell: u * 0.36 }] : [A, b.t < 0.2 ? 4 : 13, { swell: -0.06 * Math.max(0, 1 - b.t * 3) }];
     case "swing": return tell ? [A, 8, { shiver: u > 0.6 }] : [A, onceCell(9, 3, 9, b.t)];
     case "winded": return [A, b.t < 0.5 ? 12 : b.smug && b.t > 1.6 ? 14 : 13, { pant: true }];
     default: return [M, loopCell(0, 4, 5, t)];
@@ -56,13 +58,17 @@ export function drawLocalBoss(ctx, state, cam, t) {
   const done = b.defeated || b.passed;
   if (b.passed) b.bowed = (b.bowed || 0) + 1 / 60;
   if (b.glued) b.sulk = (b.sulk || 0) + 1 / 60;
+  // Out of the fight, or out of breath, he still watches him go by.
+  const watching = done || (b.state === "winded" && b.phase === "act");
+  const facing = watching && !b.climb ? (state.player.x + 14 < b.x + b.w / 2 ? -1 : 1) : b.facing;
   const [sheet, cell, o = {}] = b.kind === "otter" ? otterPose(b, t) : squirrelPose(b, t);
   const x = b.x + b.w / 2 - cam.x + (o.shiver && !calm ? Math.round(Math.sin(t * 60) * 1.4) : 0);
   const foot = b.y + b.h - cam.y;
   if (!b.climb) px(ctx, "rgba(8, 12, 24, 0.35)", x - 24, (b.baseY ?? b.y) + b.h - cam.y - 2, 48, 4);
   const pant = o.pant ? Math.sin(t * 7) * 0.025 : Math.sin(t * 3) * 0.012;
   const swell = 1 + (o.swell || 0);
-  drawSheet(ctx, sheet, cell, x, foot + 1, { flip: b.facing < 0, scaleX: swell - pant, scaleY: 1 + (o.swell || 0) * 0.6 + pant, flash: b.hurtTimer > 0.3 });
+  const turn = turning(b, facing);
+  drawSheet(ctx, sheet, cell, x, foot + 1, { flip: turn < 0, scaleX: (swell - pant) * Math.abs(turn), scaleY: 1 + (o.swell || 0) * 0.6 + pant, flash: b.hurtTimer > 0.3 });
 
   // No bar over his head. He just looks more and more tired.
   const tired = done ? 0 : Math.min(3, Math.ceil(((b.maxHp || 0) - b.hp) / 2) + (b.state === "winded" && b.phase === "act" ? 1 : 0));
@@ -80,7 +86,7 @@ export function drawLocalBoss(ctx, state, cam, t) {
 
 function drawTell(ctx, b, x, foot, t) {
   const u = Math.min(1, b.t / TELL[b.state]);
-  if (["puff", "gust", "twister", "breath"].includes(b.state)) {
+  if (["puff", "gust", "twister", "breath", "hiccup"].includes(b.state)) {
     // He breathes in for a good while first, and it is not subtle. High goes in high, low goes in low.
     const at = b.state === "puff" && b.how === "high" ? 58 : b.state === "breath" ? 40 : 16;
     const n = b.state === "breath" ? 12 : 6;

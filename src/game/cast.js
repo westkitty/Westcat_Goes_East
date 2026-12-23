@@ -5,13 +5,14 @@
  */
 
 import { recolour } from "../engine/tint.js";
-import { edgeOf, lightNow } from "./light.js";
-import { prepareSmudge, SMUDGE_CLIPS } from "./smudge_sheet.js";
+import { edgeOf, hourNow, lightNow, shapeOf } from "./light.js";
+import { BLINKS, prepareSmudge, SMUDGE_CLIPS } from "./smudge_sheet.js";
 
 const CAST = ["timbit", "ember", "dexter", "fairy"];
 const INK = "#1c1626";
 const sheets = {}; // "who" or "smudge:skin" -> canvas
 let bare = null; // Smudge before any ink, for the coats he picks up on the way
+let eyes = null; // only the blue of his eyes, for when it's dark
 const info = {};
 
 function inked(img, filter = null) {
@@ -41,6 +42,23 @@ function inked(img, filter = null) {
   return out;
 }
 
+/** Every blue pixel he owns is in his eyes. */
+function onlyEyes(pic) {
+  const c = document.createElement("canvas");
+  c.width = pic.width;
+  c.height = pic.height;
+  const g = c.getContext("2d");
+  g.drawImage(pic, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const [r, , b, a] = d.data.subarray(i, i + 4);
+    const eye = a > 200 && b > 120 && b - r > 40;
+    d.data.set(eye ? [198, 244, 255, 255] : [0, 0, 0, 0], i);
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+
 export function loadCast(images, meta, skins = {}) {
   for (const who of CAST) {
     const img = images[`cast_${who}`];
@@ -52,6 +70,7 @@ export function loadCast(images, meta, skins = {}) {
   const smudge = prepareSmudge(images.westcat_atlas);
   info.smudge = { anchor: [32, 63], clips: SMUDGE_CLIPS };
   bare = smudge;
+  eyes = onlyEyes(smudge);
   sheets.smudge = inked(smudge);
   for (const [id, skin] of Object.entries(skins)) {
     if (skin.filter) sheets[`smudge:${id}`] = inked(smudge, skin.filter);
@@ -81,7 +100,9 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
   const meta = info[who];
   const clip = meta?.clips[clipName] || meta?.clips.idle;
   if (!sheet || !clip) return false;
-  const cell = o.cell === undefined ? clipCell(clip, t) : Math.max(0, Math.min(clip.frames - 1, o.cell));
+  let cell = o.cell === undefined ? clipCell(clip, t) : Math.max(0, Math.min(clip.frames - 1, o.cell));
+  // He doesn't blink every time round, or it would be a clock.
+  if (clip.uneven && (Math.floor((t * clip.fps) / clip.frames) * 37) % 5 < 2) while (cell > 0 && BLINKS.has(clip.cells[cell])) cell -= 1;
   const [ax, ay] = meta.anchor;
   const at = clip.cells?.[cell];
   const sx = (at === undefined ? cell : at % 4) * 64;
@@ -96,7 +117,7 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
   ctx.scale((o.flip ? -1 : 1) * (o.scaleX ?? 1), o.scaleY ?? 1);
   const lag = Math.round(o.tail || 0);
   const blit = (from) => {
-    if (lag && TAILED.has(clipName) && !hitch) {
+    if (lag && (TAILED.has(clipName) || (who === "smudge" && TAIL_UP.has(at))) && !hitch) {
       // The tail arrives a little after the rest of him. Whole pixels, column by column.
       ctx.drawImage(from, sx, sy + 46, 64, 18, -ax, 46 - ay, 64, 18);
       ctx.drawImage(from, sx + 20, sy, 44, 46, 20 - ax, -ay, 44, 46);
@@ -104,11 +125,26 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
     } else ctx.drawImage(from, sx, sy, 64, 64, -ax, -ay - swell - hitch, 64, 64 + swell);
   };
   blit(sheet);
-  // Whatever light there is in this place catches the side of him that faces it.
-  const edge = o.alpha === undefined ? edgeOf(sheet, Boolean(o.flip)) : null;
-  if (edge) {
-    ctx.globalAlpha *= lightNow().much;
-    blit(edge);
+  if (o.alpha === undefined && lightNow()) {
+    const full = ctx.globalAlpha;
+    // The colour of the hour gets into his coat,
+    const now = hourNow();
+    if (now) {
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.globalAlpha = full * now.much;
+      blit(shapeOf(sheet, now.rgb));
+      ctx.globalCompositeOperation = "source-over";
+    }
+    // and whatever light there is in this place catches the side of him that faces it.
+    const edge = edgeOf(sheet, Boolean(o.flip));
+    if (edge) {
+      ctx.globalAlpha = full * lightNow().much;
+      blit(edge);
+    }
+    if (o.glint && who === "smudge") {
+      ctx.globalAlpha = full * o.glint;
+      blit(eyes);
+    }
   }
   ctx.restore();
   return true;
@@ -128,6 +164,7 @@ export function headOf(clipName, t, cell) {
 }
 
 const TAILED = new Set(["run", "walk", "dash", "jump", "fall", "push", "wall_jump"]);
+const TAIL_UP = new Set([9, 17, 22, 27, 28]); // sitting with it curled up beside him
 
 /** He never waits the same way twice running. Each row: until when, doing what. */
 const WAITING = [
@@ -177,15 +214,19 @@ export function smudgeClip(p, input, mood) {
   if (mood.still > 7) return { name: "sleep" };
   if (mood.swat > 0) return { name: "swat" };
   if (mood.still > 0.35 && mood.still < 5.4 && HEADS[mood.look]) return { name: HEADS[mood.look] };
-  for (const [until, name] of WAITING[mood.waits % WAITING.length]) if (mood.still < until) return { name };
-  return { name: "sit" };
+  for (const [until, name] of WAITING[mood.waits % WAITING.length]) if (mood.still < until) return { name: mood.squint && (name === "idle" || name === "sit") ? "squint" : name };
+  return { name: mood.squint ? "squint" : "sit" };
 }
 
 export const newMood = () => ({ clip: "idle", t: 0, cell: undefined, skid: 0, land: 0, wallJump: 0, still: 0, show: null, wasOnWall: 0, tail: 0, shake: 0, tilt: 0, windy: false, friend: false, lastVy: 0, bonk: false, hard: 0, shakeOff: 0, swat: 0, start: 0, settle: 0, grab: 0, lastSpeed: 0, proud: false, tired: false, look: null, wary: false, waits: 0 });
 
 export function stepMood(mood, p, input, dt) {
   // Rising, it drags below him; falling, it floats above; running, it bobs a beat late.
-  const pull = p.onGround ? (Math.abs(p.vx) > 95 ? Math.sin(mood.t * 22 - 1.1) * 1.6 : 0) : Math.max(-4, Math.min(4, -p.vy * 0.013));
+  // Sitting, it says what he thinks: a slow wave among friends, a hard flick when he's cross, a small one now and then.
+  mood.wag = (mood.wag || 0) + dt;
+  const w = mood.wag;
+  const says = mood.wary ? Math.sign(Math.sin(w * 11)) * 3 : mood.friend ? Math.sin(w * 2.4) * 3.4 : mood.twitch > 0 ? 3 : Math.sin(w * 0.9) > 0.55 ? Math.sin(w * 5) * 1.8 : 0;
+  const pull = p.onGround ? (Math.abs(p.vx) > 95 ? Math.sin(mood.t * 22 - 1.1) * 1.6 : mood.still > 0.3 ? says : 0) : Math.max(-4, Math.min(4, -p.vy * 0.013));
   mood.tail += (pull - mood.tail) * Math.min(1, dt * 13);
   // Head met ceiling. He'll be shaking that off when he lands.
   if (!p.onGround && mood.lastVy < -110 && p.vy >= 0 && p.vy < 30) mood.bonk = true;
@@ -206,7 +247,9 @@ export function stepMood(mood, p, input, dt) {
   if (p.onGround && mood.lastSpeed < 14 && speed >= 14 && Math.abs(input.moveX) > 0.3) mood.start = 0.09;
   if (p.onGround && mood.lastSpeed > 14 && speed <= 14 && Math.abs(input.moveX) < 0.1) mood.settle = 0.15;
   mood.lastSpeed = p.onGround ? speed : 99;
-  for (const k of ["skid", "land", "wallJump", "hard", "shakeOff", "swat", "start", "settle", "grab"]) mood[k] = Math.max(0, mood[k] - dt);
+  for (const k of ["skid", "land", "wallJump", "hard", "shakeOff", "swat", "start", "settle", "grab", "twitch"]) mood[k] = Math.max(0, (mood[k] || 0) - dt);
+  // A leap in rhythm is worth going all the way round for. It is only for show.
+  if (mood.roll > 0) mood.roll = p.onGround || p.wallDir || p.climbing || p.dashTimer > 0 ? 0 : Math.max(0, mood.roll - dt / 0.42);
   if (mood.wasOnWall && p.wallDir === 0 && p.vy < -120) mood.wallJump = 0.28;
   mood.wasOnWall = p.onGround ? 0 : p.wallDir;
   const next = smudgeClip(p, input, mood);

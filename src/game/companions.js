@@ -11,6 +11,7 @@
 
 import { readingTime } from "../ui/reading.js";
 import { drawCast } from "./cast.js";
+import { turning } from "./sway.js";
 import { FLOAT, footY, standX, surfaceUnder } from "./placement.js";
 
 export const COMPANION_PROFILES = {
@@ -114,8 +115,8 @@ const ACTS = {
 };
 
 /** A dark line where the paws meet the floor. It is what makes someone look stood there. */
-export function contactShadow(ctx, x, y, w = 34) {
-  ctx.fillStyle = "rgba(12, 10, 24, 0.42)";
+export function contactShadow(ctx, x, y, w = 34, much = 1) {
+  ctx.fillStyle = `rgba(12, 10, 24, ${(0.42 * much).toFixed(2)})`;
   ctx.fillRect(Math.round(x - w / 2), Math.round(y - 1), w, 3);
   ctx.fillRect(Math.round(x - w / 2 + 4), Math.round(y + 2), w - 8, 1);
 }
@@ -139,8 +140,10 @@ function drawFriend(ctx, c, state, camX, camY) {
   }
   const nervous = c.floor?.nervy && c.floor.nerve > 0.5;
   contactShadow(ctx, sx, sy);
-  if (nervous) return void drawCast(ctx, c.who, "puff_hiss", elapsed % 0.9, sx, sy, { flip: player.x < wx });
-  drawCast(ctx, c.who, clip, loop, sx, sy, { flip: player.x < wx });
+  const turn = turning(c, player.x < wx ? -1 : 1);
+  const o = { flip: turn < 0, scaleX: Math.abs(turn) };
+  if (nervous) return void drawCast(ctx, c.who, "puff_hiss", elapsed % 0.9, sx, sy, o);
+  drawCast(ctx, c.who, clip, loop, sx, sy, o);
 }
 
 /** Seconds until the wind turns nasty or the Owl commits; null when there is nothing to say. */

@@ -27,11 +27,76 @@ export const LIGHTS = {
 };
 
 let lit = null;
-/** Set at the start of a picture, cleared at the end, so menus and films are left alone. */
-export function setLight(scene) {
+let hour = null;
+/** Set at the start of a picture, cleared at the end, so menus and films are left alone. `air` is the colour of the hour. */
+export function setLight(scene, air = null) {
   lit = scene ? LIGHTS[scene] || null : null;
+  hour = lit && air ? { rgb: air.rgb.split(", ").map((v) => Math.round(v / 24) * 24).join(","), much: Math.min(0.55, air.much * 1.25) } : null;
 }
 export const lightNow = () => lit;
+export const hourNow = () => hour;
+
+/** Whatever is drawn in here stands beside a lamp: the edge facing it goes gold. */
+export function besideLamp(lamp, draw) {
+  if (!lamp || !lit) return draw();
+  const was = lit;
+  lit = { ...was, side: lamp.side, edge: "#ffcf73", much: Math.min(0.95, was.much * (1 - lamp.near) + 0.95 * lamp.near) };
+  draw();
+  lit = was;
+}
+
+const shapes = new WeakMap();
+/** The same picture as one flat colour, to lay over it thinly. Keeps the last few hours and forgets the rest. */
+export function shapeOf(pic, rgb) {
+  if (!shapes.has(pic)) shapes.set(pic, new Map());
+  const made = shapes.get(pic);
+  if (made.has(rgb)) return made.get(rgb);
+  if (made.size > 3) made.delete(made.keys().next().value);
+  const c = document.createElement("canvas");
+  c.width = pic.width;
+  c.height = pic.height;
+  const g = c.getContext("2d");
+  g.drawImage(pic, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  g.fillStyle = `rgb(${rgb})`;
+  g.fillRect(0, 0, c.width, c.height);
+  made.set(rgb, c);
+  return c;
+}
+
+/** The busiest pictures, calmed behind the way through: how much of the hour's haze goes over them. */
+const QUIET = { duncan6: 0.26, duncan3: 0.24, duncan4: 0.18, river4: 0.14, office2: 0.12, duncan5: 0.14, trees3: 0.12 };
+export function drawQuiet(ctx, level, rgb, vw, vh) {
+  const much = QUIET[level.key];
+  if (!much || !rgb) return;
+  const g = ctx.createLinearGradient(0, 0, 0, vh);
+  g.addColorStop(0, `rgba(${rgb}, 0)`);
+  g.addColorStop(0.35, `rgba(${rgb}, ${much})`);
+  g.addColorStop(0.85, `rgba(${rgb}, ${much})`);
+  g.addColorStop(1, `rgba(${rgb}, ${much * 0.4})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, vw, vh);
+}
+
+/** Dark enough for his eyes to catch what light there is. */
+const DARK = { duncan5: 0.5, duncan6: 0.7, trestle4: 0.5, trees5: 0.4, owl2: 0.9, bay: 0.4 };
+const DARK_ROOMS = { "The pantry": 0.7, "The knot-hole": 0.7, "The hollow trunk": 0.8, "Among the timbers": 0.5 };
+export const darkAt = (level, room, w) => Math.max(DARK[level.key] || 0, DARK_ROOMS[room] || 0, (w?.dark || 0) * 1.4);
+
+/** Three small clouds, then a pause. Everybody out on the mountain does it, never together. */
+const COLD = new Set(["owl1", "owl2"]);
+export function drawBreath(ctx, level, x, y, dir, t, seed = 0) {
+  if (!COLD.has(level.key)) return;
+  const u = ((t + seed * 0.83) % (2.7 + (seed % 5) * 0.13)) / 1.1;
+  if (u >= 1) return;
+  for (let i = 0; i < 3; i++) {
+    const v = u * 1.4 - i * 0.18;
+    if (v <= 0 || v >= 1) continue;
+    const r = 2 + Math.round(v * 4) - i;
+    ctx.fillStyle = `rgba(240, 247, 255, ${(0.5 * (1 - v)).toFixed(2)})`;
+    ctx.fillRect(Math.round(x + dir * (3 + v * 15 + i * 2)) - (r >> 1), Math.round(y - v * 6 + i) - (r >> 1), r, Math.max(1, r - 1));
+  }
+}
 
 const edges = new WeakMap();
 /** The bright edge for one picture, facing the light. Made once per picture, side and colour. */

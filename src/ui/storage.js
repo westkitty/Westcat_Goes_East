@@ -51,6 +51,7 @@ export const DEFAULT_SAVE = {
     autoRun: false,
     freeFalls: false,
     softWind: false,
+    oneButton: false,
     longSafety: false,
     gameSpeed: 1,
     highContrast: false,

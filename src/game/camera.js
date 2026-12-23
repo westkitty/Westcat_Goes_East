@@ -121,9 +121,19 @@ export function getCameraOffset(camera, alpha = 1) {
   let y = camera.prevY + (camera.y - camera.prevY) * alpha;
   if (camera.shakeTime > 0 && camera.shakeMag > 0) {
     const left = camera.shakeTime / (camera.shakeLength || camera.shakeTime);
-    const size = camera.shakeMag * left * left;
+    const size = camera.shakeMag * left * left * (camera.steady ?? 1);
     x += Math.sin(camera.clock * 71) * size;
     y += Math.cos(camera.clock * 89) * size;
   }
-  return { x: Math.round(x), y: Math.round(y) };
+  // `fx` is where it really is between two pixels: he is placed by that, so he doesn't jiggle against the picture.
+  return { x: Math.round(x), y: Math.round(y), fx: x, fy: y };
+}
+/** Just short of a drop he can't see the bottom of, a look over the edge. */
+export function overTheEdge(player, platforms, viewDown = 120) {
+  if (!player.onGround || Math.abs(player.vx) > 130) return null;
+  const feet = player.y + player.h;
+  const mid = player.x + player.w / 2;
+  const under = (x) => platforms.reduce((best, p) => (!p.hidden && x > p.x && x < p.x + p.w && p.y >= feet - 6 && p.y < best ? p.y : best), Infinity);
+  const down = under(mid + player.facing * 44) - feet;
+  return down > viewDown && down < 460 ? { x: player.facing * 26, y: Math.min(76, down - viewDown + 30) } : null;
 }

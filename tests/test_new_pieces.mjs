@@ -132,6 +132,6 @@ test("what anybody says is at the top, never along the floor", () => {
   const words = html.slice(html.indexOf('class="top-words"'), html.indexOf('id="hud"'));
   assert.match(words, /id="companion-cue"/);
   assert.match(words, /id="stage-banner"/);
-  assert.match(css, /\.top-words \{\s*position: absolute;\s*top: 44px;/);
+  assert.match(css, /\.top-words \{\s*position: absolute;\s*top: 52px;/);
   assert.match(css, /\.cutaway-screen \{[^}]*justify-content: flex-start;/);
 });

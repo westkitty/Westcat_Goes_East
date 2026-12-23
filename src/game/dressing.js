@@ -176,6 +176,8 @@ export function drawLoose(ctx, level, cam, feel) {
       ctx.translate(0, 6);
     }
     if (it.life < 0.5) ctx.globalAlpha = Math.max(0, it.life * 2);
+    // Not touched yet, and he is right there looking at it: it rocks a little.
+    if (it.kind === "mug" && !it.state && !feel?.reducedMotion && feel?.nose && Math.abs(feel.nose - it.x) < 120) ctx.rotate(Math.sin(feel.stillClock * 9) * 0.07 * Math.max(0, Math.sin(feel.stillClock * 1.7)));
     if (drawLooseRoom(ctx, it)) {
       ctx.restore();
       continue;
@@ -608,20 +610,19 @@ const behind = {
     const near = Math.abs(state.player.x - m.x) < (m.brave ?? 110) || (state.yowls || []).some((w) => Math.abs(w.x - m.x) < 60) || [...(state.bounces || [])].some(([p, at]) => state.elapsed - at < 0.4 && Math.abs(p.x + p.w / 2 - m.x) < 130);
     m.flown = near ? (m.flown ?? t) : m.flown;
     const u = m.flown === undefined ? 0 : t - m.flown;
-    if (u > 3) return;
+    if (u > 4) return;
     for (let i = 0; i < 5; i++) {
-      let px = x + i * 15 - 30 + u * (60 + i * 22);
-      let py = y - 7 - u * (90 + i * 24) + Math.sin(u * 3 + i) * 6;
+      // One goes, and then the rest notice.
+      const v = Math.max(0, u - [0.24, 0, 0.12, 0.36, 0.5][i]);
+      let px = x + i * 15 - 30 + v * (60 + i * 22);
+      let py = y - v * (90 + i * 24) + (v ? Math.sin(v * 3 + i) * 6 : 0);
       if (m.to) {
         // These ones have somewhere to be, and take the long way so he can see where.
-        const k = Math.min(1, u / 2.6);
+        const k = Math.min(1, v / 2.6);
         px = x + i * 15 - 30 + (m.to.x - m.x) * k;
-        py = y - 7 + (m.to.y - m.y) * k - Math.sin(k * Math.PI) * (26 + i * 5);
+        py = y + (m.to.y - m.y) * k - Math.sin(k * Math.PI) * (26 + i * 5);
       }
-      box(ctx, INK, px - 1, py - 1, 10, 7);
-      box(ctx, i % 2 ? "#9aa7b4" : "#c4ccd2", px, py, 8, 5);
-      box(ctx, INK, px + 8, py + 1 + (u ? 0 : Math.round(Math.sin(t * 4 + i * 2))), 3, 2);
-      if (u) box(ctx, "#e6ecef", px + 1, py - 4 + Math.sin(t * 34 + i) * 5, 5, 4);
+      drawBird(ctx, px, py, { flying: v ? 1 : 0, facing: v || i % 2 ? 1 : -1, t, seed: i + 2, scale: 1.5, grey: true });
     }
   },
   heron(ctx, m, x, y, t, state) {

@@ -73,8 +73,7 @@ export function drawTownsperson(ctx, id, x, feetY, t, faceLeft, face = "") {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(feetY));
   if (face === "gasp" && Math.sin(t * 16) > 0.4) ctx.translate(0, -2);
-  ctx.fillStyle = "rgba(8, 12, 24, 0.35)";
-  ctx.fillRect(-12, -2, 26, 3);
+
   if (faceLeft) ctx.scale(-1, 1);
   // The top half rises a pixel as they breathe; the boots stay put.
   ctx.drawImage(img, 0, 0, 50, 42, -25, -60 - breath, 50, 42 + breath);

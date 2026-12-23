@@ -84,7 +84,7 @@ export function spawnParticles(particles, x, y, color, count = 8, speed = 110) {
 }
 
 export function spawnFloatingText(popups, x, y, text, color = "#ffe047") {
-  popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+  popups.push({ x, y, text, color, life: 1.05, maxLife: 1.05 });
 }
 
 /** What the weather does to a paper bat. */

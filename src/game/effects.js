@@ -41,7 +41,7 @@ export function breakUp(state, look, x, y, count = 6, o = {}) {
     const q = wobble(e.n + 0.5);
     e.pieces.push({
       cell: cells[i % cells.length], x: x + (r - 0.5) * (o.wide || 30), y: y - q * (o.tall || 24), vx: (o.vx || 0) + (r - 0.5) * (o.force || 260),
-      vy: -(90 + q * (o.up || 190)), angle: r * 6, spin: (r - 0.5) * 16, life: o.life || 9, still: 0, scale: 0.7 + q * 0.4,
+      vy: -(90 + q * (o.up || 190)), angle: r * 6, spin: (r - 0.5) * 16, life: o.life || 16, still: 0, scale: 0.7 + q * 0.4,
     });
   }
 }

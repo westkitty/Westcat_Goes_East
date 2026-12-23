@@ -142,7 +142,20 @@ export function renderSparkOverlayHudProps(ctx, bundle, state, camX, camY) {
     if (x < -30 || x > 1960) continue;
     // Each one bobs a little after the one beside it, so a row of them runs like a wave.
     const bob = state.settings?.reducedMotion ? 0 : Math.round(Math.sin((state.elapsed || 0) * 3.2 - c.x * 0.02) * 1.5);
-    if (imgs.spark_treat_sheet) ctx.drawImage(inked(imgs.spark_treat_sheet, 16, 4, 28, 20, 22, 16), Math.round(x) - 4, Math.round(c.y - camY) - 1 + bob);
+    if (!imgs.spark_treat_sheet) continue;
+    const pic = inked(imgs.spark_treat_sheet, 16, 4, 28, 20, 22, 16);
+    // They rock in the draught when he goes past.
+    const { player } = state;
+    const d = Math.hypot(player.x + 14 - c.x - 8, player.y + 15 - c.y - 8);
+    if (d < 74 && Math.abs(player.vx) + Math.abs(player.vy) > 90) c.rock = Math.max(c.rock || 0, 1 - d / 90);
+    if (!state.settings?.reducedMotion && c.rock > 0.05) {
+      c.rock *= 0.965;
+      ctx.save();
+      ctx.translate(Math.round(x) - 4 + pic.width / 2, Math.round(c.y - camY) - 1 + bob + pic.height / 2);
+      ctx.rotate(Math.sin((state.elapsed || 0) * 15) * 0.42 * c.rock);
+      ctx.drawImage(pic, -pic.width / 2, -pic.height / 2);
+      ctx.restore();
+    } else ctx.drawImage(pic, Math.round(x) - 4, Math.round(c.y - camY) - 1 + bob);
   }
 }
 

@@ -14,7 +14,7 @@ import { drawPeek, drawPosters, drawStrays } from "./strays.js";
 import { drawYarn } from "./yarn.js";
 import { drawPostcard } from "./postcard.js";
 import { drawLitter, drawWild, drawWindows } from "./wildlife.js";
-import { drawAir, drawCloudShadows, drawSkies, drawStreetLamps } from "./day.js";
+import { airAt, drawAir, drawCloudShadows, drawSkies, drawStreetLamps } from "./day.js";
 import { drawStreet, drawTraffic } from "./street_life.js";
 import { drawDuck, drawFlow, drawHead, drawUnder, drawWorn, entryShift, giveOf } from "./antics.js";
 import { drawBayHours } from "./showstopper_art.js";
@@ -29,18 +29,21 @@ import { drawEffects } from "./effects.js";
 import { softness } from "./director.js";
 import { drawFog } from "./fog.js";
 import { pulse, sway as nod } from "./sway.js";
-import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip } from "./feel.js";
+import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip, sagOf } from "./feel.js";
 import { drawGround, drawLedge, isGreen } from "./ground.js";
 import { drawHome, drawLocalBoss, drawOwl, drawScars } from "./boss_draw.js";
 import { drawStruck } from "./struck.js";
 import { drawSheet } from "./sheets.js";
 import { getCameraOffset, wideCorner, looksUp } from "./camera.js";
-import { drawCast, hasCast } from "./cast.js";
+import { drawCast, hasCast, headOf } from "./cast.js";
+import { footY, standX } from "./placement.js";
+import { roomAt } from "./score.js";
 import { contactShadow, drawCompanions } from "./companions.js";
-import { drawLamps, drawWash, setLight } from "./light.js";
+import { besideLamp, darkAt, drawBreath, drawLamps, drawQuiet, drawWash, setLight } from "./light.js";
+import { drawHangs } from "./hang.js";
 import { drawSecret } from "./secrets.js";
 import { drawNear } from "./near.js";
-import { drawGloom, drawRain } from "./weather.js";
+import { drawGloom, drawPuddles, drawRain } from "./weather.js";
 import { drawFlags, drawHazards, drawLoose, drawMarks, drawPaper, drawProps, drawWater, drawWind, owlTarget, viewDressing } from "./dressing.js";
 import { drawGiants, drawHarbour, viewPieces } from "./set_pieces.js";
 import { drawExit, drawLadder, drawPickup, drawPiece } from "./pieces.js";
@@ -194,7 +197,7 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
   const revealed = Boolean(state.revealed);
   const between = (now, before) => (before === undefined ? now : before + (now - before) * alpha);
   const px = Math.round((p.recycled ? p.x : between(p.x, p.prevX)) - camX) + giveOf(state, p);
-  let py = Math.round(between(p.y, p.recycled ? undefined : p.prevY) - camY);
+  let py = Math.round(between(p.y, p.recycled ? undefined : p.prevY) - camY) + sagOf(feel, p);
   if (px > seenW + 80 || px + p.w < -80 || py > seenH + 60) return;
   if (p.requiresReveal && !p.revealed) {
     // Faint dormant astral outline until the Resonator is awakened
@@ -298,6 +301,52 @@ export function renderGame(ctx, bundle, state, alpha) {
   }
 }
 
+/** The nearest lit lamp, which side of him it's on, and how near. */
+function lampBy({ lamps, player }, { x, y, w, h }) {
+  let best = null;
+  for (const l of lamps || []) {
+    const near = (1 - Math.hypot(l.x - x - w / 2, (l.y - 50 - y) * 0.6) / 130) * l.on;
+    if (near > (best?.near || 0.05) && player) best = { near, side: l.x < x + w / 2 ? -1 : 1 };
+  }
+  return best;
+}
+const faceAt = ([clip, t, x, y, o]) => {
+  const at = headOf(clip, t, o.cell);
+  return at && { x: x + (o.flip ? -1 : 1) * at.x, y: y + at.y };
+};
+/** Three hairs, quivering, for a third of a second. */
+function drawWhiskers(ctx, how, facing, left) {
+  const f = faceAt(how);
+  if (!f) return;
+  const shiver = Math.floor(left * 40) % 2;
+  ctx.fillStyle = "#fffaf0";
+  for (const [dy, tip] of [[12, -1], [14, 0], [16, 1]]) {
+    ctx.fillRect(Math.round(f.x + facing * 9) - (facing < 0 ? 4 : 0), Math.round(f.y + dy), 5, 1);
+    ctx.fillRect(Math.round(f.x + facing * 14) - (facing < 0 ? 3 : 0), Math.round(f.y + dy + tip + (shiver ? 1 : 0)), 4, 1);
+  }
+}
+function breathOf(ctx, level, how, facing, t) {
+  const f = faceAt(how);
+  if (f) drawBreath(ctx, level, f.x + facing * 10, f.y + 14, facing, t, 0);
+}
+
+/** After a boss: three soft gold arrows along the floor, towards the way out. */
+function drawWayOut(ctx, { player, level, wayOut, settings }, cam, t) {
+  const dir = level.goal.x > player.x ? 1 : -1;
+  if (Math.abs(level.goal.x - player.x) < 120) return;
+  const y = player.y + player.h - cam.y - 16;
+  for (let i = 0; i < 3; i++) {
+    const k = settings.reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(t * 5 - i * 0.9);
+    ctx.globalAlpha = Math.min(1, wayOut) * (0.35 + 0.6 * k);
+    const x = Math.round(player.x + 14 - cam.x + dir * (44 + i * 20));
+    for (const [c, o] of [["#1c1626", 1], ["#ffd447", 0]]) {
+      ctx.fillStyle = c;
+      for (let j = -5; j <= 5; j++) ctx.fillRect(x + dir * (5 - Math.abs(j)) - 2 - o, Math.round(y + j) - o, 5 + o * 2, 1 + o * 2);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 let hazy = null;
 /** Far things a little out of focus: the picture so far, drawn small and stretched back over itself. */
 function soften(ctx, much, vw, vh) {
@@ -364,12 +413,14 @@ function paintGame(ctx, bundle, state, alpha, z) {
     drawTraffic(ctx, state, cam, elapsed, vw);
   }
   drawPosters(ctx, state, cam, vw);
+  const air = airAt(level.key, Math.max(0, Math.min(1, (cam.x + 320) / level.width)));
+  if (!settings.highContrast) drawQuiet(ctx, level, air?.rgb, vw, vh);
   soften(ctx, softness(state), vw, vh);
 
   const art = bundle.images;
   const scene = sceneIdFor(level, Boolean(state.revealed));
-  setLight(lowQuality || settings.highContrast ? null : scene);
-  drawGloom(ctx, state.weather, vw, vh, Boolean(settings.reducedMotion));
+  setLight(lowQuality || settings.highContrast ? null : scene, air);
+  drawGloom(ctx, state.weather, vw, vh, Boolean(settings.reducedMotion), elapsed);
   if (scene === "trestle") drawGiants(ctx, art, cam, 192);
   if (scene === "bay") drawHarbour(ctx, art, cam, elapsed, Boolean(settings.reducedMotion));
   if (preparedFor !== level) {
@@ -388,6 +439,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     const lx = Math.round(lad.x - cam.x);
     if (lx > -40 && lx < vw + 40) drawLadder(ctx, lad, lx, Math.round(lad.y - cam.y), elapsed);
   }
+  if (!settings.highContrast) drawPuddles(ctx, state.weather, level, cam, elapsed, vw, air?.rgb, Boolean(settings.reducedMotion));
   drawWindows(ctx, state, cam, vw, vh);
   if (!settings.highContrast) drawLitter(ctx, state, cam, vw);
   drawStreetLamps(ctx, state, cam, vw);
@@ -420,6 +472,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
     for (let i = 0; i < 3; i++) ctx.fillRect(sx + 3 + i * 4, sy - 10, 3, 3);
   }
 
+  drawHangs(ctx, state, cam, elapsed);
+  if (state.wayOut > 0 && level.goal) drawWayOut(ctx, state, cam, elapsed);
   drawStrays(ctx, state, cam, elapsed, vw);
   drawShop(ctx, state, cam, vw, elapsed);
   drawMemos(ctx, level, cam, elapsed, Boolean(settings.reducedMotion));
@@ -482,10 +536,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
       ctx.fillStyle = "#8b867b";
       for (const d of [22, 25, 28]) ctx.fillRect(ex + 9, ey + d, 11, 1);
     }
-    if (e.kind !== "bat" && (!e.rides || e.onGround)) {
-      ctx.fillStyle = "rgba(8, 12, 24, 0.38)";
-      ctx.fillRect(ex + 2, ey + e.h - 2, e.w - 4, 3);
-    }
+    if (e.kind !== "bat" && (!e.rides || e.onGround)) contactShadow(ctx, ex + e.w / 2, ey + e.h, e.w + 2);
 
     ctx.save();
     ctx.translate(ex + 12, 0);
@@ -614,20 +665,15 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   const ix = player.prevX + (player.x - player.prevX) * alpha;
   const iy = player.prevY + (player.y - player.prevY) * alpha;
-  const px = Math.round(ix - cam.x) + entryShift(state);
-  const py = Math.round(iy - cam.y);
+  const px = Math.round(ix - (z > 1 ? cam.x : cam.fx)) + entryShift(state);
+  const sag = player.onGround ? sagOf(feel, player.standingPlatform) : 0;
+  const py = Math.round(iy) - cam.y + sag;
 
   const groundY = findGroundYBelow(player, level.platforms);
   if (groundY !== null) {
     const dist = Math.max(0, groundY - (iy + player.h));
     const ratio = Math.max(0, 1 - dist / 140);
-    if (ratio > 0.08) {
-      ctx.save();
-      ctx.fillStyle = `rgba(8, 12, 24, ${(0.42 * ratio).toFixed(2)})`;
-      const sw = Math.round((player.w - 4) * (0.45 + 0.55 * ratio));
-      ctx.fillRect(Math.round(px + player.w * 0.5 - sw * 0.5), Math.round(groundY - cam.y - 2), sw, 3);
-      ctx.restore();
-    }
+    if (ratio > 0.08) contactShadow(ctx, px + player.w * 0.5, Math.round(groundY - cam.y) + sag, Math.round((player.w + 2) * (0.45 + 0.55 * ratio)), ratio);
   }
 
   const past = state.ghostNow;
@@ -665,8 +711,19 @@ function paintGame(ctx, bundle, state, alpha, z) {
         scaleY: player.scaleY * puffed,
         rotation: shove ? player.facing * 0.14 : lean + (feel.mood.tilt || 0) + (state.antics?.petT > 0 ? Math.sin(elapsed * 5) * 0.05 : 0),
       }];
-      drawCast(ctx, "smudge", ...how);
+      const { mood } = feel;
+      how[4].glint = darkAt(level, roomAt(level, player.x), state.weather);
+      if (mood.roll > 0) {
+        // Round about his middle, not his feet.
+        const a = (1 - mood.roll) ** 0.8 * Math.PI * 2 * (mood.rollDir || 1);
+        how[4].rotation = a;
+        how[2] -= Math.sin(a) * 20;
+        how[3] -= (1 - Math.cos(a)) * 20;
+      }
+      besideLamp(lampBy(state, player), () => drawCast(ctx, "smudge", ...how));
       drawWorn(ctx, state, ...how);
+      if (mood.twitch > 0) drawWhiskers(ctx, how, player.facing, mood.twitch);
+      if (!settings.reducedMotion && !mood.roll) breathOf(ctx, level, how, player.facing, elapsed);
     } else {
       bundle.drawAtlasFrame(ctx, "westcat_atlas", frame, drawX, drawY, 48, 48, {
         flipX: player.facing < 0,
@@ -711,9 +768,12 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
 
   for (const pop of state.photo ? [] : popups) {
+    // Up quickly, still for a moment to be read, then away.
     const t = Math.max(0, pop.life / pop.maxLife);
+    const inn = settings.reducedMotion ? 1 : Math.min(1, (1 - t) / 0.12);
     ctx.save();
-    ctx.globalAlpha = t;
+    ctx.globalAlpha = Math.min(1, t / 0.35);
+    ctx.translate(0, Math.round((1 - inn) * 7));
     ctx.font = named(12);
     ctx.textAlign = "center";
     ctx.fillStyle = "#17141d";
@@ -724,6 +784,10 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
 
   drawCompanions(ctx, state, cam.x, cam.y, bundle?.images);
+  if (!settings.reducedMotion) for (const c of level.companions || []) {
+    const dir = player.x < standX(c) ? -1 : 1;
+    if (c.who !== "timbit") drawBreath(ctx, level, standX(c) - cam.x + dir * 20, footY(c) - cam.y - 22, dir, elapsed, c.who.length);
+  }
   drawFairyEncounters(ctx, state, state.saveRef, cam.x, cam.y);
   renderSparkFairyOverlays(ctx, bundle, state, cam.x, cam.y);
 
@@ -739,9 +803,16 @@ function paintGame(ctx, bundle, state, alpha, z) {
   if (!settings.highContrast && !lowQuality) drawNear(ctx, state, scene, cam, elapsed, vw);
 
   if (!state.entrance) drawHead(ctx, state, px + player.w * 0.5, py + player.h - (feel?.mood.clip === "sleep" || feel?.mood.clip === "loaf" ? 20 : 52), elapsed);
+  // One-button play: he has stopped, and it's your turn.
+  if (settings.oneButton && state.pilot?.stopped && !state.pilot.plan && !state.leaving && !state.photo) {
+    const lift = settings.reducedMotion ? 0 : Math.abs(Math.round(Math.sin(elapsed * 4) * 3));
+    drawButton(ctx, "jump", Math.round(px + 2), py - 44 - lift);
+  }
   // 14. What the sign beside him says
   for (const s of state.entrance || state.photo || state.antics?.dream ? [] : level.signs || []) {
-    if (Math.abs(player.x - s.x) >= 75 || s.y - cam.y > vh - 24 || s.y - cam.y < -10) continue;
+    const by = Math.abs(player.x - s.x) < 75 && s.y - cam.y <= vh - 24 && s.y - cam.y >= -10;
+    s.up = settings.reducedMotion ? Number(by) : Math.max(0, Math.min(1, (s.up || 0) + (by ? 0.12 : -0.16)));
+    if (!s.up) continue;
     const sx = Math.round(s.x - cam.x);
     const sy = Math.round(s.y - cam.y);
     ctx.save();
@@ -751,23 +822,23 @@ function paintGame(ctx, bundle, state, alpha, z) {
     let tw = 12;
     ctx.globalAlpha = 0; // once to see how wide it is
     for (const q of said) tw += q.action ? drawButton(ctx, q.action, 0, 0) + 4 : wide(q);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = s.up;
     // Words go along the top with all the others.
     const bx = Math.round((vw - tw) * 0.5);
-    const by = Math.round(Math.max(32, (state.wordsEnd?.() || 0) + 4));
+    const top = Math.round(Math.max(32, (state.wordsEnd?.() || 0) + 4) - (1 - s.up) * 6);
     ctx.fillStyle = "rgba(12, 18, 34, 0.94)";
-    ctx.fillRect(bx, by, Math.round(tw), 20);
+    ctx.fillRect(bx, top, Math.round(tw), 20);
     ctx.strokeStyle = "#45e0d0";
     ctx.lineWidth = 1;
-    ctx.strokeRect(bx + 0.5, by + 0.5, Math.round(tw) - 1, 19);
+    ctx.strokeRect(bx + 0.5, top + 0.5, Math.round(tw) - 1, 19);
     let at = bx + 6;
     for (const q of said) {
-      if (q.action) at += drawButton(ctx, q.action, at, by + 3) + 4;
+      if (q.action) at += drawButton(ctx, q.action, at, top + 3) + 4;
       else {
         ctx.fillStyle = "#f8fafc";
         ctx.textAlign = "left";
         ctx.font = named(12);
-        ctx.fillText(q.text, Math.round(at), by + 14);
+        ctx.fillText(q.text, Math.round(at), top + 14);
         at += wide(q);
       }
     }

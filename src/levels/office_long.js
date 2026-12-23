@@ -13,6 +13,7 @@ export const OFFICE_SECTIONS = [
       r.prop("spark_office_chair", 330, { h: 58 });
       r.sign(312, "Walk into loose things. Keep walking.");
       r.block(400, 256, 128, 48, { look: "desk", slick: true });
+      r.loose("mug", 256, 418); // the first thing on the first desk. It wants to go.
       r.push("box1", "file", 452, 208, 40, 48, { edge: 508, to: [596, 256] });
       r.block(652, 208, 84, 96, { look: "cabinet", slick: true });
       r.prop("spark_office_props", 752, { h: 60 });

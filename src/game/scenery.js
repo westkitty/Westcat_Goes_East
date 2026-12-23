@@ -65,6 +65,9 @@ const SCENES = {
   },
 };
 
+/** The further off it is, the paler. One rule for every place, by how slowly the hills go past. */
+const hazeFor = (speed) => Math.min(0.44, 0.7 - speed * 1.1);
+
 const BY_LEVEL = { 1: "office", 2: "downtown", 3: "river", 4: "trees", 5: "trestle", 7: "bay" };
 const FINALE = { 1: "tzouhalem", 2: "prevost", 3: "estuary" };
 
@@ -144,6 +147,34 @@ function drawMotes(ctx, kind, camX, t, vw, vh, lowQuality) {
   }
 }
 
+/** Indoors, dust only shows where the sun comes through the window. */
+function drawSunbeams(ctx, camX, t, vw, vh) {
+  const every = 310;
+  const shift = camX * 0.4;
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  for (let n = Math.floor(shift / every) - 1; n * every - shift < vw; n++) {
+    const x = n * every - shift + 60;
+    ctx.fillStyle = "rgba(255, 228, 160, 0.09)";
+    for (const [at, w] of [[0, 46], [58, 24]]) {
+      ctx.beginPath();
+      ctx.moveTo(x + at, 0);
+      ctx.lineTo(x + at + w, 0);
+      ctx.lineTo(x + at + w + 120, vh - 56);
+      ctx.lineTo(x + at + 120 - w * 0.4, vh - 56);
+      ctx.fill();
+    }
+    for (let i = 0; i < 9; i++) {
+      const v = (((i * 0.137 + n * 0.21 - t * 0.011 * (1 + (i % 3) * 0.4)) % 1) + 1) % 1;
+      const y = 14 + v * (vh - 90);
+      const across = 6 + ((i * 29 + n * 13) % 60) + Math.sin(t * 0.6 + i * 2 + n) * 5;
+      ctx.fillStyle = `rgba(255, 244, 205, ${(0.3 + 0.4 * Math.abs(Math.sin(t * 0.7 + i))).toFixed(2)})`;
+      ctx.fillRect(Math.round(x + across + (y / (vh - 56)) * 120), Math.round(y), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+    }
+  }
+  ctx.restore();
+}
+
 export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = false, reducedMotion = false, highContrast = false, lift = 0, ground = 0, between = null } = {}) {
   const s = SCENES[sceneId];
   // Tall places: the far hills belong to the bottom of the climb and sink away as he rises.
@@ -160,7 +191,7 @@ export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = f
   }
   between?.();
   for (const m of s.mids || []) {
-    const layer = bake(images, m.img, s.haze, m.haze, m.scale || 1, lift ? 120 : 0);
+    const layer = bake(images, m.img, s.haze, Math.max(m.haze, hazeFor(m.speed)), m.scale || 1, lift ? 120 : 0);
     if (!layer) continue;
     const own = Math.round(m.bottom - layer.height - cam.y * m.speed * 0.5);
     // Seen from further back or higher up, it still reaches down to the ground.
@@ -177,7 +208,8 @@ export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = f
     ctx.drawImage(images[s.shafts], 0, 0, vw, vh);
     ctx.restore();
   }
-  if (!reducedMotion) drawMotes(ctx, s.motes, cam.x, t, vw, vh, lowQuality);
+  if (s.motes === "dust" && !lowQuality) drawSunbeams(ctx, cam.x, reducedMotion ? 0 : t, vw, vh);
+  else if (!reducedMotion) drawMotes(ctx, s.motes, cam.x, t, vw, vh, lowQuality);
   if (highContrast) {
     ctx.fillStyle = "rgba(8, 12, 24, 0.42)";
     ctx.fillRect(0, 0, vw, vh);

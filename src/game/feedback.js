@@ -30,7 +30,7 @@ function theirMove(state, e, { sfx, fx, shake, rumble, pieces, moment, ring }) {
   const foot = { x: e.x, y: boss.baseY + boss.h };
   switch (e.what) {
     case "tell":
-      if (["puff", "gust", "twister", "breath"].includes(e.move)) sfx.inhale(TELL[e.move]);
+      if (["puff", "gust", "twister", "breath", "hiccup"].includes(e.move)) sfx.inhale(TELL[e.move]);
       else if (["slide", "rush", "roll", "slam", "swing"].includes(e.move)) sfx.voice(e.who, 0.6), sfx.warn();
       break;
     case "puff": sfx.whoosh(e.how === "twister" ? 1.2 : 0.7); if (e.how === "twister") sfx.gust(); fx("puff", { x: e.x + e.facing * 30, y: e.y + 18 }, { scale: 0.6 }); break;
@@ -43,6 +43,8 @@ function theirMove(state, e, { sfx, fx, shake, rumble, pieces, moment, ring }) {
     case "slam": sfx.smash(); sfx.squelch(); shake(6, 0.26); rumble("crash"); fx("syrup", foot, { scale: 1.2 }); fx("leaves", { x: e.x, y: e.y - 20 }); pieces("branch", foot, 4); break;
     case "glued": moment(e, 0.6, 0.1, { bars: true, seconds: 1.4 }); sfx.squelch(); sfx.voice("squirrel", 1.4); rumble("sticky"); shake(4, 0.2); fx("syrup", foot, { scale: 1.6 }); ring(e, "#ffb63d", 220); break;
     case "slip": sfx.skid(); fx("syrup", e, { scale: 0.4 }); break;
+    case "hiccup": sfx.voice("otter", 0.35); sfx.squelch(); fx("puff", { x: e.x + e.facing * 26, y: e.y - 16 }, { scale: 0.4, vy: -30 }); break;
+    case "taste": sfx.squelch(); sfx.voice("squirrel", 0.35); fx("syrup", { x: e.x + e.facing * 14, y: e.y }, { scale: 0.4 }); break;
     case "winded": sfx.voice(e.who, 0.7); sfx.sigh(); break;
     default: break;
   }
@@ -208,6 +210,16 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
         pieces("branch", e, 7);
         break;
       case "raftIn": if (!e.small) { sfx.creak(1); sfx.checkpoint(); ring(e, "#ffd447", 240); } fx("splash", e, { dy: 8, scale: e.small ? 0.6 : 1 }); break;
+      case "hangLoose": sfx.creak(1); sfx.clink(1); break;
+      case "hangHit":
+        sfx.smash();
+        sfx.squelch();
+        shake(e.him ? 6 : 3, 0.24);
+        rumble(e.him ? "crash" : "thud");
+        pieces("crate", e, 6);
+        spray(e, "#8a55b8", 12, 130);
+        if (e.him) moment(e, 0.4, 0.08), fx("star", e, { dy: -20 }), sfx.voice("otter", 1);
+        break;
       case "scooped": sfx.paddle(); fx("splash", e, { scale: 0.8 }); break;
       case "boss": theirMove(state, e, { sfx, fx, shake, rumble, pieces, spray, moment, ring }); break;
       case "owlLanded": sfx.thud(0.4); fx("roll", e, { dy: 12 }); fx("roll", e, { dy: 12, flip: true }); break;

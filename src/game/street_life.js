@@ -6,6 +6,8 @@
 import { isPlatformSolid } from "../engine/physics.js";
 import { box } from "./pieces.js";
 import { drawSheet, loopCell } from "./sheets.js";
+import { contactShadow } from "./companions.js";
+import { turning } from "./sway.js";
 
 /** [room, x, who (row of the sheet), how far they wander] */
 const PEOPLE = {
@@ -20,6 +22,8 @@ const PARKED = {
   duncan1: [["Station Street", 700, 1, false]], duncan2: [["*", 1960, 4, true]], duncan3: [["The long block", 760, 0, false]], duncan4: [["The bus", 1020, 3, true]],
 };
 
+const PACE = [20, 31, 25, 17, 36];
+const TALL = [1, 0.94, 1.05, 0.97];
 const place = (level, name, x) => {
   const r = name === "*" ? level.rooms?.[0] : level.rooms?.find((q) => q.name === name);
   if (!r) return null;
@@ -63,7 +67,10 @@ export function stepStreet(state, dt, audio) {
       q.dir = mid > q.x ? 1 : -1;
       continue;
     }
-    q.x += q.dir * 24 * dt;
+    // Everybody goes at their own pace, and now and then stops to remember something.
+    q.stood = Math.sin(q.t * (0.31 + q.row * 0.04) + q.home) > 0.86;
+    if (q.stood) continue;
+    q.x += q.dir * PACE[q.row % PACE.length] * dt;
     if (q.x > Math.min(q.home + q.far, q.to)) q.dir = -1;
     if (q.x < Math.max(q.home - q.far, q.from)) q.dir = 1;
   }
@@ -109,9 +116,12 @@ export function drawStreet(ctx, state, cam, t) {
     const x = q.x - cam.x;
     if (x < -60 || x > 1000) continue;
     const up = q.fright > 0.7 && !calm ? Math.sin(((1 - q.fright) / 0.3) * Math.PI) * 9 : 0;
-    const cell = q.fright > 0 ? 4 : q.charm > 0 ? 5 : loopCell(0, 3, 5, q.t);
-    box(ctx, "rgba(8, 12, 24, 0.35)", x - 13, q.y - cam.y - 1, 26, 3);
-    drawSheet(ctx, "ss_street_people", q.row * 6 + cell, x, q.y - cam.y + 1 - up, { flip: q.dir < 0 });
+    const pace = PACE[q.row % PACE.length];
+    const cell = q.fright > 0 ? 4 : q.charm > 0 ? 5 : q.stood ? 1 : loopCell(0, 3, pace / 5, q.t);
+    contactShadow(ctx, x, q.y - cam.y, 28);
+    const turn = turning(q, q.dir);
+    const tall = TALL[(q.row + Math.round(q.home / 100)) % TALL.length];
+    drawSheet(ctx, "ss_street_people", q.row * 6 + cell, x, q.y - cam.y + 1 - up, { flip: turn < 0, scaleX: Math.abs(turn) * (2 - tall) ** 0.3, scaleY: tall });
     if (q.charm > 0 && !calm) box(ctx, "#ff7aa2", x + 8 + Math.sin(t * 3) * 3, q.y - cam.y - 70 - ((t * 14) % 14), 3, 3);
   }
 }

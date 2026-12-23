@@ -12,7 +12,7 @@ import { aabbOverlap } from "../engine/physics.js";
 /** Fair warning, in seconds. The same every single time. */
 export const TELL = {
   run: 0.3, hop: 0.35, puff: 0.6, gust: 0.6, slide: 0.7, swing: 0.7, twister: 0.8, breath: 1.3,
-  throw: 0.6, rush: 0.8, slam: 0.7, roll: 0.8, winded: 0,
+  throw: 0.6, rush: 0.8, slam: 0.7, roll: 0.8, winded: 0, hiccup: 0.9, taste: 0.7,
 };
 /** Being near him is not a mistake. Being in the way of these is. */
 const BITES = new Set(["slide", "rush", "roll"]);
@@ -142,6 +142,9 @@ const MOVES = {
       return b.facing < 0 ? b.x <= b.arenaMinX : b.x >= b.arenaMaxX - b.w;
     },
   },
+  /** Once each, near the end: all that build-up, and then not that. */
+  hiccup: { aim: (b) => { b.facing = 1; }, start: (b, c) => c.say("hiccup"), lasts: 0.8 },
+  taste: { face: true, start: (b, c) => c.say("taste"), lasts: 0.8 },
   winded: { start: (b, c) => c.say("winded"), run: (b) => b.t > (b.short || WINDED[b.kind]) },
 };
 
@@ -157,6 +160,10 @@ function begin(boss, player) {
       boss.part = Math.min(3, (boss.tier || 0) + 1);
       boss.plan = [...rounds.squirrel[boss.part - 1]];
       boss.short = 0;
+    }
+    if (boss.part === 3 && !boss.surprised) {
+      boss.surprised = true;
+      boss.plan.unshift(boss.kind === "otter" ? "hiccup" : "taste");
     }
   }
   const [state, how] = boss.plan[0].split(":");

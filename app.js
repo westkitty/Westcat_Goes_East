@@ -31,7 +31,7 @@ import { createGameLoop } from "./src/engine/loop.js";
 import { aabbOverlap, findLadder, PHYSICS, stepPlayerPhysics } from "./src/engine/physics.js";
 import { shotHits, stepBrain, stepGoo } from "./src/game/boss_brains.js";
 import { bossBites, hitBoss, stepBossPass, stompWorth } from "./src/game/boss_pass.js";
-import { createCamera, getCameraOffset, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
+import { createCamera, getCameraOffset, overTheEdge, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
 import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./src/game/feel.js";
 import { bedFor } from "./src/engine/ambience.js";
 import { bossTune, MUSIC_TRACKS, tuneFor } from "./src/engine/music_loops.js";
@@ -91,6 +91,8 @@ import {
 } from "./src/game/spark_layers.js";
 import { drawLookoutCard, drawPolaroidCard, stillEventFor, toldBy } from "./src/game/level_stills.js";
 import { CURTAIN_NOISE } from "./src/game/curtains.js";
+import { createPilot, GIVE_UP, steer } from "./src/game/one_button.js";
+import { stepHangs } from "./src/game/hang.js";
 import { arrive, closeness, drawEntrance, leanIn, metKey, readyForEntrance, startEntrance, stepArrival, stepEntrance } from "./src/game/staging.js";
 import { ghostAt, loadRecords, newRun, openTrail, settleRun, traceRun, writeRecords } from "./src/game/records.js";
 import { createResults, drawResults, stepResults } from "./src/game/results.js";
@@ -1037,7 +1039,22 @@ function outOfHearts() {
  * The same few steps going wrong again and again. After three the wind eases and falls stop
  * costing hearts until the next lantern; after five he can ask to be carried past. Nobody is told off.
  */
-const eased = () => run?.trouble?.n >= 3;
+const eased = () => save.settings.oneButton || run?.trouble?.n >= 3;
+/** One button: he does the walking, and any button at all is the leap. */
+function oneFinger(state, input, dt) {
+  const { level, player, world, boss } = state;
+  state.pilot ??= createPilot(level);
+  const pressed = input.jumpPressed || input.dashPressed || input.yowlPressed || state.tapped;
+  state.tapped = false;
+  const did = steer(state.pilot, { level, player, world, boss, shots: state.bossClouds, elapsed: state.elapsed, fell: state.fell }, pressed, dt);
+  state.fell = false;
+  if (state.pilot.giveUp || run.trouble?.n > GIVE_UP) {
+    showStageBanner("He knows a way round that bit.", 3);
+    carryPast();
+    return null;
+  }
+  return { ...input, dashDir: 0, yowlPressed: false, ...did };
+}
 function trouble(what, x = gameState.player.x) {
   const { level } = gameState;
   const at = `${level.key}:${gameState.respawnId}`;
@@ -1084,6 +1101,12 @@ function handleBossDefeated() {
   settleBoss();
 }
 
+/** Who, what he says when he has been got past, and what he says when he has been hit. */
+const PARTING = {
+  otter: ["The Eggplant Otter", "Right past me. With my own breath. That was beautiful.", "Fine. Go. Leave me the briefs."],
+  squirrel: ["The Maple Syrup Squirrel", "Stuck in my own syrup. Nobody tell my mother.", "Ow. You could have just gone round."],
+  owl: ["The Crystalline Owl", "Hm. Very well. I shall allow it.", "You HIT me? I'm made of crystal!"],
+};
 /** Got past or beaten: either one opens the way. Getting past pays better. */
 function settleBoss() {
   const { level, boss, player, popups, rings } = gameState;
@@ -1106,7 +1129,12 @@ function settleBoss() {
     audio.sfx.bigHit(level.levelId);
     audio.silence(1.3);
     audio.say(boss.kind === "owl" ? "owl_npc" : boss.kind, passed ? "Oh." : "Ow!");
+    // Then he has something to say about it, and it depends how it went.
+    const [speaker, gotPast, beaten] = PARTING[boss.kind === "owl" ? "owl" : boss.kind];
+    showCompanionCue({ who: "boss", speaker, line: passed ? gotPast : beaten });
+    gameState.companionCueTimer = 4;
   }
+  gameState.wayOut = 5;
 
   if (!practiceMode) {
     const key = `${level.levelId}_${level.sectionIndex}`;
@@ -1542,6 +1570,7 @@ function snapToPlayer(camera, player) {
 
 let tapped = false;
 canvas.addEventListener("pointerdown", (e) => {
+  if (mode === "playing" && save.settings.oneButton && gameState) gameState.tapped = true;
   tapped = mode === "results";
   if (mode !== "interlude" || !meanwhile) return;
   const r = canvas.getBoundingClientRect();
@@ -1937,6 +1966,10 @@ function updateGame(dt) {
   // Leaving: Smudge trots on by himself while the curtain closes on him.
   let input = inputManager.poll();
   if (state.leaving) input = { ...input, ...TROT };
+  if (save.settings.oneButton && !state.leaving && !input.pausePressed && !input.photoPressed) {
+    input = oneFinger(state, input, dt);
+    if (!input) return;
+  }
   // While he is sitting, the right stick is a hand and not a dash.
   const stroke = state.feel.still > 0.6 ? input.stroke || strokeBy(state) : 0;
   if (stroke && input.dashDir && input.dashPressed) input = { ...input, dashPressed: false, dashDir: 0 };
@@ -1972,6 +2005,7 @@ function updateGame(dt) {
   if (world.wind.force && world.wind.force !== blowing) audio.sfx.gust();
   updateCompanions(state, dt, (cue) => {
     showCompanionCue(cue);
+    state.cueLine = cue?.line;
     if (cue) leanIn(state, level.companions.find((c) => c.line === cue.line));
   });
   stepStory(state, dt, showCompanionCue);
@@ -1988,6 +2022,11 @@ function updateGame(dt) {
     onJump: (isDouble) => {
       audio.sfx.jump(isDouble);
       feelJump(state.feel, player, isDouble);
+      if (state.feel.flourish) {
+        state.feel.flourish = false;
+        audio.sfx.whoosh(0.5);
+        addFx(state, "flower", player.x + player.w / 2, player.y + player.h / 2, { scale: 0.7 });
+      }
     },
     // Only just. He'd like it known that he meant to do that.
     onLedge: () => {
@@ -2037,7 +2076,9 @@ function updateGame(dt) {
   if (state.struck && (state.struck.t += dt) > 1.6) state.struck = null;
   const heartsBefore = player.hp;
   stepWorldAfter(world, level, player, dt, state.elapsed, events);
+  if (stepHangs(state, dt, events)) handleBossDefeated();
   stepBossPass(level, world, boss, player, dt, events);
+  if (state.wayOut > 0) state.wayOut -= dt;
   if (safeNow() || (player.hp < heartsBefore && (save.settings.freeFalls || eased()) && events.some((e) => e.type === "splash"))) {
     player.hp = heartsBefore;
   } else if (events.some((e) => e.type === "hurt")) {
@@ -2049,6 +2090,7 @@ function updateGame(dt) {
   reactToWorld(state, events, audio, inputManager.vibrate, inputManager.rumble);
   rememberEvents(state, events);
   if (events.some((e) => e.type === "splash")) {
+    state.fell = true;
     snapToPlayer(camera, player);
     spawnFloatingText(popups, player.x + player.w / 2, player.y - 6, "TRY AGAIN", "#fff3cf");
     if (events.some((e) => e.type === "splash" && !e.dry)) state.wet = 2.4;
@@ -2106,6 +2148,7 @@ function updateGame(dt) {
     beat: 120 / (audio.beat?.().bpm || 100),
     wet: state.wet,
     windy: world.wind.force && !world.wind.sheltered,
+    squint: (state.weather?.rain || 0) > 0.35 || (/^(owl3|river1|duncan1)$/.test(level.key) && player.facing > 0),
     seen: state.feel.still > 0 ? whereToLook(state) : null,
     friend: (level.companions || []).some((c) => c.triggered && c.rest && Math.abs(standX(c) - player.x) < 90 && Math.abs(footY(c) - player.y - player.h) < 40),
   });
@@ -2473,7 +2516,8 @@ function updateGame(dt) {
   }
 
   camera.maxY = level.views?.find((v) => player.x >= v.x && player.x < v.x + v.w)?.maxY;
-  updateCamera(camera, player, dt, glance(state, secretHint(state)));
+  camera.steady = state.companionCueTimer > 0 || state.feel.card ? 0.3 : 1; // there are words to read
+  updateCamera(camera, player, dt, glance(state, secretHint(state)) || (save.settings.reducedMotion || player.standingPlatform?.glide ? null : overTheEdge(player, level.platforms)));
   // Backing away is a move, so Less motion leaves it out.
   const wide = save.settings.reducedMotion ? 1 : wantedView(level, player);
   state.view = (state.view || 1) + (wide - (state.view || 1)) * Math.min(1, dt * 2.2);
@@ -2565,6 +2609,8 @@ function render(alpha) {
     mode,
     level: gameState ? gameState.level.id : null,
     levelId: gameState ? gameState.level.levelId : null,
+    key: gameState ? gameState.level.key : null,
+    x: gameState ? Math.round(gameState.player.x) : null,
     score: gameState ? gameState.score : 0,
     coins: gameState ? gameState.coins : 0,
     hp: gameState ? gameState.player.hp : null,
@@ -2979,6 +3025,7 @@ function syncOptionControls() {
   document.getElementById("opt-autorun").checked = Boolean(s.autoRun);
   document.getElementById("opt-free-falls").checked = Boolean(s.freeFalls);
   document.getElementById("opt-soft-wind").checked = Boolean(s.softWind);
+  document.getElementById("opt-one-button").checked = Boolean(s.oneButton);
   document.getElementById("opt-long-safety").checked = Boolean(s.longSafety);
   document.getElementById("opt-speed").value = String(s.gameSpeed || 1);
   document.getElementById("opt-contrast").checked = Boolean(s.highContrast);
@@ -3655,6 +3702,7 @@ function bindUI() {
     "opt-autorun": "autoRun",
     "opt-free-falls": "freeFalls",
     "opt-soft-wind": "softWind",
+    "opt-one-button": "oneButton",
     "opt-long-safety": "longSafety",
     "opt-contrast": "highContrast",
     "opt-reduced-motion": "reducedMotion",

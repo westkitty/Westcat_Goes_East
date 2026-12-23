@@ -20,7 +20,11 @@ export function whereToLook(state) {
   };
   if (boss?.active && !boss.defeated && !boss.passed) see("threat", boss.x + boss.w / 2, boss.y + boss.h / 2, 160, 420);
   for (const e of level.enemies || []) if (e.alive !== false) see(e.kind === "beetle" ? "somebody" : "threat", e.x + e.w / 2, e.y + e.h / 2, 60);
-  for (const c of level.companions || []) see("somebody", c.x, c.y, 20, 150);
+  // Whoever is talking gets looked at.
+  for (const c of level.companions || []) {
+    const talking = state.companionCueTimer > 0 && c.triggered && c.line && c.line === state.cueLine;
+    see("somebody", c.x, c.y, talking ? 240 : 20, talking ? 320 : 150);
+  }
   if (level.fairy && !level.fairy.found) see("prize", level.fairy.x, level.fairy.y, 40, 260);
   for (const p of level.pickups || []) if (!p.collected) see("prize", p.x + 8, p.y + 8, 40);
   for (const c of level.coins || []) if (!c.collected) see("fish", c.x, c.y, 0, 120);

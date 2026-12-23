@@ -42,7 +42,20 @@ function puff(feel, x, y, vx, vy, size, life, color) {
   if (feel.puffs.length < MAX_PUFFS) feel.puffs.push({ x, y, vx, vy, size, life, max: life, color });
 }
 
+const RHYTHM = 0.13;
 export function feelJump(feel, p, isDouble) {
+  // Off the ground again the moment he touches it, three times running, and he goes right round. Looks only.
+  const { mood } = feel;
+  if (!isDouble) {
+    const quick = (feel.sinceLand ?? 9) < RHYTHM && Math.abs(p.vx) > 100;
+    feel.rhythm = quick ? (feel.rhythm || 1) + 1 : 1;
+    if (feel.rhythm >= 3 && !feel.reducedMotion) {
+      feel.rhythm = 0;
+      feel.flourish = true;
+      mood.roll = 1;
+      mood.rollDir = p.facing;
+    }
+  }
   const x = p.x + p.w * 0.5;
   const y = p.y + p.h;
   if (isDouble) for (let i = -2; i <= 2; i++) puff(feel, x + i * 5, y, i * 34, 46 - Math.abs(i) * 10, 4, 0.26);
@@ -53,6 +66,7 @@ export function feelLand(feel, p, force, audio) {
   const x = p.x + p.w * 0.5;
   const n = 1 + Math.round(force * 4);
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) puff(feel, x + s * (6 + i * 3), p.y + p.h - 2, s * (40 + i * 34) * (0.5 + force), -10 - i * 7, 3 + force * 5, 0.24 + force * 0.24);
+  feel.sinceLand = 0;
   if (p.standingPlatform) feel.dips.set(p.standingPlatform, { t: 0, force });
   feel.landed = { x, y: p.y + p.h, t: 0, force };
   feel.mood.land = force > 0.25 ? 0.21 : 0.12;
@@ -69,6 +83,10 @@ export const underfoot = (feel, platform) => (platform?.log ? "wood" : HARD[plat
 export function stepFeel(feel, p, input, dt, audio, around = {}) {
   const feet = p.y + p.h;
   const running = p.onGround && Math.abs(p.vx) > 95;
+  feel.nose = p.x + p.w / 2;
+  feel.stillClock = (feel.stillClock || 0) + dt;
+  feel.sinceLand = p.onGround ? (feel.sinceLand ?? 9) + dt : 9;
+  sink(feel, p, dt);
 
   if (running) {
     feel.stepTimer -= dt;
@@ -109,6 +127,7 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
   if (feel.landed && (feel.landed.t += dt) > 0.7) feel.landed = null;
   feel.mood.windy = Boolean(around.windy);
   feel.mood.friend = Boolean(around.friend);
+  feel.mood.squint = Boolean(around.squint);
   if (idle && feel.still <= dt) feel.mood.waits += 1;
   look(feel, p, dt, around.seen, idle, audio);
   // Out of the water and stopped at last: the whole cat goes, nose to tail.
@@ -161,6 +180,8 @@ function look(feel, p, dt, seen, idle, audio) {
   const { mood } = feel;
   const want = idle ? headFor(seen, p.facing) : null;
   feel.lookFor = want === feel.lookWant ? (feel.lookFor || 0) + dt : 0;
+  // His whiskers know before he does.
+  if (idle && seen && want !== feel.lookWant && want) mood.twitch = 0.32;
   feel.lookWant = want;
   if (feel.lookFor > 0.18 || !idle) mood.look = want;
   mood.wary = Boolean(idle && seen?.kind === "threat" && (seen.d < 74 || (seen.d < 420 && seen.score < seen.d - 100)));
@@ -173,6 +194,18 @@ function look(feel, p, dt, seen, idle, audio) {
   }
   if (!idle) mood.swat = 0;
 }
+
+/** Soft things take his weight while he is on them, and him with it. Nobody's feet leave the ground. */
+const SOFT = { chair: 4, sofa: 5, cushion: 5, bed: 5, limb: 3, awning: 3, branch: 3, board: 2, gangplank: 2, vine: 2 };
+function sink(feel, p, dt) {
+  const on = p.onGround && !feel.reducedMotion ? p.standingPlatform : null;
+  const want = on ? (on.soft ?? SOFT[on.look] ?? 0) * Math.max(0.5, 1 - Math.abs(p.vx) / 370) : 0;
+  const s = (feel.sag ??= { p: null, y: 0 });
+  if (on && on !== s.p) (s.p = on), (s.y = 0);
+  s.y += (want - s.y) * Math.min(1, dt * 12);
+  if (!on) s.y = 0;
+}
+export const sagOf = (feel, platform) => (feel?.sag?.p === platform ? Math.round(feel.sag.y) : 0);
 
 export const isNapping = (feel) => feel.still > NAP_AFTER;
 

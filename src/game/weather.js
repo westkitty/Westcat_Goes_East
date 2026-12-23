@@ -30,6 +30,9 @@ export function stepWeather(state, dt, audio) {
   if (!w.started) Object.assign(w, want, { started: true });
   w.rain += (want.rain - w.rain) * Math.min(1, dt * 1.6);
   w.dark += (want.dark - w.dark) * Math.min(1, dt * 0.8);
+  // Further on it's already raining, and he can see it coming over the hills.
+  const ahead = want.inside ? 0 : Math.max(0, weatherAt(state.level, state.player.x + 1100).rain - want.rain);
+  w.ahead = (w.ahead || 0) + (Math.min(1, ahead * 4) * (w.rain < 0.75 ? 1 : 0) - (w.ahead || 0)) * Math.min(1, dt * 0.7);
   audio.setRain?.(w.rain);
   w.flash = Math.max(0, w.flash - dt / 1.1);
   if (!state.level.key?.startsWith("owl") || w.dark < 0.3) return;
@@ -43,13 +46,75 @@ export function stepWeather(state, dt, audio) {
   audio.sfx.thunder(w.near, w.rumble);
 }
 
+let veil = null;
+/** Rain with nothing under it yet: a grey slant from the cloud to the hills, over to the right. */
+function drawFarRain(ctx, much, vw, vh, t) {
+  if (!veil) {
+    veil = Object.assign(document.createElement("canvas"), { width: 420, height: 260 });
+    const g = veil.getContext("2d");
+    for (let i = 0; i < 150; i++) {
+      const x = (i * 97.3) % 360;
+      const a = 0.05 + ((i * 31) % 10) / 90;
+      g.strokeStyle = `rgba(66, 80, 108, ${a.toFixed(3)})`;
+      g.lineWidth = 1 + (i % 4);
+      g.beginPath();
+      g.moveTo(x + 60, 0);
+      g.lineTo(x, 260);
+      g.stroke();
+    }
+    g.globalCompositeOperation = "destination-in";
+    const f = g.createLinearGradient(0, 0, 420, 0);
+    f.addColorStop(0, "transparent");
+    f.addColorStop(0.35, "#000");
+    f.addColorStop(1, "#000");
+    g.fillStyle = f;
+    g.fillRect(0, 0, 420, 260);
+    const d = g.createLinearGradient(0, 0, 0, 260);
+    d.addColorStop(0.6, "#000");
+    d.addColorStop(1, "transparent");
+    g.fillStyle = d;
+    g.fillRect(0, 0, 420, 260);
+  }
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, much);
+  ctx.drawImage(veil, Math.round(vw - 330 * much + Math.sin(t * 0.2) * 14), 0, 420, vh * 0.78);
+  ctx.restore();
+}
+
+/** Water lying in the road, with the real colour of the sky in it. Looks only. */
+export function drawPuddles(ctx, w, level, cam, t, vw, rgb, calm) {
+  if (!w || w.rain < 0.25 || !rgb || !level.key?.startsWith("duncan")) return;
+  for (const p of level.platforms) {
+    if (p.hidden || p.kind || p.look || p.oneWay || p.w < 200 || p.h < 30 || p.x - cam.x > vw || p.x + p.w < cam.x) continue;
+    for (let at = 90, i = 0; at < p.w - 90; at += 230 + ((i * 67) % 90), i++) {
+      const wide = Math.round((26 + ((i * 41) % 26)) * Math.min(1, w.rain * 1.3));
+      const x = Math.round(p.x + at - cam.x);
+      const y = Math.round(p.y - cam.y) + 2;
+      if (x < -60 || x > vw + 60) continue;
+      ctx.fillStyle = "rgba(22, 28, 46, 0.55)";
+      ctx.fillRect(x - wide + 4, y - 1, wide * 2 - 8, 5);
+      ctx.fillRect(x - wide, y, wide * 2, 3);
+      ctx.fillStyle = `rgba(${rgb}, 0.6)`;
+      ctx.fillRect(x - wide + 5, y, wide * 2 - 12, 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.fillRect(x - (wide >> 1), y, wide >> 1, 1);
+      if (calm) continue;
+      const u = (t * 1.3 + i * 0.41) % 1;
+      const r = Math.round(u * wide * 0.5);
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.6 * (1 - u)).toFixed(2)})`;
+      for (const s of [-1, 1]) ctx.fillRect(x + 6 + s * r, y + 1, 3, 1);
+    }
+  }
+}
+
 /** Behind the cast: the sky going over. */
-export function drawGloom(ctx, w, vw, vh, calm) {
+export function drawGloom(ctx, w, vw, vh, calm, t = 0) {
   if (!w) return;
   if (w.dark > 0.02) {
     ctx.fillStyle = `rgba(38, 48, 78, ${(w.dark * 0.42).toFixed(3)})`;
     ctx.fillRect(0, 0, vw, vh);
   }
+  if (w.ahead > 0.04) drawFarRain(ctx, w.ahead, vw, vh, calm ? 0 : t);
   if (w.flash > 0 && !calm) {
     const up = Math.sin(Math.min(1, (1 - w.flash) * 1.4) * Math.PI);
     if (up > 0) {

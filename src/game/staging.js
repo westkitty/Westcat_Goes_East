@@ -17,6 +17,7 @@ const BILLING = {
   owl1: ["THE CRYSTALLINE OWL", "It would like a word."],
   owl2: ["THE CRYSTALLINE OWL", "It has brought weather."],
 };
+const AGAIN = { otter: "Oh. You. He's been practising.", squirrel: "He remembers. He wrote it down.", owl: "It would like another word." };
 const billingFor = (boss) => BILLING[boss.kind === "owl" ? `owl${boss.round || 1}` : boss.kind];
 export const metKey = (boss) => `met:${boss.kind === "owl" ? `owl${boss.round || 1}` : boss.kind}`;
 
@@ -43,7 +44,8 @@ export function startEntrance(state, seenBefore) {
     seenBefore,
     from: { x: camera.x, y: camera.y },
     to: { x: clamp(boss.x + boss.w / 2 - 320, level.width - 640), y: clamp(boss.y + boss.h / 2 - 200, level.height - 360) },
-    words: billingFor(boss),
+    // Somebody he has met before is not introduced twice.
+    words: seenBefore ? [billingFor(boss)[0], AGAIN[boss.kind]] : billingFor(boss),
   };
 }
 

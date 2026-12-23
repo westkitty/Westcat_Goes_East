@@ -15,5 +15,11 @@ export function sway(offset = 0, slow = 2) {
   const s = Math.sin(u * Math.PI * 2);
   return Math.sign(s) * Math.abs(s) ** 0.7 * much;
 }
+/** Nobody is a sheet of paper. Going from one way to the other takes a moment, and passes through the middle. */
+export function turning(who, want) {
+  who.face ??= want;
+  who.face = Math.max(-1, Math.min(1, who.face + Math.sign(want - who.face) * 0.2));
+  return Math.abs(who.face) < 0.35 ? 0.35 * want : who.face;
+}
 /** 1 on the beat, falling away to 0 before the next. */
 export const pulse = () => (much ? (1 - (at - Math.floor(at))) ** 3 : 0);
