@@ -1,0 +1,570 @@
+{
+ "ss_bay_night": {
+  "path": "assets/showstoppers/bay_night.png",
+  "kind": "still"
+ },
+ "ss_boss_clues": {
+  "path": "assets/showstoppers/boss_clues.png",
+  "kind": "spritesheet",
+  "cellWidth": 56,
+  "cellHeight": 46,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_breakables": {
+  "path": "assets/showstoppers/breakables.png",
+  "kind": "spritesheet",
+  "cellWidth": 28,
+  "cellHeight": 24,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_caboose": {
+  "path": "assets/showstoppers/caboose.png",
+  "kind": "spritesheet",
+  "cellWidth": 334,
+  "cellHeight": 126,
+  "columns": 1,
+  "rows": 3
+ },
+ "ss_camera_and_flash": {
+  "path": "assets/showstoppers/camera_and_flash.png",
+  "kind": "spritesheet",
+  "cellWidth": 92,
+  "cellHeight": 98,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_cedar_tap": {
+  "path": "assets/showstoppers/cedar_tap.png",
+  "kind": "spritesheet",
+  "cellWidth": 170,
+  "cellHeight": 192,
+  "columns": 3,
+  "rows": 1
+ },
+ "ss_clouds": {
+  "path": "assets/showstoppers/clouds.png",
+  "kind": "spritesheet",
+  "cellWidth": 78,
+  "cellHeight": 36,
+  "columns": 3,
+  "rows": 4
+ },
+ "ss_cover_background": {
+  "path": "assets/showstoppers/cover_background.png",
+  "kind": "still"
+ },
+ "ss_cover_background_tall": {
+  "path": "assets/showstoppers/cover_background_tall.png",
+  "kind": "still"
+ },
+ "ss_details_town_office": {
+  "path": "assets/showstoppers/details_town_office.png",
+  "kind": "spritesheet",
+  "cellWidth": 36,
+  "cellHeight": 28,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_details_wild": {
+  "path": "assets/showstoppers/details_wild.png",
+  "kind": "spritesheet",
+  "cellWidth": 34,
+  "cellHeight": 32,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_dreams": {
+  "path": "assets/showstoppers/dreams.png",
+  "kind": "spritesheet",
+  "cellWidth": 104,
+  "cellHeight": 64,
+  "columns": 3,
+  "rows": 3
+ },
+ "ss_duckling": {
+  "path": "assets/showstoppers/duckling.png",
+  "kind": "spritesheet",
+  "cellWidth": 30,
+  "cellHeight": 25,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_eclipse_sky": {
+  "path": "assets/showstoppers/eclipse_sky.png",
+  "kind": "still"
+ },
+ "ss_fog_train": {
+  "path": "assets/showstoppers/fog_train.png",
+  "kind": "spritesheet",
+  "cellWidth": 712,
+  "cellHeight": 152,
+  "columns": 1,
+  "rows": 2
+ },
+ "ss_fx_dust_smoke": {
+  "path": "assets/showstoppers/fx_dust_smoke.png",
+  "kind": "spritesheet",
+  "cellWidth": 62,
+  "cellHeight": 51,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_fx_glow": {
+  "path": "assets/showstoppers/fx_glow.png",
+  "kind": "spritesheet",
+  "cellWidth": 48,
+  "cellHeight": 54,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_fx_impacts": {
+  "path": "assets/showstoppers/fx_impacts.png",
+  "kind": "spritesheet",
+  "cellWidth": 56,
+  "cellHeight": 54,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_fx_water": {
+  "path": "assets/showstoppers/fx_water.png",
+  "kind": "spritesheet",
+  "cellWidth": 66,
+  "cellHeight": 49,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_hats": {
+  "path": "assets/showstoppers/hats.png",
+  "kind": "spritesheet",
+  "cellWidth": 22,
+  "cellHeight": 18,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_home_otter": {
+  "path": "assets/showstoppers/home_otter.png",
+  "kind": "still"
+ },
+ "ss_home_owl": {
+  "path": "assets/showstoppers/home_owl.png",
+  "kind": "still"
+ },
+ "ss_home_squirrel": {
+  "path": "assets/showstoppers/home_squirrel.png",
+  "kind": "still"
+ },
+ "ss_left_night": {
+  "path": "assets/showstoppers/left_night.png",
+  "kind": "still"
+ },
+ "ss_left_snow": {
+  "path": "assets/showstoppers/left_snow.png",
+  "kind": "still"
+ },
+ "ss_lookout_dusk": {
+  "path": "assets/showstoppers/lookout_dusk.png",
+  "kind": "still"
+ },
+ "ss_lookout_night": {
+  "path": "assets/showstoppers/lookout_night.png",
+  "kind": "still"
+ },
+ "ss_lookout_snow": {
+  "path": "assets/showstoppers/lookout_snow.png",
+  "kind": "still"
+ },
+ "ss_lost_things": {
+  "path": "assets/showstoppers/lost_things.png",
+  "kind": "spritesheet",
+  "cellWidth": 38,
+  "cellHeight": 26,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_mural": {
+  "path": "assets/showstoppers/mural.png",
+  "kind": "still"
+ },
+ "ss_nameplates": {
+  "path": "assets/showstoppers/nameplates.png",
+  "kind": "spritesheet",
+  "cellWidth": 302,
+  "cellHeight": 45,
+  "columns": 1,
+  "rows": 4
+ },
+ "ss_notice_board": {
+  "path": "assets/showstoppers/notice_board.png",
+  "kind": "spritesheet",
+  "cellWidth": 86,
+  "cellHeight": 86,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_office_cubicles": {
+  "path": "assets/showstoppers/office_cubicles.png",
+  "kind": "spritesheet",
+  "cellWidth": 96,
+  "cellHeight": 96,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_office_floor_wide": {
+  "path": "assets/showstoppers/office_floor_wide.png",
+  "kind": "still"
+ },
+ "ss_office_posters": {
+  "path": "assets/showstoppers/office_posters.png",
+  "kind": "spritesheet",
+  "cellWidth": 54,
+  "cellHeight": 54,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_otter_attacks": {
+  "path": "assets/showstoppers/otter_attacks.png",
+  "kind": "spritesheet",
+  "cellWidth": 112,
+  "cellHeight": 78,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_otter_closeup": {
+  "path": "assets/showstoppers/otter_closeup.png",
+  "kind": "still"
+ },
+ "ss_otter_moves": {
+  "path": "assets/showstoppers/otter_moves.png",
+  "kind": "spritesheet",
+  "cellWidth": 140,
+  "cellHeight": 79,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_otter_props": {
+  "path": "assets/showstoppers/otter_props.png",
+  "kind": "spritesheet",
+  "cellWidth": 78,
+  "cellHeight": 68,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_owl_attacks": {
+  "path": "assets/showstoppers/owl_attacks.png",
+  "kind": "spritesheet",
+  "cellWidth": 190,
+  "cellHeight": 114,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_owl_closeup_day": {
+  "path": "assets/showstoppers/owl_closeup_day.png",
+  "kind": "still"
+ },
+ "ss_owl_closeup_storm": {
+  "path": "assets/showstoppers/owl_closeup_storm.png",
+  "kind": "still"
+ },
+ "ss_owl_flight": {
+  "path": "assets/showstoppers/owl_flight.png",
+  "kind": "spritesheet",
+  "cellWidth": 218,
+  "cellHeight": 119,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_owl_from_below": {
+  "path": "assets/showstoppers/owl_from_below.png",
+  "kind": "spritesheet",
+  "cellWidth": 170,
+  "cellHeight": 86,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_owl_ground": {
+  "path": "assets/showstoppers/owl_ground.png",
+  "kind": "spritesheet",
+  "cellWidth": 154,
+  "cellHeight": 119,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_owl_props": {
+  "path": "assets/showstoppers/owl_props.png",
+  "kind": "spritesheet",
+  "cellWidth": 68,
+  "cellHeight": 56,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_postcard_1": {
+  "path": "assets/showstoppers/postcard_1.png",
+  "kind": "still"
+ },
+ "ss_postcard_2": {
+  "path": "assets/showstoppers/postcard_2.png",
+  "kind": "still"
+ },
+ "ss_postcard_3": {
+  "path": "assets/showstoppers/postcard_3.png",
+  "kind": "still"
+ },
+ "ss_postcard_4": {
+  "path": "assets/showstoppers/postcard_4.png",
+  "kind": "still"
+ },
+ "ss_postcard_5": {
+  "path": "assets/showstoppers/postcard_5.png",
+  "kind": "still"
+ },
+ "ss_postcard_6": {
+  "path": "assets/showstoppers/postcard_6.png",
+  "kind": "still"
+ },
+ "ss_postcard_7": {
+  "path": "assets/showstoppers/postcard_7.png",
+  "kind": "still"
+ },
+ "ss_river_falls": {
+  "path": "assets/showstoppers/river_falls.png",
+  "kind": "still"
+ },
+ "ss_salmon_leap": {
+  "path": "assets/showstoppers/salmon_leap.png",
+  "kind": "spritesheet",
+  "cellWidth": 78,
+  "cellHeight": 64,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_sea_glow": {
+  "path": "assets/showstoppers/sea_glow.png",
+  "kind": "spritesheet",
+  "cellWidth": 82,
+  "cellHeight": 73,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_secrets_first": {
+  "path": "assets/showstoppers/secrets_first.png",
+  "kind": "spritesheet",
+  "cellWidth": 52,
+  "cellHeight": 39,
+  "columns": 4,
+  "rows": 7
+ },
+ "ss_secrets_second": {
+  "path": "assets/showstoppers/secrets_second.png",
+  "kind": "spritesheet",
+  "cellWidth": 48,
+  "cellHeight": 38,
+  "columns": 4,
+  "rows": 7
+ },
+ "ss_secrets_third": {
+  "path": "assets/showstoppers/secrets_third.png",
+  "kind": "spritesheet",
+  "cellWidth": 66,
+  "cellHeight": 38,
+  "columns": 4,
+  "rows": 7
+ },
+ "ss_sky_1": {
+  "path": "assets/showstoppers/sky_1.png",
+  "kind": "still"
+ },
+ "ss_sky_2": {
+  "path": "assets/showstoppers/sky_2.png",
+  "kind": "still"
+ },
+ "ss_sky_3": {
+  "path": "assets/showstoppers/sky_3.png",
+  "kind": "still"
+ },
+ "ss_sky_4": {
+  "path": "assets/showstoppers/sky_4.png",
+  "kind": "still"
+ },
+ "ss_sky_5": {
+  "path": "assets/showstoppers/sky_5.png",
+  "kind": "still"
+ },
+ "ss_sky_6": {
+  "path": "assets/showstoppers/sky_6.png",
+  "kind": "still"
+ },
+ "ss_sky_7": {
+  "path": "assets/showstoppers/sky_7.png",
+  "kind": "still"
+ },
+ "ss_sky_8": {
+  "path": "assets/showstoppers/sky_8.png",
+  "kind": "still"
+ },
+ "ss_souvenirs": {
+  "path": "assets/showstoppers/souvenirs.png",
+  "kind": "spritesheet",
+  "cellWidth": 42,
+  "cellHeight": 42,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_squirrel_attacks": {
+  "path": "assets/showstoppers/squirrel_attacks.png",
+  "kind": "spritesheet",
+  "cellWidth": 136,
+  "cellHeight": 69,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_squirrel_closeup": {
+  "path": "assets/showstoppers/squirrel_closeup.png",
+  "kind": "still"
+ },
+ "ss_squirrel_moves": {
+  "path": "assets/showstoppers/squirrel_moves.png",
+  "kind": "spritesheet",
+  "cellWidth": 122,
+  "cellHeight": 68,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_squirrel_props": {
+  "path": "assets/showstoppers/squirrel_props.png",
+  "kind": "spritesheet",
+  "cellWidth": 46,
+  "cellHeight": 42,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_stamps": {
+  "path": "assets/showstoppers/stamps.png",
+  "kind": "spritesheet",
+  "cellWidth": 56,
+  "cellHeight": 54,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_stickers": {
+  "path": "assets/showstoppers/stickers.png",
+  "kind": "spritesheet",
+  "cellWidth": 72,
+  "cellHeight": 42,
+  "columns": 6,
+  "rows": 5
+ },
+ "ss_street_people": {
+  "path": "assets/showstoppers/street_people.png",
+  "kind": "spritesheet",
+  "cellWidth": 94,
+  "cellHeight": 64,
+  "columns": 6,
+  "rows": 5
+ },
+ "ss_street_traffic": {
+  "path": "assets/showstoppers/street_traffic.png",
+  "kind": "spritesheet",
+  "cellWidth": 116,
+  "cellHeight": 60,
+  "columns": 2,
+  "rows": 5
+ },
+ "ss_syrup_flood": {
+  "path": "assets/showstoppers/syrup_flood.png",
+  "kind": "spritesheet",
+  "cellWidth": 134,
+  "cellHeight": 112,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_terrible_transport": {
+  "path": "assets/showstoppers/terrible_transport.png",
+  "kind": "spritesheet",
+  "cellWidth": 154,
+  "cellHeight": 42,
+  "columns": 4,
+  "rows": 6
+ },
+ "ss_thoughts": {
+  "path": "assets/showstoppers/thoughts.png",
+  "kind": "spritesheet",
+  "cellWidth": 22,
+  "cellHeight": 18,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_ui_pieces": {
+  "path": "assets/showstoppers/ui_pieces.png",
+  "kind": "spritesheet",
+  "cellWidth": 38,
+  "cellHeight": 38,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_valley_map": {
+  "path": "assets/showstoppers/valley_map.png",
+  "kind": "still"
+ },
+ "ss_view_1": {
+  "path": "assets/showstoppers/view_1.png",
+  "kind": "still"
+ },
+ "ss_view_2": {
+  "path": "assets/showstoppers/view_2.png",
+  "kind": "still"
+ },
+ "ss_view_3": {
+  "path": "assets/showstoppers/view_3.png",
+  "kind": "still"
+ },
+ "ss_view_4": {
+  "path": "assets/showstoppers/view_4.png",
+  "kind": "still"
+ },
+ "ss_view_5": {
+  "path": "assets/showstoppers/view_5.png",
+  "kind": "still"
+ },
+ "ss_view_6": {
+  "path": "assets/showstoppers/view_6.png",
+  "kind": "still"
+ },
+ "ss_view_7": {
+  "path": "assets/showstoppers/view_7.png",
+  "kind": "still"
+ },
+ "ss_whale_breach": {
+  "path": "assets/showstoppers/whale_breach.png",
+  "kind": "spritesheet",
+  "cellWidth": 244,
+  "cellHeight": 174,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_wild_far": {
+  "path": "assets/showstoppers/wild_far.png",
+  "kind": "spritesheet",
+  "cellWidth": 80,
+  "cellHeight": 46,
+  "columns": 4,
+  "rows": 6
+ },
+ "ss_windows": {
+  "path": "assets/showstoppers/windows.png",
+  "kind": "spritesheet",
+  "cellWidth": 64,
+  "cellHeight": 46,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_yarn": {
+  "path": "assets/showstoppers/yarn.png",
+  "kind": "spritesheet",
+  "cellWidth": 22,
+  "cellHeight": 23,
+  "columns": 4,
+  "rows": 2
+ }
+}

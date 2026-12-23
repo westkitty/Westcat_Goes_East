@@ -122,6 +122,11 @@ SPARK_SPECS_PATH = ROOT / "tools" / "spark_assets_specs.json"
 if SPARK_SPECS_PATH.is_file():
     ASSET_SPECS.update(json.loads(SPARK_SPECS_PATH.read_text(encoding="utf-8")))
 
+# Cut from the 2026-12-23 delivery by tools/cut_spark_art.py.
+SHOWSTOPPER_SPECS_PATH = ROOT / "tools" / "showstopper_assets.json"
+if SHOWSTOPPER_SPECS_PATH.is_file():
+    ASSET_SPECS.update(json.loads(SHOWSTOPPER_SPECS_PATH.read_text(encoding="utf-8")))
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
