@@ -4,6 +4,7 @@ import { closeIris, createFeel, feelJump, feelLand, irisDone, openIris, showCard
 import { drawFeelOverlay } from "./feel.js";
 import { createEye, drawThrow, stepEye, THROW_END } from "../lab/throw_draw.js";
 import { createThrow, stepThrow } from "../lab/throw_sim.js";
+export { climbByOne } from "../lab/throw_sim.js";
 
 const LEAF = ["#8fae4c", "#5f7d36", "#c9a23f", "#d97b3a"];
 

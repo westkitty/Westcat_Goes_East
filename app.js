@@ -114,8 +114,7 @@ import { echoOf, musicMood } from "./src/game/score.js";
 import { drawPhoto, stepShow, strike } from "./src/game/show.js";
 import { yowlMeets } from "./src/game/wonders.js";
 import { attachStory, stepStory, WHY } from "./src/game/story.js";
-import { climbByOne } from "./src/lab/throw_sim.js";
-import { createThrowScene, renderThrowScene, stepThrowScene } from "./src/game/throw_scene.js";
+import { climbByOne, createThrowScene, renderThrowScene, stepThrowScene } from "./src/game/throw_scene.js";
 import {
   createTitleState,
   renderTitleScreen,
