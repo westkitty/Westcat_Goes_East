@@ -187,6 +187,138 @@
   "path": "assets/showstoppers/mural.png",
   "kind": "still"
  },
+ "ss_mw_breath": {
+  "path": "assets/showstoppers/mw_breath.png",
+  "kind": "spritesheet",
+  "cellWidth": 92,
+  "cellHeight": 79,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_mw_bright": {
+  "path": "assets/showstoppers/mw_bright.png",
+  "kind": "still"
+ },
+ "ss_mw_cedar": {
+  "path": "assets/showstoppers/mw_cedar.png",
+  "kind": "spritesheet",
+  "cellWidth": 180,
+  "cellHeight": 178,
+  "columns": 4,
+  "rows": 1
+ },
+ "ss_mw_controls": {
+  "path": "assets/showstoppers/mw_controls.png",
+  "kind": "spritesheet",
+  "cellWidth": 38,
+  "cellHeight": 36,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_mw_crowd_a": {
+  "path": "assets/showstoppers/mw_crowd_a.png",
+  "kind": "spritesheet",
+  "cellWidth": 64,
+  "cellHeight": 64,
+  "columns": 4,
+  "rows": 6
+ },
+ "ss_mw_crowd_b": {
+  "path": "assets/showstoppers/mw_crowd_b.png",
+  "kind": "spritesheet",
+  "cellWidth": 62,
+  "cellHeight": 64,
+  "columns": 4,
+  "rows": 6
+ },
+ "ss_mw_deep": {
+  "path": "assets/showstoppers/mw_deep.png",
+  "kind": "still"
+ },
+ "ss_mw_face": {
+  "path": "assets/showstoppers/mw_face.png",
+  "kind": "spritesheet",
+  "cellWidth": 312,
+  "cellHeight": 214,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_mw_first_desk": {
+  "path": "assets/showstoppers/mw_first_desk.png",
+  "kind": "spritesheet",
+  "cellWidth": 154,
+  "cellHeight": 104,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_mw_goose": {
+  "path": "assets/showstoppers/mw_goose.png",
+  "kind": "spritesheet",
+  "cellWidth": 68,
+  "cellHeight": 47,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_mw_leftovers": {
+  "path": "assets/showstoppers/mw_leftovers.png",
+  "kind": "spritesheet",
+  "cellWidth": 54,
+  "cellHeight": 46,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_mw_machines": {
+  "path": "assets/showstoppers/mw_machines.png",
+  "kind": "spritesheet",
+  "cellWidth": 96,
+  "cellHeight": 98,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_mw_obstacles": {
+  "path": "assets/showstoppers/mw_obstacles.png",
+  "kind": "spritesheet",
+  "cellWidth": 66,
+  "cellHeight": 66,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_mw_rising": {
+  "path": "assets/showstoppers/mw_rising.png",
+  "kind": "spritesheet",
+  "cellWidth": 52,
+  "cellHeight": 98,
+  "columns": 6,
+  "rows": 2
+ },
+ "ss_mw_shapes": {
+  "path": "assets/showstoppers/mw_shapes.png",
+  "kind": "spritesheet",
+  "cellWidth": 78,
+  "cellHeight": 64,
+  "columns": 3,
+  "rows": 6
+ },
+ "ss_mw_sky_things": {
+  "path": "assets/showstoppers/mw_sky_things.png",
+  "kind": "spritesheet",
+  "cellWidth": 80,
+  "cellHeight": 46,
+  "columns": 6,
+  "rows": 5
+ },
+ "ss_mw_storm": {
+  "path": "assets/showstoppers/mw_storm.png",
+  "kind": "still"
+ },
+ "ss_mw_traps": {
+  "path": "assets/showstoppers/mw_traps.png",
+  "kind": "spritesheet",
+  "cellWidth": 132,
+  "cellHeight": 58,
+  "columns": 4,
+  "rows": 6
+ },
  "ss_nameplates": {
   "path": "assets/showstoppers/nameplates.png",
   "kind": "spritesheet",
@@ -566,5 +698,37 @@
   "cellHeight": 23,
   "columns": 4,
   "rows": 2
+ },
+ "ss_mw_bank": {
+  "path": "assets/showstoppers/mw_bank.png",
+  "kind": "still"
+ },
+ "ss_mw_gully": {
+  "path": "assets/showstoppers/mw_gully.png",
+  "kind": "still"
+ },
+ "ss_mw_roads": {
+  "path": "assets/showstoppers/mw_roads.png",
+  "kind": "still"
+ },
+ "ss_mw_slope": {
+  "path": "assets/showstoppers/mw_slope.png",
+  "kind": "still"
+ },
+ "ss_mw_logs": {
+  "path": "assets/showstoppers/mw_logs.png",
+  "kind": "spritesheet",
+  "cellWidth": 84,
+  "cellHeight": 38,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_mw_supports": {
+  "path": "assets/showstoppers/mw_supports.png",
+  "kind": "spritesheet",
+  "cellWidth": 92,
+  "cellHeight": 74,
+  "columns": 4,
+  "rows": 3
  }
 }

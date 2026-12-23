@@ -1,3 +1,4 @@
+import { createMeanwhile, drawMeanwhile, INTERLUDES, MEANWHILE_AFTER, stepMeanwhile } from "./src/interludes/index.js";
 import { picture } from "./src/game/sheets.js";
 import { loadLettering } from "./src/game/lettering.js";
 import { addPhoto } from "./src/game/album.js";
@@ -227,6 +228,7 @@ let visit = null; // somewhere he went from Extras, and which page to put him ba
 let journey = null; // the wait between places: from, to, how long so far
 let photo = null; // looking through the camera
 let roll = null; // everybody he met, going past
+let meanwhile = null; // one of the three parts where somebody else is played
 let currentLevelIndex = 0;
 let currentSectionIndex = 0;
 let bannerTimeout = 0;
@@ -236,9 +238,10 @@ let skipFreshInputGuard = false;
 let searchShortQueue = null;
 let openingDone = null; // what follows the black card
 
+const inPlay = () => mode === "playing" || mode === "interlude";
 const audio = createAudioEngine(() => save.settings);
 const inputManager = createInputManager({
-  getSettings: () => save.settings,
+  getSettings: () => (mode === "interlude" ? { ...save.settings, autoRun: false } : save.settings), // nobody runs off by himself in the middle of a puzzle
   onAnyInput: () => {
     audio.unlock();
     stopTitleClip();
@@ -247,7 +250,7 @@ const inputManager = createInputManager({
     updateTitleDeviceHints();
   },
   onPadLost: () => {
-    if (mode === "playing") openPauseMenu();
+    if (inPlay()) openPauseMenu();
   },
   onInputModeChange: (how) => {
     document.body.classList.toggle("by-pad", how === "gamepad");
@@ -285,7 +288,8 @@ function syncHands() {
 }
 
 function syncTouchControlsVisibility() {
-  if (mode !== "playing" && mode !== "throw") {
+  document.body.classList.toggle("in-meanwhile", mode === "interlude");
+  if (!inPlay() && mode !== "throw") {
     els.touch.classList.add("hidden");
     return;
   }
@@ -360,7 +364,7 @@ function persistSave() {
 let pawAt = -9e9;
 function showSavedPaw() {
   const now = performance.now();
-  if (mode !== "playing" || now - pawAt < 6000 || !els.savedPaw || !bundle) return;
+  if (!inPlay() || now - pawAt < 6000 || !els.savedPaw || !bundle) return;
   pawAt = now;
   const g = els.savedPaw.getContext("2d");
   g.imageSmoothingEnabled = false;
@@ -500,7 +504,7 @@ function refreshTitleMenu() {
   els.btnPlay.classList.toggle("hidden", valid);
   if (valid) {
     const lvl = LEVELS[target.levelIndex];
-    els.btnContinue.textContent = `Continue (${lvl.name})`;
+    els.btnContinue.textContent = `Continue (${save.progress.campaign.interlude?.now ? "Meanwhile" : lvl.name})`;
     els.btnContinue.focus();
   } else {
     els.btnPlay.focus();
@@ -746,7 +750,7 @@ function playSong(id, options) {
   // After the name of the place, so the two are never read at once.
   els.songChip.classList.add("hidden");
   songChipTimeout = setTimeout(() => {
-    if (mode !== "playing") return;
+    if (!inPlay()) return;
     els.songChip.classList.remove("hidden");
     songChipTimeout = setTimeout(() => els.songChip.classList.add("hidden"), 3600);
   }, 2600);
@@ -1175,7 +1179,77 @@ function finishGust() {
   gust = null;
   gameState.hideCat = false;
   const carry = carryOn();
-  playCutaway("ev_prevost_gust", { onComplete: () => startLevel(currentLevelIndex, 2, carry) });
+  goMeanwhile("timbit", () => playCutaway("ev_prevost_gust", { onComplete: () => startLevel(currentLevelIndex, 2, carry) }));
+}
+
+/* ---------- Meanwhile ---------- */
+/** Somebody else, for a few minutes, and then the story again exactly where it was. Once each journey. */
+function goMeanwhile(id, then) {
+  const { interlude } = save.progress.campaign;
+  if (!practiceMode) {
+    if (interlude.done.includes(id)) return then();
+    if (interlude.now?.id !== id) interlude.now = { id, data: null };
+    persistSave();
+  }
+  const def = INTERLUDES[id];
+  const go = () => {
+    meanwhile = createMeanwhile(id, practiceMode ? null : interlude.now?.data, practiceMode);
+    meanwhile.then = then;
+    mode = "interlude";
+    showOverlay(null);
+    hideStageBanner();
+    showCompanionCue(null);
+    showPress(null);
+    inputManager.clearAll();
+    loop.setPaused(false);
+    els.hud.classList.remove("hidden");
+    audio.setRain(0);
+    audio.setBed(def.bed);
+    playSong(def.tune, { saveOffset: false });
+    syncTouchControlsVisibility();
+  };
+  if (whenReady(def.pictures, go)) go();
+}
+const meanwhileIO = {
+  audio,
+  rumble: (name) => inputManager.rumble?.(name),
+  say: showCompanionCue,
+  ask: showStageBanner,
+  keep: () => {
+    if (meanwhile.practice) return;
+    save.progress.campaign.interlude.now = { id: meanwhile.id, data: meanwhile.def.keep(meanwhile.s) };
+    persistSave();
+  },
+};
+function updateMeanwhile(dt) {
+  const pad = inputManager.poll();
+  if (pad.pausePressed) return openPauseMenu();
+  const done = stepMeanwhile(meanwhile, pad, dt * (save.settings.gameSpeed || 1), meanwhileIO);
+  showPress(meanwhile.waiting && !meanwhile.over ? "next" : null);
+  if (done) finishMeanwhile();
+}
+function finishMeanwhile() {
+  const { id, then, practice } = meanwhile;
+  closeMeanwhile();
+  if (!practice) {
+    const { interlude } = save.progress.campaign;
+    interlude.now = null;
+    if (!interlude.done.includes(id)) interlude.done.push(id);
+    keep(save, "scenes", `meanwhile_${id}`); // so it can be played again from Extras, whatever becomes of this journey
+    persistSave();
+  }
+  then();
+}
+function closeMeanwhile() {
+  meanwhile = null;
+  showPress(null);
+  showCompanionCue(null);
+  hideStageBanner();
+  inputManager.clearAll();
+  audio.setRain(0);
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  document.body.classList.remove("in-meanwhile");
 }
 
 /** The crown lets go. Climbing Trees ends in the air. */
@@ -1228,6 +1302,7 @@ function goVisit(v, levelIndex, sectionIndex) {
 /** Back to the page he came from. Nothing he did out there went into the save. */
 function endVisit() {
   const page = visit?.page;
+  if (meanwhile) closeMeanwhile();
   mode = "title";
   practiceMode = false;
   visit = null;
@@ -1310,6 +1385,8 @@ function completeStage() {
     };
     // Closing the game on the card must not cost him the film that comes after it.
     if (level.exitEventId) save.progress.campaign.pendingEventId = level.exitEventId;
+    const owed = MEANWHILE_AFTER[level.levelId];
+    if (owed && !save.progress.campaign.interlude.done.includes(owed)) save.progress.campaign.interlude.now = { id: owed, data: null };
     persistSave();
   }
 
@@ -1353,9 +1430,15 @@ function finishStage() {
   }
 
   const onward = () => picture(() => startLevel(nextIndex, 0, { score, coins, hp: player.hp, stageTimer: 0 }));
-  if (level.exitFlash) startLimbFlash(onward);
-  else if (level.exitEventId) playCutaway(level.exitEventId, { onComplete: onward });
-  else onward();
+  const leaving = () => {
+    if (level.exitFlash) startLimbFlash(onward);
+    else if (level.exitEventId) playCutaway(level.exitEventId, { onComplete: onward });
+    else onward();
+  };
+  // Whoever he has just left behind gets a turn before the story goes on.
+  const owed = MEANWHILE_AFTER[level.levelId];
+  if (owed) goMeanwhile(owed, leaving);
+  else leaving();
 }
 
 function triggerStrandedStinger() {
@@ -1445,7 +1528,12 @@ function snapToPlayer(camera, player) {
 }
 
 let tapped = false;
-canvas.addEventListener("pointerdown", () => { tapped = mode === "results"; });
+canvas.addEventListener("pointerdown", (e) => {
+  tapped = mode === "results";
+  if (mode !== "interlude" || !meanwhile) return;
+  const r = canvas.getBoundingClientRect();
+  meanwhile.tap = { x: ((e.clientX - r.left) / r.width) * VIEW_W, y: ((e.clientY - r.top) / r.height) * VIEW_H };
+});
 // Enter always turns the card, whatever he has done to the keys for playing.
 window.addEventListener("keydown", (e) => { if (mode === "results" && e.code === "Enter" && !e.repeat) tapped = true; });
 document.addEventListener("pointerdown", () => { titleState.t0 = titleState.t; }); // not bored while somebody is here
@@ -1663,6 +1751,11 @@ function updateGame(dt) {
     if (cutawayState.videoFailed && !els.cutawayVideo?.classList.contains("hidden")) activateCutawayFallback(cutawayState);
     syncCutawayCaption();
     if (done) finishCutaway();
+    return;
+  }
+
+  if (mode === "interlude" && meanwhile) {
+    updateMeanwhile(dt);
     return;
   }
 
@@ -2419,6 +2512,8 @@ function render(alpha) {
     renderStinger(ctx, stingerState, bundle, VIEW_W, VIEW_H, (view, cast) => {
       renderPlace(ctx, bundle, stingerPlace(view), STINGER_VIEWS[view].camX, stingerState.t, cast);
     });
+  } else if (meanwhile && (mode === "interlude" || mode === "paused")) {
+    drawMeanwhile(ctx, bundle, meanwhile, Boolean(save.settings.reducedMotion));
   } else if (mode === "throw" && throwScene) {
     renderThrowScene(ctx, bundle.images, throwScene, alpha);
   } else if (mode === "results" && results) {
@@ -2486,7 +2581,7 @@ const loop = createGameLoop({
       if (mode === "cutaway" && els.cutawayVideo && !els.cutawayVideo.paused) {
         els.cutawayVideo.pause();
       }
-      if (mode === "playing") {
+      if (inPlay()) {
         openPauseMenu();
       }
     } else if (!paused) {
@@ -2729,6 +2824,11 @@ const extras = createExtras({
       const cp = at && LEVELS[l].sections[s].checkpoints.find((c) => c.id === at);
       goVisit({ kind: "again", page: "harder", all: true, tricky: true, at: cp ? { x: cp.x, y: cp.y } : null, name: LEVELS[l].sections[s].boss.name, record: `again_${id}` }, l, s);
     },
+    meanwhile(id) {
+      practiceMode = true;
+      visit = { kind: "meanwhile", page: "meanwhile" };
+      goMeanwhile(id, endVisit);
+    },
     film(id) {
       practiceMode = true;
       visit = { kind: "film", page: "gallery" };
@@ -2940,6 +3040,16 @@ function pauseFish() {
 
 function renderPauseJournal() {
   if (!els.pauseJournal) return;
+  // In a Meanwhile part the map is still his, but the notes are theirs.
+  const words = meanwhile ? [meanwhile.def.again[0], meanwhile.def.past[0]] : ["Start This Part Again", "Carry Me Past This"];
+  document.getElementById("btn-restart").textContent = words[0];
+  document.getElementById("btn-carry").textContent = words[1];
+  for (const id of ["btn-lantern", "btn-photo"]) document.getElementById(id).classList.toggle("hidden", Boolean(meanwhile));
+  els.pauseMap.classList.toggle("hidden", Boolean(meanwhile));
+  if (meanwhile) {
+    els.pauseJournal.innerHTML = `<div class="journal-meta"><div><strong>Who:</strong> ${meanwhile.def.who}</div><div><strong>Where:</strong> ${meanwhile.def.where(meanwhile.s)}</div></div>`;
+    return;
+  }
   const vm = buildJournalViewModel(
     LEVELS,
     save.progress.journal,
@@ -2960,11 +3070,12 @@ function renderPauseJournal() {
 
 let mapModel = null;
 function drawPauseMap() {
+  if (meanwhile) return;
   drawTrailMap(els.pauseMap, bundle, mapModel, currentSectionIndex / LEVELS[currentLevelIndex].sections.length, mapOpen, Boolean(save.settings.reducedMotion));
 }
 
 function resumePlay() {
-  mode = "playing";
+  mode = meanwhile ? "interlude" : "playing";
   showOverlay(null);
   loop.setPaused(false);
   audio.resumeAll();
@@ -3031,7 +3142,7 @@ function openPauseMenu() {
   inputManager.clearAll();
   mapOpen = 0;
   renderPauseJournal();
-  document.getElementById("btn-carry").classList.toggle("hidden", !(run?.trouble?.n >= 5));
+  document.getElementById("btn-carry").classList.toggle("hidden", !meanwhile && !(run?.trouble?.n >= 5));
   showOverlay(els.pause);
   document.getElementById("btn-resume")?.focus();
 }
@@ -3131,6 +3242,17 @@ function bindUI() {
       gameState.companionCueTimer = 6;
     };
     const pendingEvent = save.progress.campaign?.pendingEventId;
+    const owl = LEVELS.findIndex((l) => l.levelId === "owl_finale");
+    const fall = () => playCutaway("ev_prevost_gust", { onComplete: () => startLevel(owl, 2) });
+    const { now } = save.progress.campaign?.interlude || {};
+    if (now) {
+      // Left while somebody else was busy: them first, then whatever was coming after them.
+      const from = LEVELS.find((l) => MEANWHILE_AFTER[l.levelId] === now.id);
+      const picture = () => playCutaway(stillEventFor(from.levelId), { onComplete: resume });
+      goMeanwhile(now.id, !from ? fall : from.exitFlash ? () => startLimbFlash(picture) : () => playCutaway(from.exitEventId, { onComplete: picture }));
+      return;
+    }
+    if (pendingEvent === "ev_prevost_gust") return fall();
     if (pendingEvent) {
       // Left in the middle of a film: the film, then its picture, then on.
       const from = LEVELS.find((l) => l.exitEventId === pendingEvent);
@@ -3314,7 +3436,7 @@ function bindUI() {
 
   document.getElementById("btn-pause").addEventListener("click", (e) => {
     e.currentTarget?.blur?.();
-    if (mode === "playing") openPauseMenu();
+    if (inPlay()) openPauseMenu();
   });
   document.getElementById("btn-resume").addEventListener("click", resumePlay);
   document.getElementById("btn-lantern").addEventListener("click", () => {
@@ -3322,8 +3444,14 @@ function bindUI() {
     loop.setPaused(false);
     backToLantern(gameState.player.hp);
   });
-  document.getElementById("btn-carry").addEventListener("click", carryPast);
-  document.getElementById("btn-restart").addEventListener("click", () => startLevel(currentLevelIndex, currentSectionIndex));
+  const askThem = (what) => {
+    meanwhile.def[what][1](meanwhile);
+    meanwhile.lines.length = 0;
+    meanwhileIO.keep();
+    resumePlay();
+  };
+  document.getElementById("btn-carry").addEventListener("click", () => (meanwhile ? askThem("past") : carryPast()));
+  document.getElementById("btn-restart").addEventListener("click", () => (meanwhile ? askThem("again") : startLevel(currentLevelIndex, currentSectionIndex)));
   document.getElementById("btn-pause-options").addEventListener("click", () => {
     syncOptionControls();
     showOverlay(els.options);
@@ -3331,6 +3459,7 @@ function bindUI() {
   document.getElementById("btn-quit-title").addEventListener("click", () => {
     playtest.note("quit", gameState?.level.key, gameState?.player.x);
     if (visit) return endVisit();
+    if (meanwhile) closeMeanwhile();
     mode = "title";
     practiceMode = false;
     loop.setPaused(false);

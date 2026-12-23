@@ -7,6 +7,8 @@ import { loadAlbum, dropPhoto } from "../game/album.js";
 import { MAKING_OF } from "./making_of.js";
 import { CUTAWAY_EVENTS } from "../game/cutaways.js";
 import { drawSheet, picture } from "../game/sheets.js";
+import { drawCast } from "../game/cast.js";
+import { INTERLUDES } from "../interludes/index.js";
 import { fishLeft } from "../game/collection.js";
 import { fishIn, fishOf } from "../game/left_behind.js";
 import { ALL_SECRETS, SECRETS } from "../game/secrets.js";
@@ -118,6 +120,14 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
         return card(mine ? el("img", { src: `./assets/media/moments/${m.id}.jpg`, alt: "", loading: "lazy", className: "shelf-still" }) : el("span", { className: "shelf-still" }), mine ? m.name : "?", plain(l), mine ? { click: () => actions.moment(m) } : { dark: true });
       }))];
     }],
+    meanwhile: ["Meanwhile", () => {
+      const seen = getSave().progress.collection?.scenes || [];
+      return [say("What everybody else was doing. Play any of them again."), grid(Object.values(INTERLUDES).map((m) => {
+        const mine = seen.includes(`meanwhile_${m.id}`);
+        const face = pic(144, 96, (g) => maybe(g, 144, 96, !mine, (q) => { q.scale(2, 2); drawCast(q, m.id, "idle", 0, 36, m.id === "timbit" ? 40 : 46); }));
+        return card(face, mine ? m.name : "?", mine ? m.who : "Not yet", mine ? { click: () => actions.meanwhile(m.id) } : { dark: true });
+      }))];
+    }],
     gallery: ["Gallery", () => {
       const save = getSave();
       const seen = save.progress.campaign?.completedEventIds || [];
@@ -191,7 +201,7 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
     $("shelf-body").replaceChildren(...fill());
     $("shelf-body").scrollTop = 0;
   }
-  const PAGE_ORDER = [["found", "What You've Found"], ["moments", "Big Moments"], ["gallery", "Gallery"], ["stickers", "Stickers"], ["mural", "The Mural"], ["toys", "Toys"], ["album", "Photo Album"], ["making", "Making Of"], ["harder", "Harder"]];
+  const PAGE_ORDER = [["found", "What You've Found"], ["moments", "Big Moments"], ["meanwhile", "Meanwhile"], ["gallery", "Gallery"], ["stickers", "Stickers"], ["mural", "The Mural"], ["toys", "Toys"], ["album", "Photo Album"], ["making", "Making Of"], ["harder", "Harder"]];
   return {
     open: open_,
     get page() { return now; },

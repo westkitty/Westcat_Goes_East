@@ -3033,6 +3033,174 @@
       "bytes": 151272,
       "sha256": "cad28a29929d497e39759a7983e5d2cda8d9eda2d97170b49007c896cd5ad4ba"
     },
+    "ss_mw_breath": {
+      "path": "assets/showstoppers/mw_breath.png",
+      "kind": "spritesheet",
+      "bytes": 95254,
+      "sha256": "fd10ccfd0e98c979846fd3aa1650add991dbe8c20a1e8e662efbf994564754db",
+      "cellWidth": 92,
+      "cellHeight": 79,
+      "columns": 6,
+      "rows": 4
+    },
+    "ss_mw_bright": {
+      "path": "assets/showstoppers/mw_bright.png",
+      "kind": "still",
+      "bytes": 137459,
+      "sha256": "d7ed47a513f409129eada5f435a0184484a91936f91a13eed7a8fa357c629004"
+    },
+    "ss_mw_cedar": {
+      "path": "assets/showstoppers/mw_cedar.png",
+      "kind": "spritesheet",
+      "bytes": 96076,
+      "sha256": "9b52a519043f95e8a1485a74955e840f0ae28d7ff30895cb0ea249d24c3f05a9",
+      "cellWidth": 180,
+      "cellHeight": 178,
+      "columns": 4,
+      "rows": 1
+    },
+    "ss_mw_controls": {
+      "path": "assets/showstoppers/mw_controls.png",
+      "kind": "spritesheet",
+      "bytes": 15287,
+      "sha256": "1f7d253405d7d03237c979e073040f9df17ec88403414e2f154fe393ca35dd84",
+      "cellWidth": 38,
+      "cellHeight": 36,
+      "columns": 4,
+      "rows": 4
+    },
+    "ss_mw_crowd_a": {
+      "path": "assets/showstoppers/mw_crowd_a.png",
+      "kind": "spritesheet",
+      "bytes": 94985,
+      "sha256": "1e44e067d9e1b01b19e599903cd06293008061ee6f260d733935f1964b8dfe91",
+      "cellWidth": 64,
+      "cellHeight": 64,
+      "columns": 4,
+      "rows": 6
+    },
+    "ss_mw_crowd_b": {
+      "path": "assets/showstoppers/mw_crowd_b.png",
+      "kind": "spritesheet",
+      "bytes": 89550,
+      "sha256": "c4c7f3312962680fa0151ee4e41385593589e981063bac515405a046e54dfe93",
+      "cellWidth": 62,
+      "cellHeight": 64,
+      "columns": 4,
+      "rows": 6
+    },
+    "ss_mw_deep": {
+      "path": "assets/showstoppers/mw_deep.png",
+      "kind": "still",
+      "bytes": 125305,
+      "sha256": "0e9f90e9d4fbd8520a06b61a52e97831d4a6a5b029792dfcad71fc89d846e971"
+    },
+    "ss_mw_face": {
+      "path": "assets/showstoppers/mw_face.png",
+      "kind": "spritesheet",
+      "bytes": 802075,
+      "sha256": "6b27e08f68e19ca9670607f5b45b33c1b1793d21752ffc0aee2c19de30c4951c",
+      "cellWidth": 312,
+      "cellHeight": 214,
+      "columns": 4,
+      "rows": 3
+    },
+    "ss_mw_first_desk": {
+      "path": "assets/showstoppers/mw_first_desk.png",
+      "kind": "spritesheet",
+      "bytes": 132616,
+      "sha256": "c5972c7073855864b720e56b0bd21da1a4aff04b27f248d504bba6556d59997a",
+      "cellWidth": 154,
+      "cellHeight": 104,
+      "columns": 4,
+      "rows": 3
+    },
+    "ss_mw_goose": {
+      "path": "assets/showstoppers/mw_goose.png",
+      "kind": "spritesheet",
+      "bytes": 72413,
+      "sha256": "4c8535a66851cb30db8c8e47b6a50e92d04037f9d2ff77c4e0fca45820e03a8c",
+      "cellWidth": 68,
+      "cellHeight": 47,
+      "columns": 8,
+      "rows": 4
+    },
+    "ss_mw_leftovers": {
+      "path": "assets/showstoppers/mw_leftovers.png",
+      "kind": "spritesheet",
+      "bytes": 22213,
+      "sha256": "3c57d3b3d68aad1a2e6da2e2bcc7e0cf32fa3f17060dddb2ba31a9a0c9e25730",
+      "cellWidth": 54,
+      "cellHeight": 46,
+      "columns": 4,
+      "rows": 3
+    },
+    "ss_mw_machines": {
+      "path": "assets/showstoppers/mw_machines.png",
+      "kind": "spritesheet",
+      "bytes": 107020,
+      "sha256": "2ab9b4b08cac2c6361910a770b377a6c5c0d2a01ac0c1a8d8a031da52fac6499",
+      "cellWidth": 96,
+      "cellHeight": 98,
+      "columns": 4,
+      "rows": 4
+    },
+    "ss_mw_obstacles": {
+      "path": "assets/showstoppers/mw_obstacles.png",
+      "kind": "spritesheet",
+      "bytes": 49830,
+      "sha256": "58c0204283edb3131d31b1087b71e4076a976160882473d7caa736186939611c",
+      "cellWidth": 66,
+      "cellHeight": 66,
+      "columns": 4,
+      "rows": 3
+    },
+    "ss_mw_rising": {
+      "path": "assets/showstoppers/mw_rising.png",
+      "kind": "spritesheet",
+      "bytes": 69187,
+      "sha256": "e335623bd23389ed8136180fd5e9591dd4ef00d240e19bea5bf1844dd32e8734",
+      "cellWidth": 52,
+      "cellHeight": 98,
+      "columns": 6,
+      "rows": 2
+    },
+    "ss_mw_shapes": {
+      "path": "assets/showstoppers/mw_shapes.png",
+      "kind": "spritesheet",
+      "bytes": 80358,
+      "sha256": "f8462aa17f4a6d2626b4c8bc7da5c594633bdb35dba0e15e1fb5d75f69a009ab",
+      "cellWidth": 78,
+      "cellHeight": 64,
+      "columns": 3,
+      "rows": 6
+    },
+    "ss_mw_sky_things": {
+      "path": "assets/showstoppers/mw_sky_things.png",
+      "kind": "spritesheet",
+      "bytes": 77802,
+      "sha256": "3d26e4876f13e9cdc8a5b3293e777a16ea78eab4a05d67ee840877f7996f91dd",
+      "cellWidth": 80,
+      "cellHeight": 46,
+      "columns": 6,
+      "rows": 5
+    },
+    "ss_mw_storm": {
+      "path": "assets/showstoppers/mw_storm.png",
+      "kind": "still",
+      "bytes": 117118,
+      "sha256": "b80b432741b330dc855f53b478870b821edcb3b6d4dd5aa98fbeb0e8d1a97433"
+    },
+    "ss_mw_traps": {
+      "path": "assets/showstoppers/mw_traps.png",
+      "kind": "spritesheet",
+      "bytes": 79171,
+      "sha256": "39587fcea89b740a6339117ad8cb14f1e45a3f12638740c55a29781382a4c715",
+      "cellWidth": 132,
+      "cellHeight": 58,
+      "columns": 4,
+      "rows": 6
+    },
     "ss_nameplates": {
       "path": "assets/showstoppers/nameplates.png",
       "kind": "spritesheet",
@@ -3536,6 +3704,50 @@
       "cellHeight": 23,
       "columns": 4,
       "rows": 2
+    },
+    "ss_mw_bank": {
+      "path": "assets/showstoppers/mw_bank.png",
+      "kind": "still",
+      "bytes": 141346,
+      "sha256": "9d575f7463537c0d4705fded05f16ec0a546d9c8dd962d92d3c556b4b2f066ba"
+    },
+    "ss_mw_gully": {
+      "path": "assets/showstoppers/mw_gully.png",
+      "kind": "still",
+      "bytes": 199696,
+      "sha256": "7f7a17ab69af8d889f36ee09376f8c027fe978f383c445eb54c772c73881516c"
+    },
+    "ss_mw_roads": {
+      "path": "assets/showstoppers/mw_roads.png",
+      "kind": "still",
+      "bytes": 210612,
+      "sha256": "56fdb17b72f65af46e44f6b72bb2068bf95e341c9e3e3887feb29a7bda8d4123"
+    },
+    "ss_mw_slope": {
+      "path": "assets/showstoppers/mw_slope.png",
+      "kind": "still",
+      "bytes": 188026,
+      "sha256": "ff04bd9009216f5837d4153d8ad3ab635a32ef68a83dd15579044a6936fd0597"
+    },
+    "ss_mw_logs": {
+      "path": "assets/showstoppers/mw_logs.png",
+      "kind": "spritesheet",
+      "bytes": 45176,
+      "sha256": "0ce2fb08331103fe5e81afe95762f9f7277d0b7b0f11e0245012ea195917bf44",
+      "cellWidth": 84,
+      "cellHeight": 38,
+      "columns": 4,
+      "rows": 3
+    },
+    "ss_mw_supports": {
+      "path": "assets/showstoppers/mw_supports.png",
+      "kind": "spritesheet",
+      "bytes": 85169,
+      "sha256": "bcd61dd600138f988ec9c28661a7281e136ad588c0a8a729d0b5c92afcef1338",
+      "cellWidth": 92,
+      "cellHeight": 74,
+      "columns": 4,
+      "rows": 3
     }
   }
 }

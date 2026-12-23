@@ -538,5 +538,173 @@
   "name": "cover_background_tall",
   "file": "Owl_flying_over_river_valley_ea77e8cc.jpg",
   "sha256": "9359a0ae95048e5740cf5e2d1d6203cda3399719ab36e69e45e5d3eb5264cb52"
+ },
+ {
+  "item": 71,
+  "name": "mw_bank",
+  "file": "Forest_river_on_afternoon_6776e90c.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "bd15af2032ae5b260ec37c240798ab9c22275b3fcd4c890ca937007a9e26b79c"
+ },
+ {
+  "item": 72,
+  "name": "mw_logs",
+  "file": "Pixel_art_wood_sprite_sheet_d9f96405.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "b207de1c3ef4db5f03b38a9ea9076379889e0ede5569305f5b36839ab66ed53d"
+ },
+ {
+  "item": 73,
+  "name": "mw_supports",
+  "file": "Pixel_art_sprite_sheet_objects_daf613fe.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "84c7881f72331994a54584d849da4d65626c952608f9473b40141822144d581e"
+ },
+ {
+  "item": 75,
+  "name": "mw_gully",
+  "file": "Rainforest_pixel_art_scene_1c26e5f9.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "5e539bfecd435316c73d644d128dfb8c02f9433db19bdf9292eba7fa9735cc41"
+ },
+ {
+  "item": 75,
+  "name": "mw_roads",
+  "file": "Rainforest_scene_pixel_art_2f959541.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "e7c1f3069babe11a92154c4de0c9bdd1783ab5cfbcc828ab075e7db22f5c7536"
+ },
+ {
+  "item": 76,
+  "name": "mw_slope",
+  "file": "Logs_on_steep_hillside_sloping_b9d35cc4.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "5b5d926cef5149f28423efa84f59f04da85efaf5af446eaa1fed01b5a3875630"
+ },
+ {
+  "item": 77,
+  "name": "mw_machines",
+  "file": "Pixel_art_sprite_sheet_mechanisms_09a15ef4.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "9aa1cfcd74cbc843fc7288ccfe9f7c2156e96b36b1e5c08ad397e188e80f5026"
+ },
+ {
+  "item": 78,
+  "name": "mw_cedar",
+  "file": "Pixel_art_sprite_sheet_animation_03fa361f.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "5ee19b3cf08431946fed5d4f25dd64f69053f50d77231b32f75400695c2c0aa3"
+ },
+ {
+  "item": 78,
+  "name": "mw_obstacles",
+  "file": "Pixel_art_sprite_sheet_animation_03fa361f.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "5ee19b3cf08431946fed5d4f25dd64f69053f50d77231b32f75400695c2c0aa3"
+ },
+ {
+  "item": 79,
+  "name": "mw_bright",
+  "file": "Pixel_art_sky_above_clouds_8c7f8db8.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "791b1673e2d14339c71c8918e2e8d0f3aae6136d6b82601f9428249eb21af3d8"
+ },
+ {
+  "item": 80,
+  "name": "mw_deep",
+  "file": "Pixel_art_cloud_canyon_05cd1a44.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "03582b28ea6c14060fba87b200d3196b1e3ed67f9e49b3bd2e18688eda3d0289"
+ },
+ {
+  "item": 81,
+  "name": "mw_storm",
+  "file": "Mountain_storm_during_dusk_c016fca1.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "788941333f4700a16deb7d364c6bed2cf783c30e36f4cd7442c51f4aca2145f2"
+ },
+ {
+  "item": 82,
+  "name": "mw_shapes",
+  "file": "Cloud_morphing_pixel_art_sprite_9b13a682.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "e359f45b43df8d2d997c14c529b109141b680b778fb9a2ba3115ce6c19c2c75f"
+ },
+ {
+  "item": 83,
+  "name": "mw_face",
+  "file": "Cloud_face_sprite_sheet_expressions_4e849892.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "d83743df49095b74653a2687cef0fef375b40d930223560cb503e38f23d2d761"
+ },
+ {
+  "item": 84,
+  "name": "mw_breath",
+  "file": "Wind_effects_pixel_art_sprite_37a63fe8.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "47fa2d1e52167edbfec3abe231a2a9064d85983c3b58c0d5c1c8fa01e062b5dc"
+ },
+ {
+  "item": 85,
+  "name": "mw_sky_things",
+  "file": "Pixel_art_sprite_sheet_animation_b20770fb.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "3ef275d1bb9b4c4594d3da4bf2dd1a669faeb4fbaaea5a4e02cbdfc7df03df0d"
+ },
+ {
+  "item": 86,
+  "name": "mw_rising",
+  "file": "Pixel_art_rising_air_sprites_5a93cc1a.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "bad6504e0d0082b2e95c487bf4ea586b65e8877b3892d31e522a3eac917bb0e7"
+ },
+ {
+  "item": 88,
+  "name": "mw_leftovers",
+  "file": "Pixel_art_props_sprite_sheet_db0ccddb.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "0c509cb93747dc00f8e41cfbd79ed5883f6a3c446974d58172b42a1a1ea0046e"
+ },
+ {
+  "item": 89,
+  "name": "mw_first_desk",
+  "file": "Tower_of_office_items_falling_9ce6e469.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "b5bb0ea50b6c6fbcdde1f140cfdc893f8c0f7ba1f37e47e687bfd295eb0c5654"
+ },
+ {
+  "item": 90,
+  "name": "mw_crowd_a",
+  "file": "Pixel_art_sprite_sheet_people_662d4363.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "b1427f95b9947ffea1a1f51d3f17bc8d771983edf5589268826298f524a9df81"
+ },
+ {
+  "item": 90,
+  "name": "mw_crowd_b",
+  "file": "Pixel_art_walking_people_sprite_a70fdb42.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "80fac13e9d701f4776bb0656ba1f0b3c447909587d085395e21fc9759bd88a11"
+ },
+ {
+  "item": 91,
+  "name": "mw_controls",
+  "file": "Pixel_art_game_menu_sprites_94f6d40e.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "36b4e64179d78211c35541bd9b4de2b261649bf435c225e3f9e51cdfb91e4609"
+ },
+ {
+  "item": 92,
+  "name": "mw_traps",
+  "file": "Pixel_art_slapstick_trap_sprites_74e47bca.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "edf41c91dd8c7166bc2a2bc5dee41a4b5d2694bd9cc7b703fef4a012546b7b82"
+ },
+ {
+  "item": 93,
+  "name": "mw_goose",
+  "file": "Canada_goose_sprite_sheet_779956ea.jpg",
+  "folder": "Dec 23 - 09_51",
+  "sha256": "fb7db1d22611a834d8a1e3d20a4c1b28ca6fcf448343b44c6e0a563e96e8ad6e"
  }
 ]

@@ -4,6 +4,7 @@
  * and practice/replay write isolation.
  */
 
+import { normalizeInterlude } from "../interludes/saved.js";
 import { ALL_SECRETS } from "../game/secrets.js";
 import { cleanBinds } from "./keybinds.js";
 import { createEmptyFairies, normalizeFairies } from "../game/fairies.js";
@@ -34,6 +35,7 @@ export const DEFAULT_CAMPAIGN = {
   tzouhalemCamera: null,
   left: {},
   deeds: {},
+  interlude: { now: null, done: [] },
 };
 
 export const DEFAULT_SAVE = {
@@ -118,6 +120,7 @@ function mergeCampaign(rawCampaign, parsedProgress) {
     tzouhalemCamera: c.tzouhalemCamera && typeof c.tzouhalemCamera === "object" ? { ...c.tzouhalemCamera } : null,
     left: normalizeLeft(c.left),
     deeds: normalizeDeeds(c.deeds),
+    interlude: normalizeInterlude(c.interlude),
   };
 }
 

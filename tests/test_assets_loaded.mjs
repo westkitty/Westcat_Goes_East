@@ -18,6 +18,8 @@ test("pictures used by the code are downloaded, and only those", () => {
   assert.deepEqual(ids.filter((id) => named(id) && NOT_DRAWN.has(id)), [], "used but never downloaded");
   assert.deepEqual(ids.filter((id) => !named(id) && !NOT_DRAWN.has(id)), [], "downloaded but never used");
   assert.deepEqual([...NOT_DRAWN].filter((id) => !ids.includes(id)), [], "not a picture we own");
+  const asked = [...new Set(code.match(/(?<=")ss_mw_[a-z_]+(?=")/g))];
+  assert.deepEqual(asked.filter((id) => !ids.includes(id)), [], "asked for, but not in the list");
 });
 
 test("each place has a sound of its own", () => {

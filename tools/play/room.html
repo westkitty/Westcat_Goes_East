@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- One Meanwhile part by itself. ?who=dexter|ember|timbit  &at=3 (start there)  &film=6 (hands play it; a picture every 6 seconds)  &calm=1 -->
+<meta charset="utf-8">
+<base href="/">
+<link rel="stylesheet" href="styles.css">
+<style>
+  html, body { background: #111; margin: 0; overflow: auto; height: auto; color: #eee; font: 14px sans-serif }
+  #one { display: block; width: 1280px; image-rendering: pixelated }
+  #sheet { display: grid; grid-template-columns: repeat(3, 640px); gap: 4px }
+  #words { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); background: #000c; padding: 6px 12px }
+</style>
+<canvas id="one" width="640" height="360"></canvas>
+<div id="words"></div><div id="sheet"></div><pre id="note"></pre>
+<script type="module">
+import { loadAssetBundle } from "/src/engine/assets.js";
+import { loadLettering } from "/src/game/lettering.js";
+import { createInputManager } from "/src/engine/input.js";
+import { createAudioEngine } from "/src/engine/audio.js";
+import { createMeanwhile, drawMeanwhile, stepMeanwhile } from "/src/interludes/index.js";
+import { asPad, HANDS, WHOLE } from "/tools/play/hands.js";
+const q = new URLSearchParams(location.search);
+const who = q.get("who") || "dexter";
+const [bundle] = await Promise.all([loadAssetBundle("/assets/manifest.json"), loadLettering()]);
+const one = document.getElementById("one");
+const ctx = one.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+const words = document.getElementById("words");
+const calm = q.has("calm");
+let said = "";
+let asked = "";
+const quiet = new Proxy({}, { get: () => () => {} });
+const audio = q.has("film") ? { sfx: quiet, setBgmTheme() {}, setBed() {}, setRain() {} } : createAudioEngine(() => ({ volume: 0.6, musicVolume: 0.7, sfxVolume: 0.8, dialogueVolume: 1 }));
+const io = { audio, rumble() {}, say: (c) => { said = c ? `${c.speaker}: ${c.line}` : ""; }, ask: (t) => { asked = t; }, keep() {} };
+const saved = q.has("at") ? { dexter: null, ember: { room: Number(q.get("at")), said: [] }, timbit: { lantern: Number(q.get("at")), said: [] } }[who] : null;
+const m = createMeanwhile(who, saved);
+const note = document.getElementById("note");
+if (q.has("film")) {
+  one.style.display = words.style.display = "none";
+  const gap = Number(q.get("film")) * 60;
+  const from = Number(q.get("from") || 0) * 60;
+  const to = Number(q.get("to") || 9999) * 60;
+  const sheet = document.getElementById("sheet");
+  let n = 0;
+  let slow = 0;
+  let total = 0;
+  const go = (input) => {
+    const a = performance.now();
+    stepMeanwhile(m, asPad(who, input), 1 / 60, io);
+    n += 1;
+    if (n < from || n > to || n % gap) { if (n % 30 === 0) drawMeanwhile(ctx, bundle, m, calm); total += performance.now() - a; return; }
+    drawMeanwhile(ctx, bundle, m, calm);
+    slow = Math.max(slow, performance.now() - a);
+    const c = Object.assign(document.createElement("canvas"), { width: 640, height: 360 });
+    const g = c.getContext("2d");
+    g.drawImage(one, 0, 0);
+    g.font = "bold 13px sans-serif";
+    g.fillStyle = "#000a"; g.fillRect(0, 0, 640, 34);
+    g.fillStyle = "#fff"; g.fillText(`${(n / 60).toFixed(0)}s  ${said}`, 6, 14);
+    g.fillStyle = "#fd6"; g.fillText(asked, 6, 30);
+    sheet.append(c);
+  };
+  try {
+    const d = HANDS[who](m.s, go);
+    WHOLE[who](d);
+    for (let i = 0; i < 60 * 16 && !m.over; i++) d.step();
+    note.textContent = `done in ${(n / 60).toFixed(0)}s, slowest picture ${slow.toFixed(1)}ms`;
+  } catch (e) { note.textContent = `${e.stack}`; }
+  document.title = note.textContent;
+  document.body.dataset.done = "1";
+} else {
+  const pads = createInputManager({ getSettings: () => ({ keybinds: {} }), onAnyInput: () => audio.unlock() });
+  one.addEventListener("pointerdown", (e) => { m.tap = { x: e.offsetX / 2, y: e.offsetY / 2 }; });
+  let last = performance.now();
+  let left = 0;
+  const frame = (now) => {
+    left += Math.min(0.1, (now - last) / 1000);
+    last = now;
+    while (left >= 1 / 60) { left -= 1 / 60; stepMeanwhile(m, pads.poll(), 1 / 60, io); }
+    drawMeanwhile(ctx, bundle, m, calm);
+    words.textContent = said || asked;
+    requestAnimationFrame(frame);
+  };
+  window.part = m;
+  requestAnimationFrame(frame);
+}
+</script>

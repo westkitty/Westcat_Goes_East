@@ -1841,3 +1841,9 @@ body[data-words="large"] .companion-cue { font-size: 1.15rem; }
   .extras-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .extras-columns > div { display: contents; }
 }
+
+/* Meanwhile: only the pause button, and Up and Down are always there to press. */
+.in-meanwhile .hud > .hud-group:first-child,
+.in-meanwhile .hud .hud-pill { display: none; }
+.in-meanwhile .hud { justify-content: flex-end; }
+.in-meanwhile .tc-btn.tc-up { opacity: 1; visibility: visible; pointer-events: auto; }

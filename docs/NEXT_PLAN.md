@@ -92,12 +92,12 @@ A good place shows a solid outline. A bad one shows a sagging, broken outline. T
 | **2** | 288 | Fast water. A long and a medium log, a wooden frame, one very heavy stone | The frame has to stand in the calm behind the stone |
 | **3** | 320 | Two rocks, three gaps, **one** log | The logs you need are the ones you just walked on |
 
-**The big idea is in crossing 3.** While testing the puzzle, the computer found that Dexter can get over *alone* with only two logs, by lifting the one behind him and laying it in front. It works. But Ember is left on the far side of the water.
+**The big idea is in crossing 3.** While testing the puzzle, the computer found that Dexter can get over *alone* with the one log he's got, by lifting it from behind him and laying it in front, twice. It works. But Ember is left on the far side of the water.
 > Ember: "Oh, good. Now there are two of you."
 
 That is exactly what Smudge did to them. So Dexter goes back and does it properly. It's allowed, it's funny, and it's what the whole game is about.
 
-**Checked by computer already** ([the solver](level_maps/crossing_solver.py)): 120,000 moves tried, and every one could be taken back. There are 16 ways to build crossing 1 and 3 ways to build crossing 2, and from all 48 combinations crossing 3 can be finished for both of them.
+**Checked by computer already** ([the solver](../tools/play/crossing_solver.py)): 120,000 moves tried, and every one could be taken back. There are 16 ways to build crossing 1 and 3 ways to build crossing 2, and from all 48 combinations crossing 3 can be finished for both of them.
 
 **Help.** After a while with no progress Ember says something, then something plainer, then exactly what to do. Pause always offers to go past.
 

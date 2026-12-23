@@ -76,6 +76,25 @@ SHEETS = {
     "nameplates": dict(r=4, c=1, wide=300),
     "ui_pieces": dict(r=3, c=4, tall=36, extra=True),
     "notice_board": dict(r=2, c=4, tall=84),
+    # The second delivery, for the three Meanwhile parts. `pick`: only these rows of the sheet.
+    "mw_logs": dict(r=3, c=4, tall=36),
+    "mw_supports": dict(r=3, c=4, tall=72),
+    "mw_machines": dict(r=4, c=4, tall=96),
+    "mw_cedar": dict(r=4, c=4, tall=176, grid=True, pick=(0, 1)),
+    "mw_obstacles": dict(r=4, c=4, tall=62, grid=True, pick=(1, 4)),
+    "mw_shapes": dict(r=6, c=3, tall=62),
+    "mw_face": dict(r=3, c=4, tall=212),
+    "mw_breath": dict(r=4, c=6, k=0.42, grid=True, soft=(240, 236, 252)),
+    "mw_sky_things": dict(r=5, c=6, tall=44),
+    "mw_rising": dict(r=2, c=6, tall=96, soft=(250, 226, 170)),
+    "mw_leftovers": dict(r=3, c=4, tall=44, bands=[  # the feather pokes up into the row above
+        (0.0, 0.333, None), (0.333, 0.667, [(0.25, 0.6, 0.5, 0.667)]), (0.6, 1.0, [(0, 0.6, 0.25, 0.667), (0.5, 0.6, 1, 0.667)])]),
+    "mw_first_desk": dict(r=3, c=4, tall=96),
+    "mw_crowd_a": dict(r=6, c=4, tall=62),
+    "mw_crowd_b": dict(r=6, c=4, tall=62),
+    "mw_controls": dict(r=4, c=4, tall=34),
+    "mw_traps": dict(r=6, c=4, tall=54),
+    "mw_goose": dict(r=4, c=8, tall=44, whole=(8, 8, 7, 6)),
 }
 SCENES = {n: 640 for n in ("otter_closeup", "squirrel_closeup", "owl_closeup_day", "owl_closeup_storm", "river_falls",
                            "eclipse_sky", "bay_night", "home_squirrel", "lookout_dusk", "lookout_night", "lookout_snow",
@@ -83,6 +102,7 @@ SCENES = {n: 640 for n in ("otter_closeup", "squirrel_closeup", "owl_closeup_day
 SCENES |= {n: 840 for n in ("office_floor_wide", "home_otter", "home_owl", "mural",
                             *(f"view_{i}" for i in range(1, 8)), *(f"sky_{i}" for i in range(1, 9)))}
 SCENES["cover_background_tall"] = 480
+SCENES |= {f"mw_{n}": 840 for n in ("bank", "gully", "roads", "slope", "bright", "deep", "storm")}
 
 
 def load(path):
@@ -165,13 +185,55 @@ def runs(count, least, want, split=False):
     return parts
 
 
+def pieces(ink, counts):
+    """Rows of whole drawings, found by what touches what, for poses that reach over each other."""
+    from collections import deque
+    H, W = ink.shape
+    n = 2
+    small = ink[:H // n * n, :W // n * n].reshape(H // n, n, W // n, n).any((1, 3))
+    label = np.zeros(small.shape, np.int32)
+    found = []
+    for y, x in zip(*np.nonzero(small)):
+        if label[y, x]:
+            continue
+        me = len(found) + 1
+        label[y, x] = me
+        todo, size = deque([(y, x)]), 0
+        while todo:
+            a, b = todo.popleft()
+            size += 1
+            for c in range(max(0, a - 1), min(small.shape[0], a + 2)):
+                for d in range(max(0, b - 1), min(small.shape[1], b + 2)) if c == a else [b]:
+                    if small[c, d] and not label[c, d]:
+                        label[c, d] = me
+                        todo.append((c, d))
+        found.append((size, me))
+    big = [m for _, m in sorted(found)[-sum(counts):]]
+    out = []
+    for m in big:
+        mask = np.zeros(ink.shape, bool)
+        up = np.repeat(np.repeat(label == m, n, 0), n, 1)
+        mask[:up.shape[0], :up.shape[1]] = up
+        mask &= ink
+        yy, xx = np.flatnonzero(mask.any(1)), np.flatnonzero(mask.any(0))
+        out.append((int(xx[0]), int(yy[0]), int(xx[-1]) + 1, int(yy[-1]) + 1, int(xx[0]), int(xx[-1]) + 1, mask))
+    out.sort(key=lambda c: c[3])
+    rows, most = [], max(counts)
+    for k in counts:
+        row, out = sorted(out[:k], key=lambda c: c[0]), out[k:]
+        rows.append([row[i % k] for i in range(most)])
+    return rows
+
+
 def cut_sheet(name, spec, path):
     soft = spec.get("soft")
     rgb, solid = key(load(path), soft)
     H, W = solid.shape
     R, C = spec["r"], spec["c"]
     whole = ink = solid > 0.35
-    if spec.get("grid"):
+    if spec.get("whole"):
+        rows = []
+    elif spec.get("grid"):
         rows = [[H * i // R, H * (i + 1) // R] for i in range(R)]
     elif spec.get("bands"):
         rows = [[int(H * a), int(H * b)] for a, b, _ in spec["bands"]]
@@ -183,9 +245,10 @@ def cut_sheet(name, spec, path):
     for ri, (y0, y1) in enumerate(rows):
         ink = whole
         if spec.get("bands") and spec["bands"][ri][2]:
-            a, b, c2, d = spec["bands"][ri][2]
+            out = spec["bands"][ri][2]
             ink = whole.copy()
-            ink[int(H * b):int(H * d), int(W * a):int(W * c2)] = False
+            for a, b, c2, d in out if isinstance(out, list) else [out]:
+                ink[int(H * b):int(H * d), int(W * a):int(W * c2)] = False
         if spec.get("grid"):
             cols = [[W * i // C, W * (i + 1) // C] for i in range(C)]
         else:
@@ -203,6 +266,12 @@ def cut_sheet(name, spec, path):
                 yy, xx = np.array([0, 1]), np.array([0, 1])
             row.append((x0 + int(xx[0]), y0 + int(yy[0]), x0 + int(xx[-1]) + 1, y0 + int(yy[-1]) + 1, x0, x1, ink))
         cells.append(row)
+    if spec.get("whole"):
+        cells = pieces(whole, spec["whole"])
+    if spec.get("pick"):
+        cells = cells[slice(*spec["pick"])]
+        rows = rows[slice(*spec["pick"])]
+        R = len(cells)
     if "k" in spec:
         k = spec["k"]
     elif "wide" in spec:
@@ -303,6 +372,14 @@ FIXES = {
     "sea_glow": unpink((70, 226, 232)),
     "fog_train": fix_train,
     "stamps": fix_stamps,
+    # Pink that shows through twigs, bars, wheels and glass
+    "mw_machines": unpink((58, 46, 42)),
+    "mw_cedar": unpink((84, 74, 66)),
+    "mw_obstacles": unpink((66, 52, 44)),
+    "mw_traps": unpink((70, 54, 46)),
+    "mw_crowd_a": lambda s, w, h: unpink((90, 96, 108))(s, w, h, [(4, i) for i in range(4)]),
+    "mw_crowd_b": lambda s, w, h: unpink((90, 96, 108))(s, w, h, [(4, i) for i in range(4)]),
+    "mw_leftovers": lambda s, w, h: unpink((214, 220, 226))(s, w, h, [(1, 0)]),
 }
 
 
@@ -311,6 +388,8 @@ def cut_scene(name, width, path):
     h = round(a.shape[0] * width / a.shape[1])
     if abs(h - 360) <= 3:
         h = 360
+    if name == "mw_storm":
+        a = a[:, ::-1]  # the light has to be where he is going, which is left
     p = shrink(a, np.ones(a.shape[:2], np.float32), width, h, True)[..., :3]
     save(p, OUT / f"{name}.png", 256)
     return dict(path=f"assets/showstoppers/{name}.png", kind="still")
@@ -372,7 +451,7 @@ def main():
         name = entry["name"]
         if wanted and name not in wanted:
             continue
-        path = SOURCE / entry["file"]
+        path = SOURCE.parent / entry.get("folder", SOURCE.name) / entry["file"]
         if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
             raise SystemExit(f"{name}: the delivered picture has changed")
         if name in SHEETS:
