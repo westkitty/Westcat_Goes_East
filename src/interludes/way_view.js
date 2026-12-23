@@ -160,6 +160,43 @@ const NEED = {
   cedar: (ctx, x, y) => drawSheet(ctx, "ss_mw_cedar", 0, x, y + 14, { scale: 0.16 }),
 };
 
+/** His own way round the front of the hill: old boards, cut into the bank where it's steep, on legs where there's nothing. */
+function boardwalk(ctx, X, Y) {
+  const under = (x) => Y(W.roadAt(x)) + 10;
+  for (let x = 4300; x < 4480; x += 6) {
+    // The bank is dug away behind him, deepest in the middle.
+    const tall = 40 + Math.min(12, (x - 4300) / 3, (4480 - x) / 3);
+    box(ctx, "#1a1118", X(x), under(x) - tall, 6, tall);
+    box(ctx, "rgba(196, 122, 78, 0.16)", X(x), under(x) - tall * 0.45, 6, tall * 0.45);
+    box(ctx, INK, X(x), under(x) - tall - 2, 6, 2);
+  }
+  for (const x of [4300, 4390, 4470, 4540, 4610, 4680, 4750]) {
+    const inside = x < 4480;
+    const top = inside ? under(x) - 46 : under(x) + 6;
+    box(ctx, INK, X(x) - 1, top, 9, inside ? 48 : 420);
+    box(ctx, "#4a3329", X(x) + 1, top, 5, inside ? 47 : 420);
+  }
+  for (let x = 4160; x < 4790; x += 15) {
+    const y = under(x) + (hash(x) > 0.7 ? 1 : 0);
+    box(ctx, INK, X(x), y - 1, 15, 8);
+    box(ctx, hash(x + 3) > 0.5 ? "#64463a" : "#583d33", X(x) + 1, y, 13, 5);
+    box(ctx, "#7a5745", X(x) + 1, y, 13, 1);
+  }
+}
+
+/** Its railing goes in front of him, so nobody takes his road for one of her ledges. */
+function railing(ctx, X, Y) {
+  const under = (x) => Y(W.roadAt(x)) + 10;
+  for (let x = 4164; x < 4790; x += 34) {
+    box(ctx, INK, X(x), under(x) - 19, 6, 24);
+    box(ctx, "#6e4b3c", X(x) + 1, under(x) - 18, 4, 22);
+  }
+  for (let x = 4160; x < 4790; x += 10) {
+    box(ctx, INK, X(x), under(x) - 21, 10, 6);
+    box(ctx, "#7d5847", X(x), under(x) - 20, 10, 3);
+  }
+}
+
 export function drawView(ctx, bundle, v, s, o) {
   const { images } = bundle;
   const { e, d } = s;
@@ -199,6 +236,7 @@ export function drawView(ctx, bundle, v, s, o) {
   if (on(4830, 60)) for (let i = 0; i < 3; i++) box(ctx, "rgba(20, 12, 14, 0.7)", X(4870 + i * 15), Y(W.floorAt(4870)) + 1 + (i % 2) * 2, 6, 2);
   machines(ctx, s, v, by, X, Y, on);
 
+  if (on(4120, 670)) boardwalk(ctx, X, Y);
   // Dexter, on his own road.
   const back = d.x > 3960 && d.x < 4790;
   const dx = X(d.x);
@@ -211,6 +249,7 @@ export function drawView(ctx, bundle, v, s, o) {
     if (!d.go && s.phase === "play") sign(ctx, dx, dy - 58);
     else if (d.need && d.need !== "her" && !d.walking && !d.inBasket && NEED[d.need]) thought(ctx, dx, dy - 50, (x, y) => NEED[d.need](ctx, x, y));
   }
+  if (on(4120, 670)) railing(ctx, X, Y);
   // Ember.
   if (e.lost <= 0) {
     const ex = X(e.x);

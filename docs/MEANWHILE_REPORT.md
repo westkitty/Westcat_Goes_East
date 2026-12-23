@@ -60,7 +60,7 @@ An empty box means it wasn't done.
 
 ## The hour
 
-HOURTEXT
+**Not done in full; Andrew called it off.** Two shorter runs by the computer, on a busy Mac: 31 minutes (which found one-button play stuck in The Throw, since fixed) and 18 minutes on the fixed game, from the Office to the Owl. Memory stayed between about 7 and 11 MB, with no errors.
 
 ## Known limits
 

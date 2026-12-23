@@ -242,5 +242,5 @@ From `docs/NEXT_PLAN.md`. "Done" means built. How each was checked is in `docs/M
 | 96 | Captions meet voices | Done. |
 | 97 | Films equally loud | Done. |
 | 98 | A good last frame | Done. |
-| 99 | An hour as smooth as a minute | HOUR |
+| 99 | An hour as smooth as a minute | Partly. Runs of 31 and 18 minutes stayed under about 11 MB. The full hour was called off. |
 | 100 | Something sensible when a file fails | Done. Music, films, small films, lettering, postcards, level pictures and the whole connection, each switched off in turn in Chrome. |
