@@ -662,7 +662,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     lowQuality: wantsLight(),
     effects: createEffects(),
     practice: practiceMode,
-    ghost: save.settings.ghost !== false && !level.isEpilogue ? openTrail(records[level.levelId]?.ghost?.[level.key]) : null,
+    ghost: save.settings.pastRun && !level.isEpilogue ? openTrail(records[level.levelId]?.ghost?.[level.key]) : null,
   };
   const { left } = save.progress.campaign;
   const hatNow = run.hat !== undefined ? run.hat : Number.isFinite(left.hat) && left.hat >= 0 ? left.hat : null;
@@ -2678,6 +2678,11 @@ function render(alpha) {
 const loop = createGameLoop({
   onUpdate: updateGame,
   onRender: render,
+  // Whatever was half drawn is wiped, so the next picture starts clean.
+  onFault: () => {
+    canvas.width = VIEW_W;
+    ctx.imageSmoothingEnabled = false;
+  },
   onIdle: () => {
     syncHands();
     if (mode === "photo") return photoStep(1 / 60);
@@ -3088,7 +3093,7 @@ function syncOptionControls() {
   document.getElementById("opt-reduced-motion").checked = Boolean(s.reducedMotion);
   document.getElementById("opt-caption-size").value = s.captionSize || "medium";
   document.getElementById("opt-caption-bg").checked = s.captionBg !== false;
-  document.getElementById("opt-ghost").checked = s.ghost !== false;
+  document.getElementById("opt-ghost").checked = Boolean(s.pastRun);
   document.getElementById("opt-night").checked = Boolean(s.lateNight);
   document.getElementById("opt-playtest").checked = Boolean(s.playtest);
   document.getElementById("opt-detail").value = s.detail || "auto";
@@ -3765,7 +3770,7 @@ function bindUI() {
     "opt-reduced-motion": "reducedMotion",
     "opt-caption-bg": "captionBg",
     "opt-easy-read": "easyRead",
-    "opt-ghost": "ghost",
+    "opt-ghost": "pastRun",
     "opt-night": "lateNight",
     "opt-playtest": "playtest",
   };
@@ -3825,6 +3830,9 @@ async function init() {
   if (!initialStorage.ok && initialStorage.message && initialStorage.reason !== "corrupt") {
     showSaveNotice(initialStorage.message);
   }
+  // The Mac shut the page to get its memory back: straight to his last lantern, not all the way round again.
+  const back = new URLSearchParams(location.search).has("back") && initialStorage.reason !== "corrupt";
+  if (back) history.replaceState(null, "", location.pathname);
   // The title needs level 1's pictures, and they arrive behind the stamp. The rest come while he is
   // still looking at the menu; whichever level needs them early will ask again, and say so.
   const fetching = Promise.all([loadAssetBundle("./assets/manifest.json", 1), loadLettering()]).then(([b]) => {
@@ -3833,13 +3841,19 @@ async function init() {
   });
   fetching.catch(() => {});
   loop.start();
-  playStamp(() => {
+  const arriveAt = () => {
+    openTitle(initialStorage.reason === "corrupt");
+    if (back && !els.btnContinue.classList.contains("hidden")) els.btnContinue.click();
+  };
+  const begin = () => {
     mode = "loading";
     waitFor(() => (bundle ? Promise.resolve() : fetching.catch(async () => {
       bundle ??= await loadAssetBundle("./assets/manifest.json", 1);
       bundle.rest().catch(() => {});
-    })), () => openTitle(initialStorage.reason === "corrupt"));
-  });
+    })), arriveAt);
+  };
+  if (back) begin();
+  else playStamp(begin);
 }
 
 init();

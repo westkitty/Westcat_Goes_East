@@ -63,7 +63,7 @@ Checked on 2026-12-23 against the code, with the numbers counted (21 secrets, 30
 | 56 | A yowl gets an answer from everything | Done. |
 | 57 | Remix rooms | Done. |
 | 58 | Boss rematches in Extras, with new attack patterns | Done. |
-| 59 | Paw medals for time, on top of the best-run ghost you can already race | Done. |
+| 59 | Paw medals for time, on top of the best-run ghost you can already race | Done. The best run is off until turned on in Settings. |
 | 60 | A second journey | Done. |
 | 61 | Proper starts, stops and turns for Smudge, so he never snaps from one pose to another | Done. |
 | 62 | Ears, tails, ties, scarves and coats that follow a beat behind the body | Done. |

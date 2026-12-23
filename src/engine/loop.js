@@ -5,13 +5,27 @@
 export const STEP = 1 / 60;
 export const MAX_STEPS = 5;
 
-export function createGameLoop({ onUpdate, onRender, onPauseChange, onIdle, shouldResume = () => true }) {
+export function createGameLoop({ onUpdate, onRender, onPauseChange, onIdle, onFault, shouldResume = () => true }) {
   let rafId = 0;
   let lastTime = 0;
   let accumulator = 0;
   let running = false;
   let paused = false;
   let hiddenPause = false; // paused only because nobody could see it
+
+  /** One bad picture is not the end of the game. It is reported once, and the next one is drawn. */
+  const told = new Set();
+  function safely(fn, arg) {
+    try {
+      fn(arg);
+    } catch (err) {
+      onFault?.(err);
+      const what = String(err?.stack || err);
+      if (told.has(what)) return;
+      told.add(what);
+      (globalThis.reportError || console.error)(err);
+    }
+  }
 
   function tick(now) {
     if (!running) return;
@@ -23,14 +37,14 @@ export function createGameLoop({ onUpdate, onRender, onPauseChange, onIdle, shou
       accumulator += rawDt;
       let steps = 0;
       while (!paused && accumulator >= STEP && steps < MAX_STEPS) {
-        onUpdate(STEP);
+        safely(onUpdate, STEP);
         accumulator -= STEP;
         steps += 1;
       }
-    } else if (onIdle) onIdle();
+    } else if (onIdle) safely(onIdle);
 
     const alpha = paused ? 0 : accumulator / STEP;
-    onRender(alpha);
+    safely(onRender, alpha);
     rafId = window.requestAnimationFrame(tick);
   }
 

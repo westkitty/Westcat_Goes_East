@@ -10,6 +10,7 @@ export function loadSheets(imgs, info) {
 }
 export const sheetReady = (id) => Boolean(images[id]);
 export const picture = (id) => images[id] || null;
+export const cellsOf = (id) => meta[id] || null;
 export const cellSize = (id) => ({ w: meta[id]?.cellWidth || 0, h: meta[id]?.cellHeight || 0 });
 
 /** Turns seconds into a cell: a looping run of cells, or one that stops on its last. */

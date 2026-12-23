@@ -7,6 +7,7 @@ import { rockArt } from "./rock.js";
 import { drawBark } from "./bark.js";
 import { box, hash, poly } from "./pieces.js";
 import { drawSheet, loopCell, picture } from "./sheets.js";
+import { drawMelted, drip, follow, ooze, swell, WAVE } from "./syrup.js";
 import { laneAt, TRAIN, WHALE } from "./showstoppers.js";
 
 const INK = "#1c1626";
@@ -43,15 +44,20 @@ export function showPiece(ctx, art, state, p, x, y, t) {
     const s = state.level.shows.find((q) => q.kind === "flood");
     const [dir, rise] = heading(p);
     const on = p.glide.leg > 0 && p.glide.leg < p.glide.path.length;
-    const up = rise < -0.6;
+    // It leans into a turn and comes round, instead of being suddenly the other way about.
+    const dt = tick(p, t);
+    const turn = follow(p, "turn", dir, dt, 0.32);
+    const tilt = follow(p, "tilt", on ? clamp(rise, -0.5, 0.5) : 0, dt, 0.35);
+    const lift = follow(p, "lift", on && rise < -0.6 ? 1 : 0, dt, 0.4);
+    const wide = Math.sign(turn || 1) * Math.max(0.25, Math.abs(turn));
     if (on) {
       // The wave has him by the back of the board.
-      const cell = loopCell(0, 4, 7, t);
-      if (up) for (const d of [-40, 0, 40]) drawSheet(ctx, "ss_syrup_flood", 5, x + p.w / 2 + d, y + 92 + Math.sin(t * 9 + d) * 8, { scale: 1.1 });
-      else {
+      if (lift > 0.02) for (const d of [-40, 0, 40]) drawSheet(ctx, "ss_syrup_flood", 5, x + p.w / 2 + d, y + 92 + Math.sin(t * 6 + d) * 7, { scale: 1.1, alpha: lift });
+      if (lift < 0.98) {
         // Cut along the slope it is running down, so it grows out of the stream.
-        const wx = Math.round(x + p.w / 2 - dir * 62);
-        const slope = dir * clamp(rise, -0.5, 0.5);
+        const wx = x + p.w / 2 - turn * 62;
+        const slope = turn * tilt;
+        const [a, b, u] = swell(t);
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(wx - 90, y - 90);
@@ -59,18 +65,20 @@ export function showPiece(ctx, art, state, p, x, y, t) {
         ctx.lineTo(wx + 90, y + 40 + slope * 152);
         ctx.lineTo(wx - 90, y + 40 - slope * 28);
         ctx.clip();
-        drawSheet(ctx, "ss_syrup_flood", cell, wx, y + 58, { flip: dir < 0, scale: 1.05 });
+        drawMelted(ctx, "ss_syrup_flood", a, b, u, wx, y + 58, { scaleX: wide * 1.05, scaleY: 1.05, alpha: (1 - lift) * Math.min(1, Math.abs(turn) * 2.5), reach: WAVE });
         ctx.restore();
       }
     }
-    drawSheet(ctx, "ss_syrup_flood", 7, x + p.w / 2, y + 40, { flip: dir < 0, rotation: on ? dir * clamp(rise, -0.4, 0.3) * 0.6 : 0 });
+    drawSheet(ctx, "ss_syrup_flood", 7, x + p.w / 2, y + 40, { scaleX: wide, rotation: turn * clamp(tilt, -0.4, 0.3) * 0.6 });
     if (s && !on && !s.gone) box(ctx, "#e8890c", x + 20, y + 24, 70, 4);
     return true;
   }
   return false;
 }
-function heading(p) {
-  const { path, leg } = p.glide;
+export function heading(p) {
+  // It can be looked at before it has ever been stepped: straight after going back to the lantern beside it.
+  const { path, leg: at } = p.glide;
+  const leg = at || 0;
   const a = path[Math.max(0, Math.min(path.length - 2, leg - 1))];
   const b = path[Math.max(1, Math.min(path.length - 1, leg))];
   const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -247,13 +255,20 @@ function salmonFront(ctx, m, x, y, t, state) {
 }
 
 /* ---------- 4. The Syrup Flood ---------- */
-/** The path as it has been covered so far, as fat ribbons of syrup. */
-function stream(ctx, p, m, x, y, legs, t) {
-  const { path, leg } = p.glide;
+/** The path as it has been covered so far, as fat ribbons of syrup. It runs, and it drips where it has been. */
+function stream(ctx, p, m, x, y, legs, t, state) {
+  const { path, leg = 0 } = p.glide;
+  const speed = p.glide.speed || 235;
+  const k = state.between ?? 1;
+  const now = [p.prevX + (p.x - p.prevX) * k || p.x, p.prevY + (p.y - p.prevY) * k || p.y];
+  const far = (i) => Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  let been = 0; // how far the front of it has come
+  for (let i = 1; i < path.length && i <= leg; i++) been += i < leg ? far(i) : Math.hypot(now[0] - path[i - 1][0], now[1] - path[i - 1][1]);
+  if (leg >= path.length) been += speed * (t - (m.over ??= t));
   for (const i of legs) {
     if (i > leg || i >= path.length) continue;
     const a = path[i - 1];
-    const b = i === leg ? [p.x, p.y] : path[i];
+    const b = i === leg ? now : path[i];
     const at = ([px, py]) => [px + p.w / 2 - m.x + x, py + 26 - m.y + y];
     const [ax, ay] = at(a);
     const [bx, by] = at(b);
@@ -266,15 +281,30 @@ function stream(ctx, p, m, x, y, legs, t) {
       ctx.lineTo(bx, by + d);
       ctx.stroke();
     }
-    const n = Math.floor(Math.hypot(bx - ax, by - ay) / 46);
-    for (let k = 0; k < n; k++) {
-      const u = (k + 0.5) / n;
-      const long = 14 + hash(k + i * 7) * 26 + Math.sin(t * 1.6 + k) * 3;
-      const dx = ax + (bx - ax) * u;
-      const dy = ay + (by - ay) * u + 12;
-      box(ctx, INK, dx - 4, dy, 9, long + 2);
-      box(ctx, "#d9780c", dx - 3, dy - 2, 7, long);
-      box(ctx, "#ffd27a", dx - 2, dy, 2, long - 5);
+    // Light on the top of it, running the way it runs.
+    ctx.save();
+    ctx.lineWidth = 2;
+    for (const [c, d, dash, pace] of [["#ffd27a", -6, [20, 46], 74], ["#ffbe4d", 3, [30, 58], 52]]) {
+      ctx.strokeStyle = c;
+      ctx.setLineDash(dash);
+      ctx.lineDashOffset = -t * (calmly(state) ? 14 : pace);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay + d);
+      ctx.lineTo(bx, by + d);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // Each drip has its own place, and starts when the front has gone past it.
+    let before = 0;
+    for (let j = 1; j < i; j++) before += far(j);
+    const [ex, ey] = at(path[i]);
+    const n = Math.floor(far(i) / 46);
+    for (let q = 0; q < n; q++) {
+      const u = (q + 0.5) / n;
+      const age = (been - before - far(i) * u) / speed;
+      if (age <= 0) continue;
+      const long = (14 + hash(q + i * 7) * 26 + Math.sin(t * 1.6 + q) * 3) * ooze(age, 1.6 + hash(q * 3 + i));
+      drip(ctx, ax + (ex - ax) * u, ay + (ey - ay) * u + 10, 7, long, INK, "#d9780c", "#ffd27a");
     }
   }
 }
@@ -288,9 +318,9 @@ function floodBack(ctx, m, x, y, t, state, art) {
   const p = state.level.platforms.find((q) => q.id === s.ride);
   const cy = y - m.y; // world y 0 on screen
   ctx.save();
-  stream(ctx, p, m, x, y, [2, 4], t);
+  stream(ctx, p, m, x, y, [2, 4], t, state);
   trunkOver(ctx, m, x, y, art);
-  stream(ctx, p, m, x, y, [1, 3, 5, 6, 7, 8], t);
+  stream(ctx, p, m, x, y, [1, 3, 5, 6, 7, 8], t, state);
   ctx.restore();
   // The tap. It has been holding this in for years.
   const u = s.gone ? 2 : s.lean ? 1 : Math.abs(state.player.x - m.x - 200) < 130 ? 1 : 0;
@@ -307,7 +337,7 @@ function floodFront(ctx, m, x, y, t, state, art) {
   ctx.rect(x + TRUNK.x - 2, Math.round(p.y - m.y + y - 110), TRUNK.w + 4, 200);
   ctx.clip();
   trunkOver(ctx, m, x, y, art);
-  stream(ctx, p, m, x, y, [1, 3], t);
+  stream(ctx, p, m, x, y, [1, 3], t, state);
   ctx.restore();
 }
 

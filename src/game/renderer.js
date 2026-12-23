@@ -386,6 +386,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   const vh = camera.viewH * z;
   const { feel } = state;
   const near = getCameraOffset(camera, alpha);
+  state.between = alpha; // how far this picture is between two steps
   const cam = z > 1 ? wideCorner(near, player, level, z) : near;
 
   // 1. The painted scene

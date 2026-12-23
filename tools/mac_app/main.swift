@@ -172,7 +172,14 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    /// macOS has shut the page, usually to get memory back. Back to his last lantern; twice in a minute, start from the beginning.
+    var shutAt = Date.distantPast
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let again = Date().timeIntervalSince(shutAt) < 60
+        shutAt = Date()
+        NSLog("West Cat: the page was shut by the system%@", again ? ", again" : "")
+        webView.load(URLRequest(url: URL(string: "http://127.0.0.1:\(port)/\(again ? "" : "?back")")!))
+    }
 
     /// The window only ever shows the game; any outside link opens in the normal browser.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {

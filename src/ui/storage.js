@@ -64,7 +64,7 @@ export const DEFAULT_SAVE = {
     touchControls: "auto",
     detail: "auto", // how much dressing: auto, full, light
     lateNight: false, // loud and quiet brought closer together
-    ghost: true, // his best run, faintly, alongside
+    pastRun: false, // his best run, faintly, alongside. Off until somebody asks for it
     playtest: false,
     brightness: 100, // of the picture, in hundredths
     easyRead: false, // plain lettering everywhere
@@ -129,7 +129,8 @@ function mergeCampaign(rawCampaign, parsedProgress) {
 
 /** The old single Assist Mode switch did three jobs; whoever had it on keeps all three. */
 function mergeSettings(raw) {
-  const { assistMode, ...rest } = raw && typeof raw === "object" ? raw : {};
+  // `ghost` is what `pastRun` was called while it was on without being asked for. Nobody chose it, so it is dropped.
+  const { assistMode, ghost, ...rest } = raw && typeof raw === "object" ? raw : {};
   const s = { ...DEFAULT_SAVE.settings, ...(assistMode ? { freeFalls: true, softWind: true, longSafety: true } : {}), ...rest };
   s.gameSpeed = [1, 0.85, 0.7].includes(Number(s.gameSpeed)) ? Number(s.gameSpeed) : 1;
   s.keybinds = cleanBinds(s.keybinds);
@@ -138,6 +139,7 @@ function mergeSettings(raw) {
   s.detail = ["auto", "full", "light"].includes(s.detail) ? s.detail : "auto";
   s.brightness = clampInt(s.brightness, 70, 140, 100);
   s.easyRead = Boolean(s.easyRead);
+  s.pastRun = Boolean(s.pastRun);
   s.pictureSize = s.pictureSize === "exact" ? "exact" : "fill";
   s.touchSize = [0.8, 1, 1.25, 1.5].includes(Number(s.touchSize)) ? Number(s.touchSize) : 1;
   s.touchPlaces = cleanPlaces(s.touchPlaces);

@@ -5,6 +5,7 @@
 import { drawOwlShadow } from "./owl_shadow.js";
 import { turning } from "./sway.js";
 import { TELL } from "./boss_brains.js";
+import { clamp01, drawMelted, drip, ease, ooze } from "./syrup.js";
 import { drawSheet, loopCell, onceCell, picture } from "./sheets.js";
 
 const INK = "#1c1626";
@@ -81,7 +82,7 @@ export function drawLocalBoss(ctx, state, cam, t) {
   // Every wind-up has a picture that says the same thing: what kind, and which way.
   if (!done && b.phase === "tell" && b.t > 0) drawTell(ctx, b, x, foot, t);
   if (b.state === "breath" && !done) drawBreath(ctx, b, x, foot, t);
-  for (const s of shots) drawShot(ctx, s, cam, t);
+  for (const s of shots) drawShot(ctx, s, cam, t, state.between ?? 1);
 }
 
 function drawTell(ctx, b, x, foot, t) {
@@ -128,7 +129,7 @@ function drawBreath(ctx, b, x, foot, t) {
   }
 }
 
-function drawShot(ctx, s, cam, t) {
+function drawShot(ctx, s, cam, t, between = 1) {
   const x = s.x + s.w / 2 - cam.x;
   const y = s.y + s.h - cam.y;
   const old = s.maxLife - s.life;
@@ -137,7 +138,26 @@ function drawShot(ctx, s, cam, t) {
   else if (s.kind === "gust") drawSheet(ctx, "ss_otter_props", 1, x, y + 18, { flip: s.vx < 0, alpha });
   else if (s.kind === "twister") drawSheet(ctx, "ss_otter_props", old > 0.7 ? 3 : 2, x + Math.sin(t * 13) * 3, y + 3, { flip: Math.floor(t * 9) % 2 === 0, scale: 0.9, alpha });
   else if (s.kind === "glob") {
-    drawSheet(ctx, "ss_squirrel_props", old < 0.3 ? 0 : 1, x, y + 14, { flip: s.vx < 0, rotation: Math.atan2(s.vy, Math.abs(s.vx)) * 0.6 * Math.sign(s.vx || 1), air: true });
+    // Drawn where it is at this moment, between one step and the next, with what has come off it strung out behind.
+    const late = (1 - between) / 60;
+    const gx = x - s.vx * late;
+    const gy = y - s.vy * late;
+    for (const [back, r] of [[0.16, 2], [0.11, 3], [0.065, 4]]) {
+      if (old < back) continue;
+      const cx = gx - s.vx * back;
+      const cy = gy - 7 - s.vy * back + 0.5 * (s.g || 0) * back * back;
+      ctx.fillStyle = "#7c3a06";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 1, 0, 7);
+      ctx.fill();
+      ctx.fillStyle = "#f0980f";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, 7);
+      ctx.fill();
+    }
+    // Round when it leaves his hand, and long by the time it arrives.
+    const pull = Math.min(0.3, Math.hypot(s.vx, s.vy) / 1700) + Math.sin(old * 21) * 0.05;
+    drawMelted(ctx, "ss_squirrel_props", 0, 1, ease((old - 0.1) / 0.32), gx, gy + 14, { scaleX: Math.sign(s.vx || 1) * (1 + pull), scaleY: 1 - pull * 0.5, rotation: Math.atan2(s.vy, Math.abs(s.vx)) * 0.6 * Math.sign(s.vx || 1), air: true });
     // A ring where it is going to land.
     const land = s.x + s.w / 2 + s.vx * Math.max(0, 0.75 - old) - cam.x;
     const half = 8 + Math.max(0, 0.75 - old) * 18;
@@ -151,12 +171,24 @@ export function drawGoo(ctx, level, cam) {
   for (const g of level.goo || []) {
     const x = g.x + g.w / 2 - cam.x;
     const y = g.y - cam.y;
-    const fresh = g.age < 1.4;
-    drawSheet(ctx, "ss_squirrel_props", g.age < 0.18 ? 2 : 3, x, y + 14, { scaleX: 1.5, alpha: Math.min(1, (14 - g.age) * 0.7) });
+    // The last of it soaks in over two seconds.
+    const left = ease((14 - g.age) / 2);
+    // It lands small, spreads fast and then slower, and settles.
+    const out = ooze(g.age, 0.55);
+    const wobble = Math.sin(g.age * 13) * 0.16 * Math.max(0, 1 - g.age / 0.8);
+    drawSheet(ctx, "ss_squirrel_props", 3, x, y + 14, { scaleX: 1.5 * (0.3 + 0.7 * out), scaleY: (0.7 + 0.3 * out + wobble) * (0.6 + 0.4 * left), alpha: left });
+    // The splash goes up out of the middle and falls back into it.
+    const up = g.age / 0.42;
+    if (up < 1) drawSheet(ctx, "ss_squirrel_props", 2, x, y + 14, { scaleX: 0.8 + up * 0.6, scaleY: 0.25 + Math.sin(Math.PI * Math.min(1, up * 0.9 + 0.1)) * 0.95, alpha: 1 - up * up * up });
     // It runs down the bark in the end.
-    const run = Math.min(26, g.age * 5);
-    for (const [dx, k] of [[-18, 0.7], [4, 1], [20, 0.5]]) px(ctx, "#d9820f", x + dx, y + 3, 3, Math.round(run * k));
-    if (fresh) for (let i = 0; i < 3; i++) px(ctx, "#fff3cf", x - 18 + i * 16, y - 1, 7, 1);
+    ctx.save();
+    ctx.globalAlpha *= left;
+    for (const [dx, long, wait] of [[-18, 18, 0.5], [4, 26, 0.25], [20, 13, 0.8]]) drip(ctx, x + dx, y + 3, 3, long * ooze(g.age - wait, 4.5), null, "#d9820f", null);
+    // Shiny for exactly as long as it is still a slide.
+    ctx.globalAlpha = clamp01((1.4 - g.age) / 0.35);
+    ctx.fillStyle = "#fff3cf";
+    if (g.age < 1.4) for (let i = 0; i < 3; i++) ctx.fillRect(x - 2 + (i - 1) * 16 * (0.4 + 0.6 * out) - 3 + Math.sin(g.age * 5 + i) * 1.5, y - 1, 7, 1);
+    ctx.restore();
   }
 }
 

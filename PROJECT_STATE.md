@@ -19,6 +19,14 @@
 - `assets/manifest.json`: 444 SHA-256 verified assets.
 - `docs/`: `MEDIA_CONSUMER_LEDGER.md`, `AUDIO_LOOP_AUDIT.md`, `DUNCAN_ROUTE_REGISTER.md`, `PROVENANCE.md` (origins still to confirm before release).
 
+## Memory, syrup and best run (2026-12-23)
+- **"The squirrel reset the game" was memory.** The slow pull-back at the end of Duncan baked a new full-size sky for every frame (over 1 GB) until macOS shut the page. Each sky is baked once now and stretched, and `scenery.js` keeps 24 layers at most. Same spot in WebKit: 1,511 MB before, 287 MB after. Never bake a picture at a size that changes from frame to frame.
+- **If the page is shut anyway**, the Mac app loads `?back`, which goes straight to the last lantern. The page side was run; a real shutdown in the Dock app was not.
+- **One drawing error no longer stops the game** (`loop.js` reports it once and carries on). The bark board can be drawn before its first step, which used to freeze the game at the syrup tap.
+- **Syrup** moves continuously: `src/game/syrup.js`, used by the flood and the squirrel's globs and puddles. Drawing only; no rule changed.
+- **"Show my best run beside me" is off by default** (`pastRun`). The old `ghost` setting is dropped from saves, because nobody chose it.
+- Tests: `tests/test_back_and_syrup.mjs`. Not yet played by a person.
+
 ## Meanwhile Pass (2026-12-23)
 `docs/NEXT_PLAN.md` is built: three playable parts between levels (`src/interludes/`), the bonus "Not My Fault", and most of a hundred pieces of polish.
 - **What was checked and how, and what isn't done:** `docs/MEANWHILE_REPORT.md`. Item by item: `docs/POLISH_CHECKLIST.md`.

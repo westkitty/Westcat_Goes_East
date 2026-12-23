@@ -84,10 +84,22 @@ export function sceneIdFor(level, revealed = false) {
 
 const baked = new Map();
 
-/** Scale once, tint once, reuse forever. */
+/** The most painted layers kept ready at once. A place uses five or six. */
+export const KEEP = 24;
+export const bakedCount = () => baked.size;
+/**
+ * Scale once, tint once, and reuse. `scale` must never be something that changes from frame to frame:
+ * the slow pull-back at the end of Duncan once left four hundred skies behind, over a gigabyte of them,
+ * and the Mac shut the page to get its memory back. The oldest layers are let go now, whatever happens.
+ */
 function bake(images, id, haze, amount, scale, feather = 0) {
   const key = `${id}|${haze}|${amount}|${scale}|${feather}`;
-  if (baked.has(key)) return baked.get(key);
+  const ready = baked.get(key);
+  if (ready) {
+    baked.delete(key); // to the back of the queue
+    baked.set(key, ready);
+    return ready;
+  }
   const img = images[id];
   if (!img) return null;
   const c = document.createElement("canvas");
@@ -114,21 +126,27 @@ function bake(images, id, haze, amount, scale, feather = 0) {
     g.fillRect(0, 0, c.width, c.height);
   }
   baked.set(key, c);
+  if (baked.size > KEEP) {
+    const [oldest, gone] = baked.entries().next().value;
+    baked.delete(oldest);
+    gone.width = gone.height = 0; // WebKit holds on to the pixels until it is told
+  }
   return c;
 }
 
 /** Repeat a layer sideways, flipping every other copy so the joins match. */
-function tile(ctx, layer, shift, y, vw) {
-  const w = layer.width;
+function tile(ctx, layer, shift, y, vw, k = 1) {
+  const w = layer.width * k;
+  const h = layer.height * k;
   const first = Math.floor(shift / w);
   for (let n = first; n * w - shift < vw; n++) {
     const x = Math.round(n * w - shift);
-    if (n % 2 === 0) ctx.drawImage(layer, x, y);
+    if (n % 2 === 0) ctx.drawImage(layer, x, y, Math.ceil(w), h);
     else {
       ctx.save();
       ctx.translate(x + w, y);
       ctx.scale(-1, 1);
-      ctx.drawImage(layer, 0, 0);
+      ctx.drawImage(layer, 0, 0, Math.ceil(w), h);
       ctx.restore();
     }
   }
@@ -183,8 +201,9 @@ export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = f
   ctx.fillRect(0, 0, vw, vh);
   const plate = images[s.sky];
   if (plate) {
-    const sky = bake(images, s.sky, s.haze, s.skyHaze, vh / plate.height);
-    tile(ctx, sky, cam.x * 0.12, 0, vw);
+    // Painted once at its usual size, and stretched to fit when he is seen from further back.
+    const sky = bake(images, s.sky, s.haze, s.skyHaze, 360 / plate.height);
+    tile(ctx, sky, cam.x * 0.12, 0, vw, vh / 360);
   }
   if (s.clouds && images[s.clouds]) {
     tile(ctx, bake(images, s.clouds, s.haze, 0.25, 1), cam.x * 0.2 + (reducedMotion ? 0 : t * 26), -34, vw);
