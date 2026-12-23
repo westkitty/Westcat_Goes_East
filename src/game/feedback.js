@@ -140,6 +140,38 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
         fx("star", e, { scale: 0.8 });
         spawnFloatingText(popups, e.x, e.y - 12, "RIGHT BACK AT YOU", "#ffd86b");
         break;
+      // The showstoppers
+      case "dominoGo": sfx.creak(1); state.hitstop = Math.max(state.hitstop, 0.05); moment(e, 0.34, 0.08, { bars: true, seconds: 1 }); break;
+      case "dominoHit":
+        if (e.n % 2 === 0) sfx.thud(0.45 + (e.n % 4) * 0.08);
+        if (e.n % 5 === 0) sfx.paper();
+        shake(2, 0.12);
+        break;
+      case "dominoDown":
+        fx("puff", e, { scale: 0.7 });
+        if (e.n % 3 === 0) pieces("office", e, 2, { up: 120 });
+        if (e.last) { sfx.smash(); shake(9, 0.5); rumble("crash"); moment(e, 0.35, 0.06); fx("smoke", e, { scale: 1.8 }); pieces("office", e, 9, { force: 380 }); }
+        break;
+      case "cabooseGo": sfx.whistle(); sfx.rails(); rumble("roll"); moment(e, 0.34, 0.05, { bars: true, seconds: 1.2 }); fx("sparks", { x: e.x - 90, y: e.y + 98 }); break;
+      case "backOn": sfx.spring(0.7); rumble("spring"); fx("star", e); break;
+      case "bonk": sfx.thud(0.8); sfx.clink(2); shake(4, 0.16); rumble("thud"); fx("star", e, { scale: 1.2 }); spawnFloatingText(popups, e.x, e.y - 40, "BONK", "#ffd447"); break;
+      case "floodGo": sfx.smash(); sfx.squelch(); sfx.whoosh(1.3); shake(10, 0.7); rumble("enormous"); moment(e, 0.34, 0.06, { bars: true, seconds: 1.3 }); fx("syrup", { x: e.x - 60, y: e.y }, { scale: 2 }); break;
+      case "floodTurn": if (e.leg > 1) { sfx.squelch(); sfx.whoosh(1); shake(5, 0.3); rumble("sticky"); fx("syrup", { x: e.x, y: e.y + 26 }, { scale: 1.6 }); } if (e.leg === 7) moment(e, 0.34, 0.05); break;
+      case "floodEnd": sfx.squelch(); shake(5, 0.3); fx("syrup", { x: e.x, y: e.y + 20 }, { scale: 2 }); for (const d of [-70, 70]) fx("syrup", { x: e.x + d, y: e.y + 26 }, { scale: 1.2 }); break;
+      case "salmon": sfx.splash(0.45); sfx.spring(0.25 + (e.n % 6) * 0.1); fx("splash", e, { scale: 0.8 }); if (e.n % 4 === 0) rumble("tap"); if (e.n === 12) moment(e, 0.34, 0.05); break;
+      // Nobody says a word, and that includes the music.
+      case "trainFar": audio.silence?.(11); sfx.farTrain(); break;
+      case "trainHere": sfx.fogTrain(); rumble("swell"); break;
+      case "trainPast": sfx.sigh(); break;
+      case "eclipse": sfx.gust(); audio.silence?.(1.6); rumble("swell"); break;
+      case "diveGo": sfx.voice("owl", 1.2); state.screamed = true; rumble("enormous"); shake(8, 0.8); moment({ x: e.x - 60, y: e.y }, 0.34, 0.07, { bars: true, seconds: 1 }); break;
+      case "ledgeGone": sfx.smash(); shake(5, 0.2); rumble("crash"); fx("chips", e, { scale: 1.3 }); fx("smoke", e, { scale: 0.9 }); pieces("rock", e, 5, { force: 300, wide: 80 }); break;
+      case "swoop": sfx.whoosh(1.4); sfx.gust(); shake(6, 0.4); rumble("roll"); spawnFloatingText(popups, e.x + 14, e.y - 16, "OVER HIS HEAD", "#ffd447"); break;
+      case "diveOver": sfx.gust(); moment({ x: state.player.x, y: state.player.y }, 0.34, 0.05); break;
+      case "whaleNear": sfx.whale(); rumble("swell"); break;
+      case "whaleUp": sfx.splash(1); sfx.whoosh(1.2); shake(4, 0.5); state.slowmo = calm ? 0 : 0.5; break;
+      case "whaleDown": sfx.smash(); sfx.splash(1); shake(13, 0.9); rumble("enormous"); for (let i = 0; i < 6; i++) fx("splash", { x: e.x - 200 + i * 80, y: 304 }, { scale: 2, wait: i * 0.05 }); break;
+      case "whaleRain": sfx.splash(0.8); state.soaked = 0.01; break;
       case "crystalThrow": sfx.whoosh(0.5); break;
       case "crystalBreak": scar(state, "ss_owl_props", 4, e.x, e.y + 3); sfx.clink(3); fx("crystal", e); pieces("crystal", e, 3, { up: 110, force: 160 }); break;
       case "crystalHome": moment(e, 0.33, 0.06); sfx.stomp(3); fx("crystal", e, { scale: 1.6 }); fx("flower", e); break;

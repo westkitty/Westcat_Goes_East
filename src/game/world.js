@@ -2,6 +2,7 @@
  * Everything in a place that moves by its own rules, in one step order.
  * No drawing and no DOM: the campaign and the scripted players run exactly this.
  */
+import { stepShows } from "./showstoppers.js";
 import { aabbOverlap, updatePlatformStates } from "../engine/physics.js";
 import { createOwl, stepLogs, stepOwl, stepPushables, windAt } from "./gimmicks.js";
 import { stepRoomsAfter, stepRoomsBefore, tellNeighbours } from "./room_rules.js";
@@ -214,6 +215,7 @@ export function stepWorldBefore(world, level, player, input, dt, elapsed, events
   stepNeeds(level, player, events);
   stepGliders(level, player, dt, events);
   stepRoomsBefore(level, world, player, dt, elapsed, events);
+  stepShows(level, world, player, input, dt, events);
   stepWonders(level, world, player, input, dt, events);
   stepRisers(level, player, dt, events);
   world.pushing = stepPushables(level, player, input, dt, events);

@@ -3,7 +3,8 @@
  * Group n holds what level n adds; the later levels also use what came before.
  */
 const RULES = [
-  [3, /^ss_(otter_|home_otter|boss_clues|nameplates)/], [4, /^ss_(squirrel_|home_squirrel|owl_from_below$|owl_ground$)/], [5, /^ss_owl_/], [6, /^ss_home_owl$/],
+  [3, /^ss_(otter_|home_otter|boss_clues|nameplates)/], [4, /^ss_(squirrel_|home_squirrel|owl_from_below$|owl_ground$)/], [5, /^ss_owl_/], [6, /^ss_(home_owl|eclipse_sky)$/],
+  [2, /^ss_(caboose|street_)/], [3, /^ss_(salmon_leap|river_falls)$/], [4, /^ss_(cedar_tap|syrup_flood)$/], [5, /^ss_fog_train$/], [7, /^ss_(bay_night|sea_glow|whale_breach|sky_1)$/],
   // The picture after a level comes with that level. Three are only in Extras, which can wait.
   [2, /^spark_biz_084$/], [3, /^spark_biz_085$/], [4, /^spark_biz_087$/], [5, /^spark_biz_088$/], [6, /^spark_biz_089$/], [7, /^spark_biz_(08[136]|090)$/],
   [2, /^(spark_duncan_|spark_title_win|spark_h2_duncan|bg_duncan)/],
@@ -25,9 +26,9 @@ export const NOT_DRAWN = new Set([
   "spark_cedar_near", "spark_cedar_flex_branch", "spark_cedar_break_branch", "spark_syrup_fx", "spark_owl_gust", "spark_timbit_trail",
   "spark_fairy_carry", "spark_dexter_idle", "spark_ember_idle", "spark_ember_walk", "spark_dexter_listen", "spark_dexter_walk", "spark_ember_climb",
   "spark_smudge_push", "spark_bay_boardwalk", "spark_bay_golden", "spark_bay_shore_kit", "spark_bay_bg_dist", "spark_bay_bg_dist_alt",
-  "spark_bay_bg_fg", "spark_bay_interactions", "spark_bay_waterfront", "spark_duncan_sky_dist", "spark_duncan_sky_near", 
+  "spark_bay_bg_fg", "spark_bay_interactions", "spark_bay_waterfront", "spark_duncan_sky_dist", "spark_duncan_sky_near",
   "spark_duncan_gutter", "spark_duncan_spray_fx", "spark_duncan_pawprints", "spark_es_dist", "spark_es_mid", "spark_es_near",
-  "spark_es_grass", "spark_es_layer_dist", "spark_es_layer_fg", "spark_es_layer_mid", "spark_menu_frame", "spark_paw_cursor", 
+  "spark_es_grass", "spark_es_layer_dist", "spark_es_layer_fg", "spark_es_layer_mid", "spark_menu_frame", "spark_paw_cursor",
   "spark_trestle_upper", "spark_trestle_lower", "spark_trestle_ladder", "spark_trestle_wind", "spark_trestle_board", "spark_trestle_birds",
   "spark_trestle_obs", "spark_kinsol_dist", "spark_trestle_bg_mid", "spark_pr_debris", "spark_pr_bg_dist", "spark_pr_layer_dist",
   "spark_pr_layer_fg", "spark_pr_layer_mid", "spark_tz_plate", "spark_tz_grass", "spark_river_dist", "spark_river_rocks",
@@ -39,17 +40,16 @@ export const NOT_DRAWN = new Set([
   // Cut from the December delivery. Each one leaves this list when something draws it.
   "spark_otter_cheek", "spark_otter_cloud_diss", "spark_otter_recovery", "spark_squirrel_sticky", "spark_squirrel_tail", "spark_otter_anim",
   "spark_squirrel_anim", "spark_otter_cloud_proj",
-  "ss_bay_night", "ss_caboose", "ss_cedar_tap", "ss_clouds",
+  "ss_clouds",
   "ss_cover_background", "ss_cover_background_tall", "ss_details_town_office", "ss_details_wild", "ss_dreams", "ss_duckling",
-  "ss_eclipse_sky", "ss_fog_train", "ss_hats", 
+  "ss_hats",
   "ss_left_night", "ss_left_snow", "ss_lookout_dusk", "ss_lookout_night", "ss_lookout_snow",
-  "ss_lost_things", "ss_mural", "ss_notice_board", "ss_office_cubicles", "ss_office_floor_wide", "ss_office_posters",
-  
+  "ss_lost_things", "ss_mural", "ss_notice_board", "ss_office_posters",
   "ss_postcard_1", "ss_postcard_2",
-  "ss_postcard_3", "ss_postcard_4", "ss_postcard_5", "ss_postcard_6", "ss_postcard_7", "ss_river_falls", "ss_salmon_leap", "ss_sea_glow",
-  "ss_secrets_first", "ss_secrets_second", "ss_secrets_third", "ss_sky_1", "ss_sky_2", "ss_sky_3", "ss_sky_4", "ss_sky_5", "ss_sky_6",
-  "ss_sky_7", "ss_sky_8", "ss_souvenirs", 
-  "ss_stamps", "ss_stickers", "ss_street_people", "ss_street_traffic", "ss_syrup_flood", "ss_terrible_transport", "ss_thoughts",
+  "ss_postcard_3", "ss_postcard_4", "ss_postcard_5", "ss_postcard_6", "ss_postcard_7", 
+  "ss_secrets_first", "ss_secrets_second", "ss_secrets_third", "ss_sky_2", "ss_sky_3", "ss_sky_4", "ss_sky_5", "ss_sky_6",
+  "ss_sky_7", "ss_sky_8", "ss_souvenirs",
+  "ss_stamps", "ss_stickers", "ss_terrible_transport", "ss_thoughts",
   "ss_ui_pieces", "ss_valley_map", "ss_view_1", "ss_view_2", "ss_view_3", "ss_view_4", "ss_view_5", "ss_view_6", "ss_view_7",
-  "ss_whale_breach", "ss_wild_far", "ss_windows", "ss_yarn",
+  "ss_wild_far", "ss_windows", "ss_yarn",
 ]);

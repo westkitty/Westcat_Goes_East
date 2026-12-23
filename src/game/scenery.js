@@ -144,7 +144,7 @@ function drawMotes(ctx, kind, camX, t, vw, vh, lowQuality) {
   }
 }
 
-export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = false, reducedMotion = false, highContrast = false, lift = 0 } = {}) {
+export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = false, reducedMotion = false, highContrast = false, lift = 0, ground = 0 } = {}) {
   const s = SCENES[sceneId];
   // Tall places: the far hills belong to the bottom of the climb and sink away as he rises.
   cam = { x: cam.x, y: cam.y - lift };
@@ -161,10 +161,13 @@ export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = f
   for (const m of s.mids || []) {
     const layer = bake(images, m.img, s.haze, m.haze, m.scale || 1, lift ? 120 : 0);
     if (!layer) continue;
-    const y = Math.round(m.bottom - layer.height - cam.y * m.speed * 0.5);
+    const own = Math.round(m.bottom - layer.height - cam.y * m.speed * 0.5);
+    // Seen from further back or higher up, it still reaches down to the ground.
+    const short = Math.max(0, Math.min(vh, ground) - (m.street ? Math.min(m.street - cam.y, own + layer.height) : own + layer.height));
+    const y = own + Math.round(short);
     tile(ctx, layer, cam.x * m.speed, y, vw);
     ctx.fillStyle = s.floor;
-    ctx.fillRect(0, m.street ? m.street - cam.y : y + layer.height, vw, vh);
+    ctx.fillRect(0, m.street ? m.street - cam.y + Math.round(short) : y + layer.height, vw, vh);
   }
   if (s.shafts && images[s.shafts]) {
     ctx.save();

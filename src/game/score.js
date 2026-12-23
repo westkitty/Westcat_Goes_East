@@ -6,12 +6,13 @@
 const THIN = {
   office2: ["Break room"], duncan1: ["The bookshop"], duncan2: ["Through the café"], duncan6: ["The alley"],
   river3: ["The second sky"], river4: ["The eddy"], trees2: ["The knot-hole", "Rain hollow"], trees3: ["The hollow trunk"], trees4: ["The pantry"],
-  trestle2: ["Among the timbers"], trestle3: ["The lull"], owl1: ["Two misses"], owl3: ["Two sets of prints", "Walk past"], bay: ["Pier end"],
+  trestle2: ["Among the timbers"], trestle3: ["The lull"], owl1: ["Two misses"], owl3: ["Two sets of prints", "Walk past"], trestle4: ["Nothing moving"],
 };
 /** One per level: the room everything in the level was leading to. */
 export const BIG = {
-  office3: "The quarterly reports", duncan5: "Every awning on the street", river4: "Log drive",
-  trees4: "Everything you broke", trestle4: "The paper gale", owl1: "The enormous miss", bay: "The rail",
+  office2: "The domino floor", office3: "The quarterly reports", duncan3: "The runaway caboose", duncan5: "Every awning on the street",
+  river4: ["The salmon run", "Log drive"], river6: "The last breath", trees4: ["Everything you broke", "The syrup flood"], trestle4: "The paper gale",
+  owl1: ["The eclipse", "The enormous miss"], owl2: "The dive", bay: ["Once around the harbour", "Pier end", "The rail"],
 };
 /** Has this place saved this room for last? */
 export const isBig = (level, room) => Boolean(room) && [].concat(BIG[level.key] || []).includes(room);

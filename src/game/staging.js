@@ -24,6 +24,7 @@ export function readyForEntrance(state) {
   const { boss, player, level } = state;
   if (state.introduced || !boss?.active || boss.defeated || boss.passed || level.quiet || !billingFor(boss)) return false;
   if (state.elapsed < 0.7 || !player.onGround) return false;
+  if (state.world?.owl?.unseen) return false; // it is busy being an eclipse
   if (boss.kind !== "owl") return Math.abs(boss.x + boss.w / 2 - player.x) < 470;
   // The Owl comes to him. Wait until it is properly in the picture.
   if (player.x < (state.owlTune ?? 0)) return false;

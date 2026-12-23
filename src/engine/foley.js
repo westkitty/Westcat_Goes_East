@@ -366,6 +366,13 @@ export const NOISES = {
       p.tone(61, 0.8, { type: "sawtooth", loud: 0.05, to: 38 });
     }
   },
+  /** A long way off, and lower than a train should be. */
+  farTrain: (p) => { for (const [f, when] of [[311, 0], [370, 0.02], [466, 0.04]]) p.tone(f, 2.6, { type: "triangle", loud: 0.026, to: f * 0.985, rise: 0.5, when }); p.air(300, 2.8, { loud: 0.03, to: 500, rise: 0.8, q: 0.8 }); },
+  /** Nothing solid is making this noise. */
+  fogTrain: (p) => { p.air(170, 6, { type: "lowpass", loud: 0.13, to: 240, rise: 1.6 }); p.air(900, 5.4, { loud: 0.025, to: 500, rise: 1.8, q: 0.6 }); for (let i = 0; i < 14; i++) p.tone(46, 0.16, { loud: 0.05 * Math.sin(((i + 1) / 15) * Math.PI), to: 38, when: 0.4 + i * 0.38 }); },
+  whale: (p) => { p.tone(92, 2.2, { type: "sine", loud: 0.12, to: 212, rise: 0.7 }); p.tone(184, 1.9, { type: "triangle", loud: 0.04, to: 420, rise: 0.8, when: 0.2 }); },
+  rails: (p) => { for (const when of [0, 0.09, 0.42, 0.51]) p.hit("metal", 210, 0.05, when); p.air(240, 0.6, { type: "lowpass", loud: 0.09, to: 120 }); },
+  whistle: (p) => { for (const f of [587, 740, 880]) for (const [w, d] of [[0, 0.28], [0.36, 0.8]]) p.tone(f, d, { type: "square", loud: 0.018, when: w, rise: 0.03 }); },
   /** Breathing in, for exactly as long as the warning lasts. */
   inhale: (p, seconds = 0.6) => { p.air(300, seconds, { loud: 0.06, to: 1900, rise: seconds * 0.85, q: 2.2 }); p.tone(120, seconds, { type: "triangle", loud: 0.025, to: 260, rise: seconds * 0.8 }); },
   /** A boss arriving: one low note under two that don't agree with it. */

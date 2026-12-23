@@ -2,6 +2,7 @@
  * What makes a room that room: water, weather, props, rooms you can see into, and small
  * things that react. All looks, no rules.
  */
+import { showBack, showFront, viewShows } from "./showstopper_art.js";
 import { drawBark } from "./bark.js";
 import { drawCast } from "./cast.js";
 import { wallInReach } from "./gimmicks.js";
@@ -20,7 +21,7 @@ const PAPER = "#fbf3df";
 /** How much world the picture shows. Bigger only while the camera has backed away. */
 let VW = 640;
 let VH = 360;
-export const viewDressing = (w, h) => ((VW = w), (VH = h), viewRooms(w, h), viewWonders(w, h));
+export const viewDressing = (w, h) => ((VW = w), (VH = h), viewRooms(w, h), viewWonders(w, h), viewShows(w, h));
 const wrap = (v, m) => ((v % m) + m) % m;
 const line = (ctx, color, width, ...pts) => {
   ctx.strokeStyle = color;
@@ -764,6 +765,7 @@ const behind = {
   ...backPieces,
   ...roomBack,
   ...wonderBack,
+  ...showBack,
   meeting(ctx, m, x, y) {
     box(ctx, INK, x - 4, y - 4, 188, 92);
     box(ctx, "#f3dfb4", x, y, 180, 84);
@@ -780,6 +782,7 @@ const inFront = {
   ...frontPieces,
   ...roomFront,
   ...wonderFront,
+  ...showFront,
   reflection(ctx, m, x, y, t, state) {
     // Only in the water. He shows the prettiest way across.
     const p = state.player;

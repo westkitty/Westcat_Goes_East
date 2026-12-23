@@ -127,7 +127,7 @@ export const RIVER_SECTIONS = [
       r.mark("reflection", 96, 311, { w: 736 });
     }],
   ]),
-  section({ index: 4, key: "river4", name: "The Rapids", role: "Hold on", scene: "river", pullBacks: [{ from: 7040, full: 7240, hold: 7960, to: 8230, most: 1.45, up: true }], exit: "trail", wet: true }, [
+  section({ index: 4, key: "river4", name: "The Rapids", role: "Hold on", scene: "river", pullBacks: [{ from: 9280, full: 9480, hold: 10200, to: 10470, most: 1.45, up: true }], exit: "trail", wet: true }, [
     // A slow log under a low tree. Lie down, or slide, or hop, and it all goes over.
     ["Under the branches", 1280, (r) => {
       r.floor(0, 160);
@@ -176,6 +176,21 @@ export const RIVER_SECTIONS = [
       for (const x of [690, 1130]) r.hazard("branch", x, 116, 34, 116);
       r.fish([460, 214], [492, 214], [524, 214], [676, 268], [706, 268], [736, 268], [920, 214], [952, 214], [984, 214], [1116, 268], [1146, 268], [1176, 268]);
       r.sign(60, "Up for rocks. Down for branches.");
+    }],
+    // Hundreds of them, all going the other way up. There is always one more back to land on.
+    ["The salmon run", 2240, (r) => {
+      r.cp("cp_river_salmon", 24);
+      r.home("ss_river_falls", 0, 2240);
+      const steps = Array.from({ length: 7 }, (_, i) => [r.x + 96 + i * 260, 304 - i * 25]);
+      r.show("salmon", 96, 1916, { steps });
+      r.block(1916, 144, 150, 216, { look: "bank", slick: true });
+      r.ledge(2080, 200, 64, { look: "stone" });
+      r.ledge(2130, 256, 64, { look: "stone" });
+      r.floor(2066, 270);
+      for (let i = 0; i < 13; i++) r.fish([150 + i * 135, 226 - i * 12], [186 + i * 135, 214 - i * 12]);
+      r.pickup("heart", 1980, 112);
+      r.sign(60, "They don't mind. They're busy. Hold Jump to go higher.");
+      r.pullBack(20, 260, 1760, 2040, 1.4, { up: true });
     }],
     // Still water. Rings of foam where somebody is walking about underneath.
     ["Foam garden", 832, (r) => {

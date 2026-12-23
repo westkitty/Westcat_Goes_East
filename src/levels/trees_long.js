@@ -165,8 +165,8 @@ export const TREES_SECTIONS = [
       r.fish([128, 600], [290, 540], [380, 500]);
     }],
   ]),
-  section({ index: 4, key: "trees4", name: "Syrup Canopy", role: "Trust the glue", scene: "canopy", exit: "hollow", goal: { x: 4464, y: 100 }, height: 1080, ground: 1024, pullBacks: [{ from: 3620, full: 3910, hold: 3980, to: 4120, most: 2, above: 170 }],
-    route: [[330, 1000], [480, 976], [640, 984], [800, 1024], [1000, 984], [1200, 970], [1400, 1024], [1800, 1024], [2100, 1024], [2190, 960], [2310, 912], [2430, 864], [2580, 880], [2840, 836], [3000, 850], [3140, 880], [3480, 880], [3670, 820], [3820, 760], [3670, 700], [3500, 640], [3670, 580], [3820, 520], [3670, 460], [3500, 400], [3670, 340], [3820, 280], [3670, 220], [3620, 160], [3920, 160], [4320, 160]] }, [
+  section({ index: 4, key: "trees4", name: "Syrup Canopy", role: "Trust the glue", scene: "canopy", exit: "hollow", goal: { x: 6060, y: 100 }, height: 1080, ground: 1024, pullBacks: [{ from: 3620, full: 3910, hold: 3980, to: 4120, most: 2, above: 170 }],
+    route: [[330, 1000], [480, 976], [640, 984], [800, 1024], [1000, 984], [1200, 970], [1400, 1024], [1800, 1024], [2100, 1024], [2190, 960], [2310, 912], [2430, 864], [2580, 880], [2840, 836], [3000, 850], [3140, 880], [3480, 880], [3670, 820], [3820, 760], [3670, 700], [3500, 640], [3670, 580], [3820, 520], [3670, 460], [3500, 400], [3670, 340], [3820, 280], [3670, 220], [3620, 160], [3920, 160], [4320, 160], [4640, 160], [4760, 160], [5900, 160]] }, [
     ["Syrup", 864, (r) => {
       r.floor(0, 224);
       r.cp("cp_trees_canopy", 48);
@@ -249,6 +249,18 @@ export const TREES_SECTIONS = [
       r.mark("nest", 232, 160);
       r.mark("arguing", 40, 330);
       r.fish([200, 118], [240, 112], [280, 118]);
+    }],
+    // His own tap, his own syrup, all of it at once. Down and round and round, and then up.
+    ["The syrup flood", 1620, (r) => {
+      r.limb(0, 160, 190, { look: "wood" });
+      r.cp("cp_trees_flood", 40, 160);
+      r.mark("floodtrunk", 560, 0, { w: 210 });
+      r.glide("bark", "bark", 200, 172, 116, [[860, 330], [340, 480], [880, 630], [330, 780], [760, 890], [1010, 880], [1150, 520], [1210, 168]], 235, { glide: { wait: 0.5, gather: 200 } });
+      r.show("flood", 0, 1620, { ride: "bark" });
+      r.limb(1330, 160, 290, { look: "wood" });
+      for (const [x, y] of [[420, 190], [620, 240], [800, 284], [700, 360], [500, 400], [480, 480], [700, 540], [840, 590], [600, 670], [420, 720], [560, 800], [860, 850], [1090, 640], [1200, 330], [1270, 110], [1300, 116]]) r.fish([x, y]);
+      r.sign(120, "PROPERTY OF THE SQUIRREL. DO NOT TURN TAP.", 160);
+      r.pullBack(60, 230, 1180, 1420, 1.3, { deep: true });
     }],
   ]),
   section({ index: 5, key: "trees5", name: "The Crown", role: "The Maple Syrup Squirrel", scene: "canopy", height: 800, exit: "crown", revealDistantOwlOnClear: true,

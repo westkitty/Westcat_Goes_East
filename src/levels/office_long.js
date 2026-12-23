@@ -132,6 +132,19 @@ export const OFFICE_SECTIONS = [
       r.fish([600, 178], [650, 178]);
       r.sign(60, "The post is going your way.");
     }],
+    // One nudge. Forty walls. He goes along the tops, and they go down behind him.
+    ["The domino floor", 2400, (r) => {
+      r.floor(0, 2400);
+      r.cp("cp_office_domino", 24);
+      r.home("ss_office_floor_wide", -260, 2400);
+      r.show("domino", 0, 2160, { top: 232, floor: 304 });
+      r.block(120, 256, 104, 48, { look: "desk", slick: true });
+      r.loose("mug", 256, 150, 184);
+      for (let i = 0; i < 40; i++) r.ledge(232 + i * 44, 232, 44, { id: `dom${i}`, domino: i, look: "cubicle" });
+      for (let i = 0; i < 6; i++) r.arc(420 + i * 260, 540 + i * 260, 196, 22, 4);
+      r.sign(70, "They're not attached to anything. (He'll find out.)");
+      r.pullBack(60, 330, 1700, 2060, 1.4, { up: true });
+    }],
   ]),
   section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office_hall", height: 840, ground: 784, exit: "daylight", goalNeeds: true, pullBacks: [{ from: 1300, full: 1480, hold: 1900, to: 2300, most: 1.45 }] }, [
     ["The elevator", 1280, (r) => {

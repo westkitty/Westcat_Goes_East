@@ -10,7 +10,7 @@ import { atGoal, isGoalOpen } from "../src/game/goal.js";
 import { assistWind, createWorld, hazardHits, stepWorldAfter, stepWorldBefore } from "../src/game/world.js";
 
 const DT = 1 / 60;
-const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazards", "enemies", "softFalls", "windZones", "shelterBelowY", "shelters", "updrafts", "owlZones", "owlRest", "pickups", "rain", "aimFeathers", "catapult", "crystals", "ground", "shop", "loose"];
+const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazards", "enemies", "softFalls", "windZones", "shelterBelowY", "shelters", "updrafts", "owlZones", "owlRest", "pickups", "rain", "aimFeathers", "catapult", "crystals", "ground", "shop", "loose", "shows"];
 
 export function start(section, abilities = {}, from = null, assist = false) {
   const level = {};
@@ -70,7 +70,7 @@ export function step(sim, input) {
   return events;
 }
 
-const none = { moveX: 0, moveY: 0, crouch: false, jumpPressed: false, jumpHeld: false, jumpReleased: false, dashPressed: false };
+export const none = { moveX: 0, moveY: 0, crouch: false, jumpPressed: false, jumpHeld: false, jumpReleased: false, dashPressed: false };
 
 /** A move is a direction plus what to do with Jump and Dash; it ends on the ground. */
 export function perform(sim, move, trace) {
@@ -132,6 +132,8 @@ function distance(sim, route) {
   for (const q of sim.level.platforms) if (q.push && !q.push.stuck && ["rest", undefined].includes(q.push.state) && q.x > p.x - 900) total += 60;
   for (const w of sim.level.platforms) if (w.wall && !w.hidden) total += 90 * w.hits;
   if (sim.fight && sim.boss && !sim.boss.defeated) return 9000 + sim.boss.hp * 400 + Math.abs(sim.boss.x - p.x) * (sim.boss.state === "winded" ? 1 : 0.3);
+  // Being carried is getting somewhere, whichever way it goes first.
+  for (const w of sim.level.shows || []) if (w.kind === "flood") { const g = sim.level.platforms.find((q) => q.id === w.ride).glide; total += 700 * (g.path.length - (g.leg || 0)); if (g.leg > 0 && g.leg < g.path.length) return total; }
   // Waiting for him to run out of breath is getting somewhere.
   if (sim.boss?.sail && !sim.boss.passed && !sim.boss.defeated) total += 700 * (3 - Math.min(3, sim.boss.round || 0)) + 90 * (sim.boss.plan?.length || 0);
   if (sim.boss?.tiers && !sim.boss.passed) total += 260 * (sim.boss.tiers.length - (sim.boss.tier || 0));

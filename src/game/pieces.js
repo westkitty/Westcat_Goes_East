@@ -3,6 +3,7 @@
  * Finished art is used where there is any; the rest is drawn here in the same pixels.
  * Nothing in this file changes the rules.
  */
+import { showPiece } from "./showstopper_art.js";
 import { drawSheet } from "./sheets.js";
 import { drawParcelThing, drawRoomPiece } from "./room_art.js";
 import { drawBark, drawBranch, growth } from "./bark.js";
@@ -719,6 +720,7 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
   const last = state.bounces?.get(p);
   const bounce = last === undefined ? 1 : (state.elapsed - last) / 0.3;
   if (drawRoomPiece(ctx, art, state, p, x, y + (p.oneWay && !p.glide ? platformDip(feel, p) : 0), t)) return true;
+  if (["cubicle", "caboose", "bark"].includes(p.look)) return showPiece(ctx, art, state, p, x, y, t);
   if (p.look === "juniper") return juniper(ctx, p, x, y, bounce), true;
   if (p.look === "bus") return drawBus(ctx, p, x, y, bounce, t), true;
   if (p.look === "awning") return awning(ctx, p, x, y, bounce, level), true;

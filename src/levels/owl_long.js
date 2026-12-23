@@ -6,8 +6,8 @@ const DEEP = 720; // Tzouhalem starts two screens further down the hill
 const owl = (round, extra = {}) => ({ kind: "owl", round, name: "Crystalline Owl", x: -80, y: 40, w: 56, h: 56, hp: 3, maxHp: 3, phase: round, active: true, defeated: false, state: "hover", stateTimer: 1, pose: "idle", facing: 1, hurtTimer: 0, baseY: 100, arenaMinX: 0, arenaMaxX: 9999, cycle: 0, ...extra });
 
 export const OWL_SECTIONS = [
-  section({ index: 1, key: "owl1", name: "Mount Tzouhalem", role: "Make it miss", scene: "tzouhalem", bgOverride: "bg_tzouhalem", finaleRound: 1, exit: "ridge", pullBacks: [{ from: 5080, full: 5260, hold: 5780, to: 5960, most: 1.6, up: true }], boss: owl(1), home: { img: "ss_home_owl", from: 3140, to: 3980 }, height: 360 + DEEP, ground: 304, goal: { requiresBoss: true }, spawn: { x: 48, y: 274 + DEEP }, views: [{ x: 1280, w: 5000, maxY: 0 }],
-    route: [[560, 1024], [760, 970], [1000, 910], [1150, 850], [980, 790], [800, 730], [980, 670], [1150, 610], [980, 550], [800, 490], [980, 430], [1120, 370], [1240, 300], [3300, 304], [4800, 304], [4860, 88]] }, [
+  section({ index: 1, key: "owl1", name: "Mount Tzouhalem", role: "Make it miss", scene: "tzouhalem", bgOverride: "bg_tzouhalem", finaleRound: 1, exit: "ridge", pullBacks: [{ from: 6360, full: 6540, hold: 7060, to: 7240, most: 1.6, up: true }], boss: owl(1), home: { img: "ss_home_owl", from: 4420, to: 5260 }, height: 360 + DEEP, ground: 304, goal: { requiresBoss: true }, spawn: { x: 48, y: 274 + DEEP }, views: [{ x: 1280, w: 6280, maxY: 0 }],
+    route: [[560, 1024], [760, 970], [1000, 910], [1150, 850], [980, 790], [800, 730], [980, 670], [1150, 610], [980, 550], [800, 490], [980, 430], [1120, 370], [1240, 300], [3200, 304], [4400, 304], [4580, 304], [6080, 304], [6140, 88]] }, [
     ["Ridge trail", 640, (r) => {
       const y = 304 + DEEP;
       r.floor(0, 1280, y);
@@ -32,7 +32,7 @@ export const OWL_SECTIONS = [
       r.mark("owlshadow", -640, 0, { w: 4400 });
     }],
     ["Stand here", 640, (r) => {
-      r.floor(0, 5000);
+      r.floor(0, 1920);
       r.dive(120, 480, "tree", 1.4, 360);
       r.wall("tree", 480, 96, 52, 208, { look: "deadtree" });
       r.sign(200, "It dives where you stand. Stand by the tree. Then don't.");
@@ -57,7 +57,22 @@ export const OWL_SECTIONS = [
       r.fish([330, 270], [370, 262], [410, 270]);
       r.pickup("heart", 440, 274);
     }],
+    // It goes across the sun, and stays there. Crystals to steer by. Two eyes to steer by, if he likes.
+    ["The eclipse", 1280, (r) => {
+      r.floor(0, 96);
+      r.cp("cp_finale_eclipse", 24);
+      r.gap(96, 1088, 0);
+      r.home("ss_eclipse_sky", -60, 1340);
+      const steps = [[140, 270], [286, 236], [432, 206], [578, 236], [724, 266], [870, 232], [1016, 262]];
+      for (const [x, y] of steps) {
+        r.ledge(x, y, 96, { look: "ledge" });
+        r.fish([x + 40, y - 30]);
+      }
+      r.show("eclipse", 60, 1230, { lights: steps.map(([x, y]) => [r.x + x + 78, y]).concat([[r.x + 70, 304], [r.x + 1210, 304]]) });
+      r.floor(1184, 96);
+    }],
     ["The old perches", 560, (r) => {
+      r.floor(0, 3080);
       r.cp("cp_finale_perches", 48);
       [120, 210, 300, 390].forEach((x, i) => r.prop("perch", x, { h: 44 + i * 6, draw: "perch" }));
       r.ledge(424, 224, 80, { look: "boardwalk" });
@@ -90,7 +105,7 @@ export const OWL_SECTIONS = [
       r.pickup("heart", 60, 274);
     }],
   ]),
-  section({ index: 2, key: "owl2", name: "Mount Prevost", role: "Everything at once", scene: "prevost", bgOverride: "bg_prevost", finaleRound: 2, sectionClearEventId: "ev_prevost_gust", exit: "storm", boss: owl(2, { passX: 7056 }), goal: { requiresBoss: true } }, [
+  section({ index: 2, key: "owl2", name: "Mount Prevost", role: "Everything at once", scene: "prevost", bgOverride: "bg_prevost", finaleRound: 2, sectionClearEventId: "ev_prevost_gust", exit: "storm", headroom: 420, boss: owl(2, { passX: 9116 }), goal: { requiresBoss: true } }, [
     ["Loose rock", 800, (r) => {
       r.floor(0, 960);
       r.cp("cp_finale_prevost", 48);
@@ -168,6 +183,21 @@ export const OWL_SECTIONS = [
         r.fish([x + w / 2, y - 30]);
       });
       r.mark("dark", 0, 0, { w: 880 });
+    }],
+    // Its own wings lift him to the top. Then it sees him there.
+    ["The dive", 2060, (r) => {
+      r.floor(0, 2060);
+      r.cp("cp_finale_dive", 24);
+      r.updraft(80, -350, 110, 650, 430);
+      r.ledge(200, -316, 150, { look: "ledge" });
+      r.fish([125, 200], [125, 100], [125, 0], [125, -100], [125, -200]);
+      for (let i = 0; i < 13; i++) {
+        r.ledge(372 + i * 112, -290 + i * 42, 104, { id: `dv${i}`, dive: i, look: "ledge" });
+        r.fish([420 + i * 112, -322 + i * 42]);
+      }
+      r.show("dive", 372, 1800, { high: -316 });
+      r.sign(50, "Up is easy.");
+      r.pullBack(210, 380, 1500, 1780, 1.35, { deep: true });
     }],
     // It has started throwing them at his face. They're light. He's loud.
     ["Give it back", 640, (r) => {

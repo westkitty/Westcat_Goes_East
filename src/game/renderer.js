@@ -7,6 +7,7 @@
  * - 4th-plane foreground silhouette framing (1.22x parallax)
  */
 
+import { drawBayHours } from "./showstopper_art.js";
 import { drawCrystals } from "./wonder_art.js";
 import { inked } from "./ink.js";
 import { drawBeetle, drawGulls } from "./small_animals.js";
@@ -330,12 +331,14 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
   renderBiomeBackground(ctx, bundle, level, whole ? { x: cam.x, y: camera.y } : cam, elapsed, whole ? 640 : vw, whole ? 360 : vh, {
     lift: level.lift ?? Math.max(0, level.height - (whole ? 360 : vh)),
+    ground: whole ? 0 : level.height - 56 - cam.y,
     highContrast: settings.highContrast,
     reducedMotion: settings.reducedMotion,
     lowQuality,
     revealed: Boolean(state.revealed),
   });
   if (whole) ctx.restore();
+  drawBayHours(ctx, state, cam, vw, vh);
   drawHome(ctx, level, cam, vw, vh);
   soften(ctx, softness(state), vw, vh);
 

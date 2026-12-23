@@ -40,8 +40,9 @@ function enterBigRoom(state, dt, audio, rumble) {
     direct(state, { x: player.x + 14, y: player.y, seconds: 1.5, bars: true, hit: level.levelId, rumble: "swell" }, audio, rumble);
     return;
   }
-  if (state.bigSeen || state.leaving || roomAt(level, player.x) !== (Array.isArray(big) ? big[0] : big)) return;
-  state.bigSeen = true;
+  const here = roomAt(level, player.x);
+  if (state.bigSeen?.[here] || state.leaving || ![].concat(big).includes(here)) return;
+  (state.bigSeen ??= {})[here] = true;
   if (state.elapsed < 0.5) return; // set down in the middle of it by a lantern: no fuss
   const { bpm = 100 } = audio?.beat?.() || {};
   state.bigIn = Math.min(0.75, Math.max(0.4, 60 / bpm));

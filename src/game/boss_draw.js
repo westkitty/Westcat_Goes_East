@@ -202,7 +202,7 @@ export function drawOwl(ctx, state, cam, t) {
     drawSheet(ctx, "ss_owl_ground", cell, ox, level.ground - cam.y + 1, { scaleY: 1 + Math.sin(t * 1.8) * 0.012, flip: Boolean(w) && player.x > o.x });
     return;
   }
-  if (boss.passed && !["dazed", "beaten"].includes(o.state)) return;
+  if (o.unseen || (boss.passed && !["dazed", "beaten"].includes(o.state))) return;
   const right = !o.ahead;
   const flash = boss.hurtTimer > 0.3;
   const gusting = level.windZones?.some((z) => z.wings && player.x >= z.from && player.x < z.to);
@@ -231,8 +231,10 @@ export function drawOwl(ctx, state, cam, t) {
 /* ---------- Where they live ---------- */
 // level.home = { img, from, to, y }: the boss's own place, behind the play, and melting into the rest of it.
 export function drawHome(ctx, level, cam, vw, vh, dark = 0) {
-  const h = level.home;
-  const img = h && picture(h.img);
+  for (const h of [level.home, ...(level.homes || [])]) if (h) drawOneHome(ctx, h, cam, vw, vh, dark);
+}
+function drawOneHome(ctx, h, cam, vw, vh, dark) {
+  const img = picture(h.img);
   if (!img) return;
   const near = Math.min((cam.x + vw - h.from) / 260, (h.to - cam.x) / 260, 1);
   if (near <= 0) return;

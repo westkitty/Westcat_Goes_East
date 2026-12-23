@@ -278,6 +278,16 @@ export const TRESTLE_SECTIONS = [
       [500, 900, 1300, 1800].forEach((x) => bent(r, x));
       r.sign(200, "Somebody has lost their agenda.", D);
     }],
+    // And then the wind stops.
+    ["Nothing moving", 1180, (r) => {
+      deck(r, 0, 1180);
+      r.floor(0, 1180);
+      hatch(r, 90, 960);
+      r.cp("cp_trestle_still", 40, D);
+      [240, 560, 860].forEach((x) => bent(r, x));
+      r.fog(0, 1180, D + 4, 0.7);
+      r.show("fogtrain", 0, 1180, { at: r.x + 420 });
+    }],
   ]),
   section({ index: 5, key: "trestle5", name: "East Bluff", role: "Where, precisely?", scene: "bluff", exit: "trail", resonator: { x: 304, y: 268, w: 28, h: 36 } }, [
     ["East bluff", 1120, (r) => {

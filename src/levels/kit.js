@@ -11,7 +11,7 @@ export function section(info, rooms) {
   const ground = info.ground ?? height - 56;
   const s = {
     height, ground, platforms: [], ladders: [], hazards: [], enemies: [], coins: [], pickups: [], companions: [], checkpoints: [],
-    softFalls: [], water: [], props: [], loose: [], signs: [], totems: [], landmarks: [], flags: [], marks: [], updrafts: [], rooms: [],
+    softFalls: [], water: [], props: [], loose: [], signs: [], totems: [], landmarks: [], flags: [], marks: [], updrafts: [], rooms: [], shows: [], homes: [],
     ...info,
   };
   let at = 0;
@@ -46,6 +46,12 @@ function raise(s, up) {
   down(s.fairy, "y");
   down(s.spawn, "y");
   down(s.goal, "y");
+  for (const z of s.windZones || []) down(z, "below");
+  for (const w of s.shows) {
+    down(w, "top", "floor", "high");
+    for (const b of w.signs || []) down(b, "y");
+    if (w.steps) w.steps = w.steps.map(([x, y]) => [x, y + up]);
+  }
   if (s.route) s.route = s.route.map(([x, y]) => [x, y + up]);
   s.height += up;
   s.ground += up;
@@ -113,6 +119,14 @@ function tools(s, ox) {
     loose: (kind, y, ...xs) => xs.forEach((x) => s.loose.push({ kind, x: ox + x, y, w: 12, h: 14 })),
     sign: (x, text, y = g) => s.signs.push({ x: ox + x, y: y - 16, text }),
     mark: (kind, x, y, extra = {}) => s.marks.push({ kind, x: ox + x, y, ...extra }),
+    /** One of the ten showstoppers. Its rules are in showstoppers.js, its picture is a mark of the same name. */
+    show: (kind, x0, x1, extra = {}) => {
+      s.shows.push({ kind, from: ox + x0, to: ox + x1, ...extra });
+      s.marks.push({ kind: `show_${kind}`, x: ox + x0, y: extra.y ?? g, w: x1 - x0, show: s.shows.length - 1 });
+    },
+    /** A painted picture of its own behind this stretch. */
+    home: (img, x0, x1, extra = {}) => s.homes.push({ img, from: ox + x0, to: ox + x1, ...extra }),
+    pullBack: (from, full, hold, to, most, extra = {}) => (s.pullBacks ||= []).push({ from: ox + from, full: ox + full, hold: ox + hold, to: ox + to, most, ...extra }),
     /** Low mist that parts round him. */
     fog: (x, w, y = g, much = 0.8) => (s.fog ||= []).push({ x: ox + x, y, w, much }),
     flag: (...xs) => xs.forEach((x) => s.flags.push(ox + x)),

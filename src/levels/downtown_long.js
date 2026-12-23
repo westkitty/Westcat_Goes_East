@@ -126,7 +126,7 @@ export const DOWNTOWN_SECTIONS = [
     }],
   ]),
   section({ index: 3, key: "duncan3", name: "The Plaza & a Wrong Alley", role: "Air Dash", scene: "downtown", height: 540, headroom: 640, exit: "street",
-    route: [[220, 480], [400, 480], [610, 480], [700, 380], [880, 300], [1040, 480], [1300, 480], [1760, 480], [2200, 480], [2500, 480], [2940, 480], [3340, 480], [3480, 470], [3560, 428], [3655, 290], [3550, 232], [3655, 176], [3560, 64], [3660, 4], [3550, -52], [3655, -164], [3550, -224], [3655, -280], [3560, -392], [3660, -452], [3740, -512], [3880, -400], [3960, 0], [4000, 470]] }, [
+    route: [[220, 480], [400, 480], [610, 480], [700, 380], [880, 300], [1040, 480], [1300, 480], [1760, 480], [2200, 480], [2500, 480], [2940, 480], [3340, 480], [3480, 470], [3560, 428], [3655, 290], [3550, 232], [3655, 176], [3560, 64], [3660, 4], [3550, -52], [3655, -164], [3550, -224], [3655, -280], [3560, -392], [3660, -452], [3740, -512], [3880, -400], [3930, 20], [4000, 470], [4330, 430], [4540, 382], [6900, 382], [7300, 470]] }, [
     ["The plaza", 1152, (r) => {
       r.floor(0, 432);
       r.floor(576, 240);
@@ -203,6 +203,20 @@ export const DOWNTOWN_SECTIONS = [
       });
       r.mark("ironstairs", 464, -400, { w: 180, h: 884 });
       r.pickup("heart", 390, -544);
+    }],
+    // The brake was only ever a suggestion.
+    ["The runaway caboose", 3400, (r) => {
+      r.floor(0, 3400);
+      r.cp("cp_duncan_caboose", 40);
+      r.crate(150, 48, 64);
+      r.glide("caboose", "caboose", 236, 382, 270, [[2720, 382]], 255, { glide: { wait: 0.5, gather: 150 } });
+      const signs = [900, 1240, 1500, 1860, 2140, 2420];
+      r.show("caboose", 0, 3000, { ride: "caboose", signs: signs.map((x) => ({ x: r.x + x, y: 318, w: 46, h: 46 })) });
+      r.s.catapult = { by: "caboose", vx: 260, vy: -430, to: r.x + 3230 };
+      for (const x of [620, 1060, 1680, 2280]) r.arc(x, x + 130, 306, 30, 5);
+      r.arc(2990, 3200, 330, 60, 7);
+      r.sign(90, "Do not board. Do not release brake. Do not, Smudge. Duck!");
+      r.pullBack(180, 330, 2700, 2960, 1.35);
     }],
   ]),
   section({ index: 4, key: "duncan4", name: "The Number 7", role: "Ride the bus", scene: "downtown", exit: "street" }, [
