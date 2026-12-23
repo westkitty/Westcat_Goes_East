@@ -8,7 +8,8 @@ const NOISES = [
   ["Crack", (s) => s.crack()], ["Smash", (s) => s.smash()], ["Glass", (s) => s.clink(3)], ["Paper", (s) => s.paper()], ["Stamp", (s) => s.stamp()], ["Bell", (s) => s.bellRing()],
   ["Otter arrives", (s) => s.entrance("otter")], ["Squirrel arrives", (s) => s.entrance("squirrel")], ["Owl arrives", (s) => s.entrance("owl")], ["End of a level", (s) => s.flourish("river")],
 ];
-const TUNES = [["Title", "title"], ["Office", "office"], ["Duncan", "downtown"], ["River", "river"], ["Trees", "trees"], ["Trestle", "trestle"], ["Owl's climb", "owl_approach"], ["Boss", "boss"], ["Bay", "bay"]];
+const TUNES = [["Title", "title"], ["Office", "office"], ["Duncan", "downtown"], ["River", "river"], ["Trees", "trees"], ["Trestle", "trestle"], ["Owl's climb", "owl_approach"], ["Storm", "boss"], ["Bay", "bay"],
+  ["Agenda Adjourned", "agenda"], ["Yellow Footprints", "footprints"], ["Current Affairs", "currents"], ["Sap Rising", "sap"], ["Two Floors", "two_floors"], ["The Unappointed", "unappointed"], ["Everybody Loves Smudge", "everybody"], ["Boss Office Hours", "office_hours"]];
 const PRESSES = [["left", "Left"], ["right", "Right"], ["crouch", "Crouch"], ["jump", "Jump"], ["yowl", "Yowl"], ["dash", "Dash"], ["pause", "Pause"]];
 
 export function createChecks({ audio, input, playtest }) {

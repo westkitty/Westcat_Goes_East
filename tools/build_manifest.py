@@ -89,10 +89,20 @@ ASSET_SPECS = {
     "music_06": {"path": "assets/music/06_Owl_Eyes_Above_the_Switchback_A.mp3", "kind": "audio"},
     "music_07": {"path": "assets/music/07_Bay_Window_Seat_B.mp3", "kind": "audio"},
     "music_08": {"path": "assets/music/08_Boss_Eyes_Above_the_Switchback_B.mp3", "kind": "audio"},
+    # The eight V4/Score songs, one per place and one for the bosses
+    "music_09": {"path": "assets/music/09_Agenda_Adjourned.mp3", "kind": "audio"},
+    "music_10": {"path": "assets/music/10_Yellow_Footprints.mp3", "kind": "audio"},
+    "music_11": {"path": "assets/music/11_Current_Affairs.mp3", "kind": "audio"},
+    "music_12": {"path": "assets/music/12_Sap_Rising.mp3", "kind": "audio"},
+    "music_13": {"path": "assets/music/13_Two_Floors.mp3", "kind": "audio"},
+    "music_14": {"path": "assets/music/14_The_Unappointed.mp3", "kind": "audio"},
+    "music_15": {"path": "assets/music/15_Everybody_Loves_Smudge.mp3", "kind": "audio"},
+    "music_16": {"path": "assets/music/16_Boss_Office_Hours.mp3", "kind": "audio"},
     # v6 Cinematics & Business Search Clips
     "film_start": {"path": "assets/media/start.mp4", "kind": "video"},
     "film_after_l1": {"path": "assets/media/after_L1.mp4", "kind": "video"},
-    "film_prevost": {"path": "assets/media/prevost.mp4", "kind": "video"},
+    "film_stamp": {"path": "assets/media/stamp.mp4", "kind": "video"},
+    "film_timbit_catch": {"path": "assets/media/timbit_catch.mp4", "kind": "video"},
     "biz_01": {"path": "assets/media/business/01_climbing_4s.mp4", "kind": "video"},
     "biz_02": {"path": "assets/media/business/02_branches_4s.mp4", "kind": "video"},
     "biz_03": {"path": "assets/media/business/03_rope_4s.mp4", "kind": "video"},
@@ -114,8 +124,9 @@ ASSET_SPECS = {
     "still_after_l1_01": {"path": "assets/media/stills/after_l1_01.jpg", "kind": "still"},
     "still_after_l1_02": {"path": "assets/media/stills/after_l1_02.jpg", "kind": "still"},
     "still_after_l1_03": {"path": "assets/media/stills/after_l1_03.jpg", "kind": "still"},
-    "still_prevost_01": {"path": "assets/media/stills/prevost_01.jpg", "kind": "still"},
-    "still_prevost_02": {"path": "assets/media/stills/prevost_02.jpg", "kind": "still"},
+    "still_stamp_logo": {"path": "assets/media/stills/stamp_logo.jpg", "kind": "still"},
+    "still_timbit_catch_01": {"path": "assets/media/stills/timbit_catch_01.jpg", "kind": "still"},
+    "still_timbit_catch_02": {"path": "assets/media/stills/timbit_catch_02.jpg", "kind": "still"},
 }
 
 SPARK_SPECS_PATH = ROOT / "tools" / "spark_assets_specs.json"

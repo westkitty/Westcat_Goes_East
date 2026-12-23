@@ -433,6 +433,54 @@
       "bytes": 2853727,
       "sha256": "1964808419fb5923cc1662a14703fd047e8fd86d1f1353396c6ecc4b59dc0fc7"
     },
+    "music_09": {
+      "path": "assets/music/09_Agenda_Adjourned.mp3",
+      "kind": "audio",
+      "bytes": 755864,
+      "sha256": "6608fd3ae5e3d98a0b582166963162d1770098bb22a918fbf53f80d3e203bc69"
+    },
+    "music_10": {
+      "path": "assets/music/10_Yellow_Footprints.mp3",
+      "kind": "audio",
+      "bytes": 644876,
+      "sha256": "ad151271f518832008a30d39343da5daeb05b4262330cedb06235ac9f3fa920b"
+    },
+    "music_11": {
+      "path": "assets/music/11_Current_Affairs.mp3",
+      "kind": "audio",
+      "bytes": 663812,
+      "sha256": "9a706a2757be05022ab1c84e78839531d6acc58da3d8dea85083bbd6e568c346"
+    },
+    "music_12": {
+      "path": "assets/music/12_Sap_Rising.mp3",
+      "kind": "audio",
+      "bytes": 558836,
+      "sha256": "714a495ea64543ec350d5c7e3d22db3cc655db5aca14522ebf4ec50448860224"
+    },
+    "music_13": {
+      "path": "assets/music/13_Two_Floors.mp3",
+      "kind": "audio",
+      "bytes": 561500,
+      "sha256": "27a8c162500fb6ec2b1853a0df6f887bed130a2b27e0ca7c6b950d80af644d8e"
+    },
+    "music_14": {
+      "path": "assets/music/14_The_Unappointed.mp3",
+      "kind": "audio",
+      "bytes": 631232,
+      "sha256": "9a9db576341b73a391770d15f9d315348a3ec12d9352f0516aa18497346adaf6"
+    },
+    "music_15": {
+      "path": "assets/music/15_Everybody_Loves_Smudge.mp3",
+      "kind": "audio",
+      "bytes": 847736,
+      "sha256": "5f63ac4033c8a5c6033862cd14d5fda310eebfdbb6bf7f0933ad318d69b25945"
+    },
+    "music_16": {
+      "path": "assets/music/16_Boss_Office_Hours.mp3",
+      "kind": "audio",
+      "bytes": 570716,
+      "sha256": "d75b9342d292517dd8d80b566b228133f7f6b6910d373fa9e67491ed2d8e5eee"
+    },
     "film_start": {
       "path": "assets/media/start.mp4",
       "kind": "video",
@@ -445,11 +493,17 @@
       "bytes": 5573796,
       "sha256": "50e081618cf1cf6e995fd2f76c9e6031c5d519b6f4c8063653f34c0ecc85d07a"
     },
-    "film_prevost": {
-      "path": "assets/media/prevost.mp4",
+    "film_stamp": {
+      "path": "assets/media/stamp.mp4",
       "kind": "video",
-      "bytes": 2436426,
-      "sha256": "25b97cd5c66e7b1dcf0c2008b4c5028a5e79b13c4420d4e19dea596dee759a6d"
+      "bytes": 1169844,
+      "sha256": "57ab0404e66c606b89cbd0ea413d40a0ad4ead3dfe4001d2ea882467eaa3243b"
+    },
+    "film_timbit_catch": {
+      "path": "assets/media/timbit_catch.mp4",
+      "kind": "video",
+      "bytes": 1893982,
+      "sha256": "6ea62339206f5507254426676e1850ca96af39a4e3d299cdd84072a852fbe5ef"
     },
     "biz_01": {
       "path": "assets/media/business/01_climbing_4s.mp4",
@@ -571,17 +625,23 @@
       "bytes": 45443,
       "sha256": "5bfa16b98504387bd6a4e055162c61c050a70697ef35dad8af62bfe32d1add14"
     },
-    "still_prevost_01": {
-      "path": "assets/media/stills/prevost_01.jpg",
+    "still_stamp_logo": {
+      "path": "assets/media/stills/stamp_logo.jpg",
       "kind": "still",
-      "bytes": 27867,
-      "sha256": "6726882110224fd39c6f39c54ea4586fec6b7ad5dffde81ab1c7b1aa095d7da1"
+      "bytes": 20959,
+      "sha256": "0bbf62147ab760914668df63aa536e910ca0950183a90d87f11029b354b61ffb"
     },
-    "still_prevost_02": {
-      "path": "assets/media/stills/prevost_02.jpg",
+    "still_timbit_catch_01": {
+      "path": "assets/media/stills/timbit_catch_01.jpg",
       "kind": "still",
-      "bytes": 21044,
-      "sha256": "71701f818badb34b699225091771d175f96319c85c7f7cdc564c46bb62c871b5"
+      "bytes": 14719,
+      "sha256": "2de48b79cbd32324459886e6929a27611d21d0e9231cc28d00bb8c52047386dc"
+    },
+    "still_timbit_catch_02": {
+      "path": "assets/media/stills/timbit_catch_02.jpg",
+      "kind": "still",
+      "bytes": 14044,
+      "sha256": "fe01801c2ab1003be32125aefd1559e87e6402432684306c3053cc108d11b783"
     },
     "spark_biz_081": {
       "path": "assets/spark/business/081_realization.png",

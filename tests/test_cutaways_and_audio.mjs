@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MUSIC_TRACKS, resolveTrackForTheme } from "../src/engine/music_loops.js";
+import { LEVELS } from "../src/levels/index.js";
+import { bossTune, MUSIC_TRACKS, resolveTrackForTheme, tuneFor } from "../src/engine/music_loops.js";
 import {
   completeCutawayOnce,
   createCutawayState,
   CUTAWAY_EVENTS,
   EXTRAS_SEARCH_SHORT_CLIPS,
   getActiveCaption,
+  readyToTurn,
   skipCutaway,
+  stepCutawayState,
+  turnCutaway,
 } from "../src/game/cutaways.js";
 import { allBayPrincipalsSeen, BAY_PRINCIPALS, STRANDED_FINAL_LINE } from "../src/game/epilogue.js";
 import { createSaveManager, LEGACY_BACKUP_KEY, STORAGE_KEY } from "../src/ui/storage.js";
@@ -22,7 +26,7 @@ test("v6 cutaway registry binds exact films, delayed 'Mostly.' caption, and 10-c
   assert.equal(getActiveCaption(CUTAWAY_EVENTS.ev_after_l1, 6.5), null);
   assert.equal(getActiveCaption(CUTAWAY_EVENTS.ev_after_l1, 7.5).text, "Mostly.");
 
-  assert.equal(CUTAWAY_EVENTS.ev_prevost_gust.src, "./assets/media/prevost.mp4");
+  assert.equal(CUTAWAY_EVENTS.ev_prevost_gust.src, "./assets/media/timbit_catch.mp4");
   assert.equal(CUTAWAY_EVENTS.ev_prevost_gust.preserveAudio, false);
 
   assert.equal(EXTRAS_SEARCH_SHORT_CLIPS.length, 10);
@@ -44,8 +48,8 @@ test("cutaway completion is idempotent, clears pendingEventId, and respects prac
   assert.deepEqual(save.progress.campaign.completedEventIds, ["ev_after_l1"]);
 });
 
-test("8-track Round II soundtrack routes all levels, bosses, Bay, and excludes Score/", () => {
-  assert.equal(Object.keys(MUSIC_TRACKS).length, 8);
+test("both soundtracks, sixteen recordings, route all levels, bosses and Bay", () => {
+  assert.equal(Object.keys(MUSIC_TRACKS).length, 16);
   for (const t of Object.values(MUSIC_TRACKS)) {
     assert.ok(t.path.startsWith("./assets/music/"), `Invalid track path: ${t.path}`);
     assert.ok(t.loopEnd > t.loopStart, `Invalid loop points for ${t.id}`);
@@ -81,4 +85,26 @@ test("epilogue principal cast & exact stranded line", () => {
   assert.equal(STRANDED_FINAL_LINE, "Dude, what the fuck?");
   assert.equal(allBayPrincipalsSeen([]), false);
   assert.equal(allBayPrincipalsSeen(BAY_PRINCIPALS.map((p) => p.id)), true);
+});
+
+test("a scene holds its last picture and its last words until somebody presses something", () => {
+  const cs = createCutawayState("ev_l2_search_collapse", { fallbackMode: true });
+  for (let i = 0; i < 60 * 20; i++) assert.equal(stepCutawayState(cs, 1 / 60, null), false);
+  assert.equal(readyToTurn(cs), true);
+  assert.match(getActiveCaption(cs.def, cs.t).text, /Need the cat/);
+  assert.equal(turnCutaway(cs), true);
+  assert.equal(turnCutaway(cs), false);
+  const early = createCutawayState("ev_after_l1", { fallbackMode: true });
+  stepCutawayState(early, 1, null);
+  assert.equal(turnCutaway(early), false); // a tap never cuts a film short
+});
+
+test("every section and every boss has a song that exists, and the new eight are all heard", () => {
+  const heard = new Set();
+  for (const level of LEVELS) for (const s of level.sections) {
+    heard.add(tuneFor({ ...s, bgm: level.bgm }));
+    if (s.boss) heard.add(bossTune(s));
+  }
+  for (const id of heard) assert.ok(MUSIC_TRACKS[id], id);
+  for (const id of ["agenda", "footprints", "currents", "sap", "two_floors", "unappointed", "everybody", "office_hours"]) assert.ok(heard.has(id), id);
 });

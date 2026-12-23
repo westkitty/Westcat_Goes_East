@@ -6,7 +6,7 @@ export const LEVEL_3_RIVER = {
   levelId: "river",
   name: "3. River Crossing",
   parTime: 240,
-  bgm: "river",
+  bgm: "currents",
   exitEventId: "ev_l3_business",
   sections: RIVER_SECTIONS,
 };

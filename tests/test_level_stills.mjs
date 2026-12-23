@@ -57,7 +57,7 @@ test("the one way out of a level always goes through its picture, in play and in
 test("a film that stops arriving turns into its pictures instead of hanging there", () => {
   const cs = createCutawayState("ev_l3_business");
   const video = { paused: false, currentTime: 1.2, ended: false };
-  for (let i = 0; i < 60 * 9 && !cs.finished; i++) stepCutawayState(cs, 1 / 60, video);
+  for (let i = 0; i < 60 * 9 && !cs.waiting; i++) stepCutawayState(cs, 1 / 60, video);
   assert.equal(cs.videoFailed, true);
-  assert.equal(cs.finished, true);
+  assert.equal(cs.waiting, true); // and then waits for him, like any other scene
 });

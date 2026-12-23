@@ -5,7 +5,7 @@
 | Package Intake (`v4 Part1/2`, `v5 Media`, `v6 Flow2`) | Verified | `tools/verify_intake.py` (`103` v4, `18` v5, `10` v6) |
 | Asset Manifest & Consumer Ledger (`57` assets) | Verified | `tools/build_manifest.py --verify` + `docs/MEDIA_CONSUMER_LEDGER.md` |
 | Bespoke Boardroom Pixel Title Screen (`src/game/title.js`) | Implemented & Verified | Browser QA (`http://127.0.0.1:8000/`) |
-| Cutaway & Film Player (`start.mp4`, `after_L1.mp4`, `prevost.mp4`, 10 Business clips, Search Collapse) | Implemented & Verified | `tests/test_cutaways_and_audio.mjs` + Browser QA |
+| Cutaway & Film Player (`start.mp4`, `after_L1.mp4`, `timbit_catch.mp4`, 10 Business clips, Search Collapse) | Implemented & Verified | `tests/test_cutaways_and_audio.mjs` + Browser QA |
 | Approved 8-Track Round II Soundtrack (`src/engine/audio.js`, `music_loops.js`) | Implemented & Audited | `docs/AUDIO_LOOP_AUDIT.md` + `tests/test_cutaways_and_audio.mjs` |
 | 6-Level Campaign + Cowichan Bay Epilogue (`src/levels/`) | Implemented & Verified | `tests/test_levels.mjs` + Browser QA (L1 -> L2, L3 Practice) |
 | Eggplant Otter & Maple Syrup Squirrel Bosses (`src/game/bosses.js`) | Implemented | `tests/test_levels.mjs` + static/atlas checks |

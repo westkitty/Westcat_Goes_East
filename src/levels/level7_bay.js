@@ -6,7 +6,7 @@ export const LEVEL_7_BAY = {
   levelId: "epilogue",
   name: "Epilogue · Cowichan Bay",
   parTime: 0,
-  bgm: "bay",
+  bgm: "everybody",
   isEpilogue: true,
   sections: BAY_SECTIONS,
 };

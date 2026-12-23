@@ -54,7 +54,7 @@ export const CUTAWAY_EVENTS = {
     kind: "stills",
     duration: 3.6,
     preserveAudio: false,
-    music: "downtown",
+    music: "footprints",
     destinationLevelId: "river",
     stills: [
       { start: 0.0, end: 1.2, imgId: "still_search_office" },
@@ -71,7 +71,7 @@ export const CUTAWAY_EVENTS = {
     src: "./assets/media/business/07_struggling_4s.mp4",
     duration: 4.0,
     preserveAudio: false,
-    music: "river",
+    music: "currents",
     destinationLevelId: "trees",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_085" }],
     captions: [
@@ -84,7 +84,7 @@ export const CUTAWAY_EVENTS = {
     src: "./assets/media/business/03_rope_4s.mp4",
     duration: 4.0,
     preserveAudio: false,
-    music: "trees",
+    music: "sap",
     destinationLevelId: "trestle",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_087" }],
     captions: [
@@ -97,7 +97,7 @@ export const CUTAWAY_EVENTS = {
     src: "./assets/media/business/05_storm_4s.mp4",
     duration: 4.0,
     preserveAudio: false,
-    music: "trestle",
+    music: "two_floors",
     destinationLevelId: "owl_finale",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_088" }],
     captions: [
@@ -107,18 +107,17 @@ export const CUTAWAY_EVENTS = {
   ev_prevost_gust: {
     id: "ev_prevost_gust",
     kind: "video",
-    src: "./assets/media/prevost.mp4",
-    duration: 7.2, // Cut cleanly before Owl/grip/geography discontinuity
+    src: "./assets/media/timbit_catch.mp4", // the gust itself happens in the game (gust.js), with our own Owl
+    duration: 3.0,
     preserveAudio: false,
-    music: "boss",
+    music: null,
     destinationLevelId: "owl_finale",
     stills: [
-      { start: 0, end: 4.2, imgId: "still_prevost_01" },
-      { start: 4.2, end: 7.2, imgId: "spark_pr_catch_plate" },
+      { start: 0, end: 1.6, imgId: "still_timbit_catch_01" },
+      { start: 1.6, end: 3.0, imgId: "still_timbit_catch_02" },
     ],
     captions: [
-      { start: 0.0, end: 4.2, speaker: "Mount Prevost", text: "A sudden mountain gust sweeps both Smudge and the Owl off the ledge!" },
-      { start: 4.2, end: 7.2, speaker: "Timbit", text: "Only Smudge sees Timbit catch him mid-air toward the Cowichan Estuary." },
+      { start: 1.2, end: 3.0, speaker: "Timbit", text: "Got you. Nobody saw a thing." },
     ],
   },
   ev_l6_business_owl: {
@@ -140,7 +139,7 @@ export const CUTAWAY_EVENTS = {
     src: "./assets/media/business/10_boardwalk_4s.mp4",
     duration: 4.0,
     preserveAudio: false,
-    music: "bay",
+    music: "everybody",
     destinationLevelId: "epilogue",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_090" }],
     captions: [
@@ -167,7 +166,9 @@ export function getActiveCaption(eventDef, t) {
   for (const c of eventDef.captions) {
     if (t >= c.start && t < c.end) return c;
   }
-  return null;
+  // The last words stay up for as long as the last picture does.
+  const last = eventDef.captions[eventDef.captions.length - 1];
+  return t >= eventDef.duration && last?.end >= eventDef.duration - 0.01 ? last : null;
 }
 
 export function getActiveStillId(eventDef, t) {
@@ -199,6 +200,10 @@ export function createCutawayState(eventId, options = {}) {
 
 export function stepCutawayState(cs, dt, videoEl = null) {
   if (!cs || cs.finished) return true;
+  if (cs.waiting) {
+    cs.waited = (cs.waited || 0) + dt;
+    return false;
+  }
   if (!cs.fallbackMode && videoEl && !videoEl.paused && Number.isFinite(videoEl.currentTime)) {
     // A film that has stopped arriving counts as a film that won't play.
     cs.stuck = videoEl.currentTime === cs.t ? (cs.stuck || 0) + dt : 0;
@@ -208,18 +213,28 @@ export function stepCutawayState(cs, dt, videoEl = null) {
       return false;
     }
     cs.t = videoEl.currentTime;
-    if (videoEl.ended || cs.t >= cs.def.duration - 0.04) {
-      cs.finished = true;
-      return true;
-    }
+    if (videoEl.ended || cs.t >= cs.def.duration - 0.04) return over(cs);
     return false;
   }
   cs.t = Math.min(cs.def.duration, cs.t + dt);
-  if (cs.t >= cs.def.duration) {
-    cs.finished = true;
-    return true;
-  }
+  if (cs.t >= cs.def.duration) return over(cs);
   return false;
+}
+
+/** The end of a scene holds its last picture until somebody presses something. */
+function over(cs) {
+  cs.t = cs.def.duration;
+  if (cs.def.auto) cs.finished = true;
+  else cs.waiting = true;
+  return cs.finished;
+}
+
+/** Is there anything left to see, or is it only waiting for him? Pictures may be turned as soon as they have been seen. */
+export const readyToTurn = (cs) => Boolean(cs && !cs.finished && (cs.waiting || (cs.def.passing && cs.t >= (cs.def.hold || 0))));
+export function turnCutaway(cs) {
+  if (!readyToTurn(cs)) return false;
+  cs.finished = true;
+  return true;
 }
 
 export function skipCutaway(cs) {

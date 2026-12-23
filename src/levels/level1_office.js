@@ -6,7 +6,7 @@ export const LEVEL_1_OFFICE = {
   levelId: "office",
   name: "1. Business Business",
   parTime: 90,
-  bgm: "office",
+  bgm: "agenda",
   exitEventId: "ev_after_l1",
   sections: OFFICE_SECTIONS,
 };

@@ -13,6 +13,8 @@
     <h1 class="sr-only">West Cat Goes East</h1>
     <div class="stage-frame">
       <canvas id="game-canvas" width="640" height="360" aria-label="West Cat Goes East game canvas"></canvas>
+      <button id="press-on" type="button" class="press-on hidden"><span id="press-on-key" class="press-key" aria-hidden="true">✕</span><span id="press-on-word">Next</span></button>
+      <div id="song-chip" class="song-chip hidden" aria-live="off"></div>
       <div id="save-notice" class="save-notice hidden" role="status" aria-live="polite"></div>
       <!-- Everything anybody says goes along the top. The floor belongs to the cat. -->
       <div class="top-words">
@@ -103,6 +105,13 @@
         </button>
       </section>
 
+      <!-- The production stamp. Every launch, before anything else. -->
+      <section id="screen-stamp" class="overlay-screen stamp-screen hidden" aria-label="Stinky Weasel Entertainment">
+        <video id="stamp-video" class="cutaway-video hidden" playsinline preload="auto"></video>
+        <img id="stamp-still" class="cutaway-video hidden" src="./assets/media/stills/stamp_logo.jpg" alt="Stinky Weasel Entertainment">
+        <button id="btn-stamp" type="button" class="opening-card hidden"><span id="stamp-hint" class="opening-line">Press to begin</span></button>
+      </section>
+
       <!-- Cutaway / Film Player Overlay -->
       <section id="screen-cutaway" class="overlay-screen cutaway-screen hidden" aria-label="Story film">
         <video id="cutaway-video" class="cutaway-video hidden" playsinline preload="metadata"></video>
@@ -113,7 +122,7 @@
           </div>
           <div class="intro-actions">
             <button id="btn-cutaway-retry" type="button" class="btn btn-secondary hidden">Retry</button>
-            <button id="btn-cutaway-skip" type="button" class="btn btn-primary">Skip</button>
+            <button id="btn-cutaway-skip" type="button" class="btn btn-secondary">Skip</button>
           </div>
         </div>
       </section>

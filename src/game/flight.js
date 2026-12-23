@@ -3,6 +3,7 @@
  * An honest cut: it is a flight, not a map. Nothing here can be failed.
  */
 import { drawCast } from "./cast.js";
+import { drawSheet } from "./sheets.js";
 import { drawAnimal } from "./bosses.js";
 import { isDown, limbState, messMade, trestlePath } from "./left_behind.js";
 import { drawCoworker } from "../lab/draw.js";
@@ -34,7 +35,14 @@ export function createFlight(campaign = {}) {
       .map(([key, id]) => ({ down: isDown(left, key, id), how: limbState(left, key, id) })),
   };
 }
-export const stepFlight = (f, dt) => (f.t += dt) >= FLIGHT_SECONDS;
+const LANDING = FLIGHT_SECONDS - 0.8;
+/** The Owl flies on over the last hills until he says so. */
+export function stepFlight(f, dt) {
+  f.air = (f.air || 0) + dt;
+  f.waiting = !f.turned && f.t >= LANDING;
+  if (!f.waiting) f.t = f.turned ? f.t + dt : Math.min(LANDING, f.t + dt);
+  return f.t >= FLIGHT_SECONDS;
+}
 
 function yourMark(ctx, name, x, y, t, f, bundle, clear) {
   const { images } = bundle;
@@ -155,12 +163,13 @@ function softPlace(name, img, w, h) {
 export function drawFlight(ctx, bundle, f, reducedMotion) {
   const { images } = bundle;
   const { t } = f;
+  const air = f.air ?? t;
   const sky = images.spark_tz_bg_dist;
   ctx.fillStyle = "#cfe0e6";
   ctx.fillRect(0, 0, 640, 360);
   if (sky) {
     const w = (sky.width / sky.height) * 360;
-    const shift = (t * 12) % w;
+    const shift = (air * 12) % w;
     ctx.drawImage(sky, -shift, 0, w, 360);
     ctx.drawImage(sky, w - shift - 1, 0, w, 360);
   }
@@ -178,7 +187,7 @@ export function drawFlight(ctx, bundle, f, reducedMotion) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 210, 640, 150);
   for (let i = 0; i < 9; i++) {
-    const cx = 700 - ((t * (120 + i * 26) + i * 190) % 900);
+    const cx = 700 - ((air * (120 + i * 26) + i * 190) % 900);
     ctx.fillStyle = `rgba(255, 255, 255, ${0.26 + (i % 3) * 0.1})`;
     for (const [dx, dy, r] of [[0, 0, 22], [26, -6, 28], [56, 2, 20]]) {
       ctx.beginPath();
@@ -191,14 +200,13 @@ export function drawFlight(ctx, bundle, f, reducedMotion) {
     const x = 640 - (t - p.at + 1.6) * SPAN + 90;
     if (x > -560 && x < 420) yourMark(ctx, p.name, Math.round(x + 330), p.base, t, f, bundle, Math.min(1, Math.max(0, (420 - x) / 200)));
   }
-  const bob = reducedMotion ? 0 : Math.sin(t * 2.4) * 9;
-  const ox = 262 + Math.sin(t * 0.7) * 24;
+  const bob = reducedMotion ? 0 : Math.sin(air * 2.4) * 9;
+  const ox = 262 + Math.sin(air * 0.7) * 24;
   const oy = 104 + bob;
-  const flap = 1 + Math.sin(t * 6) * 0.06;
   // Held by the scruff, perfectly comfortable.
-  drawCast(ctx, "smudge", t % 6 > 4.2 ? "idle_groom" : "fall", t % 6 > 4.2 ? (t % 6) - 4.2 : 0, ox + 4, oy + 124, { cell: t % 6 > 4.2 ? undefined : 0, rotation: Math.sin(t * 2.4 - 0.5) * 0.12, scaleX: 1.6, scaleY: 1.6 });
-  bundle.drawAtlasFrame(ctx, "boss_owl", 1, ox - 82, oy - 84 * flap, 164, 164 * flap, { flipX: true });
-  for (const d of [-10, 12]) poly(ctx, "#ffd447", [ox + d - 4, oy + 58], [ox + d + 4, oy + 58], [ox + d + 2, oy + 74], [ox + d - 2, oy + 74]);
+  const grooming = air % 6 > 4.2;
+  drawCast(ctx, "smudge", grooming ? "idle_groom" : "fall", grooming ? (air % 6) - 4.2 : 0, ox + 6, oy + 128, { cell: grooming ? undefined : 0, rotation: Math.sin(air * 2.4 - 0.5) * 0.12, scaleX: 1.6, scaleY: 1.6 });
+  drawSheet(ctx, "ss_owl_flight", Math.floor(air * 9) % 8, ox, oy + 74, { flip: true, scale: 1.25 });
   const fade = Math.max(1 - t / 0.6, (t - FLIGHT_SECONDS + 0.7) / 0.7);
   if (fade > 0) {
     ctx.fillStyle = `rgba(16, 14, 28, ${Math.min(1, fade).toFixed(2)})`;

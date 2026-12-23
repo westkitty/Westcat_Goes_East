@@ -71,6 +71,34 @@ export const MUSIC_TRACKS = {
   },
 };
 
+/**
+ * The eight songs written for the game, one per place and one for the bosses. Each is a whole
+ * number of bars, so it loops from its last sample to its first. They were mastered about 5 dB
+ * hotter than the first eight, which is what `gain` is for.
+ */
+const song = (id, n, title, bpm, duration, gain) => {
+  MUSIC_TRACKS[id] = { id, path: `./assets/music/${n}_${title.replaceAll(" ", "_")}.mp3`, title, bpm, duration, loopStart: 0, loopEnd: duration, exact: true, gain };
+};
+song("agenda", "09", "Agenda Adjourned", 104, 36.923, 0.6);
+song("footprints", "10", "Yellow Footprints", 128, 30, 0.54);
+song("currents", "11", "Current Affairs", 114, 33.684, 0.62);
+song("sap", "12", "Sap Rising", 144, 26.667, 0.58);
+song("two_floors", "13", "Two Floors", 150, 25.6, 0.57);
+song("unappointed", "14", "The Unappointed", 96, 40, 0.46);
+song("everybody", "15", "Everybody Loves Smudge", 84, 45.714, 0.575);
+song("office_hours", "16", "Boss Office Hours", 168, 22.857, 0.55);
+Object.assign(MUSIC_TRACKS.bay, { title: "Window Seat" });
+
+/** Quieter parts of a level play the older recording, so a short song never wears thin. */
+const SECOND_TUNE = {
+  office2: "office", duncan2: "downtown", duncan4: "downtown", duncan6: "downtown", river3: "river", river5: "river",
+  trees3: "trees", trestle3: "trestle", trestle5: "trestle", owl3: "owl_approach",
+};
+export const tuneFor = (level) => SECOND_TUNE[level.key] || level.bgm;
+/** The storm keeps the older, darker boss tune. Everybody else gets office hours. */
+export const bossTune = (level) => (level.finaleRound === 2 ? "boss" : "office_hours");
+export const isBossTune = (id) => id === "boss" || id === "office_hours";
+
 export function resolveTrackForTheme(themeName) {
   if (!themeName || themeName === "none" || themeName === "silence") return null;
   if (MUSIC_TRACKS[themeName]) return MUSIC_TRACKS[themeName];

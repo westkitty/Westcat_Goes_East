@@ -3,6 +3,7 @@
  * little. Nothing flashes: light swells and fades. With Less motion, the picture is calmer
  * but says the same thing.
  */
+import { drawOwlShadow } from "./owl_shadow.js";
 import { drawHeron } from "./ink.js";
 import { drawCoworker } from "../lab/draw.js";
 import { limbState } from "./left_behind.js";
@@ -431,14 +432,14 @@ function swell(ctx, m, x, y, t, state) {
 
 /* ---------- 6. The Owl's shadow, and afterwards ---------- */
 function owlShadow(ctx, m, x, y, t, state) {
-  if (state.boss?.passed || calmly(state)) return;
-  const u = (t % 7) / 3.4;
+  const { boss, level, player, camera } = state;
+  if (boss?.passed || boss?.defeated || calmly(state)) return;
+  const u = (t % 8) / 3.8;
   if (u > 1) return;
-  const cx = VW + 220 - u * (VW + 440);
-  const cy = 70 + u * 210;
-  const a = Math.sin(u * Math.PI) * 0.34;
-  const flap = Math.sin(t * 5) * 16;
-  poly(ctx, `rgba(14, 12, 30, ${a})`, [cx - 170, cy - 30 - flap], [cx - 60, cy - 26], [cx - 18, cy - 46], [cx + 18, cy - 46], [cx + 60, cy - 26], [cx + 170, cy - 30 - flap], [cx + 110, cy + 16], [cx + 34, cy + 22], [cx + 22, cy + 62], [cx - 22, cy + 62], [cx - 34, cy + 22], [cx - 110, cy + 16]);
+  const cam = { x: m.x - x, y: m.y - y };
+  // Bigger every time: it is coming down to have a look.
+  const size = 1.5 + Math.min(1.3, Math.max(0, player.x / (state.owlTune || 3000)) * 1.3);
+  drawOwlShadow(ctx, level, cam, cam.x + VW + 200 - u * (VW + 420), camera.y + 200 + u * 50, t, { size, dark: Math.sin(u * Math.PI) * 0.5, flip: true });
 }
 function tidelight(ctx, m, x, y, t, state, art) {
   const slow = calmly(state) ? 0 : t;

@@ -10,7 +10,7 @@
 
 import { startBed } from "./ambience.js";
 import { createFoley, mumble, NOISES, VOICES } from "./foley.js";
-import { MUSIC_TRACKS, resolveTrackForTheme } from "./music_loops.js";
+import { isBossTune, MUSIC_TRACKS, resolveTrackForTheme } from "./music_loops.js";
 
 export function createAudioEngine(getSettings) {
   let ctx = null;
@@ -183,13 +183,15 @@ export function createAudioEngine(getSettings) {
     const src = c.createBufferSource();
     src.buffer = buffer;
     src.loop = true;
-    src.loopStart = Math.max(0, Math.min(track.loopStart, buffer.duration - 0.5));
-    src.loopEnd = Math.min(buffer.duration, track.loopEnd);
+    // Some browsers leave the MP3's silent lead-in on. A song that loops to the sample has to step over it.
+    const lead = track.exact && buffer.duration > track.duration + 0.01 ? Math.min(0.0251, buffer.duration - track.duration) : 0;
+    src.loopStart = Math.max(0, Math.min(track.loopStart + lead, buffer.duration - 0.5));
+    src.loopEnd = Math.min(buffer.duration, track.loopEnd + lead);
     const safeOffset = Math.max(src.loopStart, Math.min(offset, src.loopEnd - 0.1));
 
     const fade = c.createGain();
     fade.gain.setValueAtTime(0.0001, c.currentTime);
-    fade.gain.linearRampToValueAtTime(1, c.currentTime + (joining ? melt * 0.7 : 0.25));
+    fade.gain.linearRampToValueAtTime(track.gain ?? 1, c.currentTime + (joining ? melt * 0.7 : 0.25));
     src.connect(fade);
     fade.connect(musicGain);
     currentFade = fade;
@@ -209,7 +211,7 @@ export function createAudioEngine(getSettings) {
     el.currentTime = Math.max(0, offset);
     const s = getSettings() || {};
     el.muted = Boolean(s.muted);
-    el.volume = (s.muted ? 0 : s.volume ?? 0.65) * (s.musicVolume ?? 0.75);
+    el.volume = (s.muted ? 0 : s.volume ?? 0.65) * (s.musicVolume ?? 0.75) * (track.gain ?? 1);
     el.play().catch(() => {});
     fallbackAudio = el;
   }
@@ -220,7 +222,7 @@ export function createAudioEngine(getSettings) {
     if (currentTrackId === nextId && !options.forceRestart) return;
 
     const seq = ++requestSeq;
-    const savePrev = options.saveOffset !== undefined ? options.saveOffset : currentTrackId !== "boss" && nextId === "boss";
+    const savePrev = options.saveOffset !== undefined ? options.saveOffset : !isBossTune(currentTrackId) && isBossTune(nextId);
     if (savePrev && playingId === currentTrackId) savedOffsets.set(currentTrackId, getCurrentPlaybackOffset());
     currentTrackId = nextId;
 
@@ -229,7 +231,7 @@ export function createAudioEngine(getSettings) {
       return;
     }
     // The old tune keeps going until the new one is ready, then the two cross over.
-    const melt = options.melt ?? (nextId === "boss" ? 0.9 : 2.4);
+    const melt = options.melt ?? (isBossTune(nextId) ? 0.9 : 2.4);
 
     const startOffset =
       options.resumeOffset && savedOffsets.has(track.id)
@@ -407,6 +409,14 @@ export function createAudioEngine(getSettings) {
         loadTrackBuffer(track);
       }
       for (const id of decodedBuffers.keys()) if (!keep.has(id)) decodedBuffers.delete(id);
+    },
+    /** Which beat of the bar, and how far through it. Counts in the head when nothing is playing. */
+    beat() {
+      const track = MUSIC_TRACKS[currentTrackId];
+      const bpm = track?.bpm || 100;
+      const at = track && currentSource ? getCurrentPlaybackOffset() : (typeof performance === "undefined" ? 0 : performance.now() / 1000);
+      const b = (at * bpm) / 60;
+      return { n: Math.floor(b), u: b - Math.floor(b), bpm };
     },
     getActiveTrackId() {
       return currentTrackId;

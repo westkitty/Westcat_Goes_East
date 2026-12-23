@@ -29,7 +29,7 @@ export const OWL_SECTIONS = [
       [[120, 970], [330, 790], [150, 490]].forEach(([x, py]) => r.prop("perch", x, { h: 50, draw: "perch", y: py }));
       r.cp("cp_finale_climb", 480, 610);
       r.mark("view", 200, 430);
-      r.mark("owlshadow", -640, 0, { w: 1500 });
+      r.mark("owlshadow", -640, 0, { w: 4400 });
     }],
     ["Stand here", 640, (r) => {
       r.floor(0, 5000);

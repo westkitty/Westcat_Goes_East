@@ -12,6 +12,9 @@ import { bossBites, hitBoss, stepBossPass } from "./src/game/boss_pass.js";
 import { createCamera, getCameraOffset, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
 import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./src/game/feel.js";
 import { bedFor } from "./src/engine/ambience.js";
+import { bossTune, MUSIC_TRACKS, tuneFor } from "./src/engine/music_loops.js";
+import { createGust, drawGust, stepGust } from "./src/game/gust.js";
+import { drawTvOff, TV_OFF } from "./src/game/stamp.js";
 import { sceneIdFor } from "./src/game/scenery.js";
 import { updateCompanions } from "./src/game/companions.js";
 import { footY, standX } from "./src/game/placement.js";
@@ -20,9 +23,11 @@ import {
   createCutawayState,
   EXTRAS_SEARCH_SHORT_CLIPS,
   getActiveCaption,
+  readyToTurn,
   renderCutawayFallback,
   skipCutaway,
   stepCutawayState,
+  turnCutaway,
 } from "./src/game/cutaways.js";
 import {
   createPlayer,
@@ -151,6 +156,14 @@ const els = {
   pauseJournal: document.getElementById("pause-journal"),
   levelGrid: document.getElementById("level-grid"),
   skinsGrid: document.getElementById("skins-grid"),
+  stamp: document.getElementById("screen-stamp"),
+  stampVideo: document.getElementById("stamp-video"),
+  stampStill: document.getElementById("stamp-still"),
+  btnStamp: document.getElementById("btn-stamp"),
+  pressOn: document.getElementById("press-on"),
+  pressKey: document.getElementById("press-on-key"),
+  pressWord: document.getElementById("press-on-word"),
+  songChip: document.getElementById("song-chip"),
   opening: document.getElementById("screen-opening"),
   btnOpening: document.getElementById("btn-opening"),
   openingHint: document.getElementById("opening-hint"),
@@ -161,7 +174,7 @@ const els = {
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "opening" | "loading" | "throw" | "limbs" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "results" | "credits"
+let mode = "stamp"; // "stamp" | "tvoff" | "gust" | "title" | "opening" | "loading" | "throw" | "limbs" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "results" | "credits"
 let titleState = createTitleState();
 let cutawayState = null;
 let stingerState = null;
@@ -169,6 +182,8 @@ let throwScene = null; // the end of Climbing Trees
 let flight = null; // the Owl carries him from Tzouhalem to Prevost
 let limbFlash = null; // the four coworkers cross the two limbs he left
 let skipHeld = 0;
+let gust = null; // the Owl clears the ridge
+let stamp = null; // the television, and then the television being switched off
 let run = null; // this go at this level: time, fish, secret, where he went
 let results = null; // the card at the end of it
 let records = loadRecords();
@@ -252,6 +267,7 @@ function showOverlay(targetEl) {
     els.title,
     els.confirmNew,
     els.extras,
+    els.stamp,
     els.opening,
     els.cutaway,
     els.levels,
@@ -573,13 +589,12 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   els.hud.classList.remove("hidden");
   syncTouchControlsVisibility();
 
-  // Bosses in L3, L4, L6 use 08_Boss_Eyes_Above_the_Switchback_B.mp3
   // The climb has its own tune until the Owl first comes down. After that it is the Owl's.
   gameState.owlTune = level.owlZones && level.finaleRound === 1 ? Math.min(...level.owlZones.map((z) => z.from)) - 40 : null;
   if (level.boss && level.boss.active && !level.quiet && !(player.x < gameState.owlTune)) {
-    audio.setBgmTheme("boss", { saveOffset: false });
+    playSong(bossTune(level), { saveOffset: false });
   } else {
-    audio.setBgmTheme(level.bgm || "office", { resumeOffset: true });
+    playSong(tuneFor(level), { resumeOffset: true });
   }
   audio.setBed(bedFor(sceneIdFor(level)));
   rememberTunes(level);
@@ -601,11 +616,31 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   }
 }
 
+let songNow = null;
+let songChipTimeout = 0;
+/** Starts a tune, and says what it is called the first time it comes round. */
+function playSong(id, options) {
+  audio.setBgmTheme(id, options);
+  const { title } = MUSIC_TRACKS[id] || {};
+  if (!title || title === songNow || save.settings.muted) return;
+  songNow = title;
+  clearTimeout(songChipTimeout);
+  els.songChip.textContent = `♪ ${title}`;
+  // After the name of the place, so the two are never read at once.
+  els.songChip.classList.add("hidden");
+  songChipTimeout = setTimeout(() => {
+    if (mode !== "playing") return;
+    els.songChip.classList.remove("hidden");
+    songChipTimeout = setTimeout(() => els.songChip.classList.add("hidden"), 3600);
+  }, 2600);
+}
+
 /** The tune for whatever comes next is ready before he gets there. */
 function rememberTunes(level) {
   const { sections } = LEVELS[currentLevelIndex];
-  const soon = [level.bgm];
-  if (level.boss || sections[currentSectionIndex + 1]?.boss) soon.push("boss");
+  const soon = [tuneFor(level), sections[currentSectionIndex + 1] && tuneFor({ ...sections[currentSectionIndex + 1], bgm: level.bgm })];
+  if (level.boss) soon.push(bossTune(level));
+  else if (sections[currentSectionIndex + 1]?.boss) soon.push(bossTune(sections[currentSectionIndex + 1]));
   if (currentSectionIndex >= sections.length - 2) soon.push(LEVELS[currentLevelIndex + 1]?.bgm);
   audio.preload?.(soon.filter(Boolean));
 }
@@ -631,7 +666,6 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
   cutawayState = cs;
   mode = "cutaway";
   hideStageBanner();
-  skipFreshInputGuard = true;
   loop.setPaused(false);
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
@@ -639,8 +673,7 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
   syncCaptionStyling();
   showOverlay(els.cutaway);
   els.btnCutawayRetry?.classList.add("hidden");
-  if (els.btnCutawaySkip) els.btnCutawaySkip.textContent = cs.def.passing ? "Next" : "Skip";
-  els.btnCutawaySkip?.focus();
+  beginScene();
 
   if (cs.def.music === "silence") {
     audio.setBgmTheme("silence", { saveOffset: false });
@@ -654,9 +687,6 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
     v.muted = !cs.def.preserveAudio || Boolean(save.settings.muted);
     v.volume = Math.max(0, Math.min(1, (save.settings.volume ?? 0.65) * (save.settings.dialogueVolume ?? 1.0)));
     v.classList.remove("hidden");
-    v.onended = () => {
-      if (cutawayState === cs) finishCutaway();
-    };
     v.onerror = () => {
       if (cutawayState === cs) activateCutawayFallback(cs);
     };
@@ -683,9 +713,9 @@ function finishCutaway() {
   const cs = cutawayState;
   if (!cs || cs.completedOnce) return;
   cutawayState = null;
+  showPress(null);
   const v = els.cutawayVideo;
   if (v) {
-    v.onended = null;
     v.onerror = null;
     v.pause();
     v.removeAttribute("src");
@@ -930,7 +960,7 @@ function settleBoss() {
     audio.setBgmTheme("silence", { saveOffset: false });
     return;
   }
-  audio.setBgmTheme(level.bgm, { resumeOffset: true });
+  audio.setBgmTheme(tuneFor(level), { resumeOffset: true });
   showStageBanner(passed ? "Right past him. East!" : `${boss.name} needs a sit down. East!`);
 }
 
@@ -958,10 +988,26 @@ function startFlight() {
   showCompanionCue(null);
   audio.setBgmTheme("owl_approach", { saveOffset: false });
   audio.sfx.gust();
+  beginScene();
 }
 
 function startGust() {
   rememberPlace();
+  mode = "gust";
+  hideStageBanner();
+  showCompanionCue(null);
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  gust = createGust();
+  gameState.hideCat = true;
+  gameState.lean = gameState.punch = null;
+  gameState.popups = [];
+  gameState.rings = [];
+}
+
+function finishGust() {
+  gust = null;
+  gameState.hideCat = false;
   const carry = carryOn();
   playCutaway("ev_prevost_gust", { onComplete: () => startLevel(currentLevelIndex, 2, carry) });
 }
@@ -975,7 +1021,7 @@ function startThrowScene() {
   throwScene = createThrowScene(Boolean(save.settings.reducedMotion));
   els.hud.classList.add("hidden");
   showCompanionCue(null);
-  audio.setBgmTheme("trees", { saveOffset: false });
+  audio.setBgmTheme("sap", { resumeOffset: true });
   syncTouchControlsVisibility();
 }
 
@@ -985,8 +1031,10 @@ function startLimbFlash(onDone) {
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
   showCompanionCue(null);
+  showOverlay(null);
   limbFlash = createLimbFlash(save.progress.campaign.left);
   limbFlash.onDone = onDone;
+  beginScene();
 }
 
 const limbPlace = () => {
@@ -1098,11 +1146,14 @@ function triggerStrandedStinger() {
   els.touch.classList.add("hidden");
   showCompanionCue(null);
   audio.setBgmTheme("silence", { saveOffset: false });
+  showOverlay(null); // the photograph's own screen used to stay up over this
   stingerState = createStingerState(save.progress.campaign?.tzouhalemCamera);
+  beginScene();
 }
 
 function finishStrandedStinger() {
   stingerState = null;
+  showPress(null);
   if (!practiceMode) {
     save.progress.campaign.stingerSeen = true;
     save.progress.campaign.creditsReached = true;
@@ -1115,7 +1166,7 @@ function finishStrandedStinger() {
   line.classList.toggle("hidden", !knocked);
   line.textContent = `Things knocked over: ${knocked}`;
   hideStageBanner();
-  audio.setBgmTheme("bay", { saveOffset: false });
+  audio.setBgmTheme("everybody", { saveOffset: false });
   els.creditsNote?.classList.remove("hidden");
   els.btnCreditsWaterfront?.classList.remove("hidden");
   showOverlay(els.credits);
@@ -1160,6 +1211,146 @@ canvas.addEventListener("pointerdown", () => { tapped = mode === "results"; });
 window.addEventListener("keydown", (e) => { if (mode === "results" && e.code === "Enter" && !e.repeat) tapped = true; });
 document.addEventListener("pointerdown", () => { titleState.t0 = titleState.t; }); // not bored while somebody is here
 
+/* ---------- Scenes wait for him ---------- */
+const SCENES = new Set(["cutaway", "limbs", "flight", "stinger"]);
+let scenePress = false; // a fresh press since last asked
+let sceneHeld = false; // Enter, Space or a finger, still down
+let sceneFresh = false; // the press that got him here doesn't count
+let sceneHold = 0;
+let hintFor = 0;
+const onButton = (e) => e.target?.closest?.("button");
+window.addEventListener("keydown", (e) => {
+  if ((!SCENES.has(mode) && mode !== "stamp") || e.repeat || e.metaKey || e.ctrlKey || e.altKey || onButton(e)) return;
+  if (e.code === "Enter" || e.code === "Space") {
+    e.preventDefault();
+    scenePress = sceneHeld = true;
+  }
+});
+window.addEventListener("keyup", () => { sceneHeld = false; });
+window.addEventListener("blur", () => { sceneHeld = false; });
+document.addEventListener("pointerdown", (e) => { if ((SCENES.has(mode) || mode === "stamp") && !onButton(e)) scenePress = sceneHeld = true; });
+for (const up of ["pointerup", "pointercancel"]) document.addEventListener(up, () => { sceneHeld = false; });
+
+function beginScene() {
+  sceneFresh = scenePress = false;
+  sceneHold = hintFor = 0;
+  showPress(null);
+}
+
+/** "press" on a tap, "skip" once it has been held a moment, otherwise nothing. */
+function askScene(dt) {
+  const pad = inputManager.poll();
+  const down = sceneHeld || pad.confirm || pad.cancel || pad.pause || pad.jumpHeld;
+  const press = scenePress || pad.confirmPressed || pad.cancelPressed || pad.pausePressed || pad.jumpPressed;
+  scenePress = false;
+  if (!sceneFresh) {
+    sceneFresh = !down;
+    return null;
+  }
+  sceneHold = down ? sceneHold + dt : 0;
+  if (sceneHold > 0.75) {
+    sceneFresh = false;
+    sceneHold = 0;
+    return "skip";
+  }
+  return press ? "press" : null;
+}
+
+/** "next" pulses in the corner until it is pressed; "hold" is a reminder that comes and goes. */
+let pressShown = null;
+function showPress(what) {
+  const how = inputManager.getInputMode();
+  const key = what && `${what}:${how}`;
+  if (key === pressShown) return;
+  pressShown = key;
+  els.pressOn.classList.toggle("hidden", !what);
+  if (!what) return;
+  els.pressOn.classList.toggle("is-hint", what === "hold");
+  els.pressKey.textContent = { gamepad: "✕", touch: "●" }[how] || "↵";
+  els.pressWord.textContent = what === "hold" ? "Hold to skip" : "Next";
+}
+els.pressOn.addEventListener("click", () => { scenePress = true; sceneFresh = true; });
+
+/** One rule for every scene: a tap turns it once it has finished, and holding goes past it. */
+function stepScene(dt, waiting) {
+  const ask = askScene(dt);
+  if (ask === "press" && !waiting) hintFor = 1.8;
+  hintFor = Math.max(0, hintFor - dt);
+  showPress(waiting ? "next" : hintFor > 0 ? "hold" : null);
+  return ask === "skip" || (ask === "press" && waiting);
+}
+
+/* ---------- The stamp ---------- */
+/** It plays every time, whole. Any press goes past it. If it can't be played, nobody ever knows. */
+function playStamp(then) {
+  mode = "stamp";
+  stamp = { t: 0, then, calm: Boolean(save.settings.reducedMotion), asked: false };
+  beginScene();
+  showOverlay(els.stamp);
+  if (stamp.calm) {
+    els.stampStill.classList.remove("hidden");
+    return;
+  }
+  const v = els.stampVideo;
+  v.src = "./assets/media/stamp.mp4";
+  v.volume = Math.max(0, Math.min(1, save.settings.volume ?? 0.65));
+  v.muted = Boolean(save.settings.muted);
+  v.onended = () => leaveStamp();
+  v.onerror = () => leaveStamp(true);
+  const roll = () => v.play().then(() => {
+    v.classList.remove("hidden");
+    els.btnStamp.classList.add("hidden");
+  });
+  roll().catch((err) => {
+    if (mode !== "stamp") return;
+    if (err?.name !== "NotAllowedError") return leaveStamp(true);
+    // A browser that wants a click before it will make a sound gets asked nicely.
+    stamp.asked = true;
+    els.btnStamp.classList.remove("hidden");
+    els.btnStamp.focus({ preventScroll: true });
+    els.btnStamp.onclick = () => {
+      stamp.asked = false;
+      audio.unlock();
+      beginScene();
+      roll().catch(() => leaveStamp(true));
+    };
+  });
+}
+
+function leaveStamp(broken = false) {
+  if (mode !== "stamp") return;
+  const v = els.stampVideo;
+  v.onended = v.onerror = null;
+  v.pause();
+  v.removeAttribute("src");
+  v.load();
+  v.classList.add("hidden");
+  els.stampStill.classList.add("hidden");
+  const { then, calm } = stamp;
+  stamp = { t: 0, then, calm };
+  inputManager.clearAll();
+  if (broken || calm) return then();
+  mode = "tvoff";
+  showOverlay(null);
+  audio.sfx.uiBack?.();
+  titleState.t = 0;
+}
+
+function stepStamp(dt) {
+  stamp.t += dt;
+  if (mode === "tvoff") {
+    if (stamp.t >= TV_OFF || !bundle) stamp.then();
+    return;
+  }
+  const v = els.stampVideo;
+  if (stamp.asked) {
+    if (askScene(dt) === "press") els.btnStamp.click();
+    return;
+  }
+  if (!stamp.calm && stamp.t > 4 && v.readyState < 2) return leaveStamp(true); // it isn't coming
+  if (askScene(dt) || (stamp.calm && stamp.t > 3)) leaveStamp();
+}
+
 const TITLE_NOISE = { paw: () => audio.sfx.clink(1), floor: () => audio.sfx.thud(0.35), back: () => audio.sfx.thud(0.2) };
 function updateGame(dt) {
   if (mode === "title") {
@@ -1168,6 +1359,17 @@ function updateGame(dt) {
     titleState.far = save.progress.campaign?.stingerSeen ? 8 : save.progress.unlockedLevel;
     if (!save.settings.reducedMotion) TITLE_NOISE[boredNoise(before, titleState.t - (titleState.t0 || 0))]?.();
     stepMenu();
+    return;
+  }
+
+  if (mode === "stamp" || mode === "tvoff") {
+    stepStamp(dt);
+    return;
+  }
+
+  if (mode === "gust" && gust) {
+    gameState.elapsed += dt;
+    if (stepGust(gust, dt, audio, inputManager.vibrate)) finishGust();
     return;
   }
 
@@ -1180,15 +1382,15 @@ function updateGame(dt) {
   }
 
   if (mode === "cutaway" && cutawayState) {
-    const pad = inputManager.poll();
-    if (skipFreshInputGuard) {
-      if (!pad.confirm && !pad.cancel && !pad.pause) {
-        skipFreshInputGuard = false;
+    if (stepScene(dt, readyToTurn(cutawayState))) {
+      if (turnCutaway(cutawayState)) finishCutaway();
+      else if (skipCutaway(cutawayState)) {
+        searchShortQueue = null;
+        finishCutaway();
       }
-    } else if (pad.cancelPressed || pad.pausePressed) {
-      if (skipCutaway(cutawayState)) finishCutaway();
       return;
     }
+    els.btnCutawaySkip?.classList.toggle("hidden", readyToTurn(cutawayState) || Boolean(cutawayState.def.passing));
     const done = stepCutawayState(cutawayState, dt, els.cutawayVideo);
     if (cutawayState.videoFailed && !els.cutawayVideo?.classList.contains("hidden")) activateCutawayFallback(cutawayState);
     syncCutawayCaption();
@@ -1208,8 +1410,13 @@ function updateGame(dt) {
   }
 
   if (mode === "flight" && flight) {
-    if (stepFlight(flight, dt) || heldToSkip(inputManager.poll(), dt)) {
+    if (stepScene(dt, flight.waiting)) {
+      if (flight.waiting) flight.turned = true;
+      else flight.t = Infinity;
+    }
+    if (stepFlight(flight, dt)) {
       flight = null;
+      showPress(null);
       startLevel(currentLevelIndex, 1, carryOn());
     }
     return;
@@ -1227,11 +1434,19 @@ function updateGame(dt) {
   }
 
   if (mode === "limbs" && limbFlash) {
-    if (stepLimbFlash(limbFlash, dt, audio) || heldToSkip(inputManager.poll(), dt)) limbFlash.onDone();
+    const waiting = stepLimbFlash(limbFlash, dt, audio);
+    if (stepScene(dt, waiting)) {
+      showPress(null);
+      limbFlash.onDone();
+    }
     return;
   }
 
   if (mode === "stinger" && stingerState) {
+    // This one can't be hurried. It can only be left.
+    const ask = askScene(dt);
+    if (ask && stingerState.waiting) stingerState.turned = true;
+    showPress(stingerState.waiting ? "next" : null);
     if (stepStingerState(stingerState, dt)) {
       finishStrandedStinger();
     }
@@ -1353,7 +1568,7 @@ function updateGame(dt) {
   stepGulls(state, dt);
   if (state.owlTune && player.x >= state.owlTune) {
     state.owlTune = null;
-    if (canHit(boss)) audio.setBgmTheme("boss", { saveOffset: false });
+    if (canHit(boss)) playSong(bossTune(level), { saveOffset: false });
   }
   updateFairyEncounters(state, save, dt, persistSave, showCompanionCue);
 
@@ -1711,8 +1926,7 @@ function updateGame(dt) {
         if (state.lastBayNpcId !== npc.id) {
           state.lastBayNpcId = npc.id;
           if (npc.hasBoxAndTimbit) {
-            state.photoT = 0;
-            audio.sfx.shutter();
+            state.photoT = 0; // the camera makes its own noise when the bulb goes
           }
           showCompanionCue({ who: "bay", speaker: npc.speaker, line: bayLine(npc, save.progress.campaign, save.progress.fairies) }); state.companionCueTimer = 7;
         }
@@ -1792,6 +2006,12 @@ function render(alpha) {
   if (!bundle) return;
   if (mode === "title") {
     renderTitleScreen(ctx, titleState, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H, bundle, Boolean(save.settings.highContrast));
+  } else if (mode === "stamp") {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  } else if (mode === "tvoff") {
+    renderTitleScreen(ctx, titleState, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H, bundle, Boolean(save.settings.highContrast));
+    drawTvOff(ctx, stamp.t, bundle.images.still_stamp_logo, VIEW_W, VIEW_H);
   } else if (mode === "credits") {
     renderSparkCreditsBackdrop(ctx, bundle, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H);
   } else if (mode === "cutaway" && cutawayState) {
@@ -1827,6 +2047,10 @@ function render(alpha) {
       ctx.drawImage(canvas, (VIEW_W - w) * fx * k, (VIEW_H - h) * fy * k, w * k, h * k, 0, Math.round(p.drop || 0), VIEW_W, VIEW_H);
     }
     drawEntrance(ctx, gameState, VIEW_W, VIEW_H);
+    if (mode === "gust" && gust) {
+      const cam = getCameraOffset(gameState.camera, alpha);
+      drawGust(ctx, gust, { x: gameState.player.x + 14 - cam.x, y: gameState.player.y + gameState.player.h - cam.y, skin: save.settings.skin }, Boolean(save.settings.reducedMotion));
+    }
   }
 
   window.__GAME_STATUS__ = {
@@ -1857,6 +2081,7 @@ const loop = createGameLoop({
   onPauseChange: (paused, reason) => {
     if (paused && reason === "visibility") {
       audio.pauseAll();
+      if (mode === "stamp") els.stampVideo.pause();
       if (mode === "cutaway" && els.cutawayVideo && !els.cutawayVideo.paused) {
         els.cutawayVideo.pause();
       }
@@ -1865,7 +2090,8 @@ const loop = createGameLoop({
       }
     } else if (!paused) {
       audio.resumeAll();
-      if (mode === "cutaway" && cutawayState && !cutawayState.fallbackMode && els.cutawayVideo?.paused) {
+      if (mode === "stamp" && stamp && !stamp.asked && els.stampVideo.src) els.stampVideo.play().catch(() => {});
+      if (mode === "cutaway" && cutawayState && !cutawayState.fallbackMode && !cutawayState.waiting && els.cutawayVideo?.paused) {
         els.cutawayVideo.play().catch(() => {});
       }
     }
@@ -2151,19 +2377,18 @@ function playNextSearchShortClip() {
     src,
     stills: [{ start: 0, end: 4.0, imgId: stillId }],
     captions: [{ start: 0, end: 4, speaker: "Search Short", text: `Business Business Search Party (${10 - searchShortQueue.length}/10)` }],
+    auto: searchShortQueue.length > 0, // a reel runs on by itself; its last picture waits like any other
   };
   cutawayState = cs;
   mode = "cutaway";
   hideStageBanner();
+  beginScene();
   showOverlay(els.cutaway);
   const v = els.cutawayVideo;
   if (v && !cs.fallbackMode) {
     v.src = src;
     v.muted = true;
     v.classList.remove("hidden");
-    v.onended = () => {
-      if (cutawayState === cs) finishCutaway();
-    };
     v.onerror = () => {
       if (cutawayState === cs) activateCutawayFallback(cs);
     };
@@ -2188,12 +2413,12 @@ function bindUI() {
   });
   // A key held down since the last screen counts for that screen only. Any fresh key turns the card.
   window.addEventListener("keydown", (e) => {
-    if (mode !== "opening" && mode !== "cutaway") return;
+    if (mode !== "opening") return;
     if (e.repeat) {
       if (e.code === "Enter" || e.code === "Space") e.preventDefault();
       return;
     }
-    if (mode !== "opening" || e.metaKey || e.ctrlKey || e.altKey || ["Tab", "ShiftLeft", "ShiftRight", "CapsLock"].includes(e.code)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || ["Tab", "ShiftLeft", "ShiftRight", "CapsLock"].includes(e.code)) return;
     e.preventDefault();
     e.stopImmediatePropagation(); // the press is spent here, or Escape would skip the film as well
     leaveOpeningCard();
@@ -2483,36 +2708,42 @@ function bindUI() {
       e.preventDefault(); // stepMenu does the closing, once per press
       return;
     }
-    if (mode === "cutaway" && cutawayState && !skipFreshInputGuard) {
-      if (e.code === "Escape") {
-        e.preventDefault();
-        searchShortQueue = null;
-        if (skipCutaway(cutawayState)) finishCutaway();
-      }
-    }
   });
+}
+
+/** Shows the title, or first asks what to do about a save that can't be read. */
+function openTitle(corrupt) {
+  mode = "title";
+  titleMusic(); // heard at once where that is allowed, otherwise from the first click or key
+  showOverlay(els.title);
+  refreshTitleMenu();
+  if (corrupt) {
+    showOverlay(els.corrupt);
+    document.getElementById("btn-corrupt-leave").focus();
+  }
 }
 
 async function init() {
   syncCaptionStyling();
   bindUI();
-  titleMusic(); // heard at once where that is allowed, otherwise from the first click or key
   const initialStorage = getStorageStatus();
   if (!initialStorage.ok && initialStorage.message && initialStorage.reason !== "corrupt") {
     showSaveNotice(initialStorage.message);
   }
-  // The title needs level 1's pictures. The rest arrive while he is still looking at the menu.
-  await waitFor(async () => {
-    bundle ??= await loadAssetBundle("./assets/manifest.json", 1);
-  }, () => {
-    showOverlay(els.title);
-    refreshTitleMenu();
-    if (initialStorage.reason === "corrupt") {
-      showOverlay(els.corrupt);
-      document.getElementById("btn-corrupt-leave").focus();
-    }
-    loop.start();
-    bundle.rest().catch(() => {}); // whichever level needs them will ask again, and say so
+  // The title needs level 1's pictures, and they arrive behind the stamp. The rest come while he is
+  // still looking at the menu; whichever level needs them early will ask again, and say so.
+  const fetching = loadAssetBundle("./assets/manifest.json", 1).then((b) => {
+    bundle ??= b;
+    bundle.rest().catch(() => {});
+  });
+  fetching.catch(() => {});
+  loop.start();
+  playStamp(() => {
+    mode = "loading";
+    waitFor(() => (bundle ? Promise.resolve() : fetching.catch(async () => {
+      bundle ??= await loadAssetBundle("./assets/manifest.json", 1);
+      bundle.rest().catch(() => {});
+    })), () => openTitle(initialStorage.reason === "corrupt"));
   });
 }
 

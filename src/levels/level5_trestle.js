@@ -6,7 +6,7 @@ export const LEVEL_5_TRESTLE = {
   levelId: "trestle",
   name: "5. Kinsol Trestle",
   parTime: 210,
-  bgm: "trestle",
+  bgm: "two_floors",
   exitEventId: "ev_l5_business",
   sections: TRESTLE_SECTIONS,
 };

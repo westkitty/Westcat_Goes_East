@@ -6,7 +6,7 @@ export const LEVEL_2_DOWNTOWN = {
   levelId: "downtown",
   name: "2. Downtown Duncan",
   parTime: 240,
-  bgm: "downtown",
+  bgm: "footprints",
   exitEventId: "ev_l2_search_collapse",
   sections: DOWNTOWN_SECTIONS,
 };

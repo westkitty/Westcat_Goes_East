@@ -566,7 +566,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   const past = state.ghostNow;
   if (past && hasCast("smudge") && !state.leaving) drawCast(ctx, "smudge", past.clip, elapsed, past.x - cam.x, past.y - cam.y, { flip: past.flip, alpha: 0.38, skin: "moonlight" });
 
-  const blinkHide = player.invulnTimer > 0 && Math.floor(elapsed * 20) % 2 === 0;
+  const blinkHide = state.hideCat || player.invulnTimer > 0 && Math.floor(elapsed * 20) % 2 === 0;
   if (!blinkHide) {
     const napping = Boolean(feel && isNapping(feel));
     const frame = napping ? 12 : resolvePlayerAnimation(player, input).frame;

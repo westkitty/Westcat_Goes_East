@@ -4,6 +4,7 @@
  */
 import { dangerSoon } from "./companions.js";
 import { drawPolaroid } from "./level_stills.js";
+import { drawSheet } from "./sheets.js";
 
 export function stepShow(state, dt, audio, say) {
   const { level, player, world } = state;
@@ -11,6 +12,10 @@ export function stepShow(state, dt, audio, say) {
   const mid = player.x + player.w / 2;
   if (level.swellT !== undefined) level.swellT += dt;
   if (state.photoT !== undefined && (state.photoT += dt) > PHOTO_SECONDS) state.photoT = undefined;
+  if (state.photoT >= FLASH_AT && state.photoT - dt < FLASH_AT) {
+    audio.sfx.shutter();
+    audio.sfx.glint?.();
+  }
 
   // The Number 7 says so when it comes round.
   state.hornRest = Math.max(0, (state.hornRest || 0) - dt);
@@ -68,14 +73,30 @@ export function strike(state, clock, sfx) {
   state.rings.push({ x: clock.x, y: clock.y - 50, r: 6, speed: 70, life: 0.9, maxLife: 0.9, color: "#ffd86b" });
 }
 
-const PHOTO_SECONDS = 4.6;
+const PHOTO_SECONDS = 5.2;
+/** The bulb warms, goes once, and smokes. */
+const FLASH_AT = 0.42;
 /** The picture comes out of the camera and hangs there while it develops. */
 export function drawPhoto(ctx, bundle, state, place, calm) {
   const t = state.photoT;
   if (t === undefined) return;
   const out = calm ? 0 : Math.max(0, (t - PHOTO_SECONDS + 0.4) / 0.4);
+  const since = t - FLASH_AT;
   ctx.save();
   ctx.globalAlpha = 1 - out;
-  drawPolaroid(ctx, bundle, t, { cx: 170, cy: 118 - out * 40, scale: 0.92, tilt: -0.06, calm, place });
+  const cell = since < -0.2 ? 0 : since < 0 ? 1 : since < 0.2 ? 2 : 3;
+  drawSheet(ctx, "ss_camera_and_flash", cell, 392, 176 - out * 40, { scale: 1.25 });
+  // The print slides out of the camera and over to where it can be looked at.
+  if (since > 0.35) {
+    const u = calm ? 1 : Math.min(1, (since - 0.35) / 0.5);
+    const go = 1 - (1 - u) ** 3;
+    drawPolaroid(ctx, bundle, Math.max(0, since - 0.35), { cx: 392 - go * 222, cy: 150 - go * 32 - out * 40, scale: 0.3 + go * 0.62, tilt: -0.5 + go * 0.44, calm, place });
+  }
   ctx.restore();
+  // One soft white flash. Never a second one.
+  if (since > 0 && since < 0.7) {
+    const u = since / 0.7;
+    ctx.fillStyle = `rgba(255, 252, 240, ${((calm ? 0.28 : 0.86) * (1 - u) ** 2).toFixed(3)})`;
+    ctx.fillRect(0, 0, 640, 360);
+  }
 }

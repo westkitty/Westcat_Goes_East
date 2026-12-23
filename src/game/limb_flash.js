@@ -13,10 +13,10 @@ const INK = "#1c1626";
 
 export const createLimbFlash = (left) => ({ t: 0, trace: flashTrace(left), broke: 0, place: null });
 
-/** True when it is over. */
+/** True once there is nothing left to see. It stays on its last picture for as long as he likes. */
 export function stepLimbFlash(flash, dt, audio) {
   const before = flash.t;
-  flash.t += dt;
+  flash.t = Math.min(FLASH_SECONDS, flash.t + dt);
   for (const b of flashAt(0, flash.trace).breaks) if (before < b && flash.t >= b) audio.sfx.smash();
   return flash.t >= FLASH_SECONDS;
 }

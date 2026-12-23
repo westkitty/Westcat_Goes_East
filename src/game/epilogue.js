@@ -106,11 +106,13 @@ export function createStingerState(tzouhalemCamera = null) {
 export function stepStingerState(stinger, dt) {
   if (!stinger || stinger.finished) return true;
   stinger.t += dt;
+  // They have said it. They will go on standing there until he presses something.
+  stinger.waiting = stinger.t >= 4.4 && !stinger.turned;
   if (stinger.t < 2.2) {
     stinger.phase = "waterfront_quiet";
   } else if (stinger.t < 3.0) {
     stinger.phase = "fade";
-  } else if (stinger.t < 5.8) {
+  } else if (!stinger.turned) {
     stinger.phase = "tzouhalem";
   } else {
     stinger.phase = "done";

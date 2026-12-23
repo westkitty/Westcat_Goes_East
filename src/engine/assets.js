@@ -4,6 +4,7 @@
  */
 
 import { loadCast } from "../game/cast.js";
+import { loadSheets } from "../game/sheets.js";
 import { groupOf, LAST_GROUP, NOT_DRAWN } from "./asset_groups.js";
 
 export const SKINS = {
@@ -106,6 +107,7 @@ export async function loadAssetBundle(manifestUrl = "./assets/manifest.json", fi
   }
 
   loadCast(images, meta, SKINS);
+  loadSheets(images, meta);
 
   return {
     manifest,

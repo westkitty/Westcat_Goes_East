@@ -11,7 +11,7 @@ A zero-build-step 2D HTML5 Canvas platformer built by **Stinky Weasel Production
   3. *3. River Crossing* (Somenos Marsh, `fairy_cowichan_trail`, CVT Rail-Bed Double Jump, Cloud-Blowing Eggplant Otter miniboss)
   4. *4. Climbing Trees* (Koksilah Cedar Gorge, `fairy_climbing_trees`, Maple Syrup Squirrel boss)
   5. *5. Kinsol Trestle* (*The Trestle Has Two Floors*: exposed upper deck vs lower timber line, `fairy_kinsol_bluff`, Ancient Resonator, Owl greeting)
-  6. *6. The Owl* (3 continuous rounds: Mount Tzouhalem → Mount Prevost `prevost.mp4` Timbit catch → Cowichan Estuary *Timbit Discovers Timbits* & Owl walkaway; `fairy_tzouhalem_ridge`)
+  6. *6. The Owl* (3 continuous rounds: Mount Tzouhalem → Mount Prevost `timbit_catch.mp4` Timbit catch → Cowichan Estuary *Timbit Discovers Timbits* & Owl walkaway; `fairy_tzouhalem_ridge`)
   - *Epilogue · Cowichan Bay* (Safe free-roam waterfront, 8 principal callbacks, stranded Dexter & Ember `"Dude, what the fuck?"` stinger, Credits, safe waterfront return)
 - **An opening card**: Start goes to one black card about the legendary S'mores Cat, and a click, tap, key or button goes on to the opening film.
 - **Words along the top**: everything anybody says, and every film caption, is at the top of the screen (above the picture on an upright phone).
