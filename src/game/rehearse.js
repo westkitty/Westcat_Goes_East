@@ -5,7 +5,7 @@
 import { aabbOverlap, PHYSICS, stepPlayerPhysics } from "../engine/physics.js";
 import { shotHits, stepBrain, stepGoo } from "./boss_brains.js";
 import { bossBites, hitBoss, stepBossPass, stompWorth } from "./boss_pass.js";
-import { createPlayer, touchEnemy, updateEnemies } from "./entities.js";
+import { awayFrom, createPlayer, touchEnemy, updateEnemies } from "./entities.js";
 import { atGoal, isGoalOpen } from "./goal.js";
 import { assistWind, createWorld, hazardHits, stepWorldAfter, stepWorldBefore } from "./world.js";
 
@@ -31,12 +31,12 @@ export function step(sim, input) {
   stepGoo(level, player, events);
   const airWind = stepWorldBefore(world, level, player, input, DT, sim.elapsed, events);
   stepPlayerPhysics(player, input, level, DT, { airWind: sim.assist ? assistWind(airWind) : airWind });
-  const hurt = () => {
+  const hurt = (by) => {
     if (player.invulnTimer > 0) return;
     player.hp -= 1;
     player.invulnTimer = 1.15;
     player.vy = -220;
-    player.vx = -player.facing * 120;
+    player.vx = awayFrom(player, by) * 120;
     sim.hits += 1;
   };
   stepWorldAfter(world, level, player, DT, sim.elapsed, events);
@@ -47,7 +47,7 @@ export function step(sim, input) {
     const how = touchEnemy(player, e);
     if (how === "stomp") e.alive = false;
     if (how === "stomp" || how === "spring") player.vy = -320;
-    if (how === "hurt") hurt();
+    if (how === "hurt") hurt(e);
   }
   // Same order as the game: enemies, then the boss, then what the boss has thrown, then the street.
   if (boss?.active && !boss.defeated && !boss.passed) {
@@ -58,11 +58,11 @@ export function step(sim, input) {
         player.vy = PHYSICS.BOUNCE_VEL;
         if (!sim.fight) sim.dead = true; // unless asked to fight, these runs never touch one
         else if (hitBoss(boss, world, stompWorth(boss))) boss.defeated = true;
-      } else if (bossBites(boss, world)) hurt();
+      } else if (bossBites(boss, world)) hurt(boss);
     }
     if (player.standingPlatform?.id !== boss.sail && shotHits(player, sim.shots)) hurt();
   }
-  for (const h of level.hazards || []) if (hazardHits(h, player, sim.elapsed)) hurt();
+  for (const h of level.hazards || []) if (hazardHits(h, player, sim.elapsed)) hurt(h);
   sim.misses += events.filter((e) => e.type === "splash").length;
   if (player.hp <= 0 || player.y > level.height + 32) sim.dead = true;
   if (isGoalOpen(level, boss) && atGoal(level, player)) sim.done = true;

@@ -137,3 +137,110 @@ Checked on 2026-12-23 against the code, with the numbers counted (21 secrets, 30
 - **The ten showstoppers:** done, at least two in every numbered level.
 - **The art:** all 90 pictures are cut and registered (`docs/ART_MAP.json` says which file is which). A test fails if the game downloads a picture it never draws, unless it is on the short list of ones left out on purpose.
 - **The business films:** now play with their own sound.
+
+## The next hundred (2026-12-23)
+
+From `docs/NEXT_PLAN.md`. "Done" means built. How each was checked is in `docs/MEANWHILE_REPORT.md`.
+
+| # | What | Where it stands |
+|---:|---|---|
+| 1 | Teach without signs | Done. |
+| 2 | A laugh in 20 seconds | Done. |
+| 3 | Play while it loads | Done. |
+| 4 | Skip what you've seen | Done. |
+| 5 | Jump tuning | **Not done.** Needs you: about 50 jumps with playtest notes on. |
+| 6 | Weight | Done. |
+| 7 | Better wall and ledge poses | Done. |
+| 8 | A trick for experts | Done, looks only. Three leaps in rhythm turn him over; the leap itself is unchanged, so no room is affected. |
+| 9 | Passing and beating end differently | Done. |
+| 10 | One surprise near the end | Done. |
+| 11 | They remember you | Done. |
+| 12 | Use the room against them | Done. |
+| 13 | Real cat sounds | **Not done.** Needs a real cat. |
+| 14 | Songs change on the beat | Done. |
+| 15 | A listening pass | **Not done.** Needs your ears. |
+| 16 | Quieter backgrounds behind the action | Done. |
+| 17 | One star per screen | Done. |
+| 18 | Better crowds | Done. |
+| 19 | Weather that arrives | Done. |
+| 20 | Change controller buttons | Done. |
+| 21 | One-handed play | Done, with help. The computer finishes all 29 parts with one button, but in 16 of them he is carried past at least one spot after six tries. The Throw works. The Meanwhile parts are stepped through, not played. |
+| 22 | Spoken menus | Partly. Every screen has names and labels for a screen reader. The Mac's own screen reader was not run. |
+| 23 | A lighter download | Done. |
+| 24 | Play offline | Done here, checked in Chrome with the connection off. It only switches on for players once the page is published. |
+| 25 | A link preview | Done. The picture address only works once the page is published. |
+| 26 | Room name touching the top bar | Done. |
+| 27 | Level title over clutter | Done. |
+| 28 | Setup button jammed | Done. |
+| 29 | Plain browser controls | Done. |
+| 30 | Salmon Run's square water | Done. |
+| 31 | Signpost dots on Smudge | Done. |
+| 32 | No cut-off tops | Partly. 67 sheets were measured by computer and none was sliced at the edge of its cell. Single pictures were only looked at. |
+| 33 | Feet on the floor | Done. |
+| 34 | Things in the right order | Done. |
+| 35 | Seams | Done. Every place was swept end to end and the worst columns looked at: all door frames and tree trunks, no joins. |
+| 36 | One shadow style | Done. |
+| 37 | Nothing pops in or out | Done. |
+| 38 | Steadier camera | Done. |
+| 39 | Nothing sways in step | Done. |
+| 40 | Every loop checked | Partly. The songs' loops are measured. The animated pictures were not compared one by one. |
+| 41 | Films meet play smoothly | Done. |
+| 42 | One voice | Done. |
+| 43 | No lone words | Done. |
+| 44 | Same spacing | Done. |
+| 45 | The menu remembers | Done. |
+| 46 | Every button answers the same | Not measured. |
+| 47 | No clicks | Done. Measured. Alarm, whistle and voice are square on purpose and left out of the measuring. |
+| 48 | Sound meets picture | **Not measured.** Sounds start on the same step as the picture, but nobody has timed it. |
+| 49 | Fewer repeats | Done. |
+| 50 | Frame by frame | Partly. Big moments, entrances and endings were looked at as stills, not frame by frame. |
+| 51 | His eyes catch the light | Done. |
+| 52 | Uneven blinks | Done. |
+| 53 | Whiskers twitch first | Done. |
+| 54 | Landing matches the fall | Done. |
+| 55 | Tail shows his mood | Done. |
+| 56 | He squints | Done. |
+| 57 | His coat takes the colour of the light | Done. |
+| 58 | He notices people | Done. |
+| 59 | Every press answers at once | Done. Walk, jump, crouch and yowl show in 1 or 2 pictures from the press, in Chrome. Not timed on a phone or with a controller. |
+| 60 | Fish wobble as he passes | Done. |
+| 61 | Doors and curtains move | **Not done.** Doors and curtains don't move when he brushes by. |
+| 62 | Boards creak and dip first | Done. They shake, creak and rumble before they go. |
+| 63 | Bounces squash the thing | Done. |
+| 64 | Hits push the right way | Done. Away from whatever it was. |
+| 65 | Bits settle | Done. |
+| 66 | More ahead than behind | Done. |
+| 67 | A look down before a drop | Done. |
+| 68 | Hold still in small rooms | Done. |
+| 69 | Next goal in view | Done. |
+| 70 | Shake by size | Done. |
+| 71 | Lamps light what's near | Done. |
+| 72 | Dust in sunbeams | Done. |
+| 73 | Breath in the cold | Done. |
+| 74 | Puddles show the real sky | Done. |
+| 75 | Hills fade evenly | Done. |
+| 76 | His outline stays clear at night | Looked at only, not measured. |
+| 77 | Bosses breathe | Done. |
+| 78 | Eyes follow him | Done. |
+| 79 | A held pause at the end | Done. |
+| 80 | Debris clears | Done. |
+| 81 | A clean last picture | Done. |
+| 82 | The way out is obvious | Done. |
+| 83 | Coworkers react to each other | Done. Ember and Dexter look at whoever is talking. The four coworkers stay as painted in the films. |
+| 84 | Mouths move only when talking | Done for Dexter's bark and Ember's hiss, which play once as they greet him. Nobody else's mouth is animated. |
+| 85 | Birds go one at a time | Done. |
+| 86 | Animals turn properly | Done. |
+| 87 | Nobody inside a wall | Done. |
+| 88 | The highlight glides | Done. |
+| 89 | Numbers line up | Done. |
+| 90 | Sliders sound at their level | Done. |
+| 91 | Pause never jolts | Not measured. |
+| 92 | Grey things say why | Done. |
+| 93 | The safe answer first | Done. |
+| 94 | One border | **Not done.** Menus still mix a few border widths. |
+| 95 | Captions long enough to read twice | Done. |
+| 96 | Captions meet voices | Done. |
+| 97 | Films equally loud | Done. |
+| 98 | A good last frame | Done. |
+| 99 | An hour as smooth as a minute | HOUR |
+| 100 | Something sensible when a file fails | Done. Music, films, small films, lettering, postcards, level pictures and the whole connection, each switched off in turn in Chrome. |

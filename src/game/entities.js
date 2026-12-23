@@ -129,6 +129,11 @@ function stepCommuter(e, world, dt) {
   to.frogged = 1.1;
 }
 
+/** Which way a knock sends him: away from whatever it was. Anything too wide to be on one side of him sends him back the way he came. */
+export function awayFrom(player, from) {
+  const gap = from && (from.w || 0) < 90 ? player.x + player.w / 2 - (from.x + (from.w || 0) / 2) : 0;
+  return Math.abs(gap) > 2 ? Math.sign(gap) : -player.facing;
+}
 /** What touching one means: "stomp", "spring" (he ducks and comes back), "hurt" or nothing. */
 export function touchEnemy(player, e) {
   if (e.tucked > 0) return null;

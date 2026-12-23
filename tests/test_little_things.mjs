@@ -76,3 +76,11 @@ test("words stay up long enough to read twice", () => {
   assert.ok(readingTime("one two three four five six seven eight nine ten eleven twelve") > 7);
   assert.equal(readingTime("Hi.", 4.8), 4.8);
 });
+test("a knock sends him away from whatever it was", async () => {
+  const { awayFrom } = await import("../src/game/entities.js");
+  const p = cat({ x: 100, facing: 1 });
+  assert.equal(awayFrom(p, { x: 140, w: 28 }), -1);
+  assert.equal(awayFrom(p, { x: 60, w: 28 }), 1, "from behind: forwards, not back into it");
+  assert.equal(awayFrom(p, { x: 0, w: 400 }), -1, "a whole floor of it: back the way he came");
+  assert.equal(awayFrom(p, null), -1);
+});

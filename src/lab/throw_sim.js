@@ -175,6 +175,48 @@ function stepBough(state, input, dt) {
   return undefined;
 }
 
+/** One-button play: he finds the way up and along by himself, waiting at each edge for the press that jumps. */
+export function climbByOne(state, pressed) {
+  // The finger's own signals stay out of it: letting go of a real button would cut the leap short.
+  return { moveY: 0, crouch: false, jumpHeld: false, jumpPressed: false, jumpReleased: false, dashPressed: false, dashDir: 0, yowlPressed: false, ...finger(state, pressed) };
+}
+function finger(state, pressed) {
+  const p = state.player;
+  const mid = p.x + p.w / 2;
+  if (state.phase === "bough") return { moveX: 1, jumpPressed: pressed, jumpHeld: pressed };
+  if (state.phase === "fly") {
+    const fish = state.fish.find((c) => !c.got && c.at > state.flight.t);
+    return { moveX: fish ? Math.max(-1, Math.min(1, (fish.side - state.flight.steer) / 20)) : 0 };
+  }
+  if (state.phase !== "climb") return { moveX: 0 };
+  const limbs = state.level.platforms;
+  const feet = p.y + p.h;
+  if (p.onGround) state.stood = Math.max(0, limbs.findIndex((l) => Math.abs(l.y - feet) < 4 && mid > l.x - 14 && mid < l.x + l.w + 14));
+  // A springy limb throws him before he has stood on it.
+  else if (p.vy < -450) {
+    const sprung = limbs.findIndex((l) => l.spring && Math.abs(l.y - feet) < 60 && mid > l.x - 14 && mid < l.x + l.w + 14);
+    if (sprung > 0) state.stood = sprung;
+  }
+  const from = limbs[state.stood || 0];
+  const to = limbs[(state.stood || 0) + 1] || from;
+  if (from.crown) return { moveX: 1 };
+  const goal = to.x + to.w / 2;
+  const toward = Math.sign(goal - mid);
+  if (!p.onGround) {
+    // Up past the edge of it first, then over it.
+    return { moveX: Math.abs(goal - mid) < 10 ? 0 : toward, jumpHeld: true };
+  }
+  const edge = from === limbs[0] ? to.x - 14 : toward > 0 ? from.x + from.w - 8 : from.x + 8;
+  const left = edge - mid;
+  // A press before he is in place is remembered, so no rhythm can keep him hopping on the spot.
+  state.meant ||= pressed;
+  const under = from !== limbs[0] && mid > to.x + 12 && mid < to.x + to.w - 12; // straight up from here
+  const ready = under || Math.abs(left) < 6;
+  const leap = ready && state.meant;
+  if (leap) state.meant = false;
+  return { moveX: ready ? 0 : Math.max(-1, Math.min(1, left / 24)), jumpPressed: leap, jumpHeld: leap };
+}
+
 const WIND_UP = 0.42;
 function stepWind(state, dt) {
   const p = state.player;

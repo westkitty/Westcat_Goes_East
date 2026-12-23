@@ -140,7 +140,9 @@ function drawFriend(ctx, c, state, camX, camY) {
   }
   const nervous = c.floor?.nervy && c.floor.nerve > 0.5;
   contactShadow(ctx, sx, sy);
-  const turn = turning(c, player.x < wx ? -1 : 1);
+  // While the other one is talking, that's who they look at.
+  const talker = state.companionCueTimer > 0 && !greeting && (state.level.companions || []).find((q) => q !== c && q.line === state.cueLine && Math.abs(standX(q) - wx) < 260);
+  const turn = turning(c, (talker ? standX(talker) : player.x) < wx ? -1 : 1);
   const o = { flip: turn < 0, scaleX: Math.abs(turn) };
   if (nervous) return void drawCast(ctx, c.who, "puff_hiss", elapsed % 0.9, sx, sy, o);
   drawCast(ctx, c.who, clip, loop, sx, sy, o);

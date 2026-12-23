@@ -54,6 +54,7 @@ import {
 } from "./src/game/cutaways.js";
 import {
   createPlayer,
+  awayFrom,
   touchEnemy,
   spawnFloatingText,
   spawnParticles,
@@ -113,6 +114,7 @@ import { echoOf, musicMood } from "./src/game/score.js";
 import { drawPhoto, stepShow, strike } from "./src/game/show.js";
 import { yowlMeets } from "./src/game/wonders.js";
 import { attachStory, stepStory, WHY } from "./src/game/story.js";
+import { climbByOne } from "./src/lab/throw_sim.js";
 import { createThrowScene, renderThrowScene, stepThrowScene } from "./src/game/throw_scene.js";
 import {
   createTitleState,
@@ -1018,14 +1020,14 @@ function shieldTakesIt() {
 }
 
 /** `why` is what did it: a puff, some syrup. He takes each of them differently. */
-function damagePlayer(amount = 1, why = null) {
+function damagePlayer(amount = 1, why = null, by = null) {
   const { player } = gameState;
   if (safeNow() || player.invulnTimer > 0 || shieldTakesIt()) return;
   player.hp -= amount;
   player.invulnTimer = save.settings.longSafety ? 2.4 : 1.15;
   gameState.struck = { why, t: 0 };
   player.vy = -220;
-  player.vx = -player.facing * 120;
+  player.vx = awayFrom(player, by) * 120;
   hurtFeedback();
   if (player.hp <= 0) outOfHearts();
 }
@@ -1047,11 +1049,16 @@ function outOfHearts() {
  */
 const eased = () => save.settings.oneButton || run?.trouble?.n >= 3;
 /** One button: he does the walking, and any button at all is the leap. */
+/** Whatever he has a finger on. */
+function anyPress(pad) {
+  const was = fingered;
+  fingered = false;
+  return Boolean(was || pad.jumpPressed || pad.dashPressed || pad.yowlPressed || pad.confirmPressed);
+}
 function oneFinger(state, input, dt) {
   const { level, player, world, boss } = state;
   state.pilot ??= createPilot(level);
-  const pressed = input.jumpPressed || input.dashPressed || input.yowlPressed || state.tapped;
-  state.tapped = false;
+  const pressed = anyPress(input);
   const did = steer(state.pilot, { level, player, world, boss, shots: state.bossClouds, elapsed: state.elapsed, fell: state.fell }, pressed, dt);
   state.fell = false;
   if (state.pilot.giveUp || run.trouble?.n > GIVE_UP) {
@@ -1277,9 +1284,23 @@ const meanwhileIO = {
 function updateMeanwhile(dt) {
   const pad = inputManager.poll();
   if (pad.pausePressed) return openPauseMenu();
+  if (save.settings.oneButton && meanwhile.id !== "fault") pressOn(anyPress(pad));
   const done = stepMeanwhile(meanwhile, pad, dt * (save.settings.gameSpeed || 1), meanwhileIO);
   showPress(meanwhile.waiting && !meanwhile.over ? "next" : null);
   if (done) finishMeanwhile();
+}
+/** These want more than one button, so in one-button play each press carries the story on to the next bit instead. */
+function pressOn(pressed) {
+  const m = meanwhile;
+  if (m.card > 0 || m.waiting || m.over || m.s.phase !== "play") return;
+  if (!m.told) {
+    m.told = true;
+    m.asked = { walk: 1, act: 1, fly: 1, place: 1, undo: 1, call: 1, hill: 1, dash: 1, hook: 1, chair: 1, face: 1 };
+    showStageBanner("This part needs more than one button. Press yours to carry on to the next bit.", 6);
+  } else if (pressed && m.t > (m.nextPress || 1)) {
+    m.nextPress = m.t + 1.5;
+    m.def.past[1](m);
+  }
 }
 function finishMeanwhile() {
   const { id, then, practice } = meanwhile;
@@ -1581,8 +1602,9 @@ function snapToPlayer(camera, player) {
 }
 
 let tapped = false;
+let fingered = false; // one-button play: the screen was touched
 canvas.addEventListener("pointerdown", (e) => {
-  if (mode === "playing" && save.settings.oneButton && gameState) gameState.tapped = true;
+  fingered = Boolean(save.settings.oneButton) && ["playing", "throw", "interlude"].includes(mode);
   tapped = mode === "results";
   if (mode !== "interlude" || !meanwhile) return;
   const r = canvas.getBoundingClientRect();
@@ -1820,7 +1842,8 @@ function updateGame(dt) {
   }
 
   if (mode === "throw" && throwScene) {
-    const pad = inputManager.poll();
+    let pad = inputManager.poll();
+    if (save.settings.oneButton) pad = { ...pad, ...climbByOne(throwScene.state, anyPress(pad)) };
     if (stepThrowScene(throwScene, pad, dt, audio, inputManager.rumble) || heldToSkip(pad, dt)) {
       gameState.coins += throwScene.state.coins;
       gameState.score += throwScene.state.coins * 50;
@@ -1956,6 +1979,12 @@ function updateGame(dt) {
   if (state.slowmo > 0) {
     state.slowmo -= dt;
     dt *= 0.35;
+  }
+  // Wood says so before it goes.
+  for (const p of state.level.platforms) if (p.state === "cracking" && !p.creaked) {
+    p.creaked = true;
+    audio.sfx.creak(0.8);
+    inputManager.rumble("thud");
   }
   while (state.crashes?.length) {
     state.crashes.pop();
@@ -2305,7 +2334,7 @@ function updateGame(dt) {
         spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#fff3cf", 9, 130);
         audio.sfx.stomp(player.stompCombo);
       } else if (how === "hurt") {
-        damagePlayer(1);
+        damagePlayer(1, null, e);
       }
     }
   }
@@ -2328,7 +2357,7 @@ function updateGame(dt) {
         audio.sfx.stomp(3);
         if (hitBoss(boss, world, stompWorth(boss))) handleBossDefeated();
       } else if (bossBites(boss, world)) {
-        damagePlayer(1, boss.state);
+        damagePlayer(1, boss.state, boss);
       }
     }
     // On the root raft his breath is a lift, not a hit.
@@ -2362,7 +2391,7 @@ function updateGame(dt) {
   }
 
   for (const h of level.hazards || []) {
-    if (hazardHits(h, player, state.elapsed)) damagePlayer(1);
+    if (hazardHits(h, player, state.elapsed)) damagePlayer(1, null, h);
   }
   if (gameState !== state) return; // back at the lantern already
 
@@ -2636,6 +2665,9 @@ function render(alpha) {
     levelId: gameState ? gameState.level.levelId : null,
     key: gameState ? gameState.level.key : null,
     x: gameState ? Math.round(gameState.player.x) : null,
+    y: gameState ? Math.round(gameState.player.y) : null,
+    low: gameState ? Boolean(gameState.input?.crouch) : null,
+    yowls: gameState ? gameState.yowls.length : null,
     score: gameState ? gameState.score : 0,
     coins: gameState ? gameState.coins : 0,
     hp: gameState ? gameState.player.hp : null,

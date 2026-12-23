@@ -54,7 +54,7 @@ export const WORDS = {
 /** The one line at the top that says what to press. {act} and friends become the buttons in his hands. */
 export const ASKS = {
   dexter: { walk: "(X) picks things up", place: "Walk to the edge. (X) puts it there. Push on to choose another place", undo: "Dash takes the last thing back", again: "The logs you need are the ones you walked on" },
-  ember: { act: "(X) swats. Jump off walls. Dash in the air", call: "Press Down: he stops. Press Down again: he goes", hill: "When he walks, the hill moves" },
+  ember: { act: "(X) swats. Walls are for jumping off", call: "Press Down: he stops. Press Down again: he goes", hill: "When he walks, the hill moves" },
   fault: { set: "Left and Right: where. Up and Down: what. (X) leaves it there. Dash takes it back", send: "(X): here they come", again: "(X): again. Dash: that's enough" },
   timbit: { fly: "Fly any way you like. Fly through a cloud", dash: "Dash is a whirl", hook: "(X) hooks on to a goose", chair: "Point, then press (X)", face: "Ride his breath in. Tickle the nose", storm: "Somebody small is falling" },
 };

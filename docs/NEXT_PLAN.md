@@ -2,6 +2,8 @@
 
 Second version, 2026-12-23. It replaces the first one. It's built on `1f42986` in the test copy.
 
+**Built 2026-12-23.** What was and wasn't checked: [MEANWHILE_REPORT.md](MEANWHILE_REPORT.md). Item by item: [POLISH_CHECKLIST.md](POLISH_CHECKLIST.md). The maps below are now drawn by the game itself.
+
 **What changed since the first version**
 - All your new pictures have arrived, and I've looked at every one. **Nothing more is needed.**
 - I compared each part to games that do the same thing, and took what they learned.

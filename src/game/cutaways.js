@@ -46,7 +46,7 @@ export const CUTAWAY_EVENTS = {
     captions: [
       { start: 1.3, end: 3.8, speaker: "Human", text: "I'm sure he'll be back any minute." },
       { start: 4.6, end: 6.4, speaker: "Human", text: "This isn't like him." },
-      { start: 7.0, end: 8.8, speaker: "Human", text: "Mostly." },
+      { start: 7.0, end: 8.3, speaker: "Human", text: "Mostly." },
     ],
   },
   ev_l2_search_collapse: {

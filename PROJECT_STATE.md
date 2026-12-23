@@ -3,7 +3,7 @@
 - **Repository:** https://github.com/westkitty/Westcat_Goes_East
 - **Branch:** `round1-test-rooms` (test copy; the branch is also on GitHub; the push address here is switched off on purpose)
 - **Owner:** Andrew Dolby (Stinky Weasel Productions)
-- **Status:** v6 Full Production Implementation plus the Ascension pass, all 47 of its rooms, the Second Pass, the Polish Pass and the Showstopper Pass below (test copy, not live)
+- **Status:** v6 Full Production Implementation plus the Ascension pass, all 47 of its rooms, the Second Pass, the Polish Pass the Showstopper Pass and the Meanwhile Pass below (test copy, not live)
 - **Date:** 2026-12-23
 
 ## Architecture Summary
@@ -16,8 +16,17 @@
 - `src/ui/keybinds.js`: which keys do what.
 - `src/levels/`: `level1_office.js` .. `level7_bay.js` (6 numbered levels + Cowichan Bay epilogue), `index.js`.
 - `src/ui/storage.js`: Schema v2 save manager with raw v1 backup (`westcat_goes_east_save_v1_backup`), practice isolation, corrupt/conflict/quota protection.
-- `assets/manifest.json`: 401 SHA-256 verified assets.
+- `assets/manifest.json`: 444 SHA-256 verified assets.
 - `docs/`: `MEDIA_CONSUMER_LEDGER.md`, `AUDIO_LOOP_AUDIT.md`, `DUNCAN_ROUTE_REGISTER.md`, `PROVENANCE.md` (origins still to confirm before release).
+
+## Meanwhile Pass (2026-12-23)
+`docs/NEXT_PLAN.md` is built: three playable parts between levels (`src/interludes/`), the bonus "Not My Fault", and most of a hundred pieces of polish.
+- **What was checked and how, and what isn't done:** `docs/MEANWHILE_REPORT.md`. Item by item: `docs/POLISH_CHECKLIST.md`.
+- **Never checked by a person:** any of it.
+- `src/interludes/`: `crossing` (Dexter), `wayfinder` (Ember), `clouds` (Timbit), `fault` (the bonus). Rules and pictures are in separate files; `index.js` joins them to the game. They are not levels and are never counted as levels.
+- `src/game/one_button.js` plays the running for him. `rehearse.js` holds the rules it uses to look ahead.
+- `src/engine/films.js` picks the smaller copy of a film; the original is the backup. `sw.js` keeps what has been played for playing offline.
+- A missing postcard or view no longer stops the game; a missing sheet still does, with Try Again.
 
 ## Showstopper Pass (2026-12-23)
 All ten phases of `docs/BUILD_PLAN.md` are built. `docs/POLISH_CHECKLIST.md` goes through the 125 polish items one by one.

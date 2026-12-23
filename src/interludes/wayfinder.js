@@ -538,6 +538,13 @@ export function stepWay(s, input, dt) {
   }
 }
 export function goPastRoom(s) {
-  if (s.room < 10) toRoom(s, s.room + 1);
+  if (s.phase !== "play") return;
+  if (s.room === 10) {
+    // Nothing left to get past but the walk to the view.
+    s.e.x = 6000;
+    s.d.x = 5970;
+    return;
+  }
+  toRoom(s, s.room + 1);
   tell(s, "lantern", { room: s.room });
 }

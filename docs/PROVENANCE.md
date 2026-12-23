@@ -13,6 +13,9 @@ Fill in the last two columns before any public release. "Known" is only what thi
 | `assets/media/stills/` | 12 | Stills used if a film can't play | Taken to match the films | | |
 | `assets/music/` | 8 | Approved Round II tracks | Loop points checked in `AUDIO_LOOP_AUDIT.md` | | |
 | Sound effects and ambience | – | Made in code while playing | `src/engine/audio.js`, `src/engine/ambience.js`; no recordings | This project | Yes, with the code |
+| `assets/showstoppers/` (names with `mw_`) | 27 | Pictures for the three Meanwhile parts, and their cards | Delivered by Andrew 2026-12-23; cut and registered here (`docs/ART_MAP.json`) | | |
+| `assets/media/light/` | 16 | Smaller copies of the films, whole and uncut | Made here from the originals with `tools/light_films.sh`; originals kept | Same as the originals | Same as the originals |
+| `assets/ui/icon_192.png`, `icon_512.png`, `link_preview.jpg` | 3 | Home-screen icons and the picture shown with a link | Icons made from the Dock icon; the preview is a photograph of the game's own title | Same as the cover | Same as the cover |
 | Banks, posts, awnings, buses, wind, water edges | – | Drawn in code | `src/game/pieces.js` and neighbours | This project | Yes, with the code |
 
 Also to confirm: the real place names, the station and the public markers shown in Duncan and at Kinsol.
