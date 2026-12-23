@@ -39,6 +39,64 @@ function tidyUp(p, player, dt, events) {
   events.push({ type: "tidied", x: p.x + p.w / 2, y: p.y + p.h });
 }
 
+/** Up and down the corridor for ever. It waits at each end, and it never runs anybody over. */
+function trundle(p, player, dt, events) {
+  const m = p.mail;
+  m.dir ??= 1;
+  m.rest ??= m.wait;
+  m.bump = Math.max(0, (m.bump || 0) - dt);
+  if (m.rest > 0) {
+    m.rest -= dt;
+    p.vx = 0;
+    moveTo(p, p.x, p.y);
+    return;
+  }
+  const end = m.dir > 0 ? m.to : m.from;
+  // It gathers pace and it slows down in good time. There is a teapot on it.
+  const pace = Math.min(m.speed, 24 + Math.abs(end - p.x) * 1.6, (m.pace = Math.min(m.speed, (m.pace || 0) + 120 * dt)) + 12);
+  p.vx = m.dir * pace;
+  moveTo(p, slide(p.x, end, pace * dt), p.y);
+  if (p.x === end) {
+    Object.assign(m, { dir: -m.dir, rest: m.wait, pace: 0 });
+    events.push({ type: "mailstop", x: p.x + p.w / 2, y: p.y });
+  }
+  const front = { x: m.dir > 0 ? p.x + p.w - 8 : p.x - 6, y: p.y + 8, w: 14, h: 32 };
+  if (m.bump > 0 || !player.onGround || riding(player, p) || !aabbOverlap(player, front)) return;
+  m.bump = 0.9;
+  Object.assign(player, { vx: m.dir * 170, vy: -230, onGround: false, standingPlatform: null });
+  events.push({ type: "bumped", x: front.x + 7, y: front.y });
+}
+
+/** The bookshop keeper: an arm, a cuff, and a great deal of patience. */
+export const SHELVE = { start: 0.4, each: 1.05 };
+function stepShop(level, player, dt, events) {
+  const shop = level.shop;
+  const books = level.loose.filter((it) => it.kind === "book");
+  const off = books.filter((it) => it.state);
+  if (shop.won) return;
+  if (off.length >= shop.need) {
+    Object.assign(shop, { won: true, hand: null });
+    const treat = (level.pickups || []).find((k) => k.shop);
+    if (treat) treat.hidden = false;
+    events.push({ type: "open", x: treat?.x + 10, y: treat?.y + 10 });
+    return;
+  }
+  if (shop.hand) {
+    const { it } = shop.hand;
+    shop.hand.t += dt;
+    if (shop.hand.t < SHELVE.each) return;
+    // Not on top of a cat. He'll wait.
+    if (aabbOverlap(player, { x: it.homeX - 6, y: it.homeY - 20, w: 24, h: 22 })) return;
+    Object.assign(it, { state: undefined, x: it.homeX, y: it.homeY, angle: 0, vx: 0, vy: 0, reshelved: true });
+    events.push({ type: "tidied", x: it.x + 6, y: it.y });
+    shop.hand = null;
+    return;
+  }
+  const next = off.find((it) => it.state === "gone" || it.life < 1.5);
+  shop.wait = next ? (shop.wait || 0) + dt : 0;
+  if (next && shop.wait > (shop.begun ? 0.15 : SHELVE.start)) Object.assign(shop, { hand: { it: next, t: 0 }, begun: true, wait: 0 });
+}
+
 /** Blown across, left there a moment, then carried slowly back. The same every time. */
 function blownX({ from, to, wait, out, hold, back }, elapsed) {
   const go = (to - from) / out;
@@ -75,6 +133,7 @@ export function stepRoomsBefore(level, world, player, dt, elapsed, events) {
       if (!p.hidden) moveTo(p, whole.x + whole.w, p.y);
     }
     if (p.tidy) tidyUp(p, player, dt, events);
+    if (p.mail) trundle(p, player, dt, events);
     if (p.blown) {
       const was = breathSoon(p.blown, elapsed - dt);
       if (was < 2 && breathSoon(p.blown, elapsed) === 2) events.push({ type: "breath", x: p.x, y: p.y - 40 });
@@ -150,6 +209,7 @@ function stepAimedFeathers(level, world, player, dt, events) {
 
 export function stepRoomsAfter(level, world, player, dt, events) {
   if (level.rain) stepRain(level, world, player, dt, events);
+  if (level.shop) stepShop(level, player, dt, events);
   if (level.aimFeathers) stepAimedFeathers(level, world, player, dt, events);
   for (const p of level.platforms) {
     // One limb lands on the next, which lands on the next.

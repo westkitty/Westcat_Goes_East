@@ -80,7 +80,7 @@ function tools(s, ox) {
     glide: (id, look, x, y, w, path, speed, extra = {}) =>
       add({ id, x: ox + x, y, w, h: 18, oneWay: true, look, glide: { speed, path: [[ox + x, y], ...path.map(([a, b]) => [ox + a, b])], ...(extra.glide || {}) }, ...extra.platform }),
     ladder: (x, y, h, look) => s.ladders.push({ x: ox + x, y, w: 20, h, look }),
-    commuter: (rides, jumpTimer = 1.2) => s.enemies.push({ kind: "frog", rides: rides.map(String), at: 0, jumpTimer, x: 0, y: 0, w: 28, h: 28 }),
+    commuter: (rides, jumpTimer = 1.2, extra = {}) => s.enemies.push({ kind: "frog", rides: rides.map(String), at: 0, jumpTimer, x: 0, y: 0, w: 28, h: 28, ...extra }),
     gap: (x, w, cost = 1, look = "pit", y = g) => {
       s.softFalls.push({ x: ox + x + 4, y: y + 30, w: w - 8, h: 90, cost, dry: look === "pit" });
       if (look !== "pit") s.water.push({ x: ox + x, y: y + 6, w, h: s.height - y, look });
@@ -99,7 +99,13 @@ function tools(s, ox) {
     cast: (who, x, y, line, extra = {}) => s.companions.push({ id: `${s.key}_${who}_${s.companions.length}`, who, x: ox + x, y, line, ...extra }),
     fairy: (id, x, y, line) => (s.fairy = { id, x: ox + x, y, line: `${line} (+1 Rescue banked)` }),
     snail: (x, from, to, y = g) => s.enemies.push({ kind: "snail", x: ox + x, y: y - 24, w: 24, h: 24, minX: ox + from, maxX: ox + to }),
-    frog: (x, from, to, y = g) => s.enemies.push({ kind: "frog", x: ox + x, y: y - 28, w: 28, h: 28, minX: ox + from, maxX: ox + to }),
+    frog: (x, from, to, y = g, extra = {}) => s.enemies.push({ kind: "frog", x: ox + x, y: y - 28, w: 28, h: 28, minX: ox + from, maxX: ox + to, ...extra }),
+    /** Stuck in the syrup and very patient. He never hurts anyone, and he throws a cat every time. */
+    beetle: (x, from, to, y = g) => s.enemies.push({ kind: "beetle", x: ox + x, y: y - 16, w: 28, h: 16, minX: ox + from, maxX: ox + to }),
+    /** Trundles up and down by itself. Stand on it for a lift; stand in front of it and it says excuse me. */
+    mailcart: (x, to, y = g) => add({ x: ox + x, y: y - 40, w: 72, h: 14, oneWay: true, look: "mailcart", noFooting: true, mail: { from: ox + x, to: ox + to, speed: 78, wait: 1.1 } }),
+    /** Somebody in here puts books back. Get enough of them off at once and he gives up. */
+    shop: (x0, x1, need) => (s.shop = { from: ox + x0, to: ox + x1, need }),
     bat: (x, y, from, to) => s.enemies.push({ kind: "bat", x: ox + x, y, baseY: y, w: 28, h: 24, minX: ox + from, maxX: ox + to }),
     prop: (img, x, extra = {}) => s.props.push({ img, x: ox + x, stand: "ground", ...extra }),
     loose: (kind, y, ...xs) => xs.forEach((x) => s.loose.push({ kind, x: ox + x, y, w: 12, h: 14 })),

@@ -26,6 +26,7 @@ import {
 } from "./src/game/cutaways.js";
 import {
   createPlayer,
+  touchEnemy,
   spawnFloatingText,
   spawnParticles,
   updateEnemies,
@@ -63,6 +64,7 @@ import {
   SPARK_SEARCH_SHORT_STILLS,
 } from "./src/game/spark_layers.js";
 import { drawPolaroidCard, stillEventFor } from "./src/game/level_stills.js";
+import { stepGulls } from "./src/game/gulls.js";
 import { drawPhoto, stepShow, strike } from "./src/game/show.js";
 import { yowlMeets } from "./src/game/wonders.js";
 import { attachStory, stepStory, WHY } from "./src/game/story.js";
@@ -135,6 +137,9 @@ const els = {
   pauseJournal: document.getElementById("pause-journal"),
   levelGrid: document.getElementById("level-grid"),
   skinsGrid: document.getElementById("skins-grid"),
+  opening: document.getElementById("screen-opening"),
+  btnOpening: document.getElementById("btn-opening"),
+  openingHint: document.getElementById("opening-hint"),
   btnPlay: document.getElementById("btn-play"),
   btnContinue: document.getElementById("btn-continue"),
   btnNewGame: document.getElementById("btn-new-game"),
@@ -142,7 +147,7 @@ const els = {
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "loading" | "throw" | "limbs" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "credits"
+let mode = "title"; // "title" | "opening" | "loading" | "throw" | "limbs" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "credits"
 let titleState = createTitleState();
 let cutawayState = null;
 let stingerState = null;
@@ -158,15 +163,13 @@ let gameState = null;
 let lastModalReturnFocusId = "btn-play";
 let skipFreshInputGuard = false;
 let searchShortQueue = null;
+let openingDone = null; // what follows the black card
 
 const audio = createAudioEngine(() => save.settings);
 const inputManager = createInputManager({
   getSettings: () => save.settings,
   onAnyInput: () => {
     audio.unlock();
-    if (mode === "title" && audio.getActiveTrackId() === "none") {
-      audio.setBgmTheme("office");
-    }
     updateTitleDeviceHints();
   },
   onInputModeChange: () => {
@@ -184,6 +187,8 @@ inputManager.bindTouchButton(document.getElementById("tc-yowl"), "yowl");
 inputManager.bindTouchButton(document.getElementById("tc-dash"), "dash");
 
 function updateTitleDeviceHints() {
+  const how = { gamepad: "Press Cross (✕) to begin", touch: "Tap to begin" };
+  if (els.openingHint) els.openingHint.textContent = how[inputManager.getInputMode()] || "Click or press a key to begin";
   if (!els.titleHints) return;
   const m = inputManager.getInputMode();
   if (m === "gamepad") {
@@ -220,6 +225,7 @@ function showOverlay(targetEl) {
     els.title,
     els.confirmNew,
     els.extras,
+    els.opening,
     els.cutaway,
     els.levels,
     els.skins,
@@ -525,12 +531,15 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   syncTouchControlsVisibility();
 
   // Bosses in L3, L4, L6 use 08_Boss_Eyes_Above_the_Switchback_B.mp3
-  if (level.boss && level.boss.active && !level.quiet) {
+  // The climb has its own tune until the Owl first comes down. After that it is the Owl's.
+  gameState.owlTune = level.owlZones && level.finaleRound === 1 ? Math.min(...level.owlZones.map((z) => z.from)) - 40 : null;
+  if (level.boss && level.boss.active && !level.quiet && !(player.x < gameState.owlTune)) {
     audio.setBgmTheme("boss", { saveOffset: false });
   } else {
     audio.setBgmTheme(level.bgm || "office", { resumeOffset: true });
   }
   audio.setBed(bedFor(sceneIdFor(level)));
+  rememberTunes(level);
   gameState.hushFor = (seconds) => audio.hush(seconds);
 
   loop.setPaused(false);
@@ -544,6 +553,15 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   } else {
     showStageBanner(level.sectionName);
   }
+}
+
+/** The tune for whatever comes next is ready before he gets there. */
+function rememberTunes(level) {
+  const { sections } = LEVELS[currentLevelIndex];
+  const soon = [level.bgm];
+  if (level.boss || sections[currentSectionIndex + 1]?.boss) soon.push("boss");
+  if (currentSectionIndex >= sections.length - 2) soon.push(LEVELS[currentLevelIndex + 1]?.bgm);
+  audio.preload?.(soon.filter(Boolean));
 }
 
 function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) {
@@ -642,6 +660,40 @@ function syncCutawayCaption() {
     els.cutawayCaption.textContent = cap?.text || "";
   }
 }
+
+/** The title's own tune, and none of the last place's weather. */
+function titleMusic() {
+  audio.setBed(null);
+  audio.setBgmTheme("title");
+}
+
+/** Black, one sentence, and it waits to be clicked past. The film follows. */
+function showOpeningCard(then) {
+  mode = "opening";
+  openingDone = then;
+  skipFreshInputGuard = true;
+  audio.setBgmTheme("silence", { saveOffset: false });
+  audio.setBed("office");
+  els.opening.classList.toggle("calm", Boolean(save.settings.reducedMotion));
+  updateTitleDeviceHints();
+  showOverlay(els.opening);
+  els.btnOpening.focus({ preventScroll: true });
+}
+
+function leaveOpeningCard() {
+  const then = openingDone;
+  if (mode !== "opening" || !then) return;
+  openingDone = null;
+  audio.setBed(null);
+  inputManager.clearAll();
+  then();
+}
+
+/** Nothing saved is touched until the card has been clicked past. */
+const beginAgain = () => {
+  audio.unlock();
+  startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => showOpeningCard(startNewCampaignRun));
+};
 
 function startNewCampaignRun() {
   practiceMode = false;
@@ -918,7 +970,7 @@ function completeStage() {
       showCompanionCue(null);
       els.hud.classList.add("hidden");
       els.touch.classList.add("hidden");
-      audio.setBgmTheme("office");
+      titleMusic();
       showOverlay(els.title);
       refreshTitleMenu();
     });
@@ -997,6 +1049,14 @@ function updateGame(dt) {
   if (mode === "title") {
     stepTitleState(titleState, dt);
     stepMenu();
+    return;
+  }
+
+  if (mode === "opening") {
+    const pad = inputManager.poll();
+    // The press that chose Start does not also turn the card.
+    if (skipFreshInputGuard) skipFreshInputGuard = pad.confirm || pad.cancel || pad.pause;
+    else if (pad.confirmPressed || pad.cancelPressed || pad.pausePressed) leaveOpeningCard();
     return;
   }
 
@@ -1138,6 +1198,11 @@ function updateGame(dt) {
   updateCompanions(state, dt, showCompanionCue);
   stepStory(state, dt, showCompanionCue);
   stepShow(state, dt, audio);
+  stepGulls(state, dt);
+  if (state.owlTune && player.x >= state.owlTune) {
+    state.owlTune = null;
+    if (canHit(boss)) audio.setBgmTheme("boss", { saveOffset: false });
+  }
   updateFairyEncounters(state, save, dt, persistSave, showCompanionCue);
 
   stepPlayerPhysics(player, input, level, dt, {
@@ -1239,6 +1304,10 @@ function updateGame(dt) {
     reactToWorld(state, heard, audio, inputManager.vibrate);
 
     for (const e of enemies) {
+      if (e.kind === "beetle") {
+        if (!e.tucked && aabbOverlap(yw, e)) e.tucked = 1.6; // in he goes, no harm done
+        continue;
+      }
       if (e.alive && aabbOverlap(yw, e)) {
         e.hp = (e.hp || 1) - 1;
         e.hurtTimer = 0.16;
@@ -1292,8 +1361,15 @@ function updateGame(dt) {
   for (const e of enemies) {
     if (!e.alive) continue;
     if (aabbOverlap(player, e)) {
-      const stomp = player.vy > 0 && player.prevY + player.h <= e.y + 12;
-      if (stomp) {
+      const how = touchEnemy(player, e);
+      if (how === "spring") {
+        player.vy = PHYSICS.BOUNCE_VEL;
+        player.springing = true;
+        player.airJumpsLeft = player.abilities.doubleJump ? 1 : 0;
+        audio.sfx.spring(0.4);
+        inputManager.vibrate(12);
+        spawnParticles(particles, e.x + e.w * 0.5, e.y + 4, "#ffc24a", 8, 90);
+      } else if (how === "stomp") {
         e.alive = false;
         player.vy = PHYSICS.BOUNCE_VEL;
         player.airJumpsLeft = player.abilities.doubleJump ? 1 : 0;
@@ -1304,7 +1380,7 @@ function updateGame(dt) {
         triggerShake(camera, 2, 0.12, save.settings.reducedMotion);
         spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#fff3cf", 9, 130);
         audio.sfx.stomp(player.stompCombo);
-      } else {
+      } else if (how === "hurt") {
         damagePlayer(1);
       }
     }
@@ -1386,7 +1462,7 @@ function updateGame(dt) {
     }
   }
   for (const pk of level.pickups || []) {
-    if (!pk.collected && aabbOverlap(player, { x: pk.x, y: pk.y, w: 20, h: 20 })) {
+    if (!pk.collected && !pk.hidden && aabbOverlap(player, { x: pk.x, y: pk.y, w: 20, h: 20 })) {
       pk.collected = true;
       if (pk.kind === "heart") {
         player.hp = Math.min(player.maxHp, player.hp + 1);
@@ -1847,6 +1923,7 @@ function playNextSearchShortClip() {
     searchShortQueue = null;
     mode = "title";
     practiceMode = false;
+    titleMusic();
     showOverlay(els.extras);
     document.getElementById("btn-search-short")?.focus();
     return;
@@ -1893,9 +1970,24 @@ function bindUI() {
   });
 
   els.btnPlay.addEventListener("click", () => {
-    audio.unlock();
-    startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => startNewCampaignRun());
+    beginAgain();
   });
+
+  els.btnOpening.addEventListener("click", () => {
+    if (!skipFreshInputGuard) leaveOpeningCard();
+  });
+  // A key held down since the last screen counts for that screen only. Any fresh key turns the card.
+  window.addEventListener("keydown", (e) => {
+    if (mode !== "opening" && mode !== "cutaway") return;
+    if (e.repeat) {
+      if (e.code === "Enter" || e.code === "Space") e.preventDefault();
+      return;
+    }
+    if (mode !== "opening" || e.metaKey || e.ctrlKey || e.altKey || ["Tab", "ShiftLeft", "ShiftRight", "CapsLock"].includes(e.code)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation(); // the press is spent here, or Escape would skip the film as well
+    leaveOpeningCard();
+  }, true);
 
   els.btnNewGame.addEventListener("click", () => {
     lastModalReturnFocusId = "btn-new-game";
@@ -1910,8 +2002,7 @@ function bindUI() {
   });
 
   document.getElementById("btn-confirm-new").addEventListener("click", () => {
-    audio.unlock();
-    startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => startNewCampaignRun());
+    beginAgain();
   });
 
   els.btnContinue.addEventListener("click", () => {
@@ -1937,15 +2028,17 @@ function bindUI() {
 
   document.getElementById("btn-watch-opening").addEventListener("click", () => {
     practiceMode = true;
-    playCutaway("ev_start_film", {
+    const film = () => playCutaway("ev_start_film", {
       practiceOnly: true,
       onComplete: () => {
         mode = "title";
         practiceMode = false;
+        titleMusic();
         showOverlay(els.extras);
         document.getElementById("btn-watch-opening")?.focus();
       },
     });
+    showOpeningCard(film);
   });
 
   document.getElementById("btn-search-short").addEventListener("click", () => {
@@ -2000,7 +2093,7 @@ function bindUI() {
         showOverlay(els.pause);
       } else if (mode === "credits") {
         mode = "title";
-        audio.setBgmTheme("office");
+        titleMusic();
         showOverlay(els.title);
         refreshTitleMenu();
       } else {
@@ -2029,7 +2122,7 @@ function bindUI() {
     mode = "title";
     practiceMode = false;
     loop.setPaused(false);
-    audio.setBgmTheme("office");
+    titleMusic();
     els.hud.classList.add("hidden");
     els.touch.classList.add("hidden");
     showCompanionCue(null);
@@ -2167,6 +2260,7 @@ function bindUI() {
 
 async function init() {
   bindUI();
+  titleMusic(); // heard at once where that is allowed, otherwise from the first click or key
   const initialStorage = getStorageStatus();
   if (!initialStorage.ok && initialStorage.message && initialStorage.reason !== "corrupt") {
     showSaveNotice(initialStorage.message);

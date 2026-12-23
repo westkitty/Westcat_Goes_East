@@ -3,6 +3,7 @@
  * little. Nothing flashes: light swells and fades. With Less motion, the picture is calmer
  * but says the same thing.
  */
+import { drawHeron } from "./ink.js";
 import { drawCoworker } from "../lab/draw.js";
 import { limbState } from "./left_behind.js";
 import { box, drawBus, hash, poly } from "./pieces.js";
@@ -458,24 +459,21 @@ export function heronBird(ctx, m, i, x, y, t, state, at) {
   if (Math.abs(state.player.x - at) < 120 && m.off[i] === undefined) m.off[i] = t;
   const u = m.off[i] === undefined ? 0 : t - m.off[i];
   if (u > 5) return;
+  if (!u) return drawHeron(ctx, x, y + 1);
   const hx = x + u * u * 34;
   const hy = y - 4 - u * 46;
-  const flap = u ? Math.sin(t * 9) * 13 : 0;
-  if (!u) {
-    box(ctx, INK, hx - 3, hy - 26, 2, 28);
-    box(ctx, INK, hx + 3, hy - 26, 2, 28);
-  } else poly(ctx, INK, [hx - 34, hy - 30], [hx - 10, hy - 34], [hx - 10, hy - 31]);
+  const flap = Math.sin(t * 9) * 13;
+  poly(ctx, INK, [hx - 34, hy - 30], [hx - 10, hy - 34], [hx - 10, hy - 31]);
   poly(ctx, INK, [hx - 19, hy - 30], [hx - 8, hy - 43], [hx + 9, hy - 41], [hx + 13, hy - 32], [hx, hy - 25]);
   poly(ctx, "#7d93ab", [hx - 16, hy - 31], [hx - 7, hy - 41], [hx + 7, hy - 39], [hx + 11, hy - 32], [hx, hy - 27]);
-  if (u) poly(ctx, "#5f748c", [hx - 12, hy - 36], [hx - 22, hy - 58 - flap], [hx + 8, hy - 38]);
-  const dip = u ? 0 : Math.max(0, Math.sin(t * 0.5 + i * 2)) * 4;
-  box(ctx, INK, hx + 8, hy - 62 + dip, 5, 26);
-  box(ctx, "#dfe8ee", hx + 9, hy - 61 + dip, 3, 24);
-  box(ctx, INK, hx + 7, hy - 68 + dip, 11, 8);
-  box(ctx, "#dfe8ee", hx + 8, hy - 67 + dip, 8, 6);
-  box(ctx, INK, hx + 2, hy - 67 + dip, 8, 2);
-  box(ctx, "#e2a83a", hx + 17, hy - 65 + dip, 12, 3);
-  box(ctx, INK, hx + 13, hy - 66 + dip, 2, 2);
+  poly(ctx, "#5f748c", [hx - 12, hy - 36], [hx - 22, hy - 58 - flap], [hx + 8, hy - 38]);
+  box(ctx, INK, hx + 8, hy - 62, 5, 26);
+  box(ctx, "#dfe8ee", hx + 9, hy - 61, 3, 24);
+  box(ctx, INK, hx + 7, hy - 68, 11, 8);
+  box(ctx, "#dfe8ee", hx + 8, hy - 67, 8, 6);
+  box(ctx, INK, hx + 2, hy - 67, 8, 2);
+  box(ctx, "#e2a83a", hx + 17, hy - 65, 12, 3);
+  box(ctx, INK, hx + 13, hy - 66, 2, 2);
 }
 
 /* ---------- 7. The Bay: everybody came down to the water ---------- */

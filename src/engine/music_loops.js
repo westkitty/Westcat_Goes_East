@@ -75,7 +75,7 @@ export function resolveTrackForTheme(themeName) {
   if (!themeName || themeName === "none" || themeName === "silence") return null;
   if (MUSIC_TRACKS[themeName]) return MUSIC_TRACKS[themeName];
   const alias = {
-    title: "office",
+    title: "bay", // the journey opens on the tune it ends on, and Level 1 keeps its own
     level1: "office",
     level2: "downtown",
     level3: "river",

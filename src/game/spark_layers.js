@@ -4,6 +4,7 @@
  * Companions, Fairies, Credits, and Pause Trail Map with safe fallbacks.
  */
 
+import { inked } from "./ink.js";
 import { drawCast, hasCast } from "./cast.js";
 
 function drawImg(ctx, img, dx, dy, dw, dh, alpha = 1) {
@@ -107,7 +108,11 @@ export function renderSparkOverlayHudProps(ctx, bundle, state, camX, camY) {
   }
   for (const c of state.level.coins || []) {
     if (c.collected) continue;
-    drawImg(ctx, imgs.spark_treat_sheet, c.x - camX - 6, c.y - camY - 6, 20, 12);
+    const x = c.x - camX;
+    if (x < -30 || x > 1960) continue;
+    // Each one bobs a little after the one beside it, so a row of them runs like a wave.
+    const bob = state.settings?.reducedMotion ? 0 : Math.round(Math.sin((state.elapsed || 0) * 3.2 - c.x * 0.02) * 1.5);
+    if (imgs.spark_treat_sheet) ctx.drawImage(inked(imgs.spark_treat_sheet, 16, 4, 28, 20, 22, 16), Math.round(x) - 4, Math.round(c.y - camY) - 1 + bob);
   }
 }
 

@@ -88,7 +88,7 @@ const DEPTH = 330;
 export function prepareRocks(level) {
   for (const p of level.platforms) if (isRock(p)) rockFor(p, level);
 }
-export const isRock = (p) => !p.oneWay && ["stone", "cliff", "ridge", "ledge"].includes(p.look);
+export const isRock = (p) => !p.oneWay && ["stone", "cliff", "ridge", "ledge", "bank"].includes(p.look);
 
 function rockFor(p, level) {
   const shape = p.look === "stone" ? "boulder" : "face";

@@ -4,8 +4,9 @@
  */
 import { reportsTower } from "./wonder_art.js";
 import { drawCast } from "./cast.js";
+import { inked } from "./ink.js";
 import { box, hash, poly, standArt } from "./pieces.js";
-import { breathSoon, TIDY } from "./room_rules.js";
+import { breathSoon, SHELVE, TIDY } from "./room_rules.js";
 
 const INK = "#1c1626";
 const PAPER = "#fbf3df";
@@ -169,6 +170,35 @@ function shelf(ctx, p, x, y, level) {
   box(ctx, "#dd9a57", x, y, p.w, 3);
 }
 
+/** Pigeonholes underneath, a tray on top, one squeaky wheel. */
+function mailCart(ctx, p, x, y, t) {
+  const going = Math.abs(p.vx || 0) > 1;
+  const j = going ? Math.round(Math.sin(t * 22)) * 0.5 : 0;
+  const back = (p.mail.dir ?? 1) > 0 ? x - 1 : x + p.w - 4;
+  const lean = (p.mail.dir ?? 1) > 0 ? -9 : 9;
+  line(ctx, INK, 6, [back + 2, y + 8], [back + 2 + lean, y - 22]);
+  line(ctx, "#8fa2ab", 3, [back + 2, y + 8], [back + 2 + lean, y - 22]);
+  box(ctx, INK, x, y + j, p.w, 33);
+  box(ctx, "#3f6f72", x + 2, y + 2 + j, p.w - 4, 29);
+  box(ctx, "#74a5a4", x + 2, y + 2 + j, p.w - 4, 4);
+  for (let i = 0; i < 4; i++) {
+    const hx = x + 5 + i * 16;
+    box(ctx, "#1f3c40", hx, y + 10 + j, 14, 18);
+    for (let k = 0; k < 3; k++) if ((i * 3 + k) % 5) box(ctx, k % 2 ? "#e9d8b0" : PAPER, hx + 1 + k * 4, y + 13 + ((i + k) % 3) * 2 + j, 3, 15 - ((i + k) % 3) * 2);
+  }
+  // Two parcels strapped low at the end, out of the way of paws.
+  box(ctx, "#a8453c", x + 6, y + 6 + j, 10, 2);
+  for (const d of [12, p.w - 12]) {
+    ctx.save();
+    ctx.translate(x + d, y + 34);
+    ctx.rotate(p.x * 0.16);
+    box(ctx, INK, -6, -6, 12, 12);
+    box(ctx, "#aab7bc", -4, -1, 8, 2);
+    box(ctx, "#aab7bc", -1, -4, 2, 8);
+    ctx.restore();
+  }
+}
+
 /** Returns true when it has drawn p. */
 export function drawRoomPiece(ctx, art, state, p, x, y, t) {
   switch (p.look) {
@@ -192,6 +222,7 @@ export function drawRoomPiece(ctx, art, state, p, x, y, t) {
         box(ctx, INK, x + d - 3, y + 10, 6, 10);
       }
       return true;
+    case "mailcart": return mailCart(ctx, p, x, y, t), true;
     case "reports": return reportsTower(ctx, p, x, y), true;
     case "papers":
       for (let i = 0; i < p.h / 6; i++) {
@@ -254,6 +285,19 @@ export function drawLooseRoom(ctx, it) {
 
 const FOAM = [[17, 163, 136, 32], [172, 163, 120, 32], [313, 163, 134, 32]];
 
+/** Down from off-screen: a sleeve, a cuff and four tidy fingers. */
+function arm(ctx, hx, hy, grip, [dark, light, skin] = ["#33405e", "#4a5a80", "#e8b88f"]) {
+  if (hy < 6) return;
+  box(ctx, INK, hx - 13, -10, 27, hy - 14 + 10);
+  box(ctx, dark, hx - 11, -10, 23, hy - 16 + 10);
+  box(ctx, light, hx - 11, -10, 5, hy - 16 + 10);
+  box(ctx, PAPER, hx - 12, hy - 22, 25, 7);
+  box(ctx, INK, hx - 11, hy - 15, 23, 15);
+  box(ctx, skin, hx - 9, hy - 14, 19, 12);
+  for (let i = 0; i < 4; i++) box(ctx, INK, hx - 11 + i * 6, hy - 3, 5, grip ? 11 : 7), box(ctx, skin, hx - 10 + i * 6, hy - 4, 3, grip ? 10 : 6);
+}
+const CARDIGAN = ["#5d4a2c", "#836a40", "#a9744f"];
+
 export const roomBack = {
   bookshop(ctx, m, x, y, t) {
     if (!m.pic) {
@@ -281,10 +325,26 @@ export const roomBack = {
       box(g, "rgba(40, 18, 16, 0.42)", 0, 0, m.w, m.h);
       box(g, "#3b2116", 0, m.h - 22, m.w, 22);
       // One armchair, one reading lamp, nobody.
-      box(g, INK, 400, m.h - 70, 74, 60);
-      box(g, "#7f3f4c", 402, m.h - 68, 70, 56);
-      box(g, "#a85a66", 402, m.h - 68, 70, 10);
-      box(g, "#a85a66", 408, m.h - 34, 58, 10);
+      const cy = m.h - 74;
+      box(g, INK, 404, cy + 58, 7, 8);
+      box(g, INK, 463, cy + 58, 7, 8);
+      box(g, INK, 408, cy, 58, 46);
+      box(g, INK, 412, cy - 3, 50, 4);
+      box(g, "#8a4452", 410, cy, 54, 44);
+      box(g, "#a85a66", 412, cy - 1, 50, 5);
+      box(g, "#743642", 414, cy + 34, 46, 6);
+      for (const [bx, by] of [[422, 12], [437, 12], [452, 12], [429, 23], [444, 23]]) box(g, "#5f2b37", bx, cy + by, 2, 2);
+      for (const ax of [398, 460]) {
+        box(g, INK, ax, cy + 24, 16, 36);
+        box(g, INK, ax + 2, cy + 22, 12, 3);
+        box(g, "#8a4452", ax + 2, cy + 25, 12, 33);
+        box(g, "#b96b76", ax + 2, cy + 24, 12, 5);
+        box(g, "#743642", ax + 2, cy + 53, 12, 5);
+      }
+      box(g, INK, 413, cy + 38, 48, 20);
+      box(g, "#a85a66", 414, cy + 39, 46, 9);
+      box(g, "#c67b84", 414, cy + 39, 46, 2);
+      box(g, "#7f3f4c", 414, cy + 49, 46, 8);
       box(g, INK, 488, m.h - 104, 4, 94);
       poly(g, "#ffd98a", [474, m.h - 100], [506, m.h - 100], [498, m.h - 122], [482, m.h - 122]);
     }
@@ -409,6 +469,38 @@ export const roomBack = {
 };
 
 export const roomFront = {
+  /** The keeper of the bookshop. One arm, one book at a time, no hard feelings. */
+  bookshop(ctx, m, x, y, t, state) {
+    const { shop } = state.level;
+    if (!shop) return;
+    const dx = x - m.x;
+    const dy = y - m.y;
+    if (shop.hand) {
+      const { it } = shop.hand;
+      const u = Math.min(1, shop.hand.t / SHELVE.each);
+      const hx = it.homeX + 6 + dx;
+      const hy = it.homeY + dy - 22 - (1 - u) ** 2 * 240;
+      ctx.save();
+      ctx.translate(Math.round(hx), Math.round(hy + 22));
+      drawLooseRoom(ctx, { ...it, x: it.homeX });
+      ctx.restore();
+      arm(ctx, hx, hy, true, CARDIGAN);
+      Object.assign(m, { lastX: it.homeX + 6, lastY: it.homeY, off: undefined });
+      return;
+    }
+    if (shop.won) {
+      // Fine. Have it, then.
+      const treat = state.level.pickups.find((k) => k.shop);
+      m.gave ??= t;
+      const u = t - m.gave;
+      if (u < 2.2) arm(ctx, treat.x + 10 + dx + (u > 0.5 && u < 1.6 ? Math.sin(u * 14) * 5 : 0), treat.y + dy - 14 - Math.max(0, 0.5 - u) * 480 - Math.max(0, u - 1.6) * 480, false, CARDIGAN);
+      return;
+    }
+    if (m.lastX === undefined) return;
+    m.off ??= t;
+    const u = (t - m.off) / 0.5;
+    if (u < 1) arm(ctx, m.lastX + dx, m.lastY + dy - 22 - u * u * 260, false, CARDIGAN);
+  },
   foamgarden(ctx, m, x, y, t, state, art) {
     // Somebody is walking about under there. Where he treads, there is something to tread on.
     const p = state.player;
@@ -433,16 +525,7 @@ export const roomFront = {
     const dx = x - m.x;
     const dy = y - m.y;
     const cup = state.level.platforms.find((p) => p.tidy);
-    const hand = (hx, hy, grip) => {
-      // Down from off-screen: a cuff, a sleeve and four tidy fingers.
-      box(ctx, INK, hx - 13, -10, 27, hy - 14 + 10);
-      box(ctx, "#33405e", hx - 11, -10, 23, hy - 16 + 10);
-      box(ctx, "#4a5a80", hx - 11, -10, 5, hy - 16 + 10);
-      box(ctx, PAPER, hx - 12, hy - 22, 25, 7);
-      box(ctx, INK, hx - 11, hy - 15, 23, 15);
-      box(ctx, "#e8b88f", hx - 9, hy - 14, 19, 12);
-      for (let i = 0; i < 4; i++) box(ctx, INK, hx - 11 + i * 6, hy - 3, 5, grip ? 11 : 7), box(ctx, "#e8b88f", hx - 10 + i * 6, hy - 4, 3, grip ? 10 : 6);
-    };
+    const hand = (hx, hy, grip) => arm(ctx, hx, hy, grip);
     if (cup?.push.state === "placed") {
       const u = ((cup.tidy.t || 0) - TIDY.wait) / TIDY.carry;
       const reach = Math.min(1, (cup.tidy.t || 0) / TIDY.wait);
@@ -509,7 +592,7 @@ export const roomFront = {
     if (!b?.glide.leg || state.player.standingPlatform !== b) return;
     const img = art.spark_bay_seagull;
     if (img) for (let i = 0; i < 3; i++) {
-      ctx.drawImage(img, 60, 8, 56, 32, Math.round(b.x - m.x + x - 50 - i * 34 + Math.sin(t * 0.9 + i) * 12), Math.round(b.y - m.y + y - 92 + i * 13 + Math.sin(t * 1.6 + i * 2) * 6), 38, 22);
+      ctx.drawImage(inked(img, 60, 8, 56, 32, 38, 22), Math.round(b.x - m.x + x - 50 - i * 34 + Math.sin(t * 0.9 + i) * 12), Math.round(b.y - m.y + y - 92 + i * 13 + Math.sin(t * 1.6 + i * 2) * 6));
     }
   },
   /** Slow sheet lightning. It swells and fades over two seconds; nothing ever flickers. */

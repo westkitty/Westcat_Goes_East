@@ -176,6 +176,8 @@ export const TREES_SECTIONS = [
       r.floor(752, 112);
       r.cast("ember", 176, 1016, "It's glued. I tested it. By accident.");
       r.fish([330, 970], [480, 946], [630, 954]);
+      r.beetle(630, 596, 684, 984);
+      r.fish([612, 894], [640, 884], [668, 894]);
       r.bat(520, 870, 420, 680);
     }],
     // Fresh syrup holds. Old syrup lets go. It drips along the row, and so should he.
@@ -196,6 +198,7 @@ export const TREES_SECTIONS = [
         r.ledge(x, y, w, { look: "shelf" });
         r.loose("jar", y, ...row(x + 6, x + w - 14));
       });
+      r.beetle(500, 470, 560);
       r.mark("mine", 288, 800);
       r.pickup("heart", 278, 794);
     }],
@@ -227,6 +230,7 @@ export const TREES_SECTIONS = [
       r.limb(168, 820, 176);
       r.cracked("e1", 336, 760, 144, [360, 792]);
       r.limb(184, 700, 144);
+      r.beetle(230, 188, 324, 700);
       r.cracked("e2", 40, 640, 128, [56, 672]);
       r.limb(184, 580, 144);
       r.cracked("e3", 344, 520, 128, [360, 552]);

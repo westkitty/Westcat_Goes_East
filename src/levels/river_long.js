@@ -34,7 +34,8 @@ export const RIVER_SECTIONS = [
       r.cp("cp_river_logs", 40);
       r.gap(128, 704, 1, "river");
       for (let i = 0; i < 4; i++) r.drift("rider", 160 + i * 208, 300, 96, 62, 24, 856);
-      for (let i = 0; i < 5; i++) r.ledge(216 + i * 128, 264, 56, { look: "stone" });
+      for (let i = 0; i < 5; i++) r.ledge(216 + i * 128, 264, 56, { look: "stone", id: `hop${i}` });
+      r.commuter(["hop2", "hop3", "hop4", "hop3"], 2.2, { seat: 0.5 });
       r.arc(240, 760, 206, 22, 9);
     }],
     // Two ways down the same river. Quick water low, with rocks to hop; slow water high, with the view.
@@ -58,8 +59,9 @@ export const RIVER_SECTIONS = [
       const sink = { delay: 1.1, speed: 46, depth: 60 };
       r.log("sinker", 152, 300, 88, { sink });
       r.bob("rider", 308, 300, 96, 24, 1.1);
-      r.log("sinker", 456, 300, 80, { sink });
-      r.log("sinker", 584, 300, 80, { sink });
+      r.log("sinker", 456, 300, 80, { id: "bad1", sink });
+      r.log("sinker", 584, 300, 80, { id: "bad2", sink });
+      r.commuter(["bad2", "bad1"], 2.6);
       r.fish([196, 250], [356, 236], [496, 250], [624, 250]);
       r.pickup("heart", 760, 274);
     }],
@@ -111,6 +113,7 @@ export const RIVER_SECTIONS = [
       r.arc(640, 800, 190, 30, 5);
       r.prop("spark_duncan_station_fg", 720, { h: 18, w: 140, flat: true });
       r.snail(980, 930, 1090);
+      r.frog(700, 656, 776);
       r.sign(330, "Jump. Then jump again.");
     }],
     ["The second sky", 960, (r) => {
@@ -178,7 +181,9 @@ export const RIVER_SECTIONS = [
       r.floor(736, 192);
       r.gap(96, 640, 0, "still");
       const stones = [168, 300, 396, 548, 660];
-      stones.forEach((x) => r.ledge(x, 308, 60, { look: "sunk" }));
+      stones.forEach((x, i) => r.ledge(x, 308, 60, { look: "sunk", id: `foam${i}` }));
+      // He knows where every stone is. Follow him, or land on him: he minds neither.
+      r.commuter(["foam0", "foam1", "foam2", "foam3", "foam4", "foam3", "foam2", "foam1"], 1, { gentle: true, seat: 0.5 });
       // The old log flume, up out of the way. Nobody has used it since the mill. The view is free.
       r.ledge(24, 240, 64, { look: "boardwalk" });
       r.ledge(112, 176, 72, { look: "boardwalk" });
@@ -260,6 +265,9 @@ export const RIVER_SECTIONS = [
     }],
     ["The far bank", 560, (r) => {
       r.floor(0, 560);
+      // Off work. They have all seen the otter do that before.
+      r.frog(210, 190, 262, undefined, { gentle: true });
+      r.frog(430, 410, 520, undefined, { gentle: true, jumpTimer: 0.5 });
       r.mark("logbridge", 120, 304);
       r.mark("loaf", 300, 304);
       r.arc(120, 380, 270, 8, 5);

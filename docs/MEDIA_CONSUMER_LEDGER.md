@@ -33,13 +33,13 @@ Zero draft `Score/` files, zero `primeb` / `Human_speaking` takes, and zero remo
 ## 3. Approved Round II Music (8 Tracks)
 | Manifest ID | Path | Runtime Consumer |
 |---|---|---|
-| `music_01` | `assets/music/01_Office_Window_Seat_A.mp3` | `src/engine/music_loops.js` (`office`, Title after unlock, L1) |
+| `music_01` | `assets/music/01_Office_Window_Seat_A.mp3` | `src/engine/music_loops.js` (`office`, L1) |
 | `music_02` | `assets/music/02_Duncan_Sidewalk_Syncopation_A.mp3` | `src/engine/music_loops.js` (`downtown`, L2) |
 | `music_03` | `assets/music/03_River_Water_Climbs_the_Branches_A.mp3` | `src/engine/music_loops.js` (`river`, L3) |
 | `music_04` | `assets/music/04_Trees_Water_Climbs_the_Branches_B.mp3` | `src/engine/music_loops.js` (`trees`, L4) |
 | `music_05` | `assets/music/05_Trestle_Sidewalk_Syncopation_B.mp3` | `src/engine/music_loops.js` (`trestle`, L5) |
 | `music_06` | `assets/music/06_Owl_Eyes_Above_the_Switchback_A.mp3` | `src/engine/music_loops.js` (`owl_approach`, L6 approach) |
-| `music_07` | `assets/music/07_Bay_Window_Seat_B.mp3` | `src/engine/music_loops.js` (`bay`, Epilogue & Credits) |
+| `music_07` | `assets/music/07_Bay_Window_Seat_B.mp3` | `src/engine/music_loops.js` (`bay`, Title, Epilogue & Credits) |
 | `music_08` | `assets/music/08_Boss_Eyes_Above_the_Switchback_B.mp3` | `src/engine/music_loops.js` (`boss`, Otter, Squirrel, Owl R1-R3) |
 
 ## 4. Cinematics, Business Group Clips & Stills

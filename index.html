@@ -13,9 +13,12 @@
     <h1 class="sr-only">West Cat Goes East</h1>
     <div class="stage-frame">
       <canvas id="game-canvas" width="640" height="360" aria-label="West Cat Goes East game canvas"></canvas>
-      <div id="stage-banner" class="stage-banner hidden" aria-live="polite"></div>
       <div id="save-notice" class="save-notice hidden" role="status" aria-live="polite"></div>
-      <div id="companion-cue" class="companion-cue hidden" aria-live="polite"></div>
+      <!-- Everything anybody says goes along the top. The floor belongs to the cat. -->
+      <div class="top-words">
+        <div id="companion-cue" class="companion-cue hidden" aria-live="polite"></div>
+        <div id="stage-banner" class="stage-banner hidden" aria-live="polite"></div>
+      </div>
 
       <!-- Live HUD (9 HP, Fairy Rescue Bank, Location, Fish) -->
       <header id="hud" class="hud hidden" aria-label="Game status">
@@ -89,6 +92,15 @@
             <button id="btn-credits" type="button" class="btn btn-ghost">Credits</button>
           </div>
         </div>
+      </section>
+
+      <!-- One black card between Start and the opening film -->
+      <section id="screen-opening" class="overlay-screen opening-screen hidden" aria-label="Opening card">
+        <button id="btn-opening" type="button" class="opening-card">
+          <span class="opening-line">In Duncan, BC, the legendary S'mores Cat</span>
+          <span class="opening-line opening-late">is sitting in a meeting he doesn't want to be in.</span>
+          <span id="opening-hint" class="opening-hint">Click to begin</span>
+        </button>
       </section>
 
       <!-- Cutaway / Film Player Overlay -->

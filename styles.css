@@ -855,8 +855,7 @@ h2 {
 }
 
 .companion-cue {
-  bottom: 10px;
-  background: rgba(11, 16, 32, 0.66);
+  background: rgba(11, 16, 32, 0.84);
   border: 1px solid rgba(248, 250, 252, 0.16);
   box-shadow: none;
   padding: 4px 10px;
@@ -929,11 +928,71 @@ h2 {
   border-radius: 999px;
 }
 
+.opening-screen {
+  position: fixed; /* the whole window goes black, not only the picture */
+  inset: 0;
+  background: #000;
+  padding: 0;
+}
+
+.opening-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 6% 9%;
+  border: 0;
+  background: #000;
+  color: #fbf3df;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: clamp(0.95rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.opening-card:focus,
+.opening-card:focus-visible {
+  outline: none; /* the whole screen is the button; the hint says so */
+}
+
+.opening-line {
+  animation: opening-in 0.7s ease-out both;
+}
+
+.opening-late {
+  animation-delay: 0.9s;
+}
+
+.opening-hint {
+  position: absolute;
+  bottom: 8%;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #b9b2a3;
+  animation: opening-in 0.7s ease-out 1.8s both;
+}
+
+.calm .opening-line,
+.calm .opening-hint {
+  animation: none;
+}
+
+@keyframes opening-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .cutaway-screen {
   background: transparent;
   padding: 0;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 @media (max-width: 720px) and (orientation: portrait) {
@@ -1203,7 +1262,26 @@ h2 {
   }
 }
 
-/* A phone held upright: hearts above the picture, words and buttons below it, nothing on top of him. */
+/* What anybody says goes along the top, under the hearts, with any notice stacked beneath it. */
+.top-words {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, calc(100% - 130px)); /* clear of the pause button */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 13;
+}
+.top-words > * {
+  position: static;
+  transform: none;
+}
+
+/* A phone held upright: words and hearts above the picture, buttons below it, nothing on top of him. */
 @media (max-width: 720px) and (orientation: portrait) {
   .hud {
     top: auto;
@@ -1219,10 +1297,17 @@ h2 {
   #hud-level {
     display: none;
   }
-  .companion-cue {
-    top: calc(100% + 10px);
-    bottom: auto;
+  .top-words {
+    top: auto;
+    bottom: calc(100% + 52px);
     width: 94%;
+  }
+  .cutaway-bar {
+    position: absolute;
+    bottom: calc(100% + 8px);
+  }
+  .companion-cue {
+    width: 100%;
     max-width: none;
     background: rgba(11, 16, 32, 0.9);
     font-size: 0.86rem;
@@ -1250,11 +1335,11 @@ h2 {
     width: 78px;
     height: 78px;
   }
-  .overlay-screen:not(.v6-title):not(.cutaway-screen) {
+  .overlay-screen:not(.v6-title):not(.cutaway-screen):not(.opening-screen) {
     position: fixed;
     padding: 10px;
   }
-  .stage-frame:has(.overlay-screen:not(.v6-title):not(.cutaway-screen):not(.hidden)) .hud {
+  .stage-frame:has(.overlay-screen:not(.v6-title):not(.cutaway-screen):not(.opening-screen):not(.hidden)) .hud {
     visibility: hidden;
   }
   .modal-card {
@@ -1269,9 +1354,9 @@ h2 {
   white-space: nowrap;
 }
 
-/* Sideways phone: what people say goes between the thumbs. */
-@media (orientation: landscape) {
-  .stage-frame:has(.touch-controls:not(.hidden)) .companion-cue {
-    width: 36%;
-  }
+/* Films and pictures: the words are at the top there too, and no empty bar when nobody is talking. */
+.cutaway-bar:not(:has(.intro-caption:not(:empty))) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }

@@ -45,9 +45,9 @@ export function drawLimbFlash(ctx, bundle, flash, makePlace, calm) {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const w = Math.ceil(ctx.measureText(FLASH_LINE).width) + 24;
-  box(ctx, INK, 16, 318, w + 4, 30);
-  box(ctx, "#fbf3df", 18, 320, w, 26);
+  box(ctx, INK, 16, 12, w + 4, 30);
+  box(ctx, "#fbf3df", 18, 14, w, 26);
   ctx.fillStyle = INK;
-  ctx.fillText(FLASH_LINE, 30, 334);
+  ctx.fillText(FLASH_LINE, 30, 28);
   ctx.textBaseline = "alphabetic";
 }

@@ -104,6 +104,6 @@ export function drawPolaroidCard(ctx, bundle, t, calm, place) {
     ctx.fillStyle = y % 60 ? "#332640" : "#2f233a";
     ctx.fillRect(0, y, 640, 29);
   }
-  drawPolaroid(ctx, bundle, t, { cx: 320, cy: 142, scale: 1.18, calm, place });
+  drawPolaroid(ctx, bundle, t, { cx: 320, cy: 200, scale: 1.18, calm, place });
 }
 

@@ -121,6 +121,17 @@ export const OFFICE_SECTIONS = [
       r.mark("tidyhand", 0, 0);
       r.fish([480, 196], [570, 146], [610, 146]);
     }],
+    // The post goes round whether or not anyone is in. The cupboard is one cat too high from the floor.
+    ["The mail round", 800, (r) => {
+      r.floor(0, 800);
+      r.cp("cp_office_mail", 24);
+      r.mailcart(96, 436);
+      r.block(560, 208, 144, 96, { look: "cabinet", slick: true });
+      r.loose("mug", 208, 590, 612, 662);
+      r.arc(170, 480, 214, 18, 6);
+      r.fish([600, 178], [650, 178]);
+      r.sign(60, "The post is going your way.");
+    }],
   ]),
   section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office_hall", height: 840, ground: 784, exit: "daylight", goalNeeds: true }, [
     ["The elevator", 1280, (r) => {

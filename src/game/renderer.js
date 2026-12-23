@@ -8,6 +8,8 @@
  */
 
 import { drawCrystals } from "./wonder_art.js";
+import { inked } from "./ink.js";
+import { drawBeetle, drawGulls } from "./small_animals.js";
 import { drawMemos, drawSightings } from "./story.js";
 import { isGoalOpen } from "./goal.js";
 import { isPlatformSolid } from "../engine/physics.js";
@@ -383,7 +385,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   // 7. Things to pick up
   for (const pk of level.pickups || []) {
-    if (!pk.collected) drawPickup(ctx, art, pk, Math.round(pk.x - cam.x), Math.round(pk.y - cam.y), elapsed, tile);
+    if (!pk.collected && !pk.hidden) drawPickup(ctx, art, pk, Math.round(pk.x - cam.x), Math.round(pk.y - cam.y), elapsed, tile);
   }
 
   // 8. Enemies (48x48 studio pixel cells)
@@ -391,6 +393,10 @@ function paintGame(ctx, bundle, state, alpha, z) {
     if (!e.alive) continue;
     const ex = Math.round(e.x - cam.x);
     const ey = Math.round(e.y - cam.y);
+    if (e.kind === "beetle") {
+      drawBeetle(ctx, e, ex, ey, elapsed);
+      continue;
+    }
     let frame = 0;
     if (e.kind === "snail") frame = Math.floor((e.animTime || 0) * 6) % 4;
     else if (e.kind === "bat") frame = 4 + (Math.floor((e.animTime || 0) * 10) % 4);
@@ -410,10 +416,11 @@ function paintGame(ctx, bundle, state, alpha, z) {
       ctx.fillRect(ex + 2, ey + e.h - 2, e.w - 4, 3);
     }
 
-    bundle.drawAtlasFrame(ctx, "enemies_atlas", frame, ex - 8, ey - 16, 40, 40, {
-      flipX: e.facing > 0,
-      flash: e.hurtTimer > 0,
-    });
+    ctx.save();
+    ctx.translate(ex + 12, 0);
+    if (e.facing > 0) ctx.scale(-1, 1);
+    ctx.drawImage(inked(art.enemies_atlas, (frame % 4) * 48, Math.floor(frame / 4) * 48, 48, 48, 40, 40, false), -21, ey - 17);
+    ctx.restore();
   }
 
   // 9. Bosses. They stay in the picture after they have been got past, and after they give up.
@@ -591,6 +598,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     }
     if (feel) drawNap(ctx, feel, px + player.w * 0.5, py);
   }
+  drawGulls(ctx, state, cam, art, elapsed);
 
   if (feel) drawPuffs(ctx, feel, cam);
   if (!lowQuality && !settings.highContrast) drawSceneLight(ctx, scene);

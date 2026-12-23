@@ -129,6 +129,19 @@ function stepCommuter(e, world, dt) {
   to.frogged = 1.1;
 }
 
+/** What touching one means: "stomp", "spring" (he ducks and comes back), "hurt" or nothing. */
+export function touchEnemy(player, e) {
+  if (e.tucked > 0) return null;
+  const above = player.vy > 0 && player.prevY + player.h <= e.y + 12;
+  if (e.kind === "beetle") {
+    if (!above) return null;
+    e.tucked = 1.6;
+    return "spring";
+  }
+  if (above) return "stomp";
+  return e.gentle ? null : "hurt";
+}
+
 export function updateEnemies(enemies, world, dt, elapsed) {
   for (const e of enemies) {
     if (!e.alive) continue;
@@ -141,7 +154,16 @@ export function updateEnemies(enemies, world, dt, elapsed) {
       if (e.kind === "frog" && !e.rides && e.onGround) e.jumpTimer = 0;
     }
 
-    if (e.kind === "snail") {
+    if (e.kind === "beetle") {
+      if ((e.tucked = Math.max(0, (e.tucked || 0) - dt)) > 0) continue;
+      e.dir ??= 1;
+      e.x += e.dir * 15 * dt;
+      if (e.x <= e.minX || e.x + e.w >= e.maxX) {
+        e.x = Math.max(e.minX, Math.min(e.maxX - e.w, e.x));
+        e.dir = -e.dir;
+      }
+      e.facing = e.dir;
+    } else if (e.kind === "snail") {
       e.x += (e.vx || -38) * dt;
       if (e.x <= e.minX) {
         e.x = e.minX;

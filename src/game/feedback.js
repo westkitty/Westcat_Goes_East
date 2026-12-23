@@ -41,6 +41,8 @@ export function reactToWorld(state, events, audio, vibrate) {
         for (const d of [-30, 0, 30]) spray({ x: e.x, y: e.y + d }, e.look === "papers" ? PAPER : WOOD, 12, 190);
         break;
       case "tidied": sfx.clink(4); break;
+      case "mailstop": if (Math.abs(e.x - state.player.x) < 380) sfx.clink(1); break;
+      case "bumped": sfx.thud(0.5); vibrate(15); spray(e, PAPER, 12, 130); break;
       case "breath": sfx.gust(); sfx.whoosh(0.8); spray(e, "#f4fbff", 14, 170); break;
       case "crack": sfx.thud(0.9); shake(4, 0.2); spray(e, WOOD, 10, 160); break;
       case "smash":

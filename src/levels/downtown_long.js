@@ -72,6 +72,11 @@ export const DOWNTOWN_SECTIONS = [
       r.loose("book", 176, 496, 512, 528, 560, 576, 624);
       r.arc(200, 650, 200, 60, 8);
       r.pickup("heart", 660, 274);
+      // He puts them back one at a time. A cat can take them off faster than that.
+      r.shop(152, 712, 14);
+      r.pickup("zoomies", 676, 146);
+      Object.assign(r.s.pickups.at(-1), { shop: true, hidden: true });
+      r.sign(84, "Somebody puts the books back. Be quicker.");
     }],
   ]),
   section({ index: 2, key: "duncan2", name: "Craig Street", role: "Wait for it", scene: "downtown", exit: "street",

@@ -7,6 +7,7 @@ import { drawParcelThing, drawRoomPiece } from "./room_art.js";
 import { drawBark, drawBranch, growth } from "./bark.js";
 import { drawRock, rockArt, rockTone } from "./rock.js";
 import { platformDip } from "./feel.js";
+import { inked } from "./ink.js";
 
 const INK = "#1c1626";
 const PAPER = "#fbf3df";
@@ -69,10 +70,10 @@ export function standArt(ctx, img, x, base, h, { w, flip = false, alpha = 1, sca
   const dw = w || (t.w / t.h) * dh;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.imageSmoothingEnabled = dh < t.h;
+  const pic = inked(img, t.x, t.y, t.w, t.h, Math.round(dw), Math.round(dh));
   ctx.translate(Math.round(x), Math.round(base));
   ctx.scale(flip ? -1 : 1, scaleY);
-  ctx.drawImage(img, t.x, t.y, t.w, t.h, Math.round(-dw / 2), -Math.round(dh), Math.round(dw), Math.round(dh));
+  ctx.drawImage(pic, Math.round(-dw / 2) - 1, -Math.round(dh) - 1);
   ctx.restore();
   return true;
 }
@@ -641,22 +642,6 @@ function pier(ctx, p, x, y, vh) {
 
 /* ---------- The mountain ---------- */
 
-function cliff(ctx, p, x, y, vh, top = ["#6f8f45", "#a7c76a"]) {
-  const bottom = Math.min(vh + 6, y + p.h);
-  box(ctx, INK, x, y, p.w, bottom - y);
-  box(ctx, "#5b6170", x + 2, y + 2, p.w - 4, bottom - y - 2);
-  for (let r = 0; y + 12 + r * 22 < bottom; r++) for (let i = 0; i < p.w / 30; i++) {
-    const h = hash(p.x + i * 19 + r * 53);
-    const rx = 3 + i * 30 + h * 8;
-    const w = Math.min(26, p.w - rx - 3);
-    if (w < 4) continue;
-    box(ctx, ["#6d7484", "#4d5361", "#7e8696"][Math.floor(h * 3)], x + rx, y + 12 + r * 22, w, 17);
-    box(ctx, "#949cab", x + rx, y + 12 + r * 22, w, 2);
-  }
-  box(ctx, top[0], x, y, p.w, 6);
-  box(ctx, top[1], x, y, p.w, 2);
-}
-
 function rock(ctx, p, x, y, level) {
   // Out over a drop, the rock goes all the way down.
   p.root ??= level.platforms.some((q) => q !== p && !q.oneWay && !q.push && q.y >= p.y + p.h - 4 && q.x < p.x + p.w && q.x + q.w > p.x) || level.water?.some((w) => p.x < w.x + w.w && p.x + p.w > w.x) ? p.h + 8 : 344 - p.y;
@@ -828,7 +813,7 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
       return true;
     }
     case "stump": return slab(ctx, x, y, p.w, p.h, ["#4a3a30", "#7f6a58", "#d6c2a4"]), box(ctx, "#b99f7f", x + 5, y + 3, p.w - 10, 3), true;
-    case "bank": return cliff(ctx, p, x, y, vh), true;
+    case "bank": return drawRock(ctx, p, x, y, level), true; // the same stone as everything else on the river
     case "cliff": case "ledge": return drawRock(ctx, p, x, y, level), true;
     case "rock": return rock(ctx, p, x, y, level), true;
     case "slab": return slabRide(ctx, p, x, y, t, level), true;

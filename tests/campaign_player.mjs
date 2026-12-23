@@ -5,12 +5,12 @@
 import { aabbOverlap, PHYSICS, stepPlayerPhysics } from "../src/engine/physics.js";
 import { checkPlayerHitByLocalHazards, updateOtterBoss, updateSquirrelBoss } from "../src/game/bosses.js";
 import { bossBites, stepBossPass } from "../src/game/boss_pass.js";
-import { createPlayer, updateEnemies } from "../src/game/entities.js";
+import { createPlayer, touchEnemy, updateEnemies } from "../src/game/entities.js";
 import { atGoal, isGoalOpen } from "../src/game/goal.js";
 import { assistWind, createWorld, hazardHits, stepWorldAfter, stepWorldBefore } from "../src/game/world.js";
 
 const DT = 1 / 60;
-const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazards", "enemies", "softFalls", "windZones", "shelterBelowY", "shelters", "updrafts", "owlZones", "owlRest", "pickups", "rain", "aimFeathers", "catapult", "crystals", "ground"];
+const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazards", "enemies", "softFalls", "windZones", "shelterBelowY", "shelters", "updrafts", "owlZones", "owlRest", "pickups", "rain", "aimFeathers", "catapult", "crystals", "ground", "shop", "loose"];
 
 export function start(section, abilities = {}, from = null, assist = false) {
   const level = {};
@@ -43,10 +43,10 @@ export function step(sim, input) {
   for (const k of level.pickups || []) if (k.kind in player.abilities && aabbOverlap(player, { x: k.x, y: k.y, w: 20, h: 20 })) player.abilities[k.kind] = true;
   updateEnemies(level.enemies, level, DT, sim.elapsed);
   for (const e of level.enemies) if (e.alive && aabbOverlap(player, e)) {
-    if (player.vy > 0 && player.prevY + player.h <= e.y + 12) {
-      e.alive = false;
-      player.vy = -320;
-    } else hurt();
+    const how = touchEnemy(player, e);
+    if (how === "stomp") e.alive = false;
+    if (how === "stomp" || how === "spring") player.vy = -320;
+    if (how === "hurt") hurt();
   }
   // Same order as the game: enemies, then the boss, then what the boss has thrown, then the street.
   if (boss?.active && !boss.defeated && !boss.passed) {
@@ -116,7 +116,7 @@ function key(sim) {
   const p = sim.player;
   const things = sim.level.platforms.map((q) => (q.push && q.push.state !== "rest" ? q.push.state.slice(0, 2) + Math.round(q.x / 24) : "") || (q.stood ? "s" : "") || (q.rise?.on ? `r${Math.round(q.y / 40)}` : "") || (q.glide?.leg ? "g" : "") || (q.feather?.aimed && q.feather.stuck ? `f${Math.round(q.x / 30)}.${Math.round(q.y / 30)}` : "") || (q.brittle && q.hidden ? "b" : "") || (q.blown ? `w${Math.round(q.x / 160)}` : "") || (q.feather?.aimed && q.feather.t !== undefined ? `t${Math.floor(q.feather.t * 3)}` : "") || (q.state || "")[0] || "").join("");
   const on = p.standingPlatform;
-  const moving = on && (on.glide || on.vx || on.sink || on.blown || on.tarp || on.pair) ? `${Math.round(on.x / 60)}` : "";
+  const moving = on && (on.glide || on.vx || on.sink || on.blown || on.mail || on.tarp || on.pair) ? `${Math.round(on.x / 60)}` : "";
   return `${p.abilities.airDash ? 1 : 0}${p.abilities.doubleJump ? 1 : 0},${Math.round(p.x / 14)},${Math.round(p.y / 14)},${things},${moving},${sim.boss?.tier ?? ""},${sim.boss?.state?.[0] ?? ""},${sim.world.owl ? sim.world.owl.state + sim.level.platforms.filter((w) => w.wall && !w.hidden).map((w) => w.hits).join("") : ""},${Math.floor(sim.elapsed / 2.5) % 3}`;
 }
 

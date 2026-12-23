@@ -13,7 +13,9 @@ A zero-build-step 2D HTML5 Canvas platformer built by **Stinky Weasel Production
   5. *5. Kinsol Trestle* (*The Trestle Has Two Floors*: exposed upper deck vs lower timber line, `fairy_kinsol_bluff`, Ancient Resonator, Owl greeting)
   6. *6. The Owl* (3 continuous rounds: Mount Tzouhalem → Mount Prevost `prevost.mp4` Timbit catch → Cowichan Estuary *Timbit Discovers Timbits* & Owl walkaway; `fairy_tzouhalem_ridge`)
   - *Epilogue · Cowichan Bay* (Safe free-roam waterfront, 8 principal callbacks, stranded Dexter & Ember `"Dude, what the fuck?"` stinger, Credits, safe waterfront return)
-- **Approved Round II Soundtrack**: 8 seamless looped MP3s (`assets/music/`) with audited `loopStart`/`loopEnd` boundaries and boss offset save/restore.
+- **An opening card**: Start goes to one black card about the legendary S'mores Cat, and a click, tap, key or button goes on to the opening film.
+- **Words along the top**: everything anybody says, and every film caption, is at the top of the screen (above the picture on an upright phone).
+- **Approved Round II Soundtrack**: the title, every level, the bosses and the Bay have music (the title shares the Bay's); 8 seamless looped MP3s (`assets/music/`) with audited `loopStart`/`loopEnd` boundaries and boss offset save/restore.
 - **Places with a sound**: seven quiet ambience beds made in code (`src/engine/ambience.js`), at least 12 dB under the music. Nothing depends on hearing them.
 - **It remembers**: broken limbs, bosses passed or beaten, which floor of the trestle he took and the mess he made are saved, and shown again in the flight and by the people at the Bay (`src/game/left_behind.js`).
 - **9 HP & Atomic Fairy Rescue**: Full 9 HP, 6 active Fairy encounters + legacy `fairy_ccc_plaza` migration, uncapped stacking, zero-Fairy checkpoint retry, and write-isolated Practice/Extras.
@@ -27,7 +29,7 @@ python3 -m http.server --bind 127.0.0.1 8000
 python3 tools/verify_intake.py
 python3 tools/build_manifest.py --verify
 python3 -m unittest discover -s tests -v
-node --test tests/*.mjs   # 355 checks: every lantern is finished by a scripted player, by one who is 0.4 s late, and with every limb already down
+node --test tests/*.mjs   # 369 checks: every lantern is finished by a scripted player, by one who is 0.4 s late, and with every limb already down
 node --check app.js
 git diff --check
 ```

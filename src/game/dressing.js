@@ -5,6 +5,7 @@
 import { drawBark } from "./bark.js";
 import { drawCast } from "./cast.js";
 import { wallInReach } from "./gimmicks.js";
+import { drawHeron, inked } from "./ink.js";
 import { box, hash, poly, standArt } from "./pieces.js";
 import { backPieces, drawLowBar, frontPieces } from "./set_pieces.js";
 import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
@@ -49,7 +50,7 @@ export function drawProps(ctx, art, state, cam, t, front) {
     }
     if (p.draw === "driftwood") {
       const img = art.spark_es_driftwood;
-      if (img) ctx.drawImage(img, 0, 0, 220, 68, Math.round(x - 60), Math.round(base - 34), 120, 37);
+      if (img) ctx.drawImage(inked(img, 0, 0, 220, 68, 120, 37), Math.round(x - 61), Math.round(base - 35));
       continue;
     }
     if (p.id === "signal") {
@@ -561,16 +562,8 @@ const behind = {
     }
   },
   heron(ctx, m, x, y, t, state) {
-    const near = Math.abs(state.player.x - m.x) < 60;
-    const b = near ? 0 : Math.round(Math.sin(t * 0.8) * 1.5);
-    for (const d of [0, 6]) box(ctx, INK, x + d, y - 22, 2, 24);
-    poly(ctx, INK, [x - 14, y - 26], [x + 6, y - 40], [x + 16, y - 34], [x + 10, y - 20]);
-    poly(ctx, "#7f98ac", [x - 11, y - 26], [x + 6, y - 38], [x + 13, y - 33], [x + 8, y - 22]);
-    line(ctx, INK, 6, [x + 10, y - 34], [x + 15, y - 48 + b], [x + 11, y - 58 + b]);
-    line(ctx, "#cdd9e0", 3, [x + 10, y - 34], [x + 15, y - 48 + b], [x + 11, y - 58 + b]);
-    box(ctx, "#ffffff", x + 8, y - 62 + b, 8, 5);
-    box(ctx, INK, x + 8, y - 63 + b, 8, 2);
-    box(ctx, "#ffb44f", x + 16, y - 60 + b, 13, 2);
+    // It looks at him if he comes close. It does not think much of him.
+    drawHeron(ctx, x, y + 2, Math.abs(state.player.x - m.x) < 90 && state.player.x < m.x);
   },
   falls(ctx, m, x, y, t) {
     for (let i = 0; i < 9; i++) {

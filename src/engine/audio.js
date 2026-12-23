@@ -323,6 +323,17 @@ export function createAudioEngine(getSettings) {
     },
     syncVolume,
     setBgmTheme,
+    /** Gets tunes ready before they are wanted, and lets go of the ones that are done with. */
+    preload(names) {
+      const keep = new Set([currentTrackId]);
+      for (const name of names) {
+        const track = resolveTrackForTheme(name);
+        if (!track) continue;
+        keep.add(track.id);
+        loadTrackBuffer(track);
+      }
+      for (const id of decodedBuffers.keys()) if (!keep.has(id)) decodedBuffers.delete(id);
+    },
     getActiveTrackId() {
       return currentTrackId;
     },

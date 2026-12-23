@@ -102,6 +102,7 @@ export function createInputManager(options = {}) {
     if (e.pointerType === "touch") {
       setInputMode("touch");
     }
+    onAnyInput(); // sound may start from a click as well as a key
   }
 
   function onGamepadConnected(e) {
@@ -126,6 +127,7 @@ export function createInputManager(options = {}) {
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", clearAll);
   window.addEventListener("pointerdown", onPointerDownGlobal, { passive: true });
+  window.addEventListener("click", onAnyInput); // on a phone only the finished tap counts
   window.addEventListener("gamepadconnected", onGamepadConnected);
   window.addEventListener("gamepaddisconnected", onGamepadDisconnected);
   document.addEventListener("visibilitychange", onVisibilityChange);
@@ -294,6 +296,7 @@ export function createInputManager(options = {}) {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", clearAll);
       window.removeEventListener("pointerdown", onPointerDownGlobal);
+      window.removeEventListener("click", onAnyInput);
       window.removeEventListener("gamepadconnected", onGamepadConnected);
       window.removeEventListener("gamepaddisconnected", onGamepadDisconnected);
       document.removeEventListener("visibilitychange", onVisibilityChange);
