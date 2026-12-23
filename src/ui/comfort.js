@@ -6,8 +6,9 @@ import { drawCast } from "../game/cast.js";
 import { setPlain } from "../game/lettering.js";
 import { totals } from "../game/rewards.js";
 import { cleanPlaces } from "./storage.js";
-import { buttonImg, getHands, sayButton } from "./hands.js";
+import { buttonImg, getHands, sayButton, sayFace } from "./hands.js";
 import { keyName, keysFor } from "./keybinds.js";
+import { padFace, padFor } from "./padbinds.js";
 
 /** The biggest the picture can be. Whole pixels when that is asked for, or when it costs almost nothing. */
 export function fit(width, height, dpr = 1, exact = false) {
@@ -106,9 +107,13 @@ export function moveButtons(settings, changed) {
 }
 
 /* ---------- How to play, for whatever is in his hands ---------- */
-export function howToPlay(binds) {
+export function howToPlay(binds, padbinds = {}) {
   const h = getHands();
   const pad = h === "playstation" || h === "xbox";
+  const padMore = (id) => {
+    const rest = padFor(padbinds, id).slice(1).map((b) => sayFace(padFace(h, b)));
+    return rest.length ? `Also ${rest.join(" or ")}.` : "";
+  };
   const keys = (id) => keysFor(binds, id).map(keyName).join(" or ");
   const row = (action, name, what) => `<div class="how-row">${buttonImg(action)}<div><strong>${name}</strong><span>${what}</span></div></div>`;
   const more = (id) => keysFor(binds, id).slice(1).map(keyName).join(" or ");
@@ -116,8 +121,8 @@ export function howToPlay(binds) {
   return [
     row("move", "Walk and climb", pad ? "The left stick, or the D-pad." : h === "touch" ? "Arrows on the left." : `${keys("left")}, ${keys("right")}. Up and down to climb.`),
     row("jump", "Jump", `Hold it to go higher. ${also("jump", "")}`),
-    row("yowl", "Yowl", `Loud. Some things answer. ${also("yowl", `${h === "xbox" ? "B" : "Circle"} does it too.`)}`),
-    row("dash", "Dash", `He finds this in Duncan. ${also("dash", "So do the shoulder buttons, or flick the right stick.")}`),
+    row("yowl", "Yowl", `Loud. Some things answer. ${also("yowl", padMore("yowl"))}`),
+    row("dash", "Dash", `He finds this in Duncan. ${also("dash", `${padMore("dash")} Or flick the right stick.`)}`),
     h === "touch" ? "" : row("photo", "Take a picture", "Everything holds still for it."),
     row("pause", "Pause", "The map, and the way out."),
     `<p class="results-summary">Down while running slides under things. Sitting still is also allowed.</p>`,

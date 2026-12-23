@@ -3,7 +3,7 @@ import { picture } from "./src/game/sheets.js";
 import { loadLettering } from "./src/game/lettering.js";
 import { addPhoto } from "./src/game/album.js";
 import { closer, CLOSER, createPhoto, drawFrame, FRAMES, look, nextFrame, stepPhoto } from "./src/game/photo.js";
-import { handsFor, pieces, sayButton, setHands, withButtons, buttonImg } from "./src/ui/hands.js";
+import { handsFor, padImg, pieces, sayButton, sayFace, setHands, withButtons, buttonImg } from "./src/ui/hands.js";
 import { applyLook, beginLine, confirmFace, drawSetup, fitStage, hintLine, howToPlay, moveButtons, paintOutside, placeButtons, slotCards } from "./src/ui/comfort.js";
 import { drawCast } from "./src/game/cast.js";
 import { createExtras } from "./src/ui/extras.js";
@@ -96,7 +96,7 @@ import { ghostAt, loadRecords, newRun, openTrail, settleRun, traceRun, writeReco
 import { createResults, drawResults, stepResults } from "./src/game/results.js";
 import { secretHint, SECRETS, secretMissed, secretsFound, stepSecret } from "./src/game/secrets.js";
 import { attachStrays, minutesNow, previously, stepStrays } from "./src/game/strays.js";
-import { fishLeft, keep, keepMedal } from "./src/game/collection.js";
+import { fishLeft, has, keep, keepMedal } from "./src/game/collection.js";
 import { boredNoise, COVER_FOR } from "./src/game/title_life.js";
 import { drawJourney, drawTrailMap } from "./src/game/trail_map.js";
 import { createPace } from "./src/engine/pace.js";
@@ -121,6 +121,7 @@ import {
 import { assistWind, createWorld, hazardHits, stepWorldAfter, stepWorldBefore } from "./src/game/world.js";
 import { abilitiesBefore, cloneLevel, LEVELS, recordContinueTarget, resolveContinueTarget } from "./src/levels/index.js";
 import { ACTIONS, bindKey, keyName, keysFor } from "./src/ui/keybinds.js";
+import { bindPad, canBindPad, padFace, padFor, PAD_ACTIONS } from "./src/ui/padbinds.js";
 import {
   DEFAULT_CAMPAIGN,
   getStorageStatus,
@@ -278,12 +279,12 @@ function updateTitleDeviceHints() {
 /** Whatever he picks up, every button picture on the screen changes to match. */
 let handsShown = false;
 function syncHands() {
-  if (!setHands(handsFor(inputManager.getInputMode(), inputManager.isPlayStation()), save.settings.keybinds) && handsShown) return;
+  if (!setHands(handsFor(inputManager.getInputMode(), inputManager.isPlayStation()), save.settings.keybinds, save.settings.padbinds) && handsShown) return;
   handsShown = true;
   updateTitleDeviceHints();
   pressShown = "";
   if (bannerSaid) els.stageBanner.innerHTML = withButtons(bannerSaid);
-  document.getElementById("how-to-play").innerHTML = howToPlay(save.settings.keybinds);
+  document.getElementById("how-to-play").innerHTML = howToPlay(save.settings.keybinds, save.settings.padbinds);
   if (photo) labelPhoto();
 }
 
@@ -310,7 +311,7 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 function showOverlay(targetEl) {
-  [
+  const menus = [
     els.title,
     els.confirmNew,
     els.extras,
@@ -331,9 +332,10 @@ function showOverlay(targetEl) {
     els.credits,
     els.loading,
     els.pause,
-  ].forEach((el) => {
-    if (el) el.classList.add("hidden");
-  });
+  ];
+  const from = menus.find((el) => el && !el.classList.contains("hidden"));
+  if (from !== targetEl) menuFeel.turned(from, targetEl);
+  for (const el of menus) if (el && el !== targetEl) el.classList.add("hidden");
   if (targetEl) targetEl.classList.remove("hidden");
 }
 
@@ -766,6 +768,7 @@ function rememberTunes(level) {
   audio.preload?.(soon.filter(Boolean));
 }
 
+let skipSeen = false;
 function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) {
   const cs = createCutawayState(eventId, {
     reducedMotion: Boolean(save.settings.reducedMotion),
@@ -787,6 +790,12 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
     persistSave();
   }
 
+  cs.seen = cs.def.passing || has(save, "scenes", `film_${eventId}`);
+  if (skipSeen && has(save, "scenes", `film_${eventId}`)) {
+    cs.skipped = true;
+    completeCutawayOnce(cs, save, persistSave);
+    return;
+  }
   cutawayState = cs;
   mode = "cutaway";
   hideStageBanner();
@@ -859,7 +868,11 @@ function finishCutaway() {
     v.classList.add("hidden");
   }
   inputManager.clearAll();
+  // One long press goes past everything he has already watched, and stops at anything he hasn't.
+  skipSeen = cs.skipped && cs.seen;
+  if (!cs.def.passing && keep(save, "scenes", `film_${cs.eventId}`)) persistSave();
   completeCutawayOnce(cs, save, persistSave);
+  skipSeen = false;
 }
 
 function syncCutawayCaption() {
@@ -2352,7 +2365,7 @@ function updateGame(dt) {
         persistSave();
       }
       // The lantern he starts beside lights quietly.
-      if (state.elapsed > 0.5) {
+      if (state.elapsed > 0.5 && !state.feel.card) {
         spawnFloatingText(popups, cp.x + 8, cp.y - 14, "CHECKPOINT!", "#45e0d0");
         spawnParticles(particles, cp.x + 8, cp.y + 12, "#45e0d0", 9, 80);
         spawnParticles(particles, cp.x + 8, cp.y + 8, "#ffd86b", 6, 60);
@@ -2876,7 +2889,7 @@ function populateLevels() {
   els.levelGrid.innerHTML = "";
   LEVELS.forEach((lvl, idx) => {
     // Every level can be visited; its parts open up once he has been to them.
-    const visit = (sectionIdx, label, className) => {
+    const placeButton = (sectionIdx, label, className) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = className;
@@ -2887,14 +2900,14 @@ function populateLevels() {
     const card = document.createElement("div");
     card.className = "place-card";
     for (const when of ["focusin", "pointerenter"]) card.addEventListener(when, () => lookAtLevel(idx));
-    card.appendChild(visit(0, `<strong>${lvl.name}</strong>`, "card-tile"));
+    card.appendChild(placeButton(0, `<strong>${lvl.name}</strong>`, "card-tile"));
     const parts = document.createElement("div");
     parts.className = "place-parts";
     lvl.sections.forEach((sec, i) => {
-      if (i && save.progress.journal.visitedSections.includes(`${lvl.id}-${sec.index}`)) parts.appendChild(visit(i, sec.name, "place-part"));
+      if (i && save.progress.journal.visitedSections.includes(`${lvl.id}-${sec.index}`)) parts.appendChild(placeButton(i, sec.name, "place-part"));
     });
     if (lvl.levelId === "trees" && save.progress.journal.completedLegs.includes(lvl.id)) {
-      const btn = visit(0, "The Throw", "place-part");
+      const btn = placeButton(0, "The Throw", "place-part");
       const fresh = btn.cloneNode(true);
       fresh.addEventListener("click", () => {
         practiceMode = true;
@@ -2915,6 +2928,15 @@ function populateLevels() {
   });
 }
 
+/** Something he can't have yet shakes its head and says why. */
+function refuse(btn, why) {
+  audio.sfx.uiBack();
+  showSaveNotice(why);
+  btn.classList.remove("is-no");
+  void btn.offsetWidth;
+  btn.classList.add("is-no");
+}
+
 function populateSkins() {
   els.skinsGrid.innerHTML = "";
   Object.values(SKINS).forEach((skin) => {
@@ -2922,15 +2944,17 @@ function populateSkins() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `card-tile${unlocked ? "" : " locked"}${save.settings.skin === skin.id ? " selected" : ""}`;
-    btn.disabled = !unlocked;
+    if (!unlocked) btn.setAttribute("aria-disabled", "true"); // still reachable, so it can say what it wants
     btn.innerHTML = `<canvas class="coat-pic" width="120" height="76" aria-hidden="true"></canvas><strong>${skin.name}</strong><br><small>${unlocked ? (save.settings.skin === skin.id ? "Wearing it" : "Unlocked") : `Unlock: ${skin.unlock}`}</small>`;
     const g = btn.querySelector("canvas").getContext("2d");
     g.imageSmoothingEnabled = false;
     drawCast(g, "smudge", "idle", 1, 60, 74, { scaleX: 1.5, scaleY: 1.5, skin: skin.id });
     btn.addEventListener("click", () => {
+      if (!unlocked) return refuse(btn, `Not yet. ${skin.unlock}.`);
       save.settings.skin = skin.id;
       persistSave();
       populateSkins();
+      els.skinsGrid.querySelector(".selected")?.focus();
     });
     els.skinsGrid.appendChild(btn);
   });
@@ -2974,6 +2998,45 @@ function syncOptionControls() {
 }
 
 let listeningFor = null;
+let listeningPad = null;
+/** The controller's own list, only while there is one to press. */
+function renderPadKeys() {
+  const h = inputManager.isPlayStation() ? "playstation" : "xbox";
+  document.getElementById("pad-part").classList.toggle("hidden", !inputManager.isPadConnected());
+  const list = document.getElementById("pad-list");
+  list.replaceChildren(...PAD_ACTIONS.map((a) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `key-row${listeningPad === a.id ? " is-listening" : ""}`;
+    btn.dataset.action = a.id;
+    btn.innerHTML = `<span>${a.name}</span><kbd>${listeningPad === a.id ? "press a button" : padFor(save.settings.padbinds, a.id).map((b) => padImg(b, h)).join(" ")}</kbd>`;
+    btn.addEventListener("click", () => {
+      listeningPad = a.id;
+      renderPadKeys();
+      document.getElementById("keys-note").textContent = `${a.name}: press the controller button you want. Pause leaves it as it is.`;
+      list.querySelector(`[data-action="${a.id}"]`)?.focus();
+    });
+    return btn;
+  }));
+}
+/** True while a button is being chosen, so it doesn't also do something. */
+function catchPad(pad) {
+  if (!listeningPad) return false;
+  const leave = pad.pausePressed;
+  if (!leave && !canBindPad(pad.padNew)) return true;
+  const action = PAD_ACTIONS.find((a) => a.id === listeningPad);
+  listeningPad = null;
+  let note = "Left as it was.";
+  if (!leave) {
+    save.settings.padbinds = bindPad(save.settings.padbinds, action.id, pad.padNew);
+    persistSave();
+    note = `${action.name} is ${sayFace(padFace(inputManager.isPlayStation() ? "playstation" : "xbox", pad.padNew))} now.`;
+  }
+  renderPadKeys();
+  document.getElementById("keys-note").textContent = note;
+  document.querySelector(`#pad-list [data-action="${action.id}"]`)?.focus();
+  return true;
+}
 function renderKeys(note = "Pick one, then press the key you want.") {
   document.getElementById("keys-note").textContent = note;
   const list = document.getElementById("keys-list");
@@ -3096,6 +3159,7 @@ function stepMenu() {
   if (!menu) return;
   if (mode === "title" && (pad.navX || pad.navY || pad.confirmPressed)) titleState.t0 = titleState.t;
   if (menu === els.checks) checks.watch(pad);
+  if (menu === els.keys && catchPad(pad)) return;
   if (pad.pausePressed || pad.cancelPressed) {
     if (menu === els.pause) resumePlay();
     else if (menu === els.confirmNew) document.getElementById("btn-cancel-new")?.click();
@@ -3121,7 +3185,7 @@ function stepMenu() {
     menuNext = now + (dir !== menuDir ? 380 : 130);
     menuDir = dir;
     const slider = at >= 0 && items[at].type === "range" && dir === side && !(Math.abs(pad.navY) > 0.5);
-    if (items[at]?.tagName === "SELECT" && dir === side && pad.inputMode === "gamepad" && Math.abs(pad.navY) <= 0.5) turnSelect(items[at], dir);
+    if (items[at]?.tagName === "SELECT" && dir === side && Math.abs(pad.navY) <= 0.5) turnSelect(items[at], dir);
     else if (slider) {
       if (pad.inputMode !== "gamepad") return; // the browser already moves it for arrow keys
       items[at][dir > 0 ? "stepUp" : "stepDown"](5);
@@ -3518,16 +3582,21 @@ function bindUI() {
     document.getElementById("btn-keys").focus();
   };
   document.getElementById("btn-keys").addEventListener("click", () => {
+    listeningPad = null;
     renderKeys();
+    renderPadKeys();
     showOverlay(els.keys);
     document.querySelector("#keys-list button").focus();
   });
   document.getElementById("btn-keys-back").addEventListener("click", closeKeys);
   document.getElementById("btn-keys-reset").addEventListener("click", () => {
     listeningFor = null;
+    listeningPad = null;
     save.settings.keybinds = {};
+    save.settings.padbinds = {};
     persistSave();
-    renderKeys("All back to the usual keys.");
+    renderKeys("All back to the usual ones.");
+    renderPadKeys();
   });
   document.getElementById("btn-corrupt-leave").addEventListener("click", () => {
     showOverlay(els.title);
@@ -3560,7 +3629,20 @@ function bindUI() {
   });
   document.getElementById("btn-rumble").addEventListener("click", () => checks.rumble());
   document.getElementById("btn-notes-save").addEventListener("click", () => checks.save());
-  document.getElementById("btn-notes-clear").addEventListener("click", () => checks.clear());
+  // Gone is gone, so it asks: the first press only turns the button into a question.
+  const clearNotes = document.getElementById("btn-notes-clear");
+  let sure = 0;
+  clearNotes.addEventListener("click", () => {
+    if (performance.now() < sure) {
+      sure = 0;
+      checks.clear();
+      clearNotes.textContent = "Cleared";
+      return;
+    }
+    sure = performance.now() + 5000;
+    clearNotes.textContent = "Clear them for good?";
+  });
+  clearNotes.addEventListener("blur", () => { sure = 0; clearNotes.textContent = "Clear the notes"; });
 
   document.getElementById("opt-speed").addEventListener("change", (e) => {
     save.settings.gameSpeed = Number(e.target.value) || 1;

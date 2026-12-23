@@ -5,6 +5,7 @@
  */
 
 import { keysFor } from "../ui/keybinds.js";
+import { padFor } from "../ui/padbinds.js";
 
 export function applyRadialDeadzone(x, y, deadzone = 0.25) {
   const mag = Math.hypot(x, y);
@@ -64,6 +65,7 @@ export function createInputManager(options = {}) {
   let prevHold = false;
   let prevPhoto = false;
   let prevEnter = false;
+  let padDown = new Set();
   let sony = false;
   let padConnected = false;
   let activePad = null;
@@ -272,6 +274,7 @@ export function createInputManager(options = {}) {
     let holdHeld = false;
     let photoHeld = keys.has("KeyF") && !Object.values(s.keybinds || {}).includes("KeyF");
 
+    let padNew = null;
     padConnected = false;
     activePad = null;
     const pads = typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : [];
@@ -306,13 +309,16 @@ export function createInputManager(options = {}) {
       if (pressed(15)) { moveX = 1; padActive = true; }
       if (pressed(12)) { moveY = -1; padActive = true; }
       if (pressed(13)) { moveY = 1; padActive = true; }
-      if (pressed(0)) { jumpHeld = true; confirmHeld = true; padActive = true; }
-      if (pressed(1)) { yowlHeld = true; cancelHeld = true; padActive = true; }
-      if (pressed(2)) { yowlHeld = true; padActive = true; }
-      if (pressed(3) || pressed(4) || pressed(5) || pressed(6) || pressed(7)) {
-        dashHeld = true;
-        padActive = true;
-      }
+      const now = new Set(b.map((_, i) => i).filter(pressed));
+      padNew = [...now].find((i) => !padDown.has(i)) ?? null;
+      padDown = now;
+      const does = (id) => padFor(s.padbinds, id).some(pressed);
+      if (does("jump")) { jumpHeld = true; padActive = true; }
+      if (does("yowl")) { yowlHeld = true; padActive = true; }
+      if (does("dash")) { dashHeld = true; padActive = true; }
+      // In a menu the bottom button always chooses and the right one always goes back.
+      if (pressed(0)) { confirmHeld = true; padActive = true; }
+      if (pressed(1)) { cancelHeld = true; padActive = true; }
       if (pressed(10)) { photoHeld = true; padActive = true; }
       if (pressed(8)) { holdHeld = true; pauseHeld = true; padActive = true; }
       if (pressed(9) || pressed(17)) { pauseHeld = true; padActive = true; }
@@ -350,6 +356,7 @@ export function createInputManager(options = {}) {
       pause: pauseHeld,
       cancel: cancelHeld,
       padConnected,
+      padNew,
       isPlayStation: isPlayStationController(activePad),
       inputMode,
       // In a menu the arrows are always arrows, whatever he has done to the keys for playing.

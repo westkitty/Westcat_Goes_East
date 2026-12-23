@@ -4,6 +4,7 @@
  */
 import { sway as nod } from "./sway.js";
 import { drawBark } from "./bark.js";
+import { drawBird } from "./small_birds.js";
 import { box, hash, poly } from "./pieces.js";
 
 const INK = "#1c1626";
@@ -258,14 +259,7 @@ function birds(ctx, m, x, y, t, amount) {
   for (let i = 0; i < 5; i++) {
     const bx = wrap(i * 143 + t * (26 + i * 5), 760) - 60;
     const by = 46 + i * 15 + Math.sin(t * 2 + i) * 6;
-    const f = Math.sin(t * 11 + i * 2) * 4;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(bx - 7, by - f);
-    ctx.lineTo(bx, by);
-    ctx.lineTo(bx + 7, by - f);
-    ctx.stroke();
+    drawBird(ctx, bx, by, { flying: 1, t, seed: i });
   }
   ctx.globalAlpha = 1;
 }

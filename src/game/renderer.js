@@ -412,6 +412,12 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.fillStyle = "#17141d";
     ctx.fillRect(sx + 3, sy + 3, 10, 1);
     ctx.fillRect(sx + 3, sy + 6, 8, 1);
+    // Three dots over the post he's reading. Drawn with the post, so they go behind him.
+    if (state.entrance || state.photo || Math.abs(player.x - s.x) >= 75) continue;
+    ctx.fillStyle = "#1a1730";
+    ctx.fillRect(sx + 1, sy - 12, 15, 7);
+    ctx.fillStyle = "#45e0d0";
+    for (let i = 0; i < 3; i++) ctx.fillRect(sx + 3 + i * 4, sy - 10, 3, 3);
   }
 
   drawStrays(ctx, state, cam, elapsed, vw);
@@ -746,13 +752,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.globalAlpha = 0; // once to see how wide it is
     for (const q of said) tw += q.action ? drawButton(ctx, q.action, 0, 0) + 4 : wide(q);
     ctx.globalAlpha = 1;
-    // Words go along the top with all the others. Three dots over the post say who is talking.
+    // Words go along the top with all the others.
     const bx = Math.round((vw - tw) * 0.5);
     const by = Math.round(Math.max(32, (state.wordsEnd?.() || 0) + 4));
-    ctx.fillStyle = "#1a1730";
-    ctx.fillRect(sx + 1, sy - 12, 15, 7);
-    ctx.fillStyle = "#45e0d0";
-    for (let i = 0; i < 3; i++) ctx.fillRect(sx + 3 + i * 4, sy - 10, 3, 3);
     ctx.fillStyle = "rgba(12, 18, 34, 0.94)";
     ctx.fillRect(bx, by, Math.round(tw), 20);
     ctx.strokeStyle = "#45e0d0";

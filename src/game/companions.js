@@ -9,6 +9,7 @@
  *   patterns legible so Smudge causes the outcome.
  */
 
+import { readingTime } from "../ui/reading.js";
 import { drawCast } from "./cast.js";
 import { FLOAT, footY, standX, surfaceUnder } from "./placement.js";
 
@@ -53,7 +54,7 @@ export function updateCompanions(state, dt, onCue = null) {
       const up = (state.input?.moveY || 0) < -0.5;
       const beside = Math.abs(player.x + player.w * 0.5 - standX(c)) < 44 && Math.abs(player.y + player.h - footY(c)) < 60;
       if (up && !c.askedLast && beside && player.onGround && c.line && !(state.companionCueTimer > 0) && onCue) {
-        state.companionCueTimer = c.duration || 4.8;
+        state.companionCueTimer = readingTime(c.line, c.duration || 4.8);
         onCue({ who: c.who, speaker: c.speaker || COMPANION_PROFILES[c.who]?.name || c.who, line: c.line, audioCueText: "" });
       }
       c.askedLast = up;
@@ -74,7 +75,7 @@ export function updateCompanions(state, dt, onCue = null) {
         state.saveRef.progress.campaign.graffitiTagged = true;
         if (typeof state.persistSaveFn === "function") state.persistSaveFn();
       }
-      state.companionCueTimer = c.duration || 4.8;
+      state.companionCueTimer = readingTime(c.line, c.duration || 4.8);
       if (onCue) {
         onCue({
           who: c.who,

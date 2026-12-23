@@ -3,6 +3,7 @@
  * state), notice boards that know how it is going, posters in the office, where the Fairy has
  * got to with his house, a friend at the edge of the picture, and what people say about it all.
  */
+import { readingTime } from "../ui/reading.js";
 import { isPlatformSolid } from "../engine/physics.js";
 import { drawCast } from "./cast.js";
 import { deed, didIt } from "./deeds.js";
@@ -134,7 +135,7 @@ export function stepStrays(state, dt, say, { sfx, campaign, keep }) {
   stepPeek(state, dt);
   if (state.companionCueTimer > 0) return;
   const speak = (cue, seconds) => {
-    state.companionCueTimer = seconds;
+    state.companionCueTimer = readingTime(cue.line, seconds);
     say(cue);
   };
   for (const it of level.lost || []) {

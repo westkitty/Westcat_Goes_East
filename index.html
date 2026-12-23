@@ -17,7 +17,6 @@
       <video id="title-clip" class="title-clip hidden" muted playsinline preload="none" aria-hidden="true"></video>
       <button id="press-on" type="button" class="press-on hidden"><span id="press-on-key" class="press-key" aria-hidden="true">✕</span><span id="press-on-word">Next</span></button>
       <div id="sticker-note" class="sticker-note hidden" role="status"><canvas width="144" height="84" aria-hidden="true"></canvas><span></span></div>
-      <canvas id="saved-paw" class="saved-paw hidden" width="32" height="32" aria-hidden="true"></canvas>
       <div id="song-chip" class="song-chip hidden" aria-live="off"></div>
       <div id="save-notice" class="save-notice hidden" role="status" aria-live="polite"></div>
       <!-- Everything anybody says goes along the top. The floor belongs to the cat. -->
@@ -35,6 +34,7 @@
           <div id="hud-buffs" class="hud-buffs"></div>
         </div>
         <div class="hud-group hud-right">
+          <canvas id="saved-paw" class="saved-paw hidden" width="32" height="32" aria-hidden="true"></canvas>
           <span id="hud-coins" class="hud-pill hud-gold"><span class="px-icon px-fish" aria-hidden="true"></span><span id="hud-coins-val">0</span></span>
           <span id="hud-score" class="hud-pill hud-minimal-hide">SCORE 0</span>
           <span id="hud-timer" class="hud-pill hud-minimal-hide">0:00</span>
@@ -279,8 +279,8 @@
               <button id="btn-buttons" type="button" class="btn btn-secondary">Move them</button>
             </div>
             <div class="opt-row">
-              <span>Keyboard</span>
-              <button id="btn-keys" type="button" class="btn btn-secondary">Choose keys</button>
+              <span>Keys and controller buttons</span>
+              <button id="btn-keys" type="button" class="btn btn-secondary">Choose them</button>
             </div>
             <p class="opt-group">Play it your way. Nothing below is held against you.</p>
             <label class="opt-row">
@@ -372,6 +372,7 @@
           </div>
           <p id="keys-note" class="results-summary" role="status" aria-live="polite">Pick one, then press the key you want.</p>
           <div id="keys-list" class="keys-list"></div>
+          <div id="pad-part" class="hidden"><p class="opt-group">Controller</p><div id="pad-list" class="keys-list"></div></div>
           <div class="menu-actions" style="margin-top:12px;">
             <button id="btn-keys-reset" type="button" class="btn btn-secondary">Put them all back</button>
           </div>

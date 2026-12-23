@@ -185,17 +185,51 @@ function salmonFront(ctx, m, x, y, t, state) {
     g.addColorStop(0, "rgba(70, 158, 172, 0.92)");
     g.addColorStop(1, "rgba(22, 74, 100, 0.98)");
     ctx.fillStyle = g;
-    ctx.fillRect(Math.round(px), Math.round(py), Math.ceil(w) + 1, VH);
-    box(ctx, "#eafbff", px, py, w, 3);
+    // It bends over a lip as it comes to the edge. The bed it runs over is a step down the first stone.
+    const lip = i ? 26 : 0;
+    ctx.beginPath();
+    ctx.moveTo(px + w + 1, py);
+    ctx.lineTo(px + lip, py);
+    if (lip) {
+      ctx.bezierCurveTo(px + 9, py + 1, px - 1, py + 7, px - 3, py + 20);
+      ctx.lineTo(px - 9, VH);
+    } else ctx.lineTo(px, VH);
+    ctx.lineTo(px + w + 1, VH);
+    ctx.fill();
+    for (let k = 0; k < w; k += 6) {
+      const from = Math.max(k, lip);
+      if (from < k + 6) box(ctx, "#eafbff", px + from, py + Math.round(Math.sin((k + sx) * 0.07 + t * 3.2)), Math.min(k + 6, w) - from, 3);
+    }
     for (let k = 0; k < w / 22; k++) {
       const run = wrap(k * 22 - t * 74 - i * 9, w);
       box(ctx, k % 3 ? "#a9dbe4" : "#eafbff", px + run, py + 5 + (k % 5) * 9, 12 + (k % 3) * 6, 2);
     }
     if (!i) return;
     const drop = s.steps[i - 1][1] - sy;
-    box(ctx, "#cfeef5", px - 14, py, 16, drop + 5);
-    for (let k = 0; k < 6; k++) box(ctx, k % 2 ? "#ffffff" : "#8fccd8", px - 13 + k * 2.6, py + wrap(t * 90 + k * 13, drop + 2), 2, 8);
-    for (let k = 0; k < 5; k++) box(ctx, "#ffffff", px - 22 + k * 6 + Math.sin(t * 9 + k) * 2, py + drop - 3 - Math.abs(Math.sin(t * 7 + k * 2)) * 7, 5, 4);
+    // Strands of it coming over, each at its own pace, following the same curve.
+    ctx.lineCap = "round";
+    for (let k = 0; k < 9; k++) {
+      const in_ = 24 - k * 3.1;
+      ctx.strokeStyle = ["#ffffff", "#a9dbe4", "#dff5fa"][k % 3];
+      ctx.lineWidth = k % 3 ? 2 : 3;
+      ctx.setLineDash([9 + (k % 4) * 4, 5 + (k % 3) * 2]);
+      ctx.lineDashOffset = -t * (62 + (k % 4) * 9) - k * 11;
+      ctx.beginPath();
+      ctx.moveTo(px + in_ + 10, py + 1 + k * 0.7);
+      ctx.bezierCurveTo(px + in_ * 0.55, py + 2 + k * 0.7, px + in_ * 0.3 - 4, py + 8, px + in_ * 0.42 - 9, py + drop + 5);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    // Where it lands: foam piling up and washing back down the step below.
+    for (let k = 0; k < 9; k++) {
+      const u = wrap(t * (0.7 + hash(k) * 0.5) + hash(k * 5), 1);
+      ctx.fillStyle = k % 2 ? "#ffffff" : "#d3eef4";
+      ctx.globalAlpha = 1 - u * u;
+      ctx.beginPath();
+      ctx.arc(Math.round(px - 2 - u * 46), Math.round(py + drop + 1 - Math.sin(u * Math.PI) * (4 + hash(k * 3) * 8)), 5 - u * 2.6, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   });
   // The one he has just landed on.
   m.backs ??= [];

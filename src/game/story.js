@@ -5,6 +5,7 @@
  *   voices     somebody says something as he goes by
  * Words and places only. Nothing here is solid, scored or needed.
  */
+import { readingTime } from "../ui/reading.js";
 import { drawCoworker } from "../lab/draw.js";
 import { isPlatformSolid } from "../engine/physics.js";
 import { box, hash } from "./pieces.js";
@@ -117,7 +118,7 @@ export function stepStory(state, dt, say) {
   const busy = state.companionCueTimer > 0;
   const speak = (it, cue, seconds) => {
     it.told = true;
-    state.companionCueTimer = seconds;
+    state.companionCueTimer = readingTime(cue.line, seconds);
     say(cue);
   };
   for (const s of level.sightings || []) {

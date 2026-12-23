@@ -3,6 +3,7 @@
  * or a thumb. Whatever he touches next, every picture on the screen changes with it.
  */
 import { keyName, keysFor } from "./keybinds.js";
+import { padFace, padFor } from "./padbinds.js";
 
 const INK = "#1c1626";
 const PAD = {
@@ -16,30 +17,32 @@ const FIXED = { back: "Esc", confirm: "Enter", photo: "F", move: "← →" };
 
 let hands = "keys"; // "playstation" | "xbox" | "keys" | "touch"
 let binds = {};
+let pads = {};
 export const getHands = () => hands;
 /** True when something changed, so whoever asked can redraw. */
-export function setHands(next, keybinds = {}) {
-  const same = next === hands && JSON.stringify(keybinds) === JSON.stringify(binds);
+export function setHands(next, keybinds = {}, padbinds = {}) {
+  const same = next === hands && JSON.stringify([keybinds, padbinds]) === JSON.stringify([binds, pads]);
   hands = next;
   binds = keybinds;
+  pads = padbinds;
   return !same;
 }
 export const handsFor = (mode, isPlayStation) => (mode === "gamepad" ? (isPlayStation ? "playstation" : "xbox") : mode === "touch" ? "touch" : "keys");
 
 /** What is on the button: a shape, a letter, a key. */
 export function faceOf(action, h = hands, b = binds) {
-  if (PAD[h]) return PAD[h][action] || "";
+  if (PAD[h]) return ["jump", "yowl", "dash"].includes(action) ? padFace(h, padFor(pads, action)[0]) : PAD[h][action] || "";
   if (h === "touch") return THUMB[action] || "";
   return FIXED[action] || keyName(keysFor(b, action)[0] || "");
 }
-export const sayButton = (action, h = hands) => SAID[faceOf(action, h)] || faceOf(action, h);
+export const sayFace = (face) => SAID[face] || face;
+export const sayButton = (action, h = hands) => sayFace(faceOf(action, h));
 
 const narrow = (text) => Math.max(14, text.length * 7 + 8);
 const round = (face, h) => Boolean(PAD[h]) && (Boolean(TINT[face]) || face === "stick"); // a keyboard has an X as well
 const widthOf = (face, h) => (round(face, h) ? 14 : narrow(face));
 /** Drawn 14 pixels high with its left edge at x. Returns how wide it was. */
-export function drawButton(ctx, action, x, y, h = hands) {
-  const face = faceOf(action, h);
+export function drawButton(ctx, action, x, y, h = hands, face = faceOf(action, h)) {
   const w = widthOf(face, h);
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
@@ -79,8 +82,8 @@ export function drawButton(ctx, action, x, y, h = hands) {
 
 const drawn = new Map();
 /** The same picture for a page of words. */
-export function buttonImg(action, h = hands) {
-  const face = faceOf(action, h);
+export const padImg = (button, h) => buttonImg("", h, padFace(h, button));
+export function buttonImg(action, h = hands, face = faceOf(action, h)) {
   const key = `${h}|${face}`;
   if (!drawn.has(key)) {
     const c = document.createElement("canvas");
@@ -88,10 +91,10 @@ export function buttonImg(action, h = hands) {
     c.height = 42;
     const g = c.getContext("2d");
     g.scale(3, 3);
-    drawButton(g, action, 0, 0, h);
+    drawButton(g, action, 0, 0, h, face);
     drawn.set(key, c.toDataURL());
   }
-  return `<img class="hand" src="${drawn.get(key)}" alt="${sayButton(action, h)}">`;
+  return `<img class="hand" src="${drawn.get(key)}" alt="${sayFace(face)}">`;
 }
 
 /** "Hold Jump to go higher" as pieces: words, and the buttons that belong in front of them. */

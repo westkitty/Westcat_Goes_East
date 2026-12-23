@@ -539,6 +539,15 @@ function planks(ctx, art, p, x, y) {
 
 function wood(ctx, p, x, y, art) {
   if (planks(ctx, art, p, x, y)) return;
+  if (p.h > 40) {
+    // A fallen log you can walk on: bark down the side, moss along the top.
+    drawBark(ctx, art, x, p.w, y + 6, Math.min(380, y + p.h), y);
+    box(ctx, INK, x - 2, y - 1, p.w + 4, 10);
+    box(ctx, "#5f8f3a", x, y, p.w, 7);
+    box(ctx, "#a7d05a", x, y, p.w, 2);
+    for (let i = 0; i * 14 < p.w - 8; i++) box(ctx, "#5f8f3a", x + 3 + i * 14 + (hash(p.x + i) * 6), y + 7, 5, 2 + hash(p.x + i * 3) * 6);
+    return;
+  }
   slab(ctx, x, y, p.w, Math.min(p.h, 400), ["#4b3225", "#9a6c47", "#d6a873"]);
   for (let i = 0; i * 34 < p.w - 20; i++) box(ctx, "#6e4b36", x + 10 + i * 34, y + 6 + (i % 2) * 4, 18, 2);
 }

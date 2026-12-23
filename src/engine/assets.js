@@ -13,19 +13,19 @@ export const SKINS = {
   moonlight: {
     id: "moonlight",
     name: "Moonlight Mist",
-    unlock: "Clear Level 1",
+    unlock: "Get out of the office",
     filter: "hue-rotate(185deg) saturate(1.1) brightness(1.05)",
   },
   sunset: {
     id: "sunset",
     name: "Amber Dawn",
-    unlock: "Collect 30 Fish Treats",
+    unlock: "Collect 30 fish",
     filter: "sepia(0.32) saturate(1.4) hue-rotate(-14deg)",
   },
   astral: {
     id: "astral",
     name: "Astral Guardian",
-    unlock: "Defeat Crystalline Owl",
+    unlock: "Get past the Owl",
     filter: "hue-rotate(250deg) saturate(1.3) contrast(1.06)",
   },
   smores: {

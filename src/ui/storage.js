@@ -7,6 +7,7 @@
 import { normalizeInterlude } from "../interludes/saved.js";
 import { ALL_SECRETS } from "../game/secrets.js";
 import { cleanBinds } from "./keybinds.js";
+import { cleanPadBinds } from "./padbinds.js";
 import { createEmptyFairies, normalizeFairies } from "../game/fairies.js";
 import { normalizeLeft } from "../game/left_behind.js";
 import { createEmptyJournal, normalizeJournal } from "../game/journal.js";
@@ -58,6 +59,7 @@ export const DEFAULT_SAVE = {
     captionBg: true,
     skin: "classic",
     keybinds: {},
+    padbinds: {},
     touchControls: "auto",
     detail: "auto", // how much dressing: auto, full, light
     lateNight: false, // loud and quiet brought closer together
@@ -130,6 +132,7 @@ function mergeSettings(raw) {
   const s = { ...DEFAULT_SAVE.settings, ...(assistMode ? { freeFalls: true, softWind: true, longSafety: true } : {}), ...rest };
   s.gameSpeed = [1, 0.85, 0.7].includes(Number(s.gameSpeed)) ? Number(s.gameSpeed) : 1;
   s.keybinds = cleanBinds(s.keybinds);
+  s.padbinds = cleanPadBinds(s.padbinds);
   s.touchControls = ["auto", "always", "off"].includes(s.touchControls) ? s.touchControls : "auto";
   s.detail = ["auto", "full", "light"].includes(s.detail) ? s.detail : "auto";
   s.brightness = clampInt(s.brightness, 70, 140, 100);

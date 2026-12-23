@@ -9,6 +9,7 @@ import { wallInReach } from "./gimmicks.js";
 import { drawDrip, drawFoam } from "./effects.js";
 import { hop } from "./feel.js";
 import { drawHeron, inked } from "./ink.js";
+import { drawBird } from "./small_birds.js";
 import { box, hash, poly, standArt } from "./pieces.js";
 import { backPieces, drawLowBar, frontPieces } from "./set_pieces.js";
 import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
@@ -724,11 +725,8 @@ const behind = {
     m.u += ((f || soon ? 1 : 0) - m.u) * 0.07;
     for (let i = 0; i < 6; i++) {
       const up = m.u * (50 + i * 16);
-      const px = x + i * 13 - 36 + m.u * Math.sin(t * 1.4 + i * 2) * 40;
-      const py = y - 34 - up;
-      box(ctx, INK, px, py, 8, 5);
-      box(ctx, PAPER, px + 2, py + 2, 3, 3);
-      if (m.u > 0.1) box(ctx, INK, px + 1, py - 4 + Math.sin(t * 26 + i) * 5, 6, 3);
+      const px = x + i * 15 - 36 + ((i * 7) % 5) + m.u * Math.sin(t * 1.4 + i * 2) * 40;
+      drawBird(ctx, px, y - 26 - up, { flying: m.u, facing: m.u > 0.1 ? Math.sign(Math.cos(t * 1.4 + i * 2)) || 1 : i % 3 ? 1 : -1, t, seed: i });
     }
   },
   leaf(ctx, m, x, y, t) {

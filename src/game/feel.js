@@ -271,6 +271,14 @@ function drawCard(ctx, card, vh, reducedMotion) {
     ctx.fillStyle = color;
     ctx.fillText(value, tx, ty);
   };
+  // A soft dark band behind it, so it reads over anything.
+  const rows = 46 + (card.why ? 24 : 0) + (card.note ? 20 : 0);
+  const band = ctx.createLinearGradient(0, 0, 500, 0);
+  band.addColorStop(0, "rgba(20, 16, 34, 0.62)");
+  band.addColorStop(0.62, "rgba(20, 16, 34, 0.4)");
+  band.addColorStop(1, "rgba(20, 16, 34, 0)");
+  ctx.fillStyle = band;
+  ctx.fillRect(0, y - 40, 500, rows + 40);
   text(named(36), card.title, x, y, "#fff3cf");
   ctx.fillStyle = "#1a1730";
   ctx.fillRect(x - 2, y + 10, Math.round(182 * inT) + 4, 7);
