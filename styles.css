@@ -1050,6 +1050,11 @@ h2 {
   image-rendering: pixelated;
 }
 
+/* A film comes up out of the last picture of the game instead of cutting to it. */
+.cutaway-screen .cutaway-video:not(.hidden) { animation: film-in 260ms ease-out; }
+@keyframes film-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cutaway-screen .cutaway-video:not(.hidden) { animation: none; } }
+
 .cutaway-bar {
   position: relative;
   z-index: 5;

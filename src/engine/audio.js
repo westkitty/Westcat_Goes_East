@@ -120,8 +120,7 @@ export function createAudioEngine(getSettings) {
     }
   }
 
-  function getCurrentPlaybackOffset() {
-    const track = MUSIC_TRACKS[currentTrackId];
+  function getCurrentPlaybackOffset(track = MUSIC_TRACKS[currentTrackId]) {
     if (!track) return 0;
     if (ctx && currentSource) {
       const elapsed = Math.max(0, ctx.currentTime - currentStartTime);
@@ -139,7 +138,25 @@ export function createAudioEngine(getSettings) {
   }
 
   /** `melt` is how long the old tune takes to leave, in seconds. */
-  function stopCurrentMusic(saveOffset = false, melt = 0.4) {
+  /**
+   * How long to wait so the next song's bar lands on this one's. `offset` is where the next one comes in.
+   * Bosses can't wait for a bar, so they take the next beat.
+   */
+  function untilTogether(track, offset, quick) {
+    const old = MUSIC_TRACKS[playingId];
+    if (!old || !currentSource || !old.bpm || !track.bpm) return 0;
+    const many = quick ? 1 : 4;
+    const bar = (many * 60) / old.bpm;
+    const gone = (getCurrentPlaybackOffset(old) - (old.first || 0)) % bar;
+    const left = (bar - gone) % bar;
+    const own = (many * 60) / track.bpm;
+    const pickup = (((track.first || 0) - offset) % own + own) % own; // the new one's own way to its first beat
+    let wait = left - pickup;
+    while (wait < 0) wait += bar;
+    return wait;
+  }
+
+  function stopCurrentMusic(saveOffset = false, melt = 0.4, from = 0) {
     if (saveOffset && currentTrackId !== "none") {
       savedOffsets.set(currentTrackId, getCurrentPlaybackOffset());
     }
@@ -147,9 +164,10 @@ export function createAudioEngine(getSettings) {
       try {
         currentSource.onended = null;
         const [src, fade] = [currentSource, currentFade];
+        const then = Math.max(ctx.currentTime, from);
         fade.gain.cancelScheduledValues(ctx.currentTime);
-        fade.gain.setTargetAtTime(0, ctx.currentTime, melt / 5);
-        src.stop(ctx.currentTime + melt);
+        fade.gain.setTargetAtTime(0, then, melt / 5);
+        src.stop(then + melt);
       } catch {
         // Already stopped
       }
@@ -196,7 +214,9 @@ export function createAudioEngine(getSettings) {
     const c = ensureContext();
     if (!c || !musicGain) return;
     const joining = Boolean(currentSource);
-    stopCurrentMusic(false, melt);
+    const wait = joining ? untilTogether(track, offset, melt < 1) : 0;
+    const then = c.currentTime + wait;
+    stopCurrentMusic(false, melt, then);
 
     const src = c.createBufferSource();
     src.buffer = buffer;
@@ -208,15 +228,15 @@ export function createAudioEngine(getSettings) {
     const safeOffset = Math.max(src.loopStart, Math.min(offset, src.loopEnd - 0.1));
 
     const fade = c.createGain();
-    fade.gain.setValueAtTime(0.0001, c.currentTime);
-    fade.gain.linearRampToValueAtTime(track.gain ?? 1, c.currentTime + (joining ? melt * 0.7 : 0.25));
+    fade.gain.setValueAtTime(0.0001, then);
+    fade.gain.linearRampToValueAtTime(track.gain ?? 1, then + (joining ? melt * 0.7 : 0.25));
     src.connect(fade);
     fade.connect(musicGain);
     currentFade = fade;
-    src.start(0, safeOffset);
+    src.start(then, safeOffset);
     currentSource = src;
     playingId = track.id;
-    currentStartTime = c.currentTime;
+    currentStartTime = then;
     currentStartOffset = safeOffset;
     syncVolume();
   }
@@ -305,6 +325,7 @@ export function createAudioEngine(getSettings) {
     mouth.frequency.setValueAtTime(voice.mouth * 0.7, now);
     mouth.frequency.linearRampToValueAtTime(voice.mouth * 1.25, now + seconds * 0.4);
     mouth.frequency.linearRampToValueAtTime(voice.mouth * 0.7, now + seconds);
+    g.gain.value = 0.0001; // or the first sample gets through at full
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(voice.loud * 2.4, now + 0.014);
     g.gain.exponentialRampToValueAtTime(0.0001, now + seconds);

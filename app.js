@@ -92,6 +92,7 @@ import {
 import { drawLookoutCard, drawPolaroidCard, stillEventFor, toldBy } from "./src/game/level_stills.js";
 import { CURTAIN_NOISE } from "./src/game/curtains.js";
 import { createPilot, GIVE_UP, steer } from "./src/game/one_button.js";
+import { lightOf } from "./src/engine/films.js";
 import { stepHangs } from "./src/game/hang.js";
 import { arrive, closeness, drawEntrance, leanIn, metKey, readyForEntrance, startEntrance, stepArrival, stepEntrance } from "./src/game/staging.js";
 import { ghostAt, loadRecords, newRun, openTrail, settleRun, traceRun, writeRecords } from "./src/game/records.js";
@@ -818,7 +819,7 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
 
   const v = els.cutawayVideo;
   if (!cs.fallbackMode && cs.def.kind === "video" && v) {
-    v.src = cs.def.src;
+    v.src = lightOf(cs.def.src);
     rollFilm(cs, v);
   } else {
     v?.classList.add("hidden");
@@ -832,7 +833,12 @@ function rollFilm(cs, v) {
   v.volume = Math.max(0, Math.min(1, (save.settings.volume ?? 0.65) * (save.settings.dialogueVolume ?? 1.0) * filmTrim(cs.def.src)));
   v.classList.remove("hidden");
   const fail = () => {
-    if (cutawayState === cs) activateCutawayFallback(cs);
+    if (cutawayState !== cs) return;
+    if (cs.original || lightOf(cs.def.src) === cs.def.src) return activateCutawayFallback(cs);
+    // The small copy wouldn't play. The original might.
+    cs.original = true;
+    v.src = cs.def.src;
+    rollFilm(cs, v);
   };
   v.onerror = fail;
   v.onended = () => audio.duckForDialogue(false);
@@ -1668,8 +1674,8 @@ function playStamp(then) {
     return;
   }
   const v = els.stampVideo;
-  v.src = "./assets/media/stamp.mp4";
-  v.volume = Math.max(0, Math.min(1, save.settings.volume ?? 0.65));
+  v.src = lightOf("./assets/media/stamp.mp4");
+  v.volume = Math.max(0, Math.min(1, (save.settings.volume ?? 0.65) * filmTrim("stamp.mp4")));
   v.muted = Boolean(save.settings.muted);
   v.onended = () => leaveStamp();
   v.onerror = () => leaveStamp(true);
@@ -2836,7 +2842,7 @@ function stepTitleClip() {
   const m = seen[Math.floor(Math.random() * seen.length)];
   const v = els.titleClip;
   v.muted = true;
-  v.src = `./assets/media/moments/${m.id}.mp4`;
+  v.src = lightOf(`./assets/media/moments/${m.id}.mp4`);
   v.onended = stopTitleClip;
   v.onerror = () => {
     if (!v.src) return;
@@ -3806,3 +3812,7 @@ async function init() {
 }
 
 init();
+// Playing with no connection: on the real page only, or when asked for by name on this machine.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || new URLSearchParams(location.search).has("offline"))) {
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}

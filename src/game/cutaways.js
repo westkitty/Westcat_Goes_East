@@ -24,9 +24,9 @@ export const CUTAWAY_EVENTS = {
       { start: 9.0, end: 12.0, imgId: "still_start_03" },
     ],
     captions: [
-      { start: 0.3, end: 3.4, speaker: "Human", text: "Smudge, this isn't really appropriate." },
-      { start: 3.5, end: 6.2, speaker: "Human", text: "We have the shareholders' meeting." },
-      { start: 6.4, end: 10.2, speaker: "Human", text: "This isn't really the time to go on an adventure, even if you're bored." },
+      // Timed against the voice itself, which is quick and has finished by six seconds.
+      { start: 0.1, end: 3.0, speaker: "Human", text: "Smudge, this isn't really appropriate. We have the shareholders' meeting." },
+      { start: 3.0, end: 7.0, speaker: "Human", text: "This isn't really the time to go on an adventure, even if you're bored." },
       { start: 10.2, end: 12.0, speaker: "", text: "[Water glass tips — Smudge drops onto the office floor]" },
     ],
   },
@@ -44,9 +44,9 @@ export const CUTAWAY_EVENTS = {
       { start: 7.0, end: 10.0, imgId: "still_after_l1_03" },
     ],
     captions: [
-      { start: 1.2, end: 3.2, speaker: "Human", text: "I'm sure he'll be back any minute." },
-      { start: 4.4, end: 5.9, speaker: "Human", text: "This isn't like him." },
-      { start: 7.2, end: 8.3, speaker: "Human", text: "Mostly." },
+      { start: 1.3, end: 3.8, speaker: "Human", text: "I'm sure he'll be back any minute." },
+      { start: 4.6, end: 6.4, speaker: "Human", text: "This isn't like him." },
+      { start: 7.0, end: 8.8, speaker: "Human", text: "Mostly." },
     ],
   },
   ev_l2_search_collapse: {
@@ -161,8 +161,14 @@ export const EXTRAS_SEARCH_SHORT_CLIPS = [
   "./assets/media/business/10_boardwalk_4s.mp4",
 ];
 
-/** Their films were made at very different loudness. This much of each keeps the four of them level. */
-const TRIM = { "04_wooden": 0.34, "09_owl2": 0.42, "07_struggling": 0.55, "08_owl1": 0.73 };
+/**
+ * The films were made at very different loudness. This much of each keeps them level: measured
+ * (LUFS, the whole film), and brought down to -22.5. The two quietest are quieter than that already.
+ */
+const TRIM = {
+  "04_wooden": 0.28, "09_owl2": 0.36, "07_struggling": 0.46, "08_owl1": 0.62, "06_scrambling": 0.76, "10_boardwalk": 0.78,
+  "05_storm": 0.83, after_L1: 0.83, "stamp.mp4": 0.94,
+};
 export const filmTrim = (src = "") => Object.entries(TRIM).find(([name]) => src.includes(name))?.[1] ?? 1;
 
 export function getActiveCaption(eventDef, t) {

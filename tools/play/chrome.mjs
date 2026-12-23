@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const PORT = process.argv[2] || 8792;
+export const PORT = process.argv[2] || 8792;
 export const OUT = process.argv[3] || path.join(os.tmpdir(), "westcat-story");
 fs.mkdirSync(OUT, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "westcat-chrome-"));

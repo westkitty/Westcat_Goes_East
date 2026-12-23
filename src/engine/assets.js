@@ -65,6 +65,8 @@ function bakeSkinCanvas(baseImg, filterStr) {
   return c;
 }
 
+/** Nice to have. The game says something else, or nothing, where one of these would have been. */
+const DECORATION = /^(ss_(postcard|view|mw_card|lookout|left)_|spark_biz_|still_)/;
 const IMAGE_KINDS = new Set(["spritesheet", "tileset", "background", "ui", "still"]);
 
 /** Loads group by group. `need(level)` resolves once that level can be drawn; a failed group can be asked for again. */
@@ -76,7 +78,12 @@ function createGroupLoader(manifest, images, meta) {
     if (!loading.has(n)) {
       const wanted = entries.filter(([id]) => groupOf(id) === n && !images[id]);
       const job = Promise.all(wanted.map(async ([id, entry]) => {
-        images[id] = await loadImage(`./${entry.path}`);
+        try {
+          images[id] = await loadImage(`./${entry.path}`);
+        } catch (err) {
+          if (!DECORATION.test(id)) throw err;
+          return; // a postcard short. It is asked for again next time
+        }
         meta[id] = entry.data || entry;
       })).then(() => loaded.add(n));
       job.catch(() => loading.delete(n));

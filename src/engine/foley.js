@@ -78,6 +78,7 @@ export function createFoley(ctx, out) {
   const at = (when = 0) => ctx.currentTime + when;
   const envelope = (t, loud, rise, fall) => {
     const g = ctx.createGain();
+    g.gain.value = 0.0001; // or the first sample gets through at full
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(loud, t + rise);
     g.gain.exponentialRampToValueAtTime(0.0001, t + rise + fall);
@@ -144,6 +145,7 @@ export function createFoley(ctx, out) {
       depth.gain.value = notes[0][1] * 0.018;
       shiver.connect(depth).connect(osc.frequency);
       const g = ctx.createGain();
+      g.gain.value = 0.0001; // or the first sample gets through at full
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(loud, t + Math.min(0.05, long * 0.25));
       g.gain.setValueAtTime(loud, t + long * 0.6);

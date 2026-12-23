@@ -115,6 +115,12 @@ ASSET_SPECS = {
     "biz_08": {"path": "assets/media/business/08_owl1_4s.mp4", "kind": "video"},
     "biz_09": {"path": "assets/media/business/09_owl2_4s.mp4", "kind": "video"},
     "biz_10": {"path": "assets/media/business/10_boardwalk_4s.mp4", "kind": "video"},
+    # Smaller copies of the films, whole and uncut (tools/light_films.sh)
+    **{f"light_{Path(p).stem.lower()}": {"path": f"assets/media/light/{p}", "kind": "video"} for p in (
+        "start.mp4", "after_L1.mp4", "stamp.mp4", "timbit_catch.mp4", "moments/domino.mp4", "moments/flood.mp4",
+        "business/01_climbing_4s.mp4", "business/02_branches_4s.mp4", "business/03_rope_4s.mp4", "business/04_wooden_4s.mp4",
+        "business/05_storm_4s.mp4", "business/06_scrambling_4s.mp4", "business/07_struggling_4s.mp4", "business/08_owl1_4s.mp4",
+        "business/09_owl2_4s.mp4", "business/10_boardwalk_4s.mp4")},
     # v6 Fallback & Search Stills
     "still_boardroom_fallback": {"path": "assets/media/stills/boardroom_fallback.jpg", "kind": "still"},
     "still_search_office": {"path": "assets/media/stills/search_office.jpg", "kind": "still"},

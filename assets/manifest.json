@@ -577,6 +577,102 @@
       "bytes": 3537146,
       "sha256": "ae85c23bf7ec4387be185e67cb240d163199065959cd82ee4191a685c6610449"
     },
+    "light_start": {
+      "path": "assets/media/light/start.mp4",
+      "kind": "video",
+      "bytes": 1583039,
+      "sha256": "691b97fffd362bfb3482f74e25d1d9662fcdccf60ae5c364434d5e0b164dba0b"
+    },
+    "light_after_l1": {
+      "path": "assets/media/light/after_L1.mp4",
+      "kind": "video",
+      "bytes": 1944227,
+      "sha256": "d3c0db62be43ac2b86a5e75a183093b0facdde59b1e3e8be118376dc16cee693"
+    },
+    "light_stamp": {
+      "path": "assets/media/light/stamp.mp4",
+      "kind": "video",
+      "bytes": 910251,
+      "sha256": "4403646dc9552aa04b366f43eb0d306d076a7ddeb05eb1724a9ce5f7fbd6f43f"
+    },
+    "light_timbit_catch": {
+      "path": "assets/media/light/timbit_catch.mp4",
+      "kind": "video",
+      "bytes": 453296,
+      "sha256": "8452ceb33b75abb6977ff4164d9f8521c22af1097662ba9e6647ac0a3593492e"
+    },
+    "light_domino": {
+      "path": "assets/media/light/moments/domino.mp4",
+      "kind": "video",
+      "bytes": 782838,
+      "sha256": "85d2eea2488b59e877318725e6f60b8644eed0305f8489e42c021b2f8eeec173"
+    },
+    "light_flood": {
+      "path": "assets/media/light/moments/flood.mp4",
+      "kind": "video",
+      "bytes": 1198938,
+      "sha256": "b17f1a5ff210b5a9e43cb0fcf78f3a47c1f93396e866d82f260edccc0c02cbd6"
+    },
+    "light_01_climbing_4s": {
+      "path": "assets/media/light/business/01_climbing_4s.mp4",
+      "kind": "video",
+      "bytes": 2005095,
+      "sha256": "79e1a1d238255e81a070bb98b6541a4bd4dad852b26a0ef805a470f2028904d9"
+    },
+    "light_02_branches_4s": {
+      "path": "assets/media/light/business/02_branches_4s.mp4",
+      "kind": "video",
+      "bytes": 1641398,
+      "sha256": "1cc66d10a93ac0231d0faeb45508e679c616c86a75e9476717fa88d89cfcc195"
+    },
+    "light_03_rope_4s": {
+      "path": "assets/media/light/business/03_rope_4s.mp4",
+      "kind": "video",
+      "bytes": 1306475,
+      "sha256": "83598768abf89511bbc3186cc2f27d5c0f1d4bc9828c57b16d53237b5f6832eb"
+    },
+    "light_04_wooden_4s": {
+      "path": "assets/media/light/business/04_wooden_4s.mp4",
+      "kind": "video",
+      "bytes": 1340287,
+      "sha256": "8e58ee5c6faa56113ec9f5b8ebbe4ad162ec94105696e1836ae34da017247808"
+    },
+    "light_05_storm_4s": {
+      "path": "assets/media/light/business/05_storm_4s.mp4",
+      "kind": "video",
+      "bytes": 1674120,
+      "sha256": "b0caa7e9af3fd9834e65b46a0e3db5449a989affc371c0c4e31680de65b6e532"
+    },
+    "light_06_scrambling_4s": {
+      "path": "assets/media/light/business/06_scrambling_4s.mp4",
+      "kind": "video",
+      "bytes": 2052087,
+      "sha256": "56acdaacd9ff992c05d088fd325fddfd2473a30e868666c171e18423c3edf494"
+    },
+    "light_07_struggling_4s": {
+      "path": "assets/media/light/business/07_struggling_4s.mp4",
+      "kind": "video",
+      "bytes": 2489695,
+      "sha256": "0a2b54a3854271c0f19e286791335a25d0bffdd54866e6d8875f7a7fed8cba1d"
+    },
+    "light_08_owl1_4s": {
+      "path": "assets/media/light/business/08_owl1_4s.mp4",
+      "kind": "video",
+      "bytes": 1888867,
+      "sha256": "4cc3396217e5e230c8f8872e7ca025baa0076245cd79f634b03cab7fd5054633"
+    },
+    "light_09_owl2_4s": {
+      "path": "assets/media/light/business/09_owl2_4s.mp4",
+      "kind": "video",
+      "bytes": 2612510,
+      "sha256": "00741cc6ac08e3aff75fa8176f26240097a0b7f0123b28a42af242a27b30c30d"
+    },
+    "light_10_boardwalk_4s": {
+      "path": "assets/media/light/business/10_boardwalk_4s.mp4",
+      "kind": "video",
+      "bytes": 1692584,
+      "sha256": "9bc59ad09f49d3068e5a2d65adc516c125215fe729b30a3afb68572239d49799"
+    },
     "still_boardroom_fallback": {
       "path": "assets/media/stills/boardroom_fallback.jpg",
       "kind": "still",
