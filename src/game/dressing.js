@@ -13,6 +13,7 @@ import { backPieces, drawLowBar, frontPieces } from "./set_pieces.js";
 import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
 import { viewWonders, wonderBack, wonderFront } from "./wonder_art.js";
 import { hazardPhase } from "./world.js";
+import { bossBack } from "./boss_marks.js";
 
 const INK = "#1c1626";
 const PAPER = "#fbf3df";
@@ -482,59 +483,12 @@ export function drawPaper(ctx, state, cam, t, calm) {
 
 /* ---------- The Owl ---------- */
 
-export function drawOwl(ctx, bundle, state, cam, t) {
-  const o = state.world?.owl;
-  const { boss, level } = state;
-  if (!o || !boss) return;
-  const ox = o.x - cam.x;
-  const oy = o.y - cam.y;
-  if (o.target && ["aim", "lock", "dive"].includes(o.state)) {
-    const tx = o.target.x - cam.x;
-    const ty = o.target.y - cam.y;
-    const locked = o.state !== "aim";
-    const color = locked ? "#ff4a5e" : "#ffffff";
-    for (const [c, w] of [[INK, locked ? 6 : 4], [color, locked ? 3 : 2]]) {
-      ctx.save();
-      ctx.setLineDash(locked ? [] : [8, 7]);
-      ctx.lineDashOffset = -t * 50;
-      line(ctx, c, w, [ox, oy], [tx, ty], [tx + 168, ty]);
-      ctx.restore();
-    }
-    poly(ctx, INK, [tx + 162, ty - 11], [tx + 184, ty], [tx + 162, ty + 11]);
-    poly(ctx, color, [tx + 165, ty - 7], [tx + 179, ty], [tx + 165, ty + 7]);
-    ctx.fillStyle = "rgba(20, 14, 34, 0.5)";
-    ctx.beginPath();
-    ctx.ellipse(tx, ty + 15, locked ? 30 : 20, 5, 0, 0, 7);
-    ctx.fill();
-  }
-  if (o.state === "landed") {
-    const away = boss.walkT ? Math.max(0, boss.walkT - 0.8) * 26 : 0;
-    const lx = ox - away;
-    const hop = away ? Math.abs(Math.sin(t * 7)) * 3 : Math.sin(t * 1.8);
-    box(ctx, "rgba(8, 12, 24, 0.35)", lx - 22, level.ground - cam.y - 2, 44, 4);
-    const back = bundle.images.spark_owl_walkaway;
-    if (back) ctx.drawImage(back, Math.round(lx - 63), Math.round(level.ground - cam.y - 126 - hop), 128, 128);
-    return;
-  }
-  if (boss.passed && !["dazed", "beaten"].includes(o.state)) return;
-  const pose = o.state === "dive" || o.state === "skim" ? 1 : o.state === "dazed" || o.state === "beaten" ? 3 : o.state === "lock" ? 2 : 0;
-  const wings = level.windZones?.some((z) => z.wings && state.player.x >= z.from && state.player.x < z.to);
-  const beat = Math.sin(t * (wings && state.world.wind.force ? 16 : 5)) * (wings && state.world.wind.force ? 7 : 4);
-  ctx.save();
-  ctx.translate(Math.round(ox), Math.round(oy + (pose === 0 ? beat : 0)));
-  if (o.state === "dive") ctx.rotate(0.5);
-  if (pose === 3) ctx.rotate(Math.sin(t * 6) * 0.2);
-  bundle.drawAtlasFrame(ctx, "boss_owl", pose, -46, -46, 92, 92, { flipX: !o.ahead, flash: boss.hurtTimer > 0 });
-  ctx.restore();
-  if (pose === 3) for (let i = 0; i < 4; i++) box(ctx, "#ffd447", ox + Math.cos(t * 5 + i * 1.57) * 26, oy - 42 + Math.sin(t * 5 + i * 1.57) * 6, 4, 4);
-  if (pose === 1) for (let i = 1; i < 5; i++) box(ctx, "rgba(214, 246, 255, 0.6)", ox - 34 - i * 17, oy - 8 + (i % 3) * 7, 14, 2);
-}
-
 export const owlTarget = (state) => (state.world?.owl?.target ? wallInReach(state.level, state.world.owl.target) : null);
 
 /* ---------- Rooms, views and small things ---------- */
 
 const behind = {
+  ...bossBack,
   footprints(ctx, m, x, y) {
     for (let i = 0; i < m.n; i++) {
       const fx = x + i * 52;

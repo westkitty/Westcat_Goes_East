@@ -40,6 +40,7 @@ test("every boss can also be beaten by hitting it, and either way opens the exit
     const { boss, world, level } = sim;
     assert.equal(isGoalOpen(level, boss), false, name);
     let hits = 0;
+    boss.baseY = boss.y;
     while (!hitBoss(boss, world) && hits < 50) {
       assert.equal(hitBoss(boss, world), false, "a second hit straight away does not count");
       boss.hurtTimer = 0;
@@ -52,19 +53,40 @@ test("every boss can also be beaten by hitting it, and either way opens the exit
   }
 });
 
-test("a beaten otter still leaves the raft free, and a beaten squirrel's limbs still open the climb", () => {
-  const find = (l, id) => l.platforms.find((p) => p.id === id);
+test("a beaten otter leaves logs to cross on, and a beaten squirrel's limbs still open the climb", () => {
   for (const [, s] of bosses.filter(([, x]) => x.boss.kind !== "owl")) {
     const sim = start(s);
     sim.boss.defeated = true;
     const events = [];
-    if (s.boss.kind === "otter") {
-      const sail = find(sim.level, s.boss.sail);
-      Object.assign(sim.player, { x: sail.x + 30, y: sail.y - 30, onGround: true, standingPlatform: sail });
-    }
-    stepBossPass(sim.level, sim.world, sim.boss, sim.player, [], 1 / 60, events);
-    assert.ok(events.some((e) => e.type === "sail" || e.type === "limb"));
+    stepBossPass(sim.level, sim.world, sim.boss, sim.player, 1 / 60, events);
+    if (s.boss.kind === "otter") assert.ok(sim.level.platforms.filter((p) => p.ferry && !p.hidden).length > 10);
+    else assert.ok(events.some((e) => e.type === "limb"));
   }
+});
+
+test("the otter and the squirrel can be got past, and can be beaten, by somebody actually playing", () => {
+  for (const [, s] of bosses.filter(([, x]) => x.boss.kind !== "owl")) {
+    for (const fight of [false, true]) {
+      const run = solve(s, { abilities: { doubleJump: true, airDash: true }, budget: 40000, fight });
+      assert.ok(run.done, `${s.name} ${fight ? "by hitting" : "by passing"}`);
+      assert.equal(run.sim.boss.defeated, fight);
+    }
+  }
+});
+
+test("falling off the raft puts him straight back on it", () => {
+  const sim = start(bosses.find(([, x]) => x.boss.kind === "otter")[1]);
+  const { player, level } = sim;
+  const sail = level.platforms.find((p) => p.id === "sail");
+  Object.assign(sim.boss, { round: 3, state: "breath", phase: "act", t: 0, plan: ["breath"], baseY: 256 });
+  sail.hidden = false;
+  Object.assign(player, { x: sail.x + 40, y: sail.y - 30, onGround: true, standingPlatform: sail });
+  for (let i = 0; i < 120; i++) step(sim, NONE);
+  assert.ok(sail.glide.leg > 0);
+  for (let i = 0; i < 90; i++) step(sim, { ...NONE, moveX: -1, jumpPressed: i === 0, jumpHeld: i < 20 });
+  for (let i = 0; i < 60 * 14; i++) step(sim, NONE);
+  assert.equal(sim.misses, 0);
+  assert.ok(player.x > 4180);
 });
 
 test("a beaten squirrel or otter section can still be finished", () => {

@@ -3,8 +3,8 @@
  * keeps the most promising. Same physics and world rules as the game.
  */
 import { aabbOverlap, PHYSICS, stepPlayerPhysics } from "../src/engine/physics.js";
-import { checkPlayerHitByLocalHazards, updateOtterBoss, updateSquirrelBoss } from "../src/game/bosses.js";
-import { bossBites, stepBossPass } from "../src/game/boss_pass.js";
+import { shotHits, stepBrain, stepGoo } from "../src/game/boss_brains.js";
+import { bossBites, hitBoss, stepBossPass, stompWorth } from "../src/game/boss_pass.js";
 import { createPlayer, touchEnemy, updateEnemies } from "../src/game/entities.js";
 import { atGoal, isGoalOpen } from "../src/game/goal.js";
 import { assistWind, createWorld, hazardHits, stepWorldAfter, stepWorldBefore } from "../src/game/world.js";
@@ -15,7 +15,7 @@ const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazar
 export function start(section, abilities = {}, from = null, assist = false) {
   const level = {};
   for (const k of KEEP) if (section[k] !== undefined) level[k] = section[k];
-  const sim = structuredClone({ level, boss: section.boss || null, clouds: [], drips: [] });
+  const sim = structuredClone({ level, boss: section.boss || null, shots: [] });
   sim.level.enemies = (sim.level.enemies || []).map((e) => ({ ...e, alive: true, hurtTimer: 0 }));
   sim.player = createPlayer(from || section.spawn, abilities);
   sim.world = createWorld(sim.level);
@@ -28,6 +28,7 @@ export function step(sim, input) {
   const { level, player, world, boss } = sim;
   sim.elapsed += DT;
   const events = [];
+  stepGoo(level, player, events);
   const airWind = stepWorldBefore(world, level, player, input, DT, sim.elapsed, events);
   stepPlayerPhysics(player, input, level, DT, { airWind: sim.assist ? assistWind(airWind) : airWind });
   const hurt = () => {
@@ -39,7 +40,7 @@ export function step(sim, input) {
     sim.hits += 1;
   };
   stepWorldAfter(world, level, player, DT, sim.elapsed, events);
-  stepBossPass(level, world, boss, player, sim.clouds, DT, events);
+  stepBossPass(level, world, boss, player, DT, events);
   for (const k of level.pickups || []) if (k.kind in player.abilities && aabbOverlap(player, { x: k.x, y: k.y, w: 20, h: 20 })) player.abilities[k.kind] = true;
   updateEnemies(level.enemies, level, DT, sim.elapsed);
   for (const e of level.enemies) if (e.alive && aabbOverlap(player, e)) {
@@ -50,16 +51,16 @@ export function step(sim, input) {
   }
   // Same order as the game: enemies, then the boss, then what the boss has thrown, then the street.
   if (boss?.active && !boss.defeated && !boss.passed) {
-    if (boss.kind === "otter") updateOtterBoss(boss, player, sim.clouds, DT, sim.elapsed);
-    if (boss.kind === "squirrel" && !boss.climb) updateSquirrelBoss(boss, player, sim.drips, DT, sim.elapsed);
+    stepBrain(boss, level, player, sim.shots, DT, sim.elapsed, events);
     const stomp = player.vy > 0 && player.prevY + player.h <= boss.y + 24;
     if (!boss.landed && aabbOverlap(player, boss)) {
       if (stomp) {
         player.vy = PHYSICS.BOUNCE_VEL;
-        sim.dead = true; // these runs get past every boss without touching one
+        if (!sim.fight) sim.dead = true; // unless asked to fight, these runs never touch one
+        else if (hitBoss(boss, world, stompWorth(boss))) boss.defeated = true;
       } else if (bossBites(boss, world)) hurt();
     }
-    if (player.standingPlatform?.id !== boss.sail && checkPlayerHitByLocalHazards(player, sim.clouds, sim.drips)) hurt();
+    if (player.standingPlatform?.id !== boss.sail && shotHits(player, sim.shots)) hurt();
   }
   for (const h of level.hazards || []) if (hazardHits(h, player, sim.elapsed)) hurt();
   sim.misses += events.filter((e) => e.type === "splash").length;
@@ -117,7 +118,7 @@ function key(sim) {
   const things = sim.level.platforms.map((q) => (q.push && q.push.state !== "rest" ? q.push.state.slice(0, 2) + Math.round(q.x / 24) : "") || (q.stood ? "s" : "") || (q.rise?.on ? `r${Math.round(q.y / 40)}` : "") || (q.glide?.leg ? "g" : "") || (q.feather?.aimed && q.feather.stuck ? `f${Math.round(q.x / 30)}.${Math.round(q.y / 30)}` : "") || (q.brittle && q.hidden ? "b" : "") || (q.blown ? `w${Math.round(q.x / 160)}` : "") || (q.feather?.aimed && q.feather.t !== undefined ? `t${Math.floor(q.feather.t * 3)}` : "") || (q.state || "")[0] || "").join("");
   const on = p.standingPlatform;
   const moving = on && (on.glide || on.vx || on.sink || on.blown || on.mail || on.tarp || on.pair) ? `${Math.round(on.x / 60)}` : "";
-  return `${p.abilities.airDash ? 1 : 0}${p.abilities.doubleJump ? 1 : 0},${Math.round(p.x / 14)},${Math.round(p.y / 14)},${things},${moving},${sim.boss?.tier ?? ""},${sim.boss?.state?.[0] ?? ""},${sim.world.owl ? sim.world.owl.state + sim.level.platforms.filter((w) => w.wall && !w.hidden).map((w) => w.hits).join("") : ""},${Math.floor(sim.elapsed / 2.5) % 3}`;
+  return `${p.abilities.airDash ? 1 : 0}${p.abilities.doubleJump ? 1 : 0},${Math.round(p.x / 14)},${Math.round(p.y / 14)},${things},${moving},${sim.boss?.tier ?? ""},${sim.boss?.state?.slice(0, 2) ?? ""}${sim.boss?.plan?.length ?? ""}.${sim.boss?.round ?? ""}.${sim.boss?.hp ?? ""},${sim.world.owl ? sim.world.owl.state + sim.level.platforms.filter((w) => w.wall && !w.hidden).map((w) => w.hits).join("") : ""},${Math.floor(sim.elapsed / 2.5) % 3}`;
 }
 
 /** Waypoints for places where "further east" is not the way. Default: the exit. */
@@ -130,16 +131,20 @@ function distance(sim, route) {
   for (let i = sim.leg; i < route.length - 1; i++) total += gap(route[i], route[i + 1]) + 60;
   for (const q of sim.level.platforms) if (q.push && !q.push.stuck && ["rest", undefined].includes(q.push.state) && q.x > p.x - 900) total += 60;
   for (const w of sim.level.platforms) if (w.wall && !w.hidden) total += 90 * w.hits;
+  if (sim.fight && sim.boss && !sim.boss.defeated) return 9000 + sim.boss.hp * 400 + Math.abs(sim.boss.x - p.x) * (sim.boss.state === "winded" ? 1 : 0.3);
+  // Waiting for him to run out of breath is getting somewhere.
+  if (sim.boss?.sail && !sim.boss.passed && !sim.boss.defeated) total += 700 * (3 - Math.min(3, sim.boss.round || 0)) + 90 * (sim.boss.plan?.length || 0);
   if (sim.boss?.tiers && !sim.boss.passed) total += 260 * (sim.boss.tiers.length - (sim.boss.tier || 0));
   return total;
 }
 
 /** Returns { done, seconds, misses, hits, best } for a section. */
-export function solve(section, { abilities = {}, from = null, budget = 14000, wantPath = false, assist = false, late = 0, change = null, sim = null } = {}) {
+export function solve(section, { abilities = {}, from = null, budget = 14000, wantPath = false, fight = false, assist = false, late = 0, change = null, sim = null } = {}) {
   // `late`: he stands there that many frames before every move. `change`: things already done to the level.
   const goal = [section.goal.x + 16, section.goal.y + 58];
   const route = [...(section.route || []), goal];
   const first = sim ? structuredClone(sim) : start(section, abilities, from, assist);
+  first.fight = fight;
   change?.(first.level);
   // From a lantern halfway along, start with the nearest waypoint, not the first.
   first.leg = 0;

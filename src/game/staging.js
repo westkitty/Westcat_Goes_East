@@ -3,10 +3,11 @@
  * in; it leans in when somebody is funny. The clock the rules run on is stopped for an entrance,
  * so nothing in the room is any different afterwards.
  */
+import { drawSheet, picture } from "./sheets.js";
 import { cueView } from "./director.js";
 
 const INK = "#1c1626";
-export const ENTRANCE = 2.1;
+export const ENTRANCE = 3.1;
 const SKIP_AFTER = 0.35;
 
 const BILLING = {
@@ -66,34 +67,66 @@ export function stepEntrance(state, dt, pressed) {
   return false;
 }
 
-/** Dark bars and a name. The name is along the top, with everything else that is said. */
+const FACE = { otter: "ss_otter_closeup", squirrel: "ss_squirrel_closeup", owl1: "ss_owl_closeup_day", owl2: "ss_owl_closeup_storm" };
+const PLATE = { otter: 0, squirrel: 1, owl: 2 };
+/** Seconds in: his face fills the picture, then we go back to the room and he is standing there. */
+const CLOSE = [0.42, 2.05];
+export const closeUpNow = (state) => Boolean(state.entrance && state.entrance.t > CLOSE[0] && state.entrance.t < CLOSE[1]);
+
+/** His face, dark bars, and his name on its own piece of wood, along the top like everything else that is said. */
 export function drawEntrance(ctx, state, vw, vh) {
   const e = state.entrance;
   if (!e) return;
   const calm = state.settings.reducedMotion;
+  const { boss } = state;
   const u = calm ? 1 : smooth(Math.min(1, e.t / 0.3)) * smooth(Math.max(0, Math.min(1, (ENTRANCE - e.t) / 0.3)));
-  const top = Math.round(66 * u);
-  const low = Math.round(26 * u);
+  const face = picture(FACE[boss.kind === "owl" ? `owl${boss.round}` : boss.kind]);
+  if (face && e.t > CLOSE[0] - 0.12 && e.t < CLOSE[1] + 0.12) {
+    // Coming slowly closer the whole time. It wipes in from his side and out the other.
+    const k = (e.t - CLOSE[0]) / (CLOSE[1] - CLOSE[0]);
+    const zoom = calm ? 1 : 1.04 + Math.max(0, k) * 0.09;
+    const open = Math.min(1, (e.t - CLOSE[0] + 0.12) / 0.2);
+    const shut = Math.max(0, (e.t - CLOSE[1]) / 0.12);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(vw * shut, 0, vw * (open - shut), vh);
+    ctx.clip();
+    const w = vw * zoom;
+    const h = vw * 0.5625 * zoom;
+    const jolt = calm ? 0 : Math.max(0, 1 - k * 6) * Math.sin(e.t * 70) * 3;
+    ctx.drawImage(face, Math.round((vw - w) / 2 + jolt), Math.round((vh - h) / 2 + 10), Math.round(w), Math.round(h));
+    ctx.restore();
+  }
+  const low = Math.round(24 * u);
   ctx.save();
   ctx.fillStyle = "#100e1c";
-  ctx.fillRect(0, 0, vw, top);
+  ctx.fillRect(0, 0, vw, low);
   ctx.fillRect(0, vh - low, vw, low);
-  ctx.fillStyle = "#ffd447";
-  ctx.fillRect(0, top, vw, 2);
-  ctx.fillRect(0, vh - low - 2, vw, 2);
-  const w = calm ? 1 : smooth(Math.max(0, Math.min(1, (e.t - 0.25) / 0.3)));
-  ctx.globalAlpha = w * u;
-  ctx.textAlign = "center";
-  const slide = Math.round((1 - w) * 40);
-  const say = (font, color, text, y, dx) => {
-    ctx.font = font;
-    ctx.fillStyle = INK;
-    for (const [ox, oy] of [[-2, 0], [2, 0], [0, 2], [2, 3]]) ctx.fillText(text, vw / 2 + dx + ox, y + oy);
-    ctx.fillStyle = color;
-    ctx.fillText(text, vw / 2 + dx, y);
-  };
-  say("900 24px ui-monospace, Menlo, Consolas, monospace", "#fff3cf", e.words[0], 33, -slide);
-  say("bold 13px ui-monospace, Menlo, Consolas, monospace", "#bff4ea", e.words[1], 54, slide);
+  // The nameplate drops in, swings once and hangs there.
+  const drop = calm ? 1 : Math.max(0, Math.min(1, (e.t - 0.55) / 0.24));
+  if (drop > 0) {
+    const settle = calm ? 0 : Math.exp(-(e.t - 0.79) * 5) * Math.sin((e.t - 0.79) * 17) * (drop >= 1 ? 1 : 0);
+    ctx.translate(vw / 2, -70 + drop * drop * 72 - (1 - u) * 90 * (e.t > 2 ? 1 : 0));
+    ctx.rotate(settle * 0.035);
+    for (const x of [-140, 140]) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(x - 2, -40, 4, 54);
+      ctx.fillStyle = "#b08d57";
+      ctx.fillRect(x - 1, -40, 2, 54);
+    }
+    drawSheet(ctx, "ss_nameplates", PLATE[boss.kind], 0, 68, { scaleX: 1.5, scaleY: 1.42 });
+    ctx.textAlign = "center";
+    const cut = (font, color, text, y, edge) => {
+      ctx.font = font;
+      ctx.fillStyle = edge;
+      for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 2]]) ctx.fillText(text, ox, y + oy);
+      ctx.fillStyle = color;
+      ctx.fillText(text, 0, y);
+    };
+    const size = e.words[0].length > 20 ? 14 : 16;
+    cut(`900 ${size}px ui-monospace, Menlo, Consolas, monospace`, "#fff3cf", e.words[0].replace(/^THE /, ""), 41, INK);
+    cut("bold 12px ui-monospace, Menlo, Consolas, monospace", "#bff4ea", e.words[1], 84, INK);
+  }
   ctx.restore();
 }
 

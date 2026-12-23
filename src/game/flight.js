@@ -4,7 +4,6 @@
  */
 import { drawCast } from "./cast.js";
 import { drawSheet } from "./sheets.js";
-import { drawAnimal } from "./bosses.js";
 import { isDown, limbState, messMade, trestlePath } from "./left_behind.js";
 import { drawCoworker } from "../lab/draw.js";
 import { box, poly } from "./pieces.js";
@@ -102,8 +101,7 @@ function yourMark(ctx, name, x, y, t, f, bundle, clear) {
       const sat = f.otter === "beaten" ? 9 : 0;
       const ox = x + 110;
       const oy = y - 66;
-      const art = sat ? images.spark_otter_recovery || images.spark_otter_anim : images.spark_otter_anim;
-      if (art) drawAnimal(ctx, art, ox + 10, y - 2 - (sat ? 0 : Math.abs(Math.sin(t * 5)) * 5), 74, { flip: false, sx: 1, sy: 1 });
+      drawSheet(ctx, sat ? "ss_otter_attacks" : "ss_otter_moves", sat ? 13 : 3, ox + 10, y - 2 - (sat ? 0 : Math.abs(Math.sin(t * 5)) * 5));
       if (sat) for (let i = 0; i < 3; i++) box(ctx, "#ffd447", ox + 9 + Math.cos(t * 4 + i * 2.1) * 16, oy - 6 + Math.sin(t * 4 + i * 2.1) * 4, 4, 4);
     }
   } else if (f.graffiti && images.spark_duncan_get_smudged) {

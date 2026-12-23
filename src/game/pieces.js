@@ -3,6 +3,7 @@
  * Finished art is used where there is any; the rest is drawn here in the same pixels.
  * Nothing in this file changes the rules.
  */
+import { drawSheet } from "./sheets.js";
 import { drawParcelThing, drawRoomPiece } from "./room_art.js";
 import { drawBark, drawBranch, growth } from "./bark.js";
 import { drawRock, rockArt, rockTone } from "./rock.js";
@@ -437,6 +438,8 @@ function jam(ctx, p, x, y, t) {
 
 /** A raft of river roots with one enormous maple leaf for a sail. It bellies out when it is moving. */
 function sail(ctx, p, x, y, t) {
+  // The raft from the otter's own sheet: the sail fills as he goes.
+  if (drawSheet(ctx, "ss_otter_props", p.glide?.leg > 0 ? 6 + (Math.floor(t * 5) % 2) : p.glide?.freed ? 5 : 4, x + p.w / 2, y + 19, { scale: 1.6 })) return;
   const puff = p.glide?.freed || (p.blown && p.dx > 0) ? 10 : 4 + Math.sin(t * 2) * 2;
   const mid = x + p.w / 2 - 8;
   box(ctx, INK, mid - 3, y - 92, 8, 94);

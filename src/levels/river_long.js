@@ -244,10 +244,10 @@ export const RIVER_SECTIONS = [
       r.sign(90, "Wait for it to come back.");
     }],
   ]),
-  section({ index: 6, key: "river6", name: "Koksilah Crossing", role: "The Eggplant Otter", scene: "river", pullBacks: [{ from: 1030, full: 1260, hold: 1560, to: 1840, most: 1.7, up: true }], exit: "trail", wet: true,
-    boss: { kind: "otter", name: "Eggplant Otter", x: 720, y: 256, w: 40, h: 48, hp: 6, maxHp: 6, active: true, defeated: false, state: "idle", stateTimer: 1, pose: "idle", facing: -1, hurtTimer: 0, arenaMinX: 440, arenaMaxX: 860, sail: "sail", passX: 1816 },
+  section({ index: 6, key: "river6", name: "Koksilah Crossing", role: "The Eggplant Otter", scene: "river", home: { img: "ss_home_otter", from: -400, to: 1120 }, pullBacks: [{ from: 1060, full: 1400, hold: 4000, to: 4260, most: 1.45, up: true }], exit: "trail", wet: true,
+    boss: { kind: "otter", name: "Eggplant Otter", x: 720, y: 256, w: 40, h: 48, hp: 6, maxHp: 6, active: true, defeated: false, facing: -1, hurtTimer: 0, arenaMinX: 300, arenaMaxX: 900, sail: "sail", passX: 4324 },
     goal: { requiresBoss: true } }, [
-    ["The otter", 1800, (r) => {
+    ["The otter", 1008, (r) => {
       r.floor(0, 1008);
       r.cp("cp_river_otter", 48);
       r.pickup("heart", 200, 274);
@@ -256,13 +256,18 @@ export const RIVER_SECTIONS = [
       r.ledge(704, 192, 112, { look: "boardwalk" });
       r.ledge(872, 240, 72, { look: "boardwalk" });
       r.arc(560, 780, 170, 22, 6);
-      r.gap(1008, 792, 1, "river");
-      r.glide("sail", "sail", 1012, 300, 112, [[1684, 300]], 230, { glide: { when: "breath", wait: 0.1 } });
-      r.log("rider", 1360, 306, 90, { noFooting: true });
-      r.mark("sailrun", 1008, 300, { w: 900 });
-      r.arc(1180, 1640, 236, 30, 9);
-      r.sign(330, "Big breath. Go over. Or bonk him, if you must.");
-      r.sign(960, "Sit behind the roots. Let him blow.");
+      r.sign(150, "He gets tired. Wait for it. Or bonk him, if you must.");
+    }],
+    // One breath, the whole river. Stand at the front to go faster and at the back to go slower.
+    ["The last breath", 3300, (r) => {
+      r.gap(0, 3300, 1, "river");
+      r.glide("sail", "sail", 4, 300, 112, [[360, 300], [520, 262], [680, 300], [1060, 304], [1230, 240], [1410, 300], [1780, 304], [1930, 262], [2080, 300], [2420, 304], [2600, 226], [2800, 300], [3176, 300]], 265, { glide: { when: "breath", wait: 0.05, gather: 260, lean: 0.3 }, platform: { hidden: true } });
+      for (let i = 0; i < 20; i++) r.log("rider", 34 + i * 164, 304 + (i % 3) * 2, 104, { hidden: true, ferry: true });
+      r.mark("sailrun", 0, 300, { w: 3300 });
+      r.arc(470, 680, 200, 26, 6);
+      r.arc(1130, 1420, 176, 34, 8);
+      r.arc(1860, 2080, 200, 26, 6);
+      r.arc(2500, 2800, 160, 36, 8);
     }],
     ["The far bank", 560, (r) => {
       r.floor(0, 560);

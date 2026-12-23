@@ -57,7 +57,9 @@ function stepGliders(level, player, dt, events) {
       const dx = tx - p.x;
       const dy = ty - p.y;
       const dist = Math.hypot(dx, dy);
-      const step = (g.pace || g.speed) * dt;
+      // Weight at the front, faster. Weight at the back, slower.
+      const lean = g.lean && ridden ? 1 + g.lean * Math.max(-1, Math.min(1, (player.x + player.w / 2 - p.x - p.w / 2) / (p.w * 0.4))) : 1;
+      const step = (g.pace || g.speed) * lean * dt;
       if (dist <= step) {
         p.dx = dx;
         p.dy = dy;

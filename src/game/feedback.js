@@ -2,6 +2,7 @@
  * What the player sees, hears and feels when something in the world moves.
  * Every sound here has a picture that says the same thing.
  */
+import { TELL } from "./boss_brains.js";
 import { triggerShake } from "./camera.js";
 import { direct } from "./director.js";
 import { addFx, breakUp } from "./effects.js";
@@ -15,6 +16,36 @@ export function hearFrom(state, audio, x) {
   if (!audio.place) return;
   const d = Number.isFinite(x) ? x - (state.player.x + 14) : 0;
   audio.place(Math.max(-1, Math.min(1, d / 420)), Math.max(0, Math.min(1, (Math.abs(d) - 180) / 700)));
+}
+
+const scar = (state, sheet, cell, x, y, o = {}) => {
+  const list = (state.scars ||= []);
+  if (list.length > 13) list.shift();
+  list.push({ sheet, cell, x, y, ...o });
+};
+
+/** Everything the otter and the squirrel do, on time and out loud. A sound here is always a picture too. */
+function theirMove(state, e, { sfx, fx, shake, rumble, pieces, moment, ring }) {
+  const { boss } = state;
+  const foot = { x: e.x, y: boss.baseY + boss.h };
+  switch (e.what) {
+    case "tell":
+      if (["puff", "gust", "twister", "breath"].includes(e.move)) sfx.inhale(TELL[e.move]);
+      else if (["slide", "rush", "roll", "slam", "swing"].includes(e.move)) sfx.voice(e.who, 0.6), sfx.warn();
+      break;
+    case "puff": sfx.whoosh(e.how === "twister" ? 1.2 : 0.7); if (e.how === "twister") sfx.gust(); fx("puff", { x: e.x + e.facing * 30, y: e.y + 18 }, { scale: 0.6 }); break;
+    case "breath": sfx.gust(); sfx.whoosh(1.3); shake(3, 0.5); rumble("swell"); break;
+    case "belly": sfx.whoosh(0.9); sfx.skid(); fx("roll", foot, { scale: 0.8, flip: e.facing > 0 }); fx("chips", foot, { dy: -8 }); pieces("branch", foot, 3); scar(state, "ss_breakables", 12 + ((state.scars?.length || 0) % 3), e.x - e.facing * 20, foot.y + 3); break;
+    case "swing": sfx.whoosh(0.8); sfx.thud(0.5); fx("star", { x: e.x + e.facing * 46, y: e.y }, { scale: 0.8 }); shake(2, 0.12); break;
+    case "fling": sfx.whoosh(0.5); sfx.squelch(); break;
+    case "splat": sfx.squelch(); fx("syrup", e, { scale: 0.7 }); break;
+    case "rush": sfx.voice("squirrel", 0.5); sfx.whoosh(0.8); fx("roll", foot, { scale: 0.7, flip: e.facing > 0 }); break;
+    case "slam": sfx.smash(); sfx.squelch(); shake(6, 0.26); rumble("crash"); fx("syrup", foot, { scale: 1.2 }); fx("leaves", { x: e.x, y: e.y - 20 }); pieces("branch", foot, 4); break;
+    case "glued": moment(e, 0.6, 0.1, { bars: true, seconds: 1.4 }); sfx.squelch(); sfx.voice("squirrel", 1.4); rumble("sticky"); shake(4, 0.2); fx("syrup", foot, { scale: 1.6 }); ring(e, "#ffb63d", 220); break;
+    case "slip": sfx.skid(); fx("syrup", e, { scale: 0.4 }); break;
+    case "winded": sfx.voice(e.who, 0.7); sfx.sigh(); break;
+    default: break;
+  }
 }
 
 export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
@@ -110,7 +141,7 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
         spawnFloatingText(popups, e.x, e.y - 12, "RIGHT BACK AT YOU", "#ffd86b");
         break;
       case "crystalThrow": sfx.whoosh(0.5); break;
-      case "crystalBreak": sfx.clink(3); fx("crystal", e); pieces("crystal", e, 3, { up: 110, force: 160 }); break;
+      case "crystalBreak": scar(state, "ss_owl_props", 4, e.x, e.y + 3); sfx.clink(3); fx("crystal", e); pieces("crystal", e, 3, { up: 110, force: 160 }); break;
       case "crystalHome": moment(e, 0.33, 0.06); sfx.stomp(3); fx("crystal", e, { scale: 1.6 }); fx("flower", e); break;
       case "startle": spawnFloatingText(popups, e.x, e.y - 6, "!", "#fff3cf"); break;
       case "ripple": ring(e, "rgba(214, 246, 255, 0.8)", 60); break;
@@ -144,6 +175,9 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
         fx("chips", e, { scale: 1.1 });
         pieces("branch", e, 7);
         break;
+      case "raftIn": if (!e.small) { sfx.creak(1); sfx.checkpoint(); ring(e, "#ffd447", 240); } fx("splash", e, { dy: 8, scale: e.small ? 0.6 : 1 }); break;
+      case "scooped": sfx.paddle(); fx("splash", e, { scale: 0.8 }); break;
+      case "boss": theirMove(state, e, { sfx, fx, shake, rumble, pieces, spray, moment, ring }); break;
       case "owlLanded": sfx.thud(0.4); fx("roll", e, { dy: 12 }); fx("roll", e, { dy: 12, flip: true }); break;
       default: break;
     }

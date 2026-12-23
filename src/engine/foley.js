@@ -352,6 +352,22 @@ export const NOISES = {
   heartbeat: (p) => { p.tone(58, 0.13, { loud: 0.17, to: 38 }); p.tone(52, 0.16, { loud: 0.12, to: 34, when: 0.19 }); },
   squelch: (p) => { p.bubble(180, 0.06); p.air(700, 0.18, { loud: 0.05, to: 210, rise: 0.02 }); p.bubble(260, 0.04, 0.08); },
   near: (p) => p.air(900, 0.16, { loud: 0.05, to: 3600, rise: 0.05, q: 1.3 }),
+  /** Each boss in his own voice: a huff, a chitter, one awful screech. */
+  voice: (p, who = "otter", big = 1) => {
+    if (who === "otter") {
+      p.air(420, 0.3 * big, { loud: 0.09, to: 180, q: 1.8, rise: 0.05 });
+      p.tone(150, 0.2 * big, { type: "square", loud: 0.045, to: 104 });
+      p.tone(210, 0.12, { type: "square", loud: 0.03, to: 130, when: 0.16 * big });
+    } else if (who === "squirrel") {
+      for (let i = 0; i < 9 * big; i++) p.tone(980 + ((i * 373) % 520), 0.028, { type: "square", loud: 0.032, to: 620 + ((i * 211) % 300), when: i * 0.048 });
+    } else {
+      p.cat([[0, 900], [0.12, 1750], [0.5 * big, 1500], [0.9 * big, 560]], 0.17, { mouth: [1400, 2700, 4200], breath: 0.7 });
+      p.air(3100, 0.9 * big, { loud: 0.05, to: 1300, q: 3, rise: 0.05 });
+      p.tone(61, 0.8, { type: "sawtooth", loud: 0.05, to: 38 });
+    }
+  },
+  /** Breathing in, for exactly as long as the warning lasts. */
+  inhale: (p, seconds = 0.6) => { p.air(300, seconds, { loud: 0.06, to: 1900, rise: seconds * 0.85, q: 2.2 }); p.tone(120, seconds, { type: "triangle", loud: 0.025, to: 260, rise: seconds * 0.8 }); },
   /** A boss arriving: one low note under two that don't agree with it. */
   entrance: (p, who = "otter") => { const low = { otter: 82, squirrel: 110, owl: 65 }[who] || 82; p.tone(low, 1.5, { type: "sawtooth", loud: 0.05, rise: 0.03 }); p.tone(low * 1.5, 1.4, { type: "triangle", loud: 0.09, when: 0.12 }); p.tone(low * 2.12, 1.2, { type: "triangle", loud: 0.07, when: 0.24 }); p.hit("hollow", low * 2, 0.2); },
 };

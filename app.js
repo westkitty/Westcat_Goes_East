@@ -8,12 +8,8 @@ import { createAudioEngine } from "./src/engine/audio.js";
 import { createInputManager } from "./src/engine/input.js";
 import { createGameLoop } from "./src/engine/loop.js";
 import { aabbOverlap, findLadder, PHYSICS, stepPlayerPhysics } from "./src/engine/physics.js";
-import {
-  checkPlayerHitByLocalHazards,
-  updateOtterBoss,
-  updateSquirrelBoss,
-} from "./src/game/bosses.js";
-import { bossBites, hitBoss, stepBossPass } from "./src/game/boss_pass.js";
+import { shotHits, stepBrain, stepGoo } from "./src/game/boss_brains.js";
+import { bossBites, hitBoss, stepBossPass, stompWorth } from "./src/game/boss_pass.js";
 import { createCamera, getCameraOffset, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
 import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./src/game/feel.js";
 import { bedFor } from "./src/engine/ambience.js";
@@ -442,8 +438,8 @@ function fishNote(index) {
 
 /** The gimmick gets you past every boss. Hitting them works too; this is only the nudge. */
 const BOSS_HINTS = {
-  otter: "Eggplant Otter · Let his own breath blow you across",
-  squirrel: "Maple Syrup Squirrel · Stand where you want it to crash",
+  otter: "Eggplant Otter · Dodge till he's puffed out. Then find a raft",
+  squirrel: "Maple Syrup Squirrel · Stand where you want him to crash",
   owl: ["The Owl · Stand by something breakable. Then don't", "The Owl · Keep going east", "The Owl · Just walk past"],
 };
 const bossHint = (boss) => (boss.kind === "owl" ? BOSS_HINTS.owl[boss.round - 1] : BOSS_HINTS[boss.kind]);
@@ -541,7 +537,6 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     bossProjectiles: [],
     bossLances: [],
     bossClouds: [],
-    syrupDrips: [],
     particles: [],
     rings: [],
     afterimages: [],
@@ -845,11 +840,13 @@ function shieldTakesIt() {
   return true;
 }
 
-function damagePlayer(amount = 1) {
+/** `why` is what did it: a puff, some syrup. He takes each of them differently. */
+function damagePlayer(amount = 1, why = null) {
   const { player } = gameState;
   if (safeNow() || player.invulnTimer > 0 || shieldTakesIt()) return;
   player.hp -= amount;
   player.invulnTimer = save.settings.longSafety ? 2.4 : 1.15;
+  gameState.struck = { why, t: 0 };
   player.vy = -220;
   player.vx = -player.facing * 120;
   hurtFeedback();
@@ -925,7 +922,6 @@ function settleBoss() {
   gameState.bossProjectiles.length = 0;
   gameState.bossLances.length = 0;
   gameState.bossClouds.length = 0;
-  gameState.syrupDrips.length = 0;
   const passed = Boolean(boss.passed);
   if (!gameState.bossRewarded) {
     gameState.bossRewarded = true;
@@ -936,7 +932,10 @@ function settleBoss() {
   }
   if (level.finaleRound !== 3) {
     rings.push({ x: player.x + player.w / 2, y: player.y + 15, r: 8, speed: 320, life: 0.6, maxLife: 0.6, color: "#ffd447" });
-    audio.sfx.victory();
+    // The song gets its last chord, then a breath, and then the ordinary day again.
+    audio.sfx.bigHit(level.levelId);
+    audio.silence(1.3);
+    audio.say(boss.kind === "owl" ? "owl_npc" : boss.kind, passed ? "Oh." : "Ow!");
   }
 
   if (!practiceMode) {
@@ -1476,7 +1475,6 @@ function updateGame(dt) {
     bossProjectiles,
     bossLances,
     bossClouds,
-    syrupDrips,
     world,
     particles,
     rings,
@@ -1518,7 +1516,8 @@ function updateGame(dt) {
       persistSave();
     }
     hideStageBanner();
-    audio.sfx.entrance(boss.kind); // this step plays out as usual; the clock stops from the next one
+    audio.sfx.entrance(boss.kind);
+    audio.sfx.voice(boss.kind); // this step plays out as usual; the clock stops from the next one
   }
 
   // Game speed is his to choose, in Settings.
@@ -1577,6 +1576,7 @@ function updateGame(dt) {
   // The place moves first, then the cat in it
   const events = [];
   const blowing = world.wind.force;
+  stepGoo(level, player, events);
   const airWind = stepWorldBefore(world, level, player, input, dt, state.elapsed, events);
   if (world.wind.force && world.wind.force !== blowing) audio.sfx.gust();
   updateCompanions(state, dt, (cue) => {
@@ -1621,9 +1621,26 @@ function updateGame(dt) {
     },
   });
 
+  // Before the crystals, and before the wings, it lets everybody know.
+  const mouth = level.crystals && player.x > level.crystals.from - 40 ? 1 : 0;
+  const louder = mouth && level.windZones?.some((z) => z.wings && player.x > z.from - 30) ? 2 : mouth;
+  if (louder > (state.screams || 0) && canHit(boss)) {
+    state.screams = louder;
+    state.screamT = 1.5;
+  }
+  if (state.screamT > 0) {
+    const was = state.screamT;
+    state.screamT -= dt;
+    if (was > 0.9 && state.screamT <= 0.9) {
+      audio.sfx.voice("owl", 1);
+      inputManager.rumble("enormous");
+      triggerShake(camera, 7, 0.8, save.settings.reducedMotion);
+    }
+  }
+  if (state.struck && (state.struck.t += dt) > 1.6) state.struck = null;
   const heartsBefore = player.hp;
   stepWorldAfter(world, level, player, dt, state.elapsed, events);
-  stepBossPass(level, world, boss, player, bossClouds, dt, events);
+  stepBossPass(level, world, boss, player, dt, events);
   if (safeNow() || (player.hp < heartsBefore && (save.settings.freeFalls || eased()) && events.some((e) => e.type === "splash"))) {
     player.hp = heartsBefore;
   } else if (events.some((e) => e.type === "hurt")) {
@@ -1810,11 +1827,9 @@ function updateGame(dt) {
 
   // Bosses. The Owl runs on world.owl; the other two have their own rhythm.
   if (boss?.active && !boss.passed && !boss.defeated) {
-    if (boss.kind === "otter") updateOtterBoss(boss, player, bossClouds, dt, state.elapsed, { onCloudEmit: () => audio.sfx.gust() });
-    else if (boss.kind === "squirrel" && !boss.climb) {
-      updateSquirrelBoss(boss, player, syrupDrips, dt, state.elapsed);
-      for (const d of syrupDrips) d.landsAt ??= level.platforms.filter((p) => !p.hidden && d.x + d.w > p.x && d.x < p.x + p.w && p.y > boss.y + boss.h + 8).reduce((y, p) => Math.min(y, p.y), Infinity);
-    }
+    const heard = [];
+    stepBrain(boss, level, player, bossClouds, dt, state.elapsed, heard);
+    if (heard.length) reactToWorld(state, heard, audio, inputManager.vibrate, inputManager.rumble);
     if (world.owl && boss.hurtTimer > 0) boss.hurtTimer = Math.max(0, boss.hurtTimer - dt);
     if (canHit(boss) && aabbOverlap(player, boss)) {
       const stomp = player.vy > 0 && player.prevY + player.h <= boss.y + 24;
@@ -1824,13 +1839,13 @@ function updateGame(dt) {
         triggerShake(camera, 4, 0.2, save.settings.reducedMotion);
         state.score += 200;
         audio.sfx.stomp(3);
-        if (hitBoss(boss, world)) handleBossDefeated();
+        if (hitBoss(boss, world, stompWorth(boss))) handleBossDefeated();
       } else if (bossBites(boss, world)) {
-        damagePlayer(1);
+        damagePlayer(1, boss.state);
       }
     }
     // On the root raft his breath is a lift, not a hit.
-    if (player.standingPlatform?.id !== boss.sail && checkPlayerHitByLocalHazards(player, bossClouds, syrupDrips)) damagePlayer(1);
+    if (player.standingPlatform?.id !== boss.sail && shotHits(player, bossClouds)) damagePlayer(1, boss.kind === "squirrel" ? "syrup" : bossClouds.find((c) => aabbOverlap(player, c))?.kind);
     if (gameState !== state) return;
   }
 

@@ -147,11 +147,12 @@ export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = nu
   if (state.boss && state.boss.active && !state.boss.defeated) {
     state.bossProjectiles.length = 0;
     state.bossLances.length = 0;
-    if (state.boss.clouds) state.boss.clouds.length = 0;
-    // Each boss goes back to its own resting state: "hover" means nothing to the river or the tree.
-    state.boss.state = { otter: "idle", squirrel: "sticky" }[state.boss.kind] || "hover";
-    state.boss.stateTimer = 1.25;
-    if (state.syrupDrips) state.syrupDrips.length = 0;
+    // The otter and the squirrel start their round again, from a rest.
+    if (!["otter", "squirrel"].includes(state.boss.kind)) state.boss.state = "hover";
+    else if (!state.boss.climb && !state.boss.glued) {
+      state.boss.y = state.boss.baseY ?? state.boss.y;
+      Object.assign(state.boss, { plan: ["winded"], phase: null, short: 0.8 });
+    }
     if (state.bossClouds) state.bossClouds.length = 0;
   }
 

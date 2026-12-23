@@ -2,6 +2,7 @@
  * Level builder. A section is a row of rooms; each room is written in its own
  * coordinates and shifted into place. The result is plain data.
  */
+import { TOUCHES } from "./touches.js";
 export const G = 304; // ordinary ground
 const SPRING = { 1: 450, 2: 520, 3: 580 };
 
@@ -20,6 +21,7 @@ export function section(info, rooms) {
     at += width;
   }
   if (info.headroom) raise(s, info.headroom);
+  s.marks.push(...structuredClone(TOUCHES[s.key] || []));
   s.width = at;
   height = s.height;
   s.softFalls.push({ x: -200, y: height + 6, w: at + 400, h: 90, cost: 1, dry: !s.wet });

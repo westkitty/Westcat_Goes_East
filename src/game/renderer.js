@@ -20,7 +20,9 @@ import { drawFog } from "./fog.js";
 import { pulse, sway as nod } from "./sway.js";
 import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip } from "./feel.js";
 import { drawGround, drawLedge, isGreen } from "./ground.js";
-import { drawLocalBoss } from "./bosses.js";
+import { drawHome, drawLocalBoss, drawOwl, drawScars } from "./boss_draw.js";
+import { drawStruck } from "./struck.js";
+import { drawSheet } from "./sheets.js";
 import { getCameraOffset, wideCorner, looksUp } from "./camera.js";
 import { drawCast, hasCast } from "./cast.js";
 import { contactShadow, drawCompanions } from "./companions.js";
@@ -28,7 +30,7 @@ import { drawLamps, drawWash, setLight } from "./light.js";
 import { drawSecret } from "./secrets.js";
 import { drawNear } from "./near.js";
 import { drawGloom, drawRain } from "./weather.js";
-import { drawFlags, drawHazards, drawLoose, drawMarks, drawOwl, drawPaper, drawProps, drawWater, drawWind, owlTarget, viewDressing } from "./dressing.js";
+import { drawFlags, drawHazards, drawLoose, drawMarks, drawPaper, drawProps, drawWater, drawWind, owlTarget, viewDressing } from "./dressing.js";
 import { drawGiants, drawHarbour, viewPieces } from "./set_pieces.js";
 import { drawExit, drawLadder, drawPickup, drawPiece } from "./pieces.js";
 import { prepareRocks } from "./rock.js";
@@ -334,6 +336,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     revealed: Boolean(state.revealed),
   });
   if (whole) ctx.restore();
+  drawHome(ctx, level, cam, vw, vh);
   soften(ctx, softness(state), vw, vh);
 
   const art = bundle.images;
@@ -362,6 +365,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawFlags(ctx, state, cam, elapsed);
   drawLoose(ctx, level, cam, feel);
   drawEffects(ctx, state, cam, true);
+  drawScars(ctx, state, cam);
 
   // 4. Hazards
   drawHazards(ctx, art, state, cam, elapsed);
@@ -453,13 +457,13 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   // 9. Bosses. They stay in the picture after they have been got past, and after they give up.
   if (boss && boss.active) {
-    if (state.world?.owl) drawOwl(ctx, bundle, state, cam, elapsed);
-    else drawLocalBoss(ctx, bundle, boss, state.bossClouds || [], state.syrupDrips || [], cam.x, cam.y, elapsed);
+    if (state.world?.owl) drawOwl(ctx, state, cam, elapsed);
+    else drawLocalBoss(ctx, state, cam, elapsed);
   }
 
   // Someone large has been watching from the next treetop
   if (level.revealDistantOwlOnClear && (boss?.defeated || boss?.passed)) {
-    bundle.drawAtlasFrame(ctx, "boss_owl", 0, Math.round(552 - cam.x), Math.round(76 - cam.y + Math.sin(elapsed * 1.6)), 64, 64, {});
+    drawSheet(ctx, "ss_owl_ground", Math.sin(elapsed * 0.9) > 0.9 ? 5 : 4, 584 - cam.x, 142 - cam.y, {});
   }
 
   // L7 Cowichan Bay Principal Cast
@@ -629,6 +633,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     }
     if (feel) drawNap(ctx, feel, px + player.w * 0.5, py);
   }
+  if (state.struck) drawStruck(ctx, state, px + player.w * 0.5, py + player.h, elapsed);
   drawGulls(ctx, state, cam, art, elapsed);
 
   if (feel) drawPuffs(ctx, feel, cam);
