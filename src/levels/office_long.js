@@ -8,9 +8,8 @@ export const OFFICE_SECTIONS = [
       r.floor(0, 3440);
       r.cp("cp_office_start", 264);
       for (const [i, img] of ["spark_emp1", "spark_emp2_vest", "spark_emp3_tweed", "spark_emp4_bob"].entries()) r.prop(img, 40 + i * 50, { front: true, h: 64, breathe: i });
-      r.prop("spark_office_glass", 246, { h: 22 });
-      r.prop("spark_office_spill", 290, { h: 20, flat: true });
-      r.prop("spark_office_chair", 330, { h: 58 });
+      r.mark("topple", 262, 304); // everything on this desk was fine until he left it
+      r.prop("spark_office_chair", 350, { h: 58 });
       r.sign(312, "Walk into loose things. Keep walking.");
       r.block(400, 256, 128, 48, { look: "desk", slick: true });
       r.loose("mug", 256, 418); // the first thing on the first desk. It wants to go.
@@ -31,6 +30,8 @@ export const OFFICE_SECTIONS = [
       r.ledge(368, 192, 96);
       r.arc(60, 560, 216, 36, 9);
       r.pickup("heart", 408, 162);
+      r.prop("spark_office_glass", 596, { h: 22 });
+      r.prop("spark_office_spill", 624, { h: 20, flat: true });
     }],
     // Two loose files, one table. Tip one off either end: low steps to the left, one big jump to the right.
     ["This one or that one", 704, (r) => {

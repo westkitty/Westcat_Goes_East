@@ -11,6 +11,7 @@ import { LEVELS } from "../src/levels/index.js";
 const quiet = new Proxy({}, { get: () => () => {} });
 function sit(id, saved = null) {
   const m = createMeanwhile(id, saved);
+  m.card = 0; // the picture beforehand has a test of its own
   const heard = { said: [], asked: [], kept: 0, tunes: [] };
   const io = { audio: { sfx: quiet, setBgmTheme: (t) => heard.tunes.push(t), setBed() {}, setRain() {} }, rumble() {}, say: (c) => c && heard.said.push(c), ask: (t) => heard.asked.push(t), keep: () => { heard.kept += 1; heard.data = structuredClone(m.def.keep(m.s)); } };
   let done = false;
@@ -78,4 +79,17 @@ test("nobody says anything they shouldn't", () => {
   assert.doesNotMatch(JSON.stringify(WORDS), /timbit|pink/i, "only Smudge knows about him");
   const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.ok(app.indexOf('goMeanwhile("timbit"') < app.indexOf("function goMeanwhile"));
+});
+
+test("a picture of the place comes first, briefly, and any press turns it", () => {
+  const pad = { moveX: 0, moveY: 0 };
+  const io = { audio: { sfx: quiet, setBgmTheme() {}, setBed() {}, setRain() {} }, rumble() {}, say() {}, ask() {}, keep() {} };
+  const m = createMeanwhile("ember");
+  let n = 0;
+  for (; m.card > 0 && n < 600; n++) stepMeanwhile(m, pad, 1 / 60, io);
+  assert.ok(n > 120 && n < 200);
+  const quick = createMeanwhile("ember");
+  stepMeanwhile(quick, { ...pad, jumpPressed: true }, 1 / 60, io);
+  assert.ok(quick.card < 0.4);
+  assert.equal(createMeanwhile("ember", { room: 2 }).card, 0, "picked up again: straight in");
 });

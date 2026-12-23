@@ -10,6 +10,7 @@ import { drawDrip, drawFoam } from "./effects.js";
 import { hop } from "./feel.js";
 import { drawHeron, inked } from "./ink.js";
 import { drawBird } from "./small_birds.js";
+import { drawSheet } from "./sheets.js";
 import { box, hash, poly, standArt } from "./pieces.js";
 import { backPieces, drawLowBar, frontPieces } from "./set_pieces.js";
 import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
@@ -596,6 +597,18 @@ const behind = {
       box(ctx, "#a9b2b5", wx - 6, y + 141, 76, 3);
     }
     box(ctx, INK, x - 2, floor - 1, m.w + 4, 2);
+  },
+  /** He gets up. Two seconds later the whole desk has gone over behind him. */
+  topple(ctx, m, x, y, t, state) {
+    if (m.went === undefined && state.player.x > m.x + 34) m.went = t;
+    const u = m.went === undefined ? -1 : t - m.went;
+    const calm = state.settings.reducedMotion;
+    const cell = u < 0.3 ? 0 : u < 2 ? Math.min(11, 1 + Math.floor((u - 0.3) * 6.5)) : 11;
+    drawSheet(ctx, "ss_mw_first_desk", calm && u > 0.3 ? 11 : cell, x, y + 1);
+    if (cell === 7 && !m.crashed) {
+      m.crashed = true;
+      (state.crashes ??= []).push({ x: m.x });
+    }
   },
   view(ctx, m, x, y, t) {
     for (let i = 0; i < 3; i++) box(ctx, "#ffd98a", x - 60 + i * 50, y - 4, 4, 4);

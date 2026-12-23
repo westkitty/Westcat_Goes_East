@@ -8,6 +8,9 @@ import * as way from "./wayfinder.js";
 import * as wayView from "./way_view.js";
 import * as clouds from "./clouds.js";
 import * as cloudsView from "./clouds_view.js";
+import * as fault from "./fault.js";
+import * as faultView from "./fault_view.js";
+import { drawCard, CARD_FOR } from "./card.js";
 import { ASKS, SPEAKER, WORDS } from "./words.js";
 export { emptyInterlude, MEANWHILE_IDS, normalizeInterlude } from "./saved.js";
 
@@ -53,15 +56,36 @@ export const INTERLUDES = {
   },
 };
 
+/** Smudge's version of events. Not in the story, so not in the list above: only Extras knows about it. */
+export const BONUS = {
+  id: "fault", who: "Smudge's version", name: "Not My Fault", pictures: 7, tune: "office", bed: "harbour",
+  rules: fault, view: faultView, make: fault.createFault, step: fault.stepFault, keep: () => null,
+  input: (m, pad) => {
+    const y = down(m, pad);
+    const x = pad.moveX > 0.5 ? 1 : pad.moveX < -0.5 ? -1 : 0;
+    const side = x !== (m.lastX ?? 0) ? x : 0;
+    m.lastX = x;
+    const tap = m.tap;
+    m.tap = null;
+    return { side, other: y, act: pad.yowlPressed || pressed(pad), undo: pad.dashPressed, tap };
+  },
+  keepOn: [],
+  again: ["Clear the Dock", (m) => Object.assign(m.s, fault.createFault())], past: null,
+  where: () => "Smudge's version of events",
+};
+const lookUp = (which) => (which === "fault" ? BONUS : INTERLUDES[which]);
+export const partOf = lookUp;
+
 /** Which one follows which level. Timbit's comes in the middle of one, so it is not here. */
 export const MEANWHILE_AFTER = { river: "dexter", trees: "ember" };
 
 /** A go at one of them. `practice` means nothing is written down. */
 export function createMeanwhile(id, saved = null, practice = false) {
-  const def = INTERLUDES[id];
+  const def = lookUp(id);
   const m = { id, def, practice, s: def.make(saved), view: def.view.createView(), lines: [], lineT: 0, talking: false, asked: {}, lastY: 1, tap: null, closing: 0, waiting: false, over: false, t: 0 };
   // Everything he has heard before stays said, but a new visit starts with the introductions.
   m.resumed = Boolean(saved);
+  m.card = saved || id === "fault" ? 0 : CARD_FOR;
   return m;
 }
 
@@ -77,6 +101,13 @@ const longEnough = (text) => 1.5 + text.length * 0.052;
 /** io: { audio, rumble, say(cue or null), ask(text, seconds), keep() }. True when it is all over. */
 export function stepMeanwhile(m, pad, dt, io) {
   const { def, s } = m;
+  if (m.card > 0) {
+    // The place, for a moment, before anybody is in it. A press will do.
+    m.card = m.tap || pad.confirmPressed || pad.jumpPressed || pad.yowlPressed ? Math.min(m.card, 0.4) : m.card;
+    m.tap = null;
+    m.card -= dt;
+    if (m.card > 0) return false;
+  }
   m.t += dt;
   const input = def.input(m, pad);
   if (m.waiting) {
@@ -110,6 +141,11 @@ export function stepMeanwhile(m, pad, dt, io) {
     m.closing = Math.min(1, m.closing + dt / 0.6);
     return m.closing >= 1;
   }
+  if (id(m) === "fault") {
+    if (s.events.some((e) => e.type === "after")) m.view.seen = io.count?.(s.events.find((e) => e.type === "after").got) ?? new Set(s.got).size;
+    if (s.done) m.over = true;
+    return false;
+  }
   if (id(m) === "timbit") return s.done;
   if (id(m) === "dexter") m.waiting = s.phase === "end" && s.phaseT > 6.5 && !m.lines.length && m.lineT <= 0;
   else if (s.phase === "end" && s.phaseT > 1.5) m.over = true; // they've run off after him; nothing to turn
@@ -138,6 +174,12 @@ function listen(m, io) {
       if (m.id === "dexter") ask("walk", 7);
       if (m.id === "ember") ask("act", 6);
       if (m.id === "timbit") ask("fly", 6);
+      if (m.id === "fault") ask("set", 9);
+    }
+    if (m.id === "fault") {
+      if (e.type === "ready") ask("send", 5);
+      if (e.type === "after") ask("again", 6);
+      continue;
     }
     if (m.id === "dexter") {
       if (e.type === "remark") sayLines(m, words[e.key]);
@@ -174,5 +216,6 @@ function listen(m, io) {
   }
 }
 export function drawMeanwhile(ctx, bundle, m, calm) {
+  if (m.card > 0) return drawCard(ctx, m.id, CARD_FOR - m.card, calm);
   m.def.view.drawView(ctx, bundle, m.view, m.s, { calm, closing: m.closing });
 }

@@ -730,5 +730,17 @@
   "cellHeight": 74,
   "columns": 4,
   "rows": 3
+ },
+ "ss_mw_card_dexter": {
+  "path": "assets/showstoppers/mw_card_dexter.png",
+  "kind": "still"
+ },
+ "ss_mw_card_ember": {
+  "path": "assets/showstoppers/mw_card_ember.png",
+  "kind": "still"
+ },
+ "ss_mw_card_timbit": {
+  "path": "assets/showstoppers/mw_card_timbit.png",
+  "kind": "still"
  }
 }

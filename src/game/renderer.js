@@ -15,7 +15,7 @@ import { drawYarn } from "./yarn.js";
 import { drawPostcard } from "./postcard.js";
 import { drawLitter, drawWild, drawWindows } from "./wildlife.js";
 import { airAt, drawAir, drawCloudShadows, drawSkies, drawStreetLamps } from "./day.js";
-import { drawStreet, drawTraffic } from "./street_life.js";
+import { drawPassers, drawStreet, drawTraffic } from "./street_life.js";
 import { drawDuck, drawFlow, drawHead, drawUnder, drawWorn, entryShift, giveOf } from "./antics.js";
 import { drawBayHours } from "./showstopper_art.js";
 import { drawCrystals } from "./wonder_art.js";
@@ -411,6 +411,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     drawAir(ctx, level, cam, vw, vh);
     drawWild(ctx, state, cam, elapsed, vw, "#9db4bc");
     drawTraffic(ctx, state, cam, elapsed, vw);
+    drawPassers(ctx, state, cam, elapsed, vw);
   }
   drawPosters(ctx, state, cam, vw);
   const air = airAt(level.key, Math.max(0, Math.min(1, (cam.x + 320) / level.width)));
@@ -810,7 +811,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
   // 14. What the sign beside him says
   for (const s of state.entrance || state.photo || state.antics?.dream ? [] : level.signs || []) {
-    const by = Math.abs(player.x - s.x) < 75 && s.y - cam.y <= vh - 24 && s.y - cam.y >= -10;
+    const by = !(state.feel?.card && s.y - cam.y < 190) && Math.abs(player.x - s.x) < 75 && s.y - cam.y <= vh - 24 && s.y - cam.y >= -10;
     s.up = settings.reducedMotion ? Number(by) : Math.max(0, Math.min(1, (s.up || 0) + (by ? 0.12 : -0.16)));
     if (!s.up) continue;
     const sx = Math.round(s.x - cam.x);

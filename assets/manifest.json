@@ -3748,6 +3748,24 @@
       "cellHeight": 74,
       "columns": 4,
       "rows": 3
+    },
+    "ss_mw_card_dexter": {
+      "path": "assets/showstoppers/mw_card_dexter.png",
+      "kind": "still",
+      "bytes": 129313,
+      "sha256": "7f8acfa656f605c4effe1fb726d41b2161281151b03cd81e30fb47bfbaefe83c"
+    },
+    "ss_mw_card_ember": {
+      "path": "assets/showstoppers/mw_card_ember.png",
+      "kind": "still",
+      "bytes": 154838,
+      "sha256": "1705ca67a69f970557525c2fe84e08f933897360a6949098c069227d55e65922"
+    },
+    "ss_mw_card_timbit": {
+      "path": "assets/showstoppers/mw_card_timbit.png",
+      "kind": "still",
+      "bytes": 92966,
+      "sha256": "2b63d1c8d3f783be7edb93ca128c803a2849cad54cc4f0effc34fc54f4785967"
     }
   }
 }

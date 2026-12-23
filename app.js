@@ -1,4 +1,4 @@
-import { createMeanwhile, drawMeanwhile, INTERLUDES, MEANWHILE_AFTER, stepMeanwhile } from "./src/interludes/index.js";
+import { createMeanwhile, drawMeanwhile, MEANWHILE_AFTER, partOf, stepMeanwhile } from "./src/interludes/index.js";
 import { picture } from "./src/game/sheets.js";
 import { loadLettering } from "./src/game/lettering.js";
 import { addPhoto } from "./src/game/album.js";
@@ -100,7 +100,7 @@ import { secretHint, SECRETS, secretMissed, secretsFound, stepSecret } from "./s
 import { attachStrays, minutesNow, previously, stepStrays } from "./src/game/strays.js";
 import { fishLeft, has, keep, keepMedal } from "./src/game/collection.js";
 import { boredNoise, COVER_FOR } from "./src/game/title_life.js";
-import { drawJourney, drawTrailMap } from "./src/game/trail_map.js";
+import { drawJourney, drawTrailMap, stepJourney } from "./src/game/trail_map.js";
 import { createPace } from "./src/engine/pace.js";
 import { createChecks } from "./src/ui/checks.js";
 import { bindMenuSounds } from "./src/ui/menu_feel.js";
@@ -1232,7 +1232,7 @@ function goMeanwhile(id, then) {
     if (interlude.now?.id !== id) interlude.now = { id, data: null };
     persistSave();
   }
-  const def = INTERLUDES[id];
+  const def = partOf(id);
   const go = () => {
     meanwhile = createMeanwhile(id, practiceMode ? null : interlude.now?.data, practiceMode);
     meanwhile.then = then;
@@ -1256,6 +1256,12 @@ const meanwhileIO = {
   rumble: (name) => inputManager.rumble?.(name),
   say: showCompanionCue,
   ask: showStageBanner,
+  /** How many of the twenty-four he has seen, this lot included. */
+  count: (got) => {
+    for (const g of got) keep(save, "scenes", g);
+    writeSave(save); // a visit writes nothing down by itself, and nothing else in the save has moved
+    return save.progress.collection.scenes.filter((g) => g.startsWith("fault_")).length;
+  },
   keep: () => {
     if (meanwhile.practice) return;
     save.progress.campaign.interlude.now = { id: meanwhile.id, data: meanwhile.def.keep(meanwhile.s) };
@@ -1744,7 +1750,13 @@ function stepCover(dt) {
 function updateGame(dt) {
   syncHands();
   stepStickerNote(dt);
-  if (mode === "loading" && journey) journey.t += dt;
+  if (mode === "loading" && journey) {
+    journey.t += dt;
+    const pad = inputManager.poll();
+    const leap = stepJourney(journey, (pad.jumpPressed || pad.yowlPressed || pad.confirmPressed) && els.btnLoadRetry.classList.contains("hidden"), dt);
+    if (leap === "hop") audio.sfx.jump();
+    if (leap === "caught") audio.sfx.coin(700 + (journey.caught % 6) * 90);
+  }
   if (mode === "title" && stepCover(dt)) return;
   if (mode === "title") {
     if (!els.setup.classList.contains("hidden")) drawSetup(document.getElementById("setup-look"), picture, save.settings.brightness, titleState.t, Boolean(save.settings.reducedMotion));
@@ -1938,6 +1950,13 @@ function updateGame(dt) {
   if (state.slowmo > 0) {
     state.slowmo -= dt;
     dt *= 0.35;
+  }
+  while (state.crashes?.length) {
+    state.crashes.pop();
+    audio.sfx.smash();
+    audio.sfx.paper();
+    audio.sfx.gasp(2);
+    inputManager.rumble("thud");
   }
   stepArrival(state, dt);
   if (state.punch) {
@@ -2545,7 +2564,7 @@ function render(alpha) {
   if (!bundle) return;
   keepTime(audio.beat(), { calm: Boolean(save.settings.reducedMotion) });
   if (mode === "loading" && journey && picture("ss_valley_map")) {
-    drawJourney(ctx, journey.from, journey.to, journey.t, Boolean(save.settings.reducedMotion));
+    drawJourney(ctx, journey, Boolean(save.settings.reducedMotion));
   } else if (mode === "photo" && photo) {
     renderPhoto();
   } else if (mode === "title") {
@@ -3151,9 +3170,10 @@ function pauseFish() {
 function renderPauseJournal() {
   if (!els.pauseJournal) return;
   // In a Meanwhile part the map is still his, but the notes are theirs.
-  const words = meanwhile ? [meanwhile.def.again[0], meanwhile.def.past[0]] : ["Start This Part Again", "Carry Me Past This"];
+  const words = meanwhile ? [meanwhile.def.again[0], meanwhile.def.past?.[0] || ""] : ["Start This Part Again", "Carry Me Past This"];
   document.getElementById("btn-restart").textContent = words[0];
   document.getElementById("btn-carry").textContent = words[1];
+  document.getElementById("btn-carry").classList.toggle("hidden", !words[1]);
   for (const id of ["btn-lantern", "btn-photo"]) document.getElementById(id).classList.toggle("hidden", Boolean(meanwhile));
   els.pauseMap.classList.toggle("hidden", Boolean(meanwhile));
   if (meanwhile) {

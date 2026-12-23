@@ -9,7 +9,7 @@ export const TREES_SECTIONS = [
       r.floor(0, 640);
       r.mark("trunk", 256, 0, { w: 128 });
       r.cp("cp_trees_base", 48);
-      r.cast("dexter", 128, 1016, "I'll hold the tree. You go up the tree.");
+      r.cast("dexter", 128, 1016, "We built a bridge. Don't ask. I'll hold the tree.");
       r.limb(192, 976, 128);
       r.limb(368, 928, 128);
       r.limb(192, 880, 128);

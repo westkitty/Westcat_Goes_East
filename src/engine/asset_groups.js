@@ -5,7 +5,7 @@
 const RULES = [
   [3, /^spark_cedar_bark$/], // a level early, for the riverbank
   // The Meanwhile parts come with the level before them.
-  [2, /^ss_mw_(crowd_|goose$)/], [3, /^ss_mw_(bank|logs|supports|leftovers)$/], [4, /^ss_mw_(gully|roads|slope|machines|cedar|obstacles)$/], [4, /^spark_kinsol_mid_v2$/],
+  [2, /^ss_mw_(crowd_|goose$)/], [3, /^ss_mw_card_dexter$/], [4, /^ss_mw_card_ember$/], [6, /^ss_mw_card_timbit$/], [3, /^ss_mw_(bank|logs|supports|leftovers)$/], [4, /^ss_mw_(gully|roads|slope|machines|cedar|obstacles)$/], [4, /^spark_kinsol_mid_v2$/],
   [6, /^ss_mw_(bright|deep|storm|shapes|face|breath|sky_things|rising)$/], [7, /^ss_mw_traps$/],
   [3, /^ss_(otter_|home_otter|boss_clues|nameplates)/], [4, /^ss_(squirrel_|home_squirrel|owl_from_below$|owl_ground$)/], [5, /^ss_owl_/], [6, /^ss_(home_owl|eclipse_sky)$/],
   [3, /^ss_(duckling|postcard_3|view_3)$/], [2, /^ss_(postcard_2|view_2|sky_[24]|windows)$/], [4, /^ss_(postcard_4|view_4)$/], [5, /^ss_(postcard_5|view_5)$/], [6, /^ss_(view_6|sky_5)$/], [7, /^ss_(postcard_7|view_7|lookout_(dusk|night|snow)|left_night|left_snow)$/],
@@ -45,8 +45,8 @@ export const NOT_DRAWN = new Set([
   "spark_title_rain", "spark_title_dust", "spark_title_ornament", "spark_office_door", "spark_office_door_alt", "spark_office_paper",
   "spark_office_elevator", "spark_title_chairs", "spark_title_table", "spark_title_seated", "spark_office_floor", "spark_h2_title_fallback",
   "spark_h2_duncan_station", "spark_h2_bay_reflect", "cast_smudge",
-  // Waiting for their turn in the polish list and the bonus game
-  "ss_mw_crowd_a", "ss_mw_crowd_b", "ss_mw_goose", "ss_mw_traps", "ss_mw_controls", "ss_mw_first_desk",
+  // The menus have ticks and sliders of their own, which grow with the page and speak to screen readers
+  "ss_mw_controls",
   // Cut from the December delivery. Each one leaves this list when something draws it.
   "spark_otter_cheek", "spark_otter_cloud_diss", "spark_otter_recovery", "spark_squirrel_sticky", "spark_squirrel_tail", "spark_otter_anim",
   "spark_squirrel_anim", "spark_otter_cloud_proj",

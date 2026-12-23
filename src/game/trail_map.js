@@ -107,7 +107,32 @@ export function drawTrailMap(canvas, bundle, vm, part = 0, t = 9, calm = false) 
 }
 
 /** The wait between places: him, trotting from the last one to the next, for as long as it takes. */
-export function drawJourney(ctx, from, to, t, calm = false) {
+const FLY_EVERY = 2.6;
+/** Where the fly is: it comes past his head every so often, and thinks nothing of him. */
+const flyAt = (j) => {
+  const u = ((j.t + 1.2) % FLY_EVERY) / FLY_EVERY;
+  return { n: Math.floor((j.t + 1.2) / FLY_EVERY), dx: (u - 0.5) * 170, up: 44 + Math.sin(u * 9) * 7 };
+};
+/** Something to do while it loads: leap, and catch the fly if he likes. It never holds anything up. */
+export function stepJourney(j, pressed, dt) {
+  j.caught ??= 0;
+  j.up ??= 0;
+  j.vy ??= 0;
+  let what = null;
+  if (pressed && j.up <= 0) (j.vy = 190), (what = "hop");
+  j.up = Math.max(0, j.up + j.vy * dt);
+  j.vy = j.up > 0 ? j.vy - 560 * dt : 0;
+  const fly = flyAt(j);
+  if (j.up > 8 && fly.n !== j.had && Math.abs(fly.dx) < 22 && Math.abs(fly.up - j.up - 18) < 20) {
+    j.had = fly.n;
+    j.caught += 1;
+    j.pop = j.t;
+    what = "caught";
+  }
+  return what;
+}
+export function drawJourney(ctx, j, calm = false) {
+  const { from, to, t } = j;
   drawGround(ctx, 640, 360);
   ctx.fillStyle = "rgba(16, 14, 28, 0.25)";
   ctx.fillRect(0, 0, 640, 360);
@@ -119,5 +144,26 @@ export function drawJourney(ctx, from, to, t, calm = false) {
   PINS.forEach(([x, y], i) => drawSheet(ctx, "ss_ui_pieces", 3, x, y + 11, { scale: i === b ? 0.7 : 0.5, alpha: i <= Math.max(a, b) ? 1 : 0.45 }));
   const [x, y] = trailPoint(now);
   const [px] = trailPoint(Math.max(0, now - 0.05 * Math.sign(b - a || 1)));
-  drawWalker(ctx, x, y - 10, t, true, px > x, calm);
+  if (j.up > 0) {
+    ctx.fillStyle = "rgba(16, 14, 28, 0.35)";
+    ctx.fillRect(Math.round(x) - 10, Math.round(y) - 11, 20, 3);
+    drawCast(ctx, "smudge", "run", 0.1, x, y - 8 - j.up, { flip: px > x });
+  } else drawWalker(ctx, x, y - 10, t, true, px > x, calm);
+  const fly = flyAt(j);
+  if (fly.n !== j.had) {
+    const fx = Math.round(x + fly.dx);
+    const fy = Math.round(y - 10 - fly.up);
+    const wing = calm || Math.floor(t * 16) % 2 ? 2 : 0;
+    for (const [c, bx, by, w, h] of [["#1c1626", fx - 3, fy - 2, 7, 5], ["#ffd447", fx - 2, fy - 1, 5, 3], ["#fff3cf", fx - 2, fy - 4 - wing, 2, 3], ["#fff3cf", fx + 1, fy - 4 - wing, 2, 3]]) {
+      ctx.fillStyle = c;
+      ctx.fillRect(bx, by, w, h);
+    }
+  }
+  // One for each he has caught, along the foot of the map.
+  for (let i = 0; i < Math.min(12, j.caught || 0); i++) {
+    ctx.fillStyle = "#1c1626";
+    ctx.fillRect(18 + i * 12, 330, 9, 9);
+    ctx.fillStyle = "#ffd447";
+    ctx.fillRect(20 + i * 12, 332, 5, 5);
+  }
 }

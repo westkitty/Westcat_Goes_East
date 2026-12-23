@@ -98,6 +98,33 @@ export function drawTraffic(ctx, state, cam, t, vw) {
     drawSheet(ctx, "ss_street_traffic", row * 2, x, y, { flip: left, flat: "#aab6c0", alpha: 0.34 }); // further off
   }
 }
+/** People going somewhere else entirely, and a goose who found the agenda. They never stop, and he can't reach them. */
+export function drawPassers(ctx, state, cam, t, vw) {
+  const { level } = state;
+  if (!ROADS.has(level.key)) return;
+  const calm = state.settings.reducedMotion;
+  const y = level.ground - cam.y + 1;
+  const across = (n, pace, seed) => {
+    const span = level.width + 300;
+    const raw = (t * pace + seed * 977) % (span * 2);
+    const left = raw > span;
+    return { x: (left ? span * 2 - raw : raw) - 150 - cam.x, left };
+  };
+  for (let i = 0; i < 9; i++) {
+    const pace = [23, 17, 34, 13, 27, 29][i % 6];
+    const { x, left } = across(i, pace, i + 1);
+    if (x < -60 || x > vw + 60) continue;
+    const sheet = i % 2 ? "ss_mw_crowd_a" : "ss_mw_crowd_b";
+    const cell = (i % 6) * 4 + (calm ? 0 : loopCell(0, 4, pace / 5, t + i));
+    drawSheet(ctx, sheet, cell, x, y, { flip: left });
+    drawSheet(ctx, sheet, cell, x, y, { flip: left, flat: "#aab6c0", alpha: 0.26 }); // behind everybody who matters
+  }
+  const g = across(0, 21, 3.3);
+  if (g.x > -60 && g.x < vw + 60) {
+    const cross = Math.abs(state.player.x - cam.x - g.x) < 70;
+    drawSheet(ctx, "ss_mw_goose", cross && !calm ? 16 + (Math.floor(t * 8) % 8) : 24 + (calm ? 0 : Math.floor(t * 7) % 8), g.x, y + 1, { flip: g.left });
+  }
+}
 const ROADS = new Set(["duncan1", "duncan2", "duncan3", "duncan4", "duncan5"]);
 
 export function drawStreet(ctx, state, cam, t) {

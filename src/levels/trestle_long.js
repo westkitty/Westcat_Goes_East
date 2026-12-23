@@ -14,6 +14,7 @@ export const TRESTLE_SECTIONS = [
       deck(r, 0, 1280);
       r.floor(0, 1280);
       r.cp("cp_trestle_start", 48, D);
+      r.cast("ember", 170, D - 8, "Nothing fell over on the way here. Why? What have you heard?");
       r.fish([300, 162], [420, 162], [540, 162], [660, 162], [780, 162], [900, 162], [1020, 162]);
       r.flag(640);
       r.mark("giants", 0, 0, { w: 1280 });
