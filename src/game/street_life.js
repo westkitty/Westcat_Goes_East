@@ -1,0 +1,95 @@
+/**
+ * People with somewhere to be, and vehicles with somewhere to park. They walk up and down, they
+ * jump when something lands beside them, and if he sits still near them they forget their errand.
+ * Nobody here can be bumped into, hurt or missed.
+ */
+import { isPlatformSolid } from "../engine/physics.js";
+import { box } from "./pieces.js";
+import { drawSheet, loopCell } from "./sheets.js";
+
+/** [room, x, who (row of the sheet), how far they wander] */
+const PEOPLE = {
+  duncan1: [["The station", 620, 0, 70], ["Station Street", 420, 3, 50], ["Station Street", 1000, 4, 80]],
+  duncan2: [["*", 560, 1, 60], ["*", 1500, 2, 70], ["*", 2300, 0, 50]],
+  duncan3: [["The plaza", 690, 4, 50], ["The long block", 500, 1, 70], ["The long block", 1080, 3, 50]],
+  duncan4: [["The bus", 860, 2, 60], ["The bus", 1700, 3, 50]],
+  duncan5: [["*", 420, 1, 40]],
+};
+/** [room, x, which vehicle, facing left] */
+const PARKED = {
+  duncan1: [["Station Street", 700, 1, false]], duncan2: [["*", 1960, 4, true]], duncan3: [["The long block", 760, 0, false]], duncan4: [["The bus", 1020, 3, true]],
+};
+
+const place = (level, name, x) => {
+  const r = name === "*" ? level.rooms?.[0] : level.rooms?.find((q) => q.name === name);
+  if (!r) return null;
+  const at = r.x + x;
+  const floor = level.platforms.filter((p) => isPlatformSolid(p) && !p.oneWay && !p.kind && !p.push && p.w > 180 && at > p.x + 50 && at < p.x + p.w - 50 && p.y >= level.height - 90);
+  return floor.length ? { x: at, y: Math.min(...floor.map((p) => p.y)), from: floor[0].x + 24, to: floor[0].x + floor[0].w - 24 } : null;
+};
+
+export function createStreet(level) {
+  const people = (PEOPLE[level.key] || []).flatMap(([room, x, row, far]) => {
+    const at = place(level, room, x);
+    return at ? [{ ...at, home: at.x, row, far, dir: 1, t: x * 0.01, fright: 0, charm: 0, seen: 0 }] : [];
+  });
+  const parked = (PARKED[level.key] || []).flatMap(([room, x, row, flip]) => {
+    const at = place(level, room, x);
+    return at ? [{ ...at, row, flip, jolt: 0 }] : [];
+  });
+  return { people, parked };
+}
+
+export function stepStreet(state, dt, audio) {
+  const s = (state.street ??= createStreet(state.level));
+  const { player: p, feel } = state;
+  const mid = p.x + p.w / 2;
+  const feet = p.y + p.h;
+  const thump = feel.landed && feel.landed.t < 0.05 && feel.landed.force > 0.3;
+  const loud = state.yowls.length > 0 || p.dashTimer > 0;
+  for (const q of s.people) {
+    const d = Math.abs(q.x - mid);
+    const near = Math.abs(q.y - feet) < 90;
+    q.t += dt;
+    if (near && q.fright <= 0 && ((thump && d < 110) || (loud && d < 90)) && q.t - q.seen > 1.5) {
+      q.fright = 1;
+      q.charm = 0;
+      q.seen = q.t;
+      audio?.sfx.gasp?.(q.row);
+    }
+    q.fright = Math.max(0, q.fright - dt);
+    q.charm = near && d < 130 && feel.still > 0.8 ? 2.5 : Math.max(0, q.charm - dt);
+    if (q.fright > 0 || q.charm > 0) {
+      q.dir = mid > q.x ? 1 : -1;
+      continue;
+    }
+    q.x += q.dir * 24 * dt;
+    if (q.x > Math.min(q.home + q.far, q.to)) q.dir = -1;
+    if (q.x < Math.max(q.home - q.far, q.from)) q.dir = 1;
+  }
+  for (const c of s.parked) {
+    if (thump && Math.abs(c.x - mid) < 90) c.jolt = 0.5;
+    c.jolt = Math.max(0, c.jolt - dt);
+  }
+}
+
+export function drawStreet(ctx, state, cam, t) {
+  const s = state.street;
+  if (!s) return;
+  const calm = state.settings.reducedMotion;
+  for (const c of s.parked) {
+    const x = c.x - cam.x;
+    if (x < -90 || x > 1000) continue;
+    const near = Math.abs(state.player.x - c.x) < 150;
+    drawSheet(ctx, "ss_street_traffic", c.row * 2 + (near && Math.sin(t * 1.6) > 0 ? 1 : 0), x, c.y - cam.y + 1 - (c.jolt && !calm ? Math.abs(Math.sin(c.jolt * 24)) * 4 * c.jolt : 0), { flip: c.flip });
+  }
+  for (const q of s.people) {
+    const x = q.x - cam.x;
+    if (x < -60 || x > 1000) continue;
+    const up = q.fright > 0.7 && !calm ? Math.sin(((1 - q.fright) / 0.3) * Math.PI) * 9 : 0;
+    const cell = q.fright > 0 ? 4 : q.charm > 0 ? 5 : loopCell(0, 3, 5, q.t);
+    box(ctx, "rgba(8, 12, 24, 0.35)", x - 13, q.y - cam.y - 1, 26, 3);
+    drawSheet(ctx, "ss_street_people", q.row * 6 + cell, x, q.y - cam.y + 1 - up, { flip: q.dir < 0 });
+    if (q.charm > 0 && !calm) box(ctx, "#ff7aa2", x + 8 + Math.sin(t * 3) * 3, q.y - cam.y - 70 - ((t * 14) % 14), 3, 3);
+  }
+}

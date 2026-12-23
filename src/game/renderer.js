@@ -7,6 +7,8 @@
  * - 4th-plane foreground silhouette framing (1.22x parallax)
  */
 
+import { drawStreet } from "./street_life.js";
+import { drawDuck, drawFlow, drawHead, drawUnder, drawWorn, entryShift, giveOf } from "./antics.js";
 import { drawBayHours } from "./showstopper_art.js";
 import { drawCrystals } from "./wonder_art.js";
 import { inked } from "./ink.js";
@@ -172,11 +174,18 @@ function drawPlatformProps(ctx, p, px, py, elapsed, player, feel) {
 let seenW = 640;
 let seenH = 360;
 
+/** What somebody standing here makes of him just now. */
+function feltBy({ player, feel }, x) {
+  const d = Math.abs(player.x + player.w / 2 - x);
+  if (d < 110 && (player.dashTimer > 0 || (feel?.landed && feel.landed.t < 0.7 && feel.landed.force > 0.3))) return "gasp";
+  return d < 120 && feel?.still > 0.6 ? "aww" : "";
+}
+
 function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
   const { elapsed, player, feel, level } = state;
   const revealed = Boolean(state.revealed);
   const between = (now, before) => (before === undefined ? now : before + (now - before) * alpha);
-  const px = Math.round((p.recycled ? p.x : between(p.x, p.prevX)) - camX);
+  const px = Math.round((p.recycled ? p.x : between(p.x, p.prevX)) - camX) + giveOf(state, p);
   let py = Math.round(between(p.y, p.recycled ? undefined : p.prevY) - camY);
   if (px > seenW + 80 || px + p.w < -80 || py > seenH + 60) return;
   if (p.requiresReveal && !p.revealed) {
@@ -482,7 +491,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
       } else if (npc.spriteFrame === 0 && bundle?.images?.spark_emp1) {
         ctx.drawImage(bundle.images.spark_emp1, nx - 32, ny - 18, 64, 64);
       } else {
-        if (npc.spriteFrame !== undefined) drawTownsperson(ctx, npc.id, nx, ny + 44, elapsed, player.x + player.w / 2 < npc.x);
+        if (npc.spriteFrame !== undefined) drawTownsperson(ctx, npc.id, nx, ny + 44, elapsed, player.x + player.w / 2 < npc.x, feltBy(state, npc.x));
         if (npc.hasBoxAndTimbit) {
           ctx.drawImage(bundle.images.spark_donut_closed, nx + 22, ny + 18, 36, 26);
           drawCast(ctx, "timbit", "idle", elapsed, nx + 78, ny + 6 + Math.sin(elapsed * 2.6) * 4);
@@ -554,6 +563,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
   renderSparkOwlProjectiles(ctx, bundle, bossProjectiles, bossLances, cam.x, cam.y);
   renderSparkOverlayHudProps(ctx, bundle, state, cam.x, cam.y);
 
+  drawUnder(ctx, state, cam, elapsed);
+  drawStreet(ctx, state, cam, elapsed);
+  drawFlow(ctx, state, cam);
   // 11. Height-Responsive Ground Shadow + Afterimages + West Cat
   const animated = Boolean(feel) && hasCast("smudge");
   for (const ghost of afterimages || []) {
@@ -575,7 +587,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   const ix = player.prevX + (player.x - player.prevX) * alpha;
   const iy = player.prevY + (player.y - player.prevY) * alpha;
-  const px = Math.round(ix - cam.x);
+  const px = Math.round(ix - cam.x) + entryShift(state);
   const py = Math.round(iy - cam.y);
 
   const groundY = findGroundYBelow(player, level.platforms);
@@ -616,15 +628,18 @@ function paintGame(ctx, bundle, state, alpha, z) {
     const lean = player.onGround ? player.vx * 0.0004 : 0;
     const shove = state.world?.pushing && player.onGround;
     if (animated) {
-      drawCast(ctx, "smudge", shove ? "push" : feel.mood.clip, shove ? elapsed : feel.mood.t, px + player.w * 0.5 + (feel.mood.shake > 0 ? (Math.floor(feel.mood.shake * 24) % 2 ? 1 : -1) : 0), py + player.h, {
+      const puffed = feel.mood.wary && !settings.reducedMotion ? 1.1 : 1; // twice the cat, he hopes
+      const how = [shove ? "push" : feel.mood.clip, shove ? elapsed : feel.mood.t, px + player.w * 0.5 + (feel.mood.shake > 0 ? (Math.floor(feel.mood.shake * 24) % 2 ? 1 : -1) : 0), py + player.h, {
         tail: settings.reducedMotion ? 0 : feel.mood.tail,
         cell: shove ? undefined : feel.mood.cell,
         flip: (player.facing < 0) !== (feel.mood.clip === "skid" && player.vx * player.facing < 0),
         skin: settings.skin,
-        scaleX: player.scaleX,
-        scaleY: player.scaleY,
-        rotation: shove ? player.facing * 0.14 : lean + (feel.mood.tilt || 0),
-      });
+        scaleX: player.scaleX * puffed,
+        scaleY: player.scaleY * puffed,
+        rotation: shove ? player.facing * 0.14 : lean + (feel.mood.tilt || 0) + (state.antics?.petT > 0 ? Math.sin(elapsed * 5) * 0.05 : 0),
+      }];
+      drawCast(ctx, "smudge", ...how);
+      drawWorn(ctx, state, ...how);
     } else {
       bundle.drawAtlasFrame(ctx, "westcat_atlas", frame, drawX, drawY, 48, 48, {
         flipX: player.facing < 0,
@@ -636,6 +651,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     }
     if (feel) drawNap(ctx, feel, px + player.w * 0.5, py);
   }
+  drawDuck(ctx, state, cam, elapsed);
   if (state.struck) drawStruck(ctx, state, px + player.w * 0.5, py + player.h, elapsed);
   drawGulls(ctx, state, cam, art, elapsed);
 
@@ -694,8 +710,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
   if (!settings.highContrast) renderBiomeFront(ctx, bundle, level, cam, vw, vh, Boolean(state.revealed));
   if (!settings.highContrast && !lowQuality) drawNear(ctx, state, scene, cam, elapsed, vw);
 
+  if (!state.entrance) drawHead(ctx, state, px + player.w * 0.5, py + player.h - (feel?.mood.clip === "sleep" || feel?.mood.clip === "loaf" ? 20 : 52), elapsed);
   // 14. Tutorial Sign Tooltips (above player & foreground)
-  for (const s of state.entrance ? [] : level.signs || []) {
+  for (const s of state.entrance || state.antics?.dream ? [] : level.signs || []) {
     if (Math.abs(player.x - s.x) >= 75 || s.y - cam.y > vh - 24 || s.y - cam.y < -10) continue;
     const sx = Math.round(s.x - cam.x);
     const sy = Math.round(s.y - cam.y);

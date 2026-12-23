@@ -81,7 +81,9 @@ export function drawProps(ctx, art, state, cam, t, front) {
       }
       continue;
     }
-    standArt(ctx, art[p.img], x, base + (p.flat ? 4 : 0), p.h, { w: p.w, flip: p.flip, scaleY: breathe });
+    // Somebody's cat has just landed on the table. They do notice.
+    const start = p.breathe !== undefined && state.feel?.landed?.t < 0.35 && Math.abs(state.player.x - p.x) < 200 ? Math.round(Math.sin((state.feel.landed.t / 0.35) * Math.PI) * 4) : 0;
+    standArt(ctx, art[p.img], x, base + (p.flat ? 4 : 0) - start, p.h, { w: p.w, flip: p.flip, scaleY: breathe });
   }
 }
 

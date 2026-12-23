@@ -314,7 +314,8 @@ export const NOISES = {
   gust: (p) => { p.air(260, 1.1, { loud: 0.09, to: 900, rise: 0.35, q: 1.6 }); p.air(1500, 0.8, { loud: 0.02, to: 600, rise: 0.3, q: 2 }); },
   purr: (p) => { for (let i = 0; i < 26; i++) { const swell = Math.sin((i / 25) * Math.PI); p.tone(52, 0.034, { type: "triangle", loud: 0.015 + 0.06 * swell, when: i * 0.041 }); p.air(260, 0.03, { loud: 0.012 * swell, when: i * 0.041 }); } },
   dash: (p) => { p.air(700, 0.24, { loud: 0.085, to: 3200, rise: 0.02, q: 1.1 }); p.tone(420, 0.14, { type: "triangle", loud: 0.07, to: 150 }); },
-  yowl: (p) => { p.cat([[0, 460], [0.07, 720], [0.2, 690], [0.36, 430]], 0.3); p.tone(1380, 0.2, { loud: 0.018, to: 900 }); },
+  /** Each coat has its own voice. `k` is how high. */
+  yowl: (p, k = 1) => { p.cat([[0, 460 * k], [0.07, 720 * k], [0.2, 690 * k], [0.36, 430 * k]], 0.3); p.tone(1380 * k, 0.2, { loud: 0.018, to: 900 * k }); },
   coin: (p, f = 880) => { p.hit("glass", f, 0.04); p.tone(f, 0.07, { type: "triangle", loud: 0.08 }); p.tone(f * 1.5, 0.16, { type: "triangle", loud: 0.075, when: 0.055 }); },
   stomp: (p, combo = 1) => { p.tone(240 + Math.min(5, combo) * 35, 0.12, { type: "triangle", loud: 0.14, to: 90 }); p.air(900, 0.07, { loud: 0.06, to: 300 }); },
   hurt: (p) => { p.cat([[0, 640], [0.05, 820], [0.16, 420], [0.22, 300]], 0.26, { mouth: [900, 1500, 3000], breath: 0.4 }); p.tone(180, 0.16, { loud: 0.09, to: 70 }); },
@@ -366,6 +367,10 @@ export const NOISES = {
       p.tone(61, 0.8, { type: "sawtooth", loud: 0.05, to: 38 });
     }
   },
+  /** The smallest voice in the game. */
+  peep: (p, n = 1) => { for (let i = 0; i < n * 2; i++) p.tone(2300 + (i % 3) * 180, 0.055, { type: "triangle", loud: 0.026, to: 3100, when: i * 0.13, rise: 0.008 }); },
+  gasp: (p, n = 0) => p.air(900 + n * 160, 0.16, { loud: 0.05, to: 2200, rise: 0.03, q: 2 }),
+  scrabble: (p) => { for (let i = 0; i < 6; i++) p.hit("wood", 420 + (i % 3) * 90, 0.02, i * 0.032); p.air(2400, 0.2, { loud: 0.02, to: 900 }); },
   /** A long way off, and lower than a train should be. */
   farTrain: (p) => { for (const [f, when] of [[311, 0], [370, 0.02], [466, 0.04]]) p.tone(f, 2.6, { type: "triangle", loud: 0.026, to: f * 0.985, rise: 0.5, when }); p.air(300, 2.8, { loud: 0.03, to: 500, rise: 0.8, q: 0.8 }); },
   /** Nothing solid is making this noise. */

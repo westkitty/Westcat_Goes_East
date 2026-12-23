@@ -99,7 +99,7 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
   if (isNapping(feel)) {
     feel.purrTimer -= dt;
     if (feel.purrTimer <= 0) {
-      feel.purrTimer = 1.5;
+      feel.purrTimer = around.beat ? Math.max(1.1, around.beat) : 1.5; // in time with whatever is playing
       audio?.sfx.purr();
       feel.purred = true;
     }

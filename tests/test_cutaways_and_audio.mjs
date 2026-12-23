@@ -6,6 +6,7 @@ import {
   completeCutawayOnce,
   createCutawayState,
   CUTAWAY_EVENTS,
+  filmTrim,
   EXTRAS_SEARCH_SHORT_CLIPS,
   getActiveCaption,
   readyToTurn,
@@ -107,4 +108,10 @@ test("every section and every boss has a song that exists, and the new eight are
   }
   for (const id of heard) assert.ok(MUSIC_TRACKS[id], id);
   for (const id of ["agenda", "footprints", "currents", "sap", "two_floors", "unappointed", "everybody", "office_hours"]) assert.ok(heard.has(id), id);
+});
+
+test("the business people can be heard, and one film is never much louder than the next", () => {
+  for (const e of Object.values(CUTAWAY_EVENTS)) if (e.kind === "video" && e.src.includes("/business/")) assert.equal(e.preserveAudio, true, e.id);
+  assert.ok(filmTrim("./assets/media/business/04_wooden_4s.mp4") < 0.5);
+  assert.equal(filmTrim("./assets/media/start.mp4"), 1);
 });

@@ -70,7 +70,7 @@ export const CUTAWAY_EVENTS = {
     kind: "video",
     src: "./assets/media/business/07_struggling_4s.mp4",
     duration: 4.0,
-    preserveAudio: false,
+    preserveAudio: true,
     music: "currents",
     destinationLevelId: "trees",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_085" }],
@@ -83,7 +83,7 @@ export const CUTAWAY_EVENTS = {
     kind: "video",
     src: "./assets/media/business/03_rope_4s.mp4",
     duration: 4.0,
-    preserveAudio: false,
+    preserveAudio: true,
     music: "sap",
     destinationLevelId: "trestle",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_087" }],
@@ -96,7 +96,7 @@ export const CUTAWAY_EVENTS = {
     kind: "video",
     src: "./assets/media/business/05_storm_4s.mp4",
     duration: 4.0,
-    preserveAudio: false,
+    preserveAudio: true,
     music: "two_floors",
     destinationLevelId: "owl_finale",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_088" }],
@@ -125,7 +125,7 @@ export const CUTAWAY_EVENTS = {
     kind: "video",
     src: "./assets/media/business/08_owl1_4s.mp4",
     duration: 4.0,
-    preserveAudio: false,
+    preserveAudio: true,
     music: "silence",
     destinationLevelId: "epilogue",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_089" }],
@@ -138,7 +138,7 @@ export const CUTAWAY_EVENTS = {
     kind: "video",
     src: "./assets/media/business/10_boardwalk_4s.mp4",
     duration: 4.0,
-    preserveAudio: false,
+    preserveAudio: true,
     music: "everybody",
     destinationLevelId: "epilogue",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_090" }],
@@ -160,6 +160,10 @@ export const EXTRAS_SEARCH_SHORT_CLIPS = [
   "./assets/media/business/09_owl2_4s.mp4",
   "./assets/media/business/10_boardwalk_4s.mp4",
 ];
+
+/** Their films were made at very different loudness. This much of each keeps the four of them level. */
+const TRIM = { "04_wooden": 0.34, "09_owl2": 0.42, "07_struggling": 0.55, "08_owl1": 0.73 };
+export const filmTrim = (src = "") => Object.entries(TRIM).find(([name]) => src.includes(name))?.[1] ?? 1;
 
 export function getActiveCaption(eventDef, t) {
   if (!eventDef?.captions) return null;

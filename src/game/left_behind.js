@@ -5,7 +5,7 @@
  *   "limb:trees2:high": "down" | "left" | "right" | "up"     "fish:trees2": 7
  *   "mess:office1": 9     "otter": "passed" | "beaten"       "path": "high" | "low"
  */
-const MAX_NOTES = 160;
+const MAX_NOTES = 320;
 
 export function normalizeLeft(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};

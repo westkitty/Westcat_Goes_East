@@ -1,3 +1,5 @@
+import { stepStreet } from "./src/game/street_life.js";
+import { createAntics, stepAntics, TOUCHES } from "./src/game/antics.js";
 import { padLight } from "./src/engine/pad_light.js";
 import { keepTime } from "./src/game/sway.js";
 import { rememberEvents } from "./src/game/deeds.js";
@@ -22,6 +24,7 @@ import { footY, standX } from "./src/game/placement.js";
 import {
   completeCutawayOnce,
   createCutawayState,
+  filmTrim,
   EXTRAS_SEARCH_SHORT_CLIPS,
   getActiveCaption,
   readyToTurn,
@@ -568,6 +571,21 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     practice: practiceMode,
     ghost: save.settings.ghost !== false && !level.isEpilogue ? openTrail(records[level.levelId]?.ghost?.[level.key]) : null,
   };
+  const { left } = save.progress.campaign;
+  const hatNow = run.hat !== undefined ? run.hat : Number.isFinite(left.hat) && left.hat >= 0 ? left.hat : null;
+  gameState.antics = createAntics(level, {
+    hat: hatNow, duck: Boolean(run.duck), first: currentSectionIndex === 0 && !checkpointId && !carry?.kept,
+    found: Object.keys(left).filter((k) => k.startsWith("hat:")).map((k) => Number(k.slice(4))),
+  });
+  gameState.feel.mood.waits = TOUCHES[save.settings.skin]?.waits || 0;
+  gameState.onHat = (i, fresh) => {
+    run.hat = i;
+    if (practiceMode || i === null) return;
+    save.progress.campaign.left[`hat:${i}`] = "yes";
+    save.progress.campaign.left.hat = i;
+    if (fresh) persistSave();
+  };
+  gameState.onDuck = () => (run.duck = true);
   if (run.trouble?.at !== `${level.key}:${gameState.respawnId}`) run.trouble = { at: `${level.key}:${gameState.respawnId}`, n: 0 };
   if (!carry?.kept) playtest.note("start", level.key);
   gameState.world.footing = { ...spawn, home: { ...spawn } };
@@ -686,25 +704,36 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
   const v = els.cutawayVideo;
   if (!cs.fallbackMode && cs.def.kind === "video" && v) {
     v.src = cs.def.src;
-    v.muted = !cs.def.preserveAudio || Boolean(save.settings.muted);
-    v.volume = Math.max(0, Math.min(1, (save.settings.volume ?? 0.65) * (save.settings.dialogueVolume ?? 1.0)));
-    v.classList.remove("hidden");
-    v.onerror = () => {
-      if (cutawayState === cs) activateCutawayFallback(cs);
-    };
-    const p = v.play();
-    if (p && typeof p.catch === "function") {
-      p.catch(() => {
-        if (cutawayState === cs) activateCutawayFallback(cs);
-      });
-    }
+    rollFilm(cs, v);
   } else {
     v?.classList.add("hidden");
   }
 }
 
+/** Plays the film with its own sound, and the music underneath it. No sound allowed yet? Then without. */
+function rollFilm(cs, v) {
+  const heard = cs.def.preserveAudio && !save.settings.muted;
+  v.muted = !heard;
+  v.volume = Math.max(0, Math.min(1, (save.settings.volume ?? 0.65) * (save.settings.dialogueVolume ?? 1.0) * filmTrim(cs.def.src)));
+  v.classList.remove("hidden");
+  const fail = () => {
+    if (cutawayState === cs) activateCutawayFallback(cs);
+  };
+  v.onerror = fail;
+  v.onended = () => audio.duckForDialogue(false);
+  audio.duckForDialogue(Boolean(heard));
+  v.play()?.catch((err) => {
+    if (cutawayState !== cs) return;
+    if (err?.name !== "NotAllowedError" || v.muted) return fail();
+    v.muted = true;
+    audio.duckForDialogue(false);
+    v.play()?.catch(fail);
+  });
+}
+
 function activateCutawayFallback(cs) {
   if (!cs) return;
+  audio.duckForDialogue(false);
   cs.fallbackMode = true;
   cs.videoFailed = true;
   els.cutawayVideo?.classList.add("hidden");
@@ -717,6 +746,7 @@ function finishCutaway() {
   cutawayState = null;
   showPress(null);
   const v = els.cutawayVideo;
+  audio.duckForDialogue(false);
   if (v) {
     v.onerror = null;
     v.pause();
@@ -818,6 +848,24 @@ function triggerResonatorReveal(state) {
 
 const TROT = { moveX: 0.55, moveY: 0, crouch: false, jumpPressed: false, jumpHeld: false, dashPressed: false, yowlPressed: false };
 const safeNow = () => gameState.leaving || gameState.scriptedTransition || gameState.level.isEpilogue;
+
+/** A finger or the mouse going back and forth over him. Which way it is going now, or 0. */
+let hand = null;
+function strokeBy(state) {
+  if (!hand || performance.now() - hand.at > 180) return 0;
+  const { camera, player } = state;
+  const z = state.view || 1;
+  return Math.abs(hand.x * z - (player.x + 14 - camera.x)) < 60 * z && Math.abs(hand.y * z - (player.y + 4 - camera.y)) < 60 * z ? hand.dir : 0;
+}
+document.addEventListener("pointermove", (e) => {
+  const r = canvas.getBoundingClientRect();
+  if (!r.width) return;
+  const x = ((e.clientX - r.left) / r.width) * VIEW_W;
+  const y = ((e.clientY - r.top) / r.height) * VIEW_H;
+  const d = hand ? x - hand.x + (y - hand.y) : 0;
+  if (hand && Math.abs(d) < 3) return;
+  hand = { x, y, dir: Math.sign(d), at: performance.now() };
+});
 
 function hurtFeedback() {
   const { player, camera, particles } = gameState;
@@ -1554,6 +1602,9 @@ function updateGame(dt) {
   // Leaving: Smudge trots on by himself while the curtain closes on him.
   let input = inputManager.poll();
   if (state.leaving) input = { ...input, ...TROT };
+  // While he is sitting, the right stick is a hand and not a dash.
+  const stroke = state.feel.still > 0.6 ? input.stroke || strokeBy(state) : 0;
+  if (stroke && input.dashDir && input.dashPressed) input = { ...input, dashPressed: false, dashDir: 0 };
   state.input = input;
 
   if (input.pausePressed) {
@@ -1597,6 +1648,12 @@ function updateGame(dt) {
     onJump: (isDouble) => {
       audio.sfx.jump(isDouble);
       feelJump(state.feel, player, isDouble);
+    },
+    // Only just. He'd like it known that he meant to do that.
+    onLedge: () => {
+      state.feel.mood.grab = 0.16;
+      audio.sfx.scrabble();
+      addFx(state, "puff", player.x + player.w / 2 + player.facing * 12, player.y + player.h, { scale: 0.45 });
     },
     onLand: (force) => {
       feelLand(state.feel, player, force, audio);
@@ -1686,7 +1743,10 @@ function updateGame(dt) {
 
   els.touchUp?.classList.toggle("is-ready", Boolean(findLadder(player, level.ladders)));
 
+  stepAntics(state, input, dt, events, { audio, rumble: inputManager.rumble, stroke });
+  stepStreet(state, dt, audio);
   stepFeel(state.feel, player, input, dt, audio, {
+    beat: 120 / (audio.beat?.().bpm || 100),
     wet: state.wet,
     windy: world.wind.force && !world.wind.sheltered,
     seen: state.feel.still > 0 ? whereToLook(state) : null,
@@ -1726,7 +1786,7 @@ function updateGame(dt) {
     const sy = player.y + 6;
     yowls.push({ x: sx, y: sy, w: 16, h: 16, vx: player.facing * 350, life: 0.65 });
     rings.push({ x: sx + 8, y: sy + 8, r: 4, life: 0.25, maxLife: 0.25, color: "#45e0d0" });
-    audio.sfx.yowl();
+    audio.sfx.yowl(TOUCHES[save.settings.skin]?.voice);
   }
 
   for (let i = yowls.length - 1; i >= 0; i--) {
@@ -1888,6 +1948,17 @@ function updateGame(dt) {
 
   // Coins & Pickups
   for (const c of level.coins || []) {
+    // Near enough, and they come to him, going round once on the way.
+    if (!c.collected && !save.settings.reducedMotion) {
+      const dx = player.x + 6 - c.x;
+      const dy = player.y + 7 - c.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 44 && d > 4) {
+        const k = (dt * 260 * (1 - d / 60)) / d;
+        c.x += (dx - dy * 0.7) * k;
+        c.y += (dy + dx * 0.7) * k;
+      }
+    }
     if (!c.collected && aabbOverlap(player, { x: c.x, y: c.y, w: 16, h: 16 })) {
       c.collected = true;
       state.coins += 1;
@@ -2446,12 +2517,7 @@ function playNextSearchShortClip() {
   const v = els.cutawayVideo;
   if (v && !cs.fallbackMode) {
     v.src = src;
-    v.muted = true;
-    v.classList.remove("hidden");
-    v.onerror = () => {
-      if (cutawayState === cs) activateCutawayFallback(cs);
-    };
-    v.play().catch(() => activateCutawayFallback(cs));
+    rollFilm(cs, v);
   }
 }
 

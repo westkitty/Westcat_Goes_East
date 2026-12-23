@@ -32,6 +32,10 @@ export const SMUDGE_CLIPS = {
   slow_blink: { cells: [...hold(8, 5), ...hold(BLINK, 7), ...hold(8, 9)], fps: 7, loop: true, breath: 1 },
   run: { cells: [0, 1, 2, 3, 4, 5, 6, 7], fps: 14, loop: true },
   walk: { cells: [0, 2, 7, 2], fps: 7, loop: true },
+  // Head up, tail up, in no hurry whatsoever.
+  strut: { cells: [5, 5, 2, 7, 7, 2], fps: 10, loop: true, bob: 1 },
+  settle: still(P.brace, 7),
+  flop: { cells: [P.squintSit, P.squintSit, P.thud], fps: 3, loop: false },
   push: { cells: [0, 2, 7, 2], fps: 6, loop: true },
   jump: still(12, 10, 10, 10),
   fall: still(1, 11, 11, 11),

@@ -9,7 +9,8 @@ const FOLK = {
 };
 const baked = {};
 
-function paint(spec) {
+/** `face`: "" as they are, "gasp" when he lands beside them, "aww" when he sits with them. */
+function paint(spec, face = "") {
   const c = document.createElement("canvas");
   c.width = 48;
   c.height = 60;
@@ -35,6 +36,12 @@ function paint(spec) {
   // Head
   r(skin[1], 21, 18, 7, 4); r(skin[0], 17, 7, 15, 12); r(skin[1], 17, 16, 15, 3); r(skin[0], 32, 12, 2, 3);
   r(INK, 24, 11, 2, 3); r(INK, 29, 11, 2, 3); r("#fbf6e9", 24, 11, 1, 1); r(skin[1], 26, 16, 5, 1);
+  if (face === "gasp") {
+    r("#fbf6e9", 23, 9, 4, 6); r("#fbf6e9", 28, 9, 4, 6); r(INK, 25, 11, 2, 2); r(INK, 30, 11, 2, 2); r(INK, 26, 16, 4, 3);
+  } else if (face === "aww") {
+    r(skin[0], 24, 11, 7, 3); r(INK, 23, 12, 1, 1); r(INK, 24, 11, 2, 1); r(INK, 26, 12, 1, 1); r(INK, 28, 12, 1, 1); r(INK, 29, 11, 2, 1); r(INK, 31, 12, 1, 1);
+    r("#e8808a", 22, 14, 2, 2); r("#e8808a", 31, 14, 2, 2); r(INK, 25, 16, 6, 1); r(INK, 26, 17, 4, 1);
+  }
   r(hair[0], 16, 3, 16, 6); r(hair[1], 16, 7, 4, 8);
   if (style === "bun") { r(hair[0], 12, 2, 7, 7); r(hair[1], 12, 7, 7, 2); r("#51608a", 23, 10, 4, 1); r("#51608a", 28, 10, 4, 1); r("#51608a", 23, 14, 9, 1); }
   if (style === "curls") { for (const [x, y] of [[13, 4], [14, 9], [15, 14], [18, 0], [24, 0], [29, 2]]) { r(hair[0], x, y, 6, 6); r("#4a383c", x + 1, y + 1, 2, 2); } }
@@ -58,13 +65,14 @@ function paint(spec) {
   return out;
 }
 
-export function drawTownsperson(ctx, id, x, feetY, t, faceLeft) {
+export function drawTownsperson(ctx, id, x, feetY, t, faceLeft, face = "") {
   const spec = FOLK[id];
   if (!spec) return;
-  const img = (baked[id] ??= paint(spec));
+  const img = (baked[id + face] ??= paint(spec, face));
   const breath = Math.sin(t * 2.4 + x * 0.01) > 0.3 ? 1 : 0;
   ctx.save();
   ctx.translate(Math.round(x), Math.round(feetY));
+  if (face === "gasp" && Math.sin(t * 16) > 0.4) ctx.translate(0, -2);
   ctx.fillStyle = "rgba(8, 12, 24, 0.35)";
   ctx.fillRect(-12, -2, 26, 3);
   if (faceLeft) ctx.scale(-1, 1);

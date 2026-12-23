@@ -262,6 +262,7 @@ export function createInputManager(options = {}) {
     let dashHeld = held("dash") || touchState.dash;
     let pauseHeld = keys.has("Escape") || held("pause") || touchpad;
     let dashDir = 0;
+    let stroke = 0; // the right stick, for rubbing a sitting cat
     let confirmHeld = false;
     let cancelHeld = false;
     let holdHeld = false;
@@ -294,6 +295,7 @@ export function createInputManager(options = {}) {
         dashDir = Math.sign(flick);
         padActive = true;
       }
+      stroke = Math.abs(pad.axes[2] || 0) + Math.abs(pad.axes[3] || 0) > 0.45 ? (pad.axes[2] || 0) + (pad.axes[3] || 0) : 0;
       if (pressed(14)) { moveX = -1; padActive = true; }
       if (pressed(15)) { moveX = 1; padActive = true; }
       if (pressed(12)) { moveY = -1; padActive = true; }
@@ -330,6 +332,7 @@ export function createInputManager(options = {}) {
       yowlPressed: yowlHeld && !prevYowl,
       dashPressed: dashHeld && !prevDash,
       dashDir,
+      stroke,
       pausePressed: pauseHeld && !prevPause,
       confirmPressed: confirmHeld && !prevConfirm,
       cancelPressed: cancelHeld && !prevCancel,

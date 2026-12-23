@@ -10,6 +10,7 @@ import { prepareSmudge, SMUDGE_CLIPS } from "./smudge_sheet.js";
 const CAST = ["timbit", "ember", "dexter", "fairy"];
 const INK = "#1c1626";
 const sheets = {}; // "who" or "smudge:skin" -> canvas
+let bare = null; // Smudge before any ink, for the coats he picks up on the way
 const info = {};
 
 function inked(img, filter = null) {
@@ -50,11 +51,16 @@ export function loadCast(images, meta, skins = {}) {
   if (!images.westcat_atlas) return;
   const smudge = prepareSmudge(images.westcat_atlas);
   info.smudge = { anchor: [32, 63], clips: SMUDGE_CLIPS };
+  bare = smudge;
   sheets.smudge = inked(smudge);
   for (const [id, skin] of Object.entries(skins)) {
     if (skin.filter) sheets[`smudge:${id}`] = inked(smudge, skin.filter);
   }
 }
+
+/** Wet, dusty, sticky: made the first time he manages it. */
+const COATS = { coat_wet: "brightness(0.66) saturate(1.25)", coat_dusty: "sepia(0.5) saturate(0.35) brightness(1.18)", coat_sticky: "sepia(1) saturate(4) hue-rotate(-14deg) brightness(0.86)" };
+const coatFor = (skin) => (sheets[`smudge:${skin}`] ??= bare && COATS[skin] ? inked(bare, COATS[skin]) : null);
 
 export const hasCast = (who) => Boolean(sheets[who]);
 
@@ -70,6 +76,7 @@ export const clipSeconds = (clip) => clip.frames / clip.fps;
  * `cell` picks a cell outright; otherwise time does.
  */
 export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
+  if (who === "smudge" && COATS[o.skin]) coatFor(o.skin);
   const sheet = sheets[o.skin && sheets[`${who}:${o.skin}`] ? `${who}:${o.skin}` : who];
   const meta = info[who];
   const clip = meta?.clips[clipName] || meta?.clips.idle;
@@ -107,6 +114,19 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
   return true;
 }
 
+/** Where the top of his head is in each painted cell: across, down, and how far it is tipped. */
+export const HEADS_AT = [
+  [53, 33], [49, 35, 0.06], [53, 33], [52, 33], [52, 33], [52, 27, -0.05], [51, 38, 0.06], [54, 29], [42, 12], [43, 13], [46, 25, -0.1], [51, 36, 0.12], [49, 45], [36, 16, -0.25], [42, 34], [36, 11],
+  [42, 12], [43, 13], [49, 45], [49, 45], [37, 12, -0.36], [48, 15, 0.3], [43, 12], [40, 13], [42, 13], [48, 17, 0.42], [49, 19, 0.42], [40, 12, -0.18], [46, 13, 0.1], [49, 45], [49, 45], [48, 34],
+  [56, 34], [50, 47], [49, 31], [55, 31], [52, 48], [51, 48], [51, 48], [40, 14],
+];
+export function headOf(clipName, t, cell) {
+  const clip = info.smudge?.clips[clipName] || info.smudge?.clips.idle;
+  if (!clip) return null;
+  const at = HEADS_AT[clip.cells[cell === undefined ? clipCell(clip, t) : Math.max(0, Math.min(clip.frames - 1, cell))]] || HEADS_AT[8];
+  return { x: at[0] - 32, y: at[1] - 63, turn: at[2] || 0 };
+}
+
 const TAILED = new Set(["run", "walk", "dash", "jump", "fall", "push", "wall_jump"]);
 
 /** He never waits the same way twice running. Each row: until when, doing what. */
@@ -139,15 +159,20 @@ export function smudgeClip(p, input, mood) {
   if (mood.skid > 0) return { name: "turn" };
   if (mood.hard > 0 && speed < 60) return { name: "land_hard" };
   if (mood.land > 0 && speed < 60) return { name: "land" };
+  if (mood.grab > 0) return { name: "climb" };
+  if (mood.start > 0) return { name: "turn" };
   if (speed > 46 && Math.abs(input.moveX) < 0.1) return { name: "skid" };
+  if (mood.proud && speed > 105) return { name: "strut" };
   if (speed > 105) return { name: "run" };
   if (speed > 14) return { name: "walk" };
+  if (mood.settle > 0 && !mood.windy) return { name: "settle" };
   // Still, but it's blowing: low, ears down, waiting it out.
   if (mood.windy) return { name: "wind_blown" };
   if (mood.shakeOff > 0) return { name: "shake_off" };
   if (mood.tilt) return { name: "teeter" };
   if (mood.wary) return { name: "ears_flat" };
   if (mood.still > 1.2 && mood.friend) return { name: "slow_blink" };
+  if (mood.tired && mood.still > 0.5 && mood.still < 7) return { name: mood.still < 1.6 ? "flop" : "loaf" };
   if (mood.still > 20) return { name: "loaf" };
   if (mood.still > 7) return { name: "sleep" };
   if (mood.swat > 0) return { name: "swat" };
@@ -156,7 +181,7 @@ export function smudgeClip(p, input, mood) {
   return { name: "sit" };
 }
 
-export const newMood = () => ({ clip: "idle", t: 0, cell: undefined, skid: 0, land: 0, wallJump: 0, still: 0, show: null, wasOnWall: 0, tail: 0, shake: 0, tilt: 0, windy: false, friend: false, lastVy: 0, bonk: false, hard: 0, shakeOff: 0, swat: 0, look: null, wary: false, waits: 0 });
+export const newMood = () => ({ clip: "idle", t: 0, cell: undefined, skid: 0, land: 0, wallJump: 0, still: 0, show: null, wasOnWall: 0, tail: 0, shake: 0, tilt: 0, windy: false, friend: false, lastVy: 0, bonk: false, hard: 0, shakeOff: 0, swat: 0, start: 0, settle: 0, grab: 0, lastSpeed: 0, proud: false, tired: false, look: null, wary: false, waits: 0 });
 
 export function stepMood(mood, p, input, dt) {
   // Rising, it drags below him; falling, it floats above; running, it bobs a beat late.
@@ -176,7 +201,12 @@ export function stepMood(mood, p, input, dt) {
   const over = s ? (mid > s.x + s.w - 3 ? 1 : mid < s.x + 3 ? -1 : 0) : 0;
   mood.edge = over ? (mood.edge || 0) + dt : 0;
   mood.tilt = over && mood.edge < 1.1 ? Math.sin(mood.edge * 19) * 0.09 * (1 - mood.edge / 1.1) : 0;
-  for (const k of ["skid", "land", "wallJump", "hard", "shakeOff", "swat"]) mood[k] = Math.max(0, mood[k] - dt);
+  // Weight goes back before he goes forward, and comes back under him when he stops.
+  const speed = Math.abs(p.vx);
+  if (p.onGround && mood.lastSpeed < 14 && speed >= 14 && Math.abs(input.moveX) > 0.3) mood.start = 0.09;
+  if (p.onGround && mood.lastSpeed > 14 && speed <= 14 && Math.abs(input.moveX) < 0.1) mood.settle = 0.15;
+  mood.lastSpeed = p.onGround ? speed : 99;
+  for (const k of ["skid", "land", "wallJump", "hard", "shakeOff", "swat", "start", "settle", "grab"]) mood[k] = Math.max(0, mood[k] - dt);
   if (mood.wasOnWall && p.wallDir === 0 && p.vy < -120) mood.wallJump = 0.28;
   mood.wasOnWall = p.onGround ? 0 : p.wallDir;
   const next = smudgeClip(p, input, mood);
