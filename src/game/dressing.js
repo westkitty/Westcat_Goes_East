@@ -228,8 +228,34 @@ function paintedWater(ctx, art, look, x0, y, width, h, camX, t, speed) {
   ctx.restore();
 }
 
+let glass = null;
+let taken = { age: 9 };
+/**
+ * What stands over the waterline, at half size. One look up does for every pool at that height,
+ * and for the next three pictures too, slid along with the camera. Moving water only needs the
+ * trees, the sky and the cat, painted straight in: copying the finished picture is by far the
+ * dearest thing a river can ask for, so only the still Estuary does that.
+ */
+function lookUp(ctx, y, tall, h, camX, paint) {
+  taken.age += 1;
+  if (taken.age < 4 && taken.y === y && Math.abs(camX - taken.camX) < 40) return taken;
+  glass ||= Object.assign(document.createElement("canvas"), { width: VW / 2, height: 64 });
+  const g = glass.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  const small = Math.min(64, Math.ceil(h / 2));
+  if (paint) {
+    g.save();
+    g.scale(0.5, small / tall);
+    g.translate(0, tall - y);
+    paint(g);
+    g.restore();
+  } else g.drawImage(ctx.canvas, 0, y - tall, VW, tall, 0, 0, VW / 2, small);
+  return (taken = { y, h: small, camX, age: 0 });
+}
+
 export function drawWater(ctx, state, cam, t, art) {
   const { level, reflect = true } = state;
+  let seen = null;
   for (const w of level.water || []) {
     const x0 = Math.max(0, Math.round(w.x - cam.x));
     const x1 = Math.min(VW, Math.round(w.x - cam.x + w.w));
@@ -244,7 +270,12 @@ export function drawWater(ctx, state, cam, t, art) {
       for (let i = 0; i < 7; i++) box(ctx, foam, x0 + ((i * 47) % width), y + 24 + (i % 3) * 5, 14, 5);
       continue;
     }
-    if (reflect && (w.look === "mirror" || w.look === "still") && h > 4) {
+    const glassy = w.look === "mirror" || w.look === "still";
+    // Moving water keeps a broken, darker copy of what stands over it. One look a picture is shared by every pool at that height.
+    const broken = !glassy && !w.shallow && width > 60 && (w.look === "river" || w.look === "shallows");
+    if (reflect && (glassy || broken) && h > 4) {
+      const tall = Math.min(y, h * 3);
+      if (seen?.y !== y) seen = lookUp(ctx, y, tall, h, cam.x, broken ? state.mirror : null);
       // The picture above the waterline, upside down.
       ctx.save();
       ctx.beginPath();
@@ -252,10 +283,9 @@ export function drawWater(ctx, state, cam, t, art) {
       ctx.clip();
       ctx.translate(0, y * 2);
       ctx.scale(1, -1);
-      const tall = Math.min(y, h * 3);
-      ctx.drawImage(ctx.canvas, x0, y - tall, width, tall, x0, y - h, width, h);
+      ctx.drawImage(glass, 0, 0, VW / 2, seen.h, Math.round(seen.camX - cam.x), y - h, VW, h);
       ctx.restore();
-      ctx.globalAlpha = 0.36;
+      ctx.globalAlpha = glassy ? 0.36 : 0.66;
     } else ctx.globalAlpha = w.shallow ? 0.6 : 0.86;
     box(ctx, mid, x0, y, width, h);
     ctx.globalAlpha *= 0.8;
@@ -276,7 +306,43 @@ export function drawWater(ctx, state, cam, t, art) {
       box(ctx, foam, wx, y + 6 + ((i * 7) % Math.max(8, h - 8)), lw, i % 3 ? 1 : 2);
     }
     ctx.globalAlpha = 1;
+    drawWakes(ctx, level, w, cam, t, foam);
   }
+}
+
+/** Every log leaves a mark on the water: a V behind if it is moving, a slow ring if it is only sitting there. */
+function drawWakes(ctx, level, w, cam, t, foam) {
+  for (const p of level.platforms) {
+    if (!p.log || p.hidden || p.x > w.x + w.w || p.x + p.w < w.x || Math.abs(p.y - w.y) > 26) continue;
+    const x = p.x - cam.x;
+    if (x > VW + 90 || x + p.w < -90) continue;
+    const speed = p.prevX === undefined ? p.vx || 0 : (p.x - p.prevX) * 60;
+    const water = w.y - cam.y + 1;
+    const dir = Math.sign(speed);
+    ctx.fillStyle = foam;
+    if (Math.abs(speed) < 8) {
+      const u = (t * 0.45 + p.x * 0.003) % 1;
+      ctx.globalAlpha = (1 - u) * 0.4;
+      for (const side of [-1, 1]) box(ctx, foam, side < 0 ? x - 4 - u * 16 : x + p.w - 4 + u * 16, water + 3, 8, 1);
+      continue;
+    }
+    const strong = Math.min(1, Math.abs(speed) / 120);
+    const stern = dir > 0 ? x : x + p.w;
+    const bow = dir > 0 ? x + p.w : x;
+    // A curl at the front, and three lengths of V opening out behind.
+    ctx.globalAlpha = 0.55 + strong * 0.35;
+    box(ctx, foam, bow + (dir > 0 ? 0 : -6), water - 2 - (Math.floor(t * 8) % 2), 6, 3);
+    box(ctx, "#ffffff", bow + (dir > 0 ? 1 : -4), water - 3, 3, 1);
+    for (let i = 0; i < 4; i++) {
+      const drift = (t * Math.abs(speed) * 0.4 + i * 17) % 68;
+      const at = stern - dir * drift;
+      const far = drift / 68;
+      ctx.globalAlpha = (1 - far) * (0.4 + strong * 0.45);
+      const len = 14 + far * 16;
+      for (const s of [0, 1]) box(ctx, foam, at - len / 2, water + 3 + s * (3 + far * 8), len, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 /* ---------- Wind you can see ---------- */
@@ -739,18 +805,6 @@ const inFront = {
     drawCast(ctx, "timbit", Math.abs(p.vx) > 30 ? "walk" : "idle", t, 0, -22, { alpha: 0.8 });
     ctx.restore();
   },
-  rain(ctx, m, x, y, t) {
-    ctx.strokeStyle = "rgba(214, 230, 244, 0.42)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < 60; i++) {
-      const rx = wrap(i * 97 - t * 160 + x * 0.6, VW + 40) - 20;
-      const ry = wrap(i * 61 + t * (520 + (i % 5) * 40), VH);
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 3, ry + 11);
-    }
-    ctx.stroke();
-  },
   box(ctx, m, x, y, t, state, art) {
     const open = Boolean(state.boss?.passed || state.boss?.defeated) && Math.abs(state.player.x - m.x) < 220;
     standArt(ctx, open ? art.spark_donut_open : art.spark_donut_closed, x, y, open ? 44 : 30);
@@ -767,6 +821,6 @@ export function drawMarks(ctx, art, state, cam, t, layer) {
     if (!draw || (layer !== "front" && ON_FLOOR.has(m.kind) !== (layer === "ground"))) continue;
     const x = m.x - cam.x;
     if (x > VW + 260 || x + (m.w || (m.n ? m.n * 52 : 260)) < -60) continue;
-    draw(ctx, m, m.kind === "rain" ? -cam.x : x, m.y - cam.y, t, state, art);
+    draw(ctx, m, x, m.y - cam.y, t, state, art);
   }
 }

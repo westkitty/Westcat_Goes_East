@@ -226,9 +226,30 @@
               </select>
             </label>
             <label class="opt-row">
+              <span>Picture detail</span>
+              <select id="opt-detail">
+                <option value="auto" selected>Whatever runs smoothly</option>
+                <option value="full">Everything</option>
+                <option value="light">Plainer and quicker</option>
+              </select>
+            </label>
+            <label class="opt-row">
+              <span>Show my best run beside me</span>
+              <input id="opt-ghost" type="checkbox" checked>
+            </label>
+            <label class="opt-row">
               <span>Caption background</span>
               <input id="opt-caption-bg" type="checkbox" checked>
             </label>
+            <p class="opt-group">For testing. Kept on this device, never sent anywhere.</p>
+            <label class="opt-row">
+              <span>Keep playtest notes</span>
+              <input id="opt-playtest" type="checkbox">
+            </label>
+            <div class="opt-row">
+              <span>Sounds, buttons and notes</span>
+              <button id="btn-checks" type="button" class="btn btn-secondary">Check them</button>
+            </div>
           </div>
         </div>
       </section>
@@ -248,6 +269,29 @@
         </div>
       </section>
 
+      <!-- Checks: for ears, thumbs and watching somebody else play -->
+      <section id="screen-checks" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Checks">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2>Checks</h2>
+            <button id="btn-checks-back" type="button" class="btn btn-ghost">Back</button>
+          </div>
+          <h3>Sounds</h3>
+          <div id="checks-sounds" class="place-parts"></div>
+          <div id="checks-tunes" class="place-parts"></div>
+          <h3>Buttons</h3>
+          <p id="checks-device" class="results-summary"></p>
+          <div id="checks-presses" class="place-parts"></div>
+          <div class="menu-actions"><button id="btn-rumble" type="button" class="btn btn-secondary">Rumble</button></div>
+          <h3>Playtest notes</h3>
+          <div id="checks-notes" class="checks-notes"></div>
+          <div class="menu-actions">
+            <button id="btn-notes-save" type="button" class="btn btn-secondary">Save as a file</button>
+            <button id="btn-notes-clear" type="button" class="btn btn-ghost">Clear the notes</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Tutorial Overlay -->
       <section id="screen-tutorial" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="How to play">
         <div class="modal-card">
@@ -261,7 +305,7 @@
             <li><strong>Crouch / Slide:</strong> Down or S while running</li>
             <li><strong>Yowl:</strong> X, J, Enter, or the Yowl button</li>
             <li><strong>Air Dash (found in Duncan):</strong> Shift, K, C, or Dash Button</li>
-            <li><strong>Controller:</strong> Stick/D-Pad Move, Cross (✕) Jump/Confirm, Square/Circle Yowl/Back, R1/R2/L1/L2/△ Dash, Options Pause</li>
+            <li><strong>Controller:</strong> Left stick or D-pad to move and climb, Cross (✕) jump and choose, Square or Circle yowl (Circle is also Back), R1, R2, L1, L2 or △ dash, flick the right stick to dash that way, Options, Share or a click of the touchpad to pause</li>
           </ul>
         </div>
       </section>
@@ -300,6 +344,7 @@
           <div class="menu-actions">
             <button id="btn-resume" type="button" class="btn btn-primary">Resume</button>
             <button id="btn-lantern" type="button" class="btn btn-secondary">Back to Last Lantern</button>
+            <button id="btn-carry" type="button" class="btn btn-secondary hidden">Carry Me Past This</button>
             <button id="btn-restart" type="button" class="btn btn-secondary">Start This Part Again</button>
             <button id="btn-pause-options" type="button" class="btn btn-secondary">Settings</button>
             <button id="btn-quit-title" type="button" class="btn btn-ghost">Return to Title</button>

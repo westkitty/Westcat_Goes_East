@@ -59,12 +59,25 @@ import { placeCast } from "./src/game/placement.js";
 import { renderGame, renderPlace } from "./src/game/renderer.js";
 import {
   renderSparkCreditsBackdrop,
-  renderSparkTrailMap,
   SPARK_EXTRA_PREVIEW_IDS,
   SPARK_SEARCH_SHORT_STILLS,
 } from "./src/game/spark_layers.js";
 import { drawPolaroidCard, stillEventFor } from "./src/game/level_stills.js";
+import { CURTAIN_NOISE } from "./src/game/curtains.js";
+import { arrive, closeness, drawEntrance, leanIn, metKey, readyForEntrance, startEntrance, stepArrival, stepEntrance } from "./src/game/staging.js";
+import { ghostAt, loadRecords, newRun, openTrail, settleRun, traceRun, writeRecords } from "./src/game/records.js";
+import { createResults, drawResults, stepResults } from "./src/game/results.js";
+import { stepSecret } from "./src/game/secrets.js";
+import { boredNoise } from "./src/game/title_life.js";
+import { drawTrailMap } from "./src/game/trail_map.js";
+import { createPace } from "./src/engine/pace.js";
+import { createChecks } from "./src/ui/checks.js";
+import { bindMenuSounds } from "./src/ui/menu_feel.js";
+import { createPlaytest } from "./src/ui/playtest.js";
+import { stepWeather } from "./src/game/weather.js";
 import { stepGulls } from "./src/game/gulls.js";
+import { whereToLook } from "./src/game/gaze.js";
+import { echoOf, musicMood } from "./src/game/score.js";
 import { drawPhoto, stepShow, strike } from "./src/game/show.js";
 import { yowlMeets } from "./src/game/wonders.js";
 import { attachStory, stepStory, WHY } from "./src/game/story.js";
@@ -123,6 +136,7 @@ const els = {
   skins: document.getElementById("screen-skins"),
   options: document.getElementById("screen-options"),
   keys: document.getElementById("screen-keys"),
+  checks: document.getElementById("screen-checks"),
   corrupt: document.getElementById("screen-corrupt"),
   tutorial: document.getElementById("screen-tutorial"),
   credits: document.getElementById("screen-credits"),
@@ -147,7 +161,7 @@ const els = {
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "opening" | "loading" | "throw" | "limbs" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "credits"
+let mode = "title"; // "title" | "opening" | "loading" | "throw" | "limbs" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "results" | "credits"
 let titleState = createTitleState();
 let cutawayState = null;
 let stingerState = null;
@@ -155,6 +169,11 @@ let throwScene = null; // the end of Climbing Trees
 let flight = null; // the Owl carries him from Tzouhalem to Prevost
 let limbFlash = null; // the four coworkers cross the two limbs he left
 let skipHeld = 0;
+let run = null; // this go at this level: time, fish, secret, where he went
+let results = null; // the card at the end of it
+let records = loadRecords();
+let mapOpen = 0; // how long the pause map has been up
+const pace = createPace();
 let practiceMode = false;
 let currentLevelIndex = 0;
 let currentSectionIndex = 0;
@@ -172,11 +191,19 @@ const inputManager = createInputManager({
     audio.unlock();
     updateTitleDeviceHints();
   },
-  onInputModeChange: () => {
+  onPadLost: () => {
+    if (mode === "playing") openPauseMenu();
+  },
+  onInputModeChange: (how) => {
+    document.body.classList.toggle("by-pad", how === "gamepad");
     syncTouchControlsVisibility();
     updateTitleDeviceHints();
   },
 });
+
+const playtest = createPlaytest(() => Boolean(save.settings.playtest));
+const checks = createChecks({ audio, input: inputManager, playtest });
+const menuFeel = bindMenuSounds(audio.sfx);
 
 inputManager.bindTouchButton(document.getElementById("tc-left"), "left");
 inputManager.bindTouchButton(document.getElementById("tc-right"), "right");
@@ -231,6 +258,7 @@ function showOverlay(targetEl) {
     els.skins,
     els.options,
     els.keys,
+    els.checks,
     els.corrupt,
     els.tutorial,
     els.credits,
@@ -266,6 +294,7 @@ function showCompanionCue(cue) {
   if (!els.companionCue) return;
   if (!cue) {
     els.companionCue.classList.add("hidden");
+    audio.quiet();
     return;
   }
   const visual = cue.audioCueText ? `<span class="cue-visual">[Cue: ${cue.audioCueText}]</span>` : "";
@@ -282,6 +311,9 @@ function showCompanionCue(cue) {
   const portraitHtml = iconPath ? `<img src="./${iconPath}" alt="" class="cue-portrait" aria-hidden="true">` : "";
   els.companionCue.innerHTML = `${portraitHtml}<span class="cue-speaker">${cue.speaker}:</span>${cue.line}${visual}`;
   els.companionCue.classList.remove("hidden");
+  if (cue.who === "secret") audio.quiet();
+  else if (cue.who !== "memo") audio.say(cue.who === "bay" || (cue.who === "smudge" && cue.speaker !== "Smudge") ? "somebody" : cue.who, cue.line);
+  else audio.sfx.paper();
 }
 
 function showStageBanner(text, seconds = 2.2) {
@@ -307,6 +339,7 @@ function formatTime(sec) {
 }
 
 function syncCaptionStyling() {
+  document.body.classList.toggle("calm", Boolean(save.settings.reducedMotion));
   if (!els.cutaway) return;
   els.cutaway.classList.remove("caption-small", "caption-medium", "caption-large", "caption-no-bg");
   els.cutaway.classList.add(`caption-${save.settings.captionSize || "medium"}`);
@@ -426,6 +459,9 @@ async function waitFor(fetchIt, then) {
   then();
 }
 
+/** Plain pictures if he asked for them, or if this machine is plainly struggling. */
+const wantsLight = () => save.settings.detail === "light" || (save.settings.detail !== "full" && pace.isLight());
+
 function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   if (!whenReady(Math.max(0, Math.min(LEVELS.length - 1, index)), () => startLevel(index, sectionIdx, carry, checkpointId))) return;
   throwScene = flight = limbFlash = null;
@@ -448,6 +484,9 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     sectionRole: sec.role,
   };
 
+  if (!run || run.levelId !== level.levelId || (sectionIdx === 0 && !carry?.kept)) run = newRun(level.levelId, sectionIdx === 0 && !checkpointId);
+  else if (!carry) run.whole = false;
+  results = null;
   hideStageBanner();
   placeCast(level);
   attachStory(level);
@@ -508,7 +547,11 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     settings: save.settings,
     feel: createFeel(level, { reducedMotion: Boolean(save.settings.reducedMotion) }),
     leaving: false,
+    lowQuality: wantsLight(),
+    ghost: save.settings.ghost !== false && !level.isEpilogue ? openTrail(records[level.levelId]?.ghost?.[level.key]) : null,
   };
+  if (run.trouble?.at !== `${level.key}:${gameState.respawnId}`) run.trouble = { at: `${level.key}:${gameState.respawnId}`, n: 0 };
+  if (!carry?.kept) playtest.note("start", level.key);
   gameState.world.footing = { ...spawn, home: { ...spawn } };
   snapCamera(gameState.camera, player);
 
@@ -541,6 +584,9 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   audio.setBed(bedFor(sceneIdFor(level)));
   rememberTunes(level);
   gameState.hushFor = (seconds) => audio.hush(seconds);
+  audio.setRoom(echoOf(level, gameState.feel.scene));
+  audio.setRain(0);
+  arrive(gameState, currentSectionIndex === 0 && !carry?.kept);
 
   loop.setPaused(false);
   syncHud();
@@ -549,7 +595,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   } else if (currentSectionIndex === 0 && !checkpointId) {
     showCard(gameState.feel, level.id, plainName(level), level.sectionName, practiceMode ? "" : fishNote(currentLevelIndex - 1), WHY[level.levelId]);
   } else if (level.boss) {
-    showStageBanner(bossHint(level.boss), 4.5);
+    showStageBanner(level.quiet ? bossHint(level.boss) : level.sectionName, level.quiet ? 4.5 : 1.6); // the hint comes after he has been introduced
   } else {
     showStageBanner(level.sectionName);
   }
@@ -665,6 +711,7 @@ function syncCutawayCaption() {
 function titleMusic() {
   audio.setBed(null);
   audio.setBgmTheme("title");
+  audio.setRain(0);
 }
 
 /** Black, one sentence, and it waits to be clicked past. The film follows. */
@@ -742,6 +789,7 @@ const safeNow = () => gameState.leaving || gameState.scriptedTransition || gameS
 
 function hurtFeedback() {
   const { player, camera, particles } = gameState;
+  playtest.note("hurt", gameState.level.key, player.x);
   gameState.hitstop = 0.06;
   triggerShake(camera, 5, 0.2, save.settings.reducedMotion);
   inputManager.vibrate(35);
@@ -774,6 +822,7 @@ function damagePlayer(amount = 1) {
 /** A Fairy if there is one; otherwise the place is put back as it was at the last lantern. */
 function outOfHearts() {
   const state = gameState;
+  trouble("out of hearts");
   if (attemptFairyRescue(state, save, persistSave, showCompanionCue)) {
     syncHud();
     return;
@@ -781,8 +830,38 @@ function outOfHearts() {
   backToLantern(state.player.maxHp);
 }
 
+/**
+ * The same few steps going wrong again and again. After three the wind eases and falls stop
+ * costing hearts until the next lantern; after five he can ask to be carried past. Nobody is told off.
+ */
+const eased = () => run?.trouble?.n >= 3;
+function trouble(what, x = gameState.player.x) {
+  const { level } = gameState;
+  const at = `${level.key}:${gameState.respawnId}`;
+  run.trouble = run.trouble?.at === at ? { at, n: run.trouble.n + 1 } : { at, n: 1 };
+  playtest.note(what === "fall" ? "fall" : "hurt", level.key, x, what);
+  if (run.trouble.n === 5) showStageBanner("Had enough of this bit? Pause, and be carried past it.", 5);
+}
+
+/** To the next lantern, or the next part if there isn't one. His time for the level no longer counts. */
+function carryPast() {
+  const { level, player, boss } = gameState;
+  run.whole = false;
+  run.trouble = null;
+  playtest.note("carried", level.key, player.x);
+  showOverlay(null);
+  loop.setPaused(false);
+  mode = "playing";
+  const at = level.checkpoints.findIndex((c) => c.id === gameState.respawnId);
+  const next = level.checkpoints.slice(at + 1).find((c) => !c.activated && c.id);
+  if (next) backToLantern(player.maxHp, next.id);
+  else if (boss && level.finaleRound === 1) startFlight();
+  else if (boss && level.finaleRound === 2) startGust();
+  else completeSectionOrStage();
+}
+
 /** Puts the place back as it was at the last lantern. What he has found stays found. */
-function backToLantern(hp) {
+function backToLantern(hp, lantern = gameState.respawnId) {
   const state = gameState;
   const taken = (list, key = "collected") => (list || []).flatMap((it, i) => (it[key] ? [i] : []));
   const { level } = state;
@@ -792,7 +871,7 @@ function backToLantern(hp) {
     hp,
     stageTimer: state.stageTimer,
     kept: { coins: taken(level.coins), pickups: taken(level.pickups), met: taken(level.companions, "triggered"), abilities: { ...state.player.abilities }, revealed: state.revealed, bossRewarded: state.bossRewarded },
-  }, state.respawnId);
+  }, lantern);
 }
 
 /** Hits did it. */
@@ -859,8 +938,11 @@ const carryOn = () => ({ score: gameState.score, coins: gameState.coins, hp: gam
 
 /** How he leaves a place is how the flight, the coworkers and the Bay will find it. */
 function rememberPlace() {
-  if (practiceMode || !gameState) return;
+  if (!gameState) return;
   const { level, boss, highTime, lowTime } = gameState;
+  run.fish[level.key] = level.coins.filter((c) => c.collected).length;
+  playtest.note("left", level.key, null, formatTime(run.clock[level.key] || 0));
+  if (practiceMode) return;
   Object.assign(save.progress.campaign.left, notesFor(level, { boss, highTime, lowTime }));
   persistSave();
 }
@@ -938,6 +1020,7 @@ function completeSectionOrStage() {
   completeStage();
 }
 
+/** The card first, then whatever was coming. The Bay has its own ending and gets no marks. */
 function completeStage() {
   const { level, score, coins, stageTimer, player } = gameState;
   const nextIndex = Math.min(LEVELS.length - 1, currentLevelIndex + 1);
@@ -957,8 +1040,33 @@ function completeStage() {
       bestScore: Math.max(prev.bestScore, score),
       bestTime: prev.bestTime ? Math.min(prev.bestTime, stageTimer) : stageTimer,
     };
+    // Closing the game on the card must not cost him the film that comes after it.
+    if (level.exitEventId) save.progress.campaign.pendingEventId = level.exitEventId;
     persistSave();
   }
+
+  if (level.isEpilogue) return finishStage();
+  const lvl = LEVELS[currentLevelIndex];
+  const sum = settleRun(run, { time: stageTimer, par: level.parTime, fishThere: fishOf(lvl) }, records[level.levelId]);
+  records[level.levelId] = sum.record;
+  writeRecords(records);
+  const theirs = lvl.sections.find((s) => s.fairy)?.fairy.id;
+  results = createResults(level.levelId, plainName(level), sum, {
+    calm: Boolean(save.settings.reducedMotion),
+    fairyHere: Boolean(theirs),
+    fairy: Boolean(save.progress.fairies?.foundIds?.includes(theirs)),
+  });
+  mode = "results";
+  hideStageBanner();
+  showCompanionCue(null);
+  inputManager.clearAll();
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+}
+
+function finishStage() {
+  const { level, score, coins, player } = gameState;
+  const nextIndex = Math.min(LEVELS.length - 1, currentLevelIndex + 1);
 
   // After every level, however it ended: one picture of the people who are looking for him.
   const picture = (then) => playCutaway(stillEventFor(level.levelId), { onComplete: then });
@@ -1034,6 +1142,7 @@ function stepNudge(state, input, dt) {
   if (input.moveX || !player.onGround) n.idle += dt;
   if (n.idle < 22) return;
   n.idle = -20;
+  playtest.note("stuck", state.level.key, player.x);
   const { boss } = state;
   showStageBanner(boss && !boss.passed && !boss.defeated ? bossHint(boss) : NUDGES[state.level.levelId] || "East is that way", 4.5);
 }
@@ -1045,9 +1154,19 @@ function snapToPlayer(camera, player) {
   if (Math.hypot(camera.x + 270 - player.x, camera.y + 200 - player.y) > 420) snapCamera(camera, player);
 }
 
+let tapped = false;
+canvas.addEventListener("pointerdown", () => { tapped = mode === "results"; });
+// Enter always turns the card, whatever he has done to the keys for playing.
+window.addEventListener("keydown", (e) => { if (mode === "results" && e.code === "Enter" && !e.repeat) tapped = true; });
+document.addEventListener("pointerdown", () => { titleState.t0 = titleState.t; }); // not bored while somebody is here
+
+const TITLE_NOISE = { paw: () => audio.sfx.clink(1), floor: () => audio.sfx.thud(0.35), back: () => audio.sfx.thud(0.2) };
 function updateGame(dt) {
   if (mode === "title") {
+    const before = titleState.t - (titleState.t0 || 0);
     stepTitleState(titleState, dt);
+    titleState.far = save.progress.campaign?.stingerSeen ? 8 : save.progress.unlockedLevel;
+    if (!save.settings.reducedMotion) TITLE_NOISE[boredNoise(before, titleState.t - (titleState.t0 || 0))]?.();
     stepMenu();
     return;
   }
@@ -1092,6 +1211,17 @@ function updateGame(dt) {
     if (stepFlight(flight, dt) || heldToSkip(inputManager.poll(), dt)) {
       flight = null;
       startLevel(currentLevelIndex, 1, carryOn());
+    }
+    return;
+  }
+
+  if (mode === "results" && results) {
+    const pad = inputManager.poll();
+    const press = pad.confirmPressed || pad.jumpPressed || pad.cancelPressed || pad.pausePressed || tapped;
+    tapped = false;
+    if (stepResults(results, dt, press, audio)) {
+      results = null;
+      finishStage();
     }
     return;
   }
@@ -1147,9 +1277,26 @@ function updateGame(dt) {
     return;
   }
 
+  if (state.entrance) {
+    const pad = inputManager.poll();
+    if (!stepEntrance(state, dt, pad.jumpPressed || pad.confirmPressed || pad.cancelPressed || pad.yowlPressed)) {
+      inputManager.clearAll?.();
+      showStageBanner(bossHint(boss), 4.5);
+    }
+    return;
+  }
   if (state.hitstop > 0) {
     state.hitstop = Math.max(0, state.hitstop - dt);
     return;
+  }
+  if (readyForEntrance(state)) {
+    startEntrance(state, Boolean(save.progress.campaign.left[metKey(boss)]));
+    if (!practiceMode) {
+      save.progress.campaign.left[metKey(boss)] = "yes";
+      persistSave();
+    }
+    hideStageBanner();
+    audio.sfx.entrance(boss.kind); // this step plays out as usual; the clock stops from the next one
   }
 
   // Game speed is his to choose, in Settings.
@@ -1159,6 +1306,7 @@ function updateGame(dt) {
     state.slowmo -= dt;
     dt *= 0.35;
   }
+  stepArrival(state, dt);
   if (state.punch) {
     state.punch.t += dt;
     if (state.punch.t > state.punch.length) state.punch = null;
@@ -1178,6 +1326,7 @@ function updateGame(dt) {
     openPauseMenu();
     return;
   }
+  if (input.dashPressed && input.dashDir && player.abilities.airDash && !state.leaving) player.facing = input.dashDir;
 
   if (state.pendingAdvanceTimer > 0 && state.pendingAdvanceAction) {
     state.pendingAdvanceTimer = Math.max(0, state.pendingAdvanceTimer - dt);
@@ -1195,7 +1344,10 @@ function updateGame(dt) {
   const blowing = world.wind.force;
   const airWind = stepWorldBefore(world, level, player, input, dt, state.elapsed, events);
   if (world.wind.force && world.wind.force !== blowing) audio.sfx.gust();
-  updateCompanions(state, dt, showCompanionCue);
+  updateCompanions(state, dt, (cue) => {
+    showCompanionCue(cue);
+    if (cue) leanIn(state, level.companions.find((c) => c.line === cue.line));
+  });
   stepStory(state, dt, showCompanionCue);
   stepShow(state, dt, audio);
   stepGulls(state, dt);
@@ -1206,7 +1358,7 @@ function updateGame(dt) {
   updateFairyEncounters(state, save, dt, persistSave, showCompanionCue);
 
   stepPlayerPhysics(player, input, level, dt, {
-    airWind: save.settings.softWind ? assistWind(airWind) : airWind,
+    airWind: save.settings.softWind || eased() ? assistWind(airWind) : airWind,
     onJump: (isDouble) => {
       audio.sfx.jump(isDouble);
       feelJump(state.feel, player, isDouble);
@@ -1228,7 +1380,7 @@ function updateGame(dt) {
   const heartsBefore = player.hp;
   stepWorldAfter(world, level, player, dt, state.elapsed, events);
   stepBossPass(level, world, boss, player, bossClouds, dt, events);
-  if (safeNow() || (player.hp < heartsBefore && save.settings.freeFalls && events.some((e) => e.type === "splash"))) {
+  if (safeNow() || (player.hp < heartsBefore && (save.settings.freeFalls || eased()) && events.some((e) => e.type === "splash"))) {
     player.hp = heartsBefore;
   } else if (events.some((e) => e.type === "hurt")) {
     if (player.shieldTimer > 0) {
@@ -1241,6 +1393,7 @@ function updateGame(dt) {
     snapToPlayer(camera, player);
     spawnFloatingText(popups, player.x + player.w / 2, player.y - 6, "TRY AGAIN", "#fff3cf");
     if (events.some((e) => e.type === "splash" && !e.dry)) state.wet = 2.4;
+    if (!safeNow()) trouble("fall", events.find((e) => e.type === "splash").x);
   }
   if (world.rain?.heavy && player.x > level.rain.from + 170) state.wet = Math.max(state.wet || 0, 0.8);
   if (state.wet > 0) {
@@ -1251,6 +1404,17 @@ function updateGame(dt) {
   }
   if (level.shelterBelowY) state[player.y > level.shelterBelowY ? "lowTime" : "highTime"] = (state[player.y > level.shelterBelowY ? "lowTime" : "highTime"] || 0) + dt;
   stepNudge(state, input, dt);
+  traceRun(run, level.key, dt, { x: player.x + player.w / 2, y: player.y + player.h, facing: player.facing, clip: state.feel.mood.clip });
+  state.runClock = run.clock[level.key];
+  const joke = stepSecret(state, input, dt);
+  if (joke) {
+    run.secret = true;
+    if (joke.how === "touch") audio.sfx.uiPick();
+    audio.sfx.bellRing();
+    showCompanionCue({ who: "secret", speaker: "Found something", line: joke.line });
+    state.companionCueTimer = 5;
+    playtest.note("secret", level.key, player.x);
+  }
   if (events.some((e) => e.type === "passed")) settleBoss();
   if (boss && events.some((e) => e.type === "crystalHome") && hitBoss(boss, world)) handleBossDefeated();
   if (player.hp <= 0) {
@@ -1263,9 +1427,12 @@ function updateGame(dt) {
   stepFeel(state.feel, player, input, dt, audio, {
     wet: state.wet,
     windy: world.wind.force && !world.wind.sheltered,
+    seen: state.feel.still > 0 ? whereToLook(state) : null,
     friend: (level.companions || []).some((c) => c.triggered && c.rest && Math.abs(standX(c) - player.x) < 90 && Math.abs(footY(c) - player.y - player.h) < 40),
   });
   audio.soften(1 - Math.min(0.5, ((state.view || 1) - 1) * 0.3));
+  audio.colour(musicMood(state));
+  stepWeather(state, dt, audio);
 
   if (player.dashTimer > 0 || player.zoomiesTimer > 0) {
     state.afterimageTimer -= dt;
@@ -1473,12 +1640,12 @@ function updateGame(dt) {
       } else if (pk.kind === "airDash") {
         player.abilities.airDash = true;
         if (!practiceMode) save.progress.abilities.airDash = true;
-        showStageBanner(pk.label || "Air Dash Unlocked!");
+        showStageBanner(input.inputMode === "gamepad" ? "Air Dash! R1 or △ in mid-air, or flick the right stick" : pk.label || "Air Dash Unlocked!");
       } else if (pk.kind === "doubleJump") {
         player.abilities.doubleJump = true;
         player.airJumpsLeft = 1;
         if (!practiceMode) save.progress.abilities.doubleJump = true;
-        showStageBanner(pk.label || "Double Jump Unlocked!");
+        showStageBanner(input.inputMode === "gamepad" ? "Double Jump! Cross (✕) again in mid-air" : pk.label || "Double Jump Unlocked!");
       }
       persistSave();
       audio.sfx.powerup();
@@ -1569,7 +1736,10 @@ function updateGame(dt) {
   if (!state.leaving && !state.scriptedTransition && !level.isEpilogue && isGoalOpen(level, boss) && atGoal(level, player)) {
     state.leaving = true;
     closeIris(state.feel);
-    audio.sfx.checkpoint();
+    const [noise, much] = CURTAIN_NOISE[level.levelId] || ["whoosh", 0.4];
+    audio.sfx[noise](much);
+    if (currentSectionIndex === LEVELS[currentLevelIndex].sections.length - 1) audio.sfx.flourish(level.levelId);
+    else audio.sfx.checkpoint();
   }
   if (state.leaving && irisDone(state.feel)) {
     completeSectionOrStage();
@@ -1633,25 +1803,30 @@ function render(alpha) {
     });
   } else if (mode === "throw" && throwScene) {
     renderThrowScene(ctx, bundle.images, throwScene, alpha);
+  } else if (mode === "results" && results) {
+    drawResults(ctx, results, VIEW_W, VIEW_H);
   } else if (mode === "limbs" && limbFlash) {
     drawLimbFlash(ctx, bundle, limbFlash, limbPlace, Boolean(save.settings.reducedMotion));
   } else if (mode === "flight" && flight) {
     drawFlight(ctx, bundle, flight, Boolean(save.settings.reducedMotion));
   } else if (gameState) {
+    if (mode === "playing" && pace.sample(performance.now(), !document.hidden) && save.settings.detail !== "full") gameState.lowQuality = true;
+    gameState.ghostNow = gameState.ghost ? ghostAt(gameState.ghost, gameState.runClock || 0) : null;
     renderGame(ctx, bundle, gameState, alpha);
     drawPhoto(ctx, bundle, gameState, photoPlace, Boolean(save.settings.reducedMotion));
-    const p = gameState.punch;
-    if (p) {
+    const p = closeness(gameState);
+    if (p && p.zoom > 1.002) {
       // Lean in towards whatever just happened, then ease back out. Zooms the finished picture, so nothing in it can split.
       const cam = getCameraOffset(gameState.camera, alpha);
-      const zoom = 1 + p.amount * Math.sin(Math.PI * Math.min(1, p.t / p.length) ** 0.6);
+      const { zoom } = p;
       const w = VIEW_W / zoom;
       const h = VIEW_H / zoom;
       const k = canvas.width / VIEW_W;
       const fx = Math.max(0, Math.min(VIEW_W, p.x - cam.x)) / VIEW_W;
       const fy = Math.max(0, Math.min(VIEW_H, p.y - cam.y)) / VIEW_H;
-      ctx.drawImage(canvas, (VIEW_W - w) * fx * k, (VIEW_H - h) * fy * k, w * k, h * k, 0, 0, VIEW_W, VIEW_H);
+      ctx.drawImage(canvas, (VIEW_W - w) * fx * k, (VIEW_H - h) * fy * k, w * k, h * k, 0, Math.round(p.drop || 0), VIEW_W, VIEW_H);
     }
+    drawEntrance(ctx, gameState, VIEW_W, VIEW_H);
   }
 
   window.__GAME_STATUS__ = {
@@ -1670,7 +1845,13 @@ function render(alpha) {
 const loop = createGameLoop({
   onUpdate: updateGame,
   onRender: render,
-  onIdle: () => mode === "paused" && stepMenu(),
+  onIdle: () => {
+    if (mode !== "paused") return;
+    stepMenu();
+    if (els.pause.classList.contains("hidden")) return;
+    mapOpen += 1 / 60;
+    drawPauseMap();
+  },
   // Coming back to the title, a film or the ending carries on. Coming back to play waits at the pause menu.
   shouldResume: () => mode !== "paused",
   onPauseChange: (paused, reason) => {
@@ -1729,6 +1910,13 @@ function populateLevels() {
       });
       parts.appendChild(fresh);
     }
+    const mine = records[lvl.levelId];
+    if (mine && !lvl.sections[0].exit?.includes?.("shore")) {
+      const note = document.createElement("p");
+      note.className = "place-record";
+      note.textContent = [mine.time !== null ? `Best ${formatTime(mine.time)}` : "", `${mine.fish} of ${fishOf(lvl)} fish`, ...mine.stamps].filter(Boolean).join(" · ");
+      card.appendChild(note);
+    }
     if (parts.childNodes.length) card.appendChild(parts);
     els.levelGrid.appendChild(card);
   });
@@ -1780,6 +1968,9 @@ function syncOptionControls() {
   document.getElementById("opt-reduced-motion").checked = Boolean(s.reducedMotion);
   document.getElementById("opt-caption-size").value = s.captionSize || "medium";
   document.getElementById("opt-caption-bg").checked = s.captionBg !== false;
+  document.getElementById("opt-ghost").checked = s.ghost !== false;
+  document.getElementById("opt-playtest").checked = Boolean(s.playtest);
+  document.getElementById("opt-detail").value = s.detail || "auto";
   document.getElementById("opt-touch").value = s.touchControls || "auto";
 }
 
@@ -1855,7 +2046,13 @@ function renderPauseJournal() {
     <div><strong>Fairies:</strong> ${vm.fairySummary}</div>
     <div><strong>Fish:</strong> ${pauseFish()}</div>
   </div>`;
-  renderSparkTrailMap(els.pauseMap, bundle, vm);
+  mapModel = vm;
+  drawPauseMap();
+}
+
+let mapModel = null;
+function drawPauseMap() {
+  drawTrailMap(els.pauseMap, bundle, mapModel, currentSectionIndex / LEVELS[currentLevelIndex].sections.length, mapOpen, Boolean(save.settings.reducedMotion));
 }
 
 function resumePlay() {
@@ -1867,16 +2064,24 @@ function resumePlay() {
 }
 
 /** Every menu, with keys or a controller: move, choose, go back. */
+const turnSelect = (el, by) => {
+  el.selectedIndex = (el.selectedIndex + by + el.options.length) % el.options.length;
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  menuFeel.moved();
+};
 let menuDir = 0;
 let menuNext = 0;
 function stepMenu() {
   const pad = inputManager.poll();
   const menu = [...document.querySelectorAll(".overlay-screen:not(.hidden)")].find((el) => el !== els.cutaway);
   if (!menu) return;
+  if (mode === "title" && (pad.navX || pad.navY || pad.confirmPressed)) titleState.t0 = titleState.t;
+  if (menu === els.checks) checks.watch(pad);
   if (pad.pausePressed || pad.cancelPressed) {
     if (menu === els.pause) resumePlay();
     else if (menu === els.confirmNew) document.getElementById("btn-cancel-new")?.click();
     else if (menu === els.keys) document.getElementById("btn-keys-back").click();
+    else if (menu === els.checks) document.getElementById("btn-checks-back").click();
     else if (menu === els.corrupt) document.getElementById("btn-corrupt-leave").click();
     else menu.querySelector(".btn-close")?.click();
     return;
@@ -1884,7 +2089,8 @@ function stepMenu() {
   const items = [...menu.querySelectorAll("button, input, select")].filter((el) => !el.disabled && el.offsetParent);
   const at = items.indexOf(document.activeElement);
   if (pad.confirmPressed) {
-    if (at >= 0) items[at].click();
+    if (items[at]?.tagName === "SELECT") turnSelect(items[at], 1);
+    else if (at >= 0) items[at].click();
     else items[0]?.focus();
     return;
   }
@@ -1896,7 +2102,8 @@ function stepMenu() {
     menuNext = now + (dir !== menuDir ? 380 : 130);
     menuDir = dir;
     const slider = at >= 0 && items[at].type === "range" && dir === side && !(Math.abs(pad.navY) > 0.5);
-    if (slider) {
+    if (items[at]?.tagName === "SELECT" && dir === side && pad.inputMode === "gamepad" && Math.abs(pad.navY) <= 0.5) turnSelect(items[at], dir);
+    else if (slider) {
       if (pad.inputMode !== "gamepad") return; // the browser already moves it for arrow keys
       items[at][dir > 0 ? "stepUp" : "stepDown"](5);
       items[at].dispatchEvent(new Event("input", { bubbles: true }));
@@ -1904,6 +2111,7 @@ function stepMenu() {
     } else if (items.length) {
       const next = items[at < 0 ? 0 : (at + dir + items.length) % items.length];
       next.focus();
+      menuFeel.moved();
       next.scrollIntoView({ block: "nearest" });
     }
   }
@@ -1913,7 +2121,9 @@ function openPauseMenu() {
   mode = "paused";
   loop.setPaused(true);
   inputManager.clearAll();
+  mapOpen = 0;
   renderPauseJournal();
+  document.getElementById("btn-carry").classList.toggle("hidden", !(run?.trouble?.n >= 5));
   showOverlay(els.pause);
   document.getElementById("btn-resume")?.focus();
 }
@@ -2113,12 +2323,14 @@ function bindUI() {
     loop.setPaused(false);
     backToLantern(gameState.player.hp);
   });
+  document.getElementById("btn-carry").addEventListener("click", carryPast);
   document.getElementById("btn-restart").addEventListener("click", () => startLevel(currentLevelIndex, currentSectionIndex));
   document.getElementById("btn-pause-options").addEventListener("click", () => {
     syncOptionControls();
     showOverlay(els.options);
   });
   document.getElementById("btn-quit-title").addEventListener("click", () => {
+    playtest.note("quit", gameState?.level.key, gameState?.player.x);
     mode = "title";
     practiceMode = false;
     loop.setPaused(false);
@@ -2200,6 +2412,27 @@ function bindUI() {
     refreshTitleMenu();
   });
 
+  document.getElementById("opt-detail").addEventListener("change", (e) => {
+    save.settings.detail = e.target.value;
+    if (gameState) gameState.lowQuality = wantsLight();
+    persistSave();
+  });
+  let checksFromTitle = false;
+  document.getElementById("btn-checks").addEventListener("click", () => {
+    checksFromTitle = mode === "title";
+    checks.open(checksFromTitle);
+    showOverlay(els.checks);
+    document.querySelector("#checks-sounds button").focus();
+  });
+  document.getElementById("btn-checks-back").addEventListener("click", () => {
+    if (checksFromTitle) titleMusic();
+    showOverlay(els.options);
+    document.getElementById("btn-checks").focus();
+  });
+  document.getElementById("btn-rumble").addEventListener("click", () => checks.rumble());
+  document.getElementById("btn-notes-save").addEventListener("click", () => checks.save());
+  document.getElementById("btn-notes-clear").addEventListener("click", () => checks.clear());
+
   document.getElementById("opt-speed").addEventListener("change", (e) => {
     save.settings.gameSpeed = Number(e.target.value) || 1;
     persistSave();
@@ -2215,6 +2448,8 @@ function bindUI() {
     "opt-contrast": "highContrast",
     "opt-reduced-motion": "reducedMotion",
     "opt-caption-bg": "captionBg",
+    "opt-ghost": "ghost",
+    "opt-playtest": "playtest",
   };
   Object.entries(toggleMap).forEach(([elId, key]) => {
     document.getElementById(elId).addEventListener("change", (e) => {
@@ -2259,6 +2494,7 @@ function bindUI() {
 }
 
 async function init() {
+  syncCaptionStyling();
   bindUI();
   titleMusic(); // heard at once where that is allowed, otherwise from the first click or key
   const initialStorage = getStorageStatus();

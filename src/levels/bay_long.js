@@ -2,7 +2,7 @@
 import { section } from "./kit.js";
 
 export const BAY_SECTIONS = [
-  section({ index: 1, key: "bay", name: "Cowichan Bay", role: "Everybody loves Smudge", scene: "bay", bgOverride: "bg_bay", exit: "shore", goal: { x: 5832, w: 40 } }, [
+  section({ index: 1, key: "bay", name: "Cowichan Bay", role: "Everybody loves Smudge", scene: "bay", bgOverride: "bg_bay", exit: "shore", goal: { x: 5832, w: 40 }, pullBacks: [{ from: 3300, full: 3640, hold: 4260, to: 4560, most: 1.45, up: true }] }, [
     ["The gate", 640, (r) => {
       r.mark("parade", 640, 304, { w: 5000 });
       r.floor(0, 2560);

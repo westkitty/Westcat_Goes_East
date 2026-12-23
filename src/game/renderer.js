@@ -20,8 +20,12 @@ import { drawLocalBoss } from "./bosses.js";
 import { getCameraOffset, wideCorner, looksUp } from "./camera.js";
 import { drawCast, hasCast } from "./cast.js";
 import { contactShadow, drawCompanions } from "./companions.js";
+import { drawLamps, drawWash, setLight } from "./light.js";
+import { drawSecret } from "./secrets.js";
+import { drawNear } from "./near.js";
+import { drawGloom, drawRain } from "./weather.js";
 import { drawFlags, drawHazards, drawLoose, drawMarks, drawOwl, drawPaper, drawProps, drawWater, drawWind, owlTarget, viewDressing } from "./dressing.js";
-import { drawGiants, drawHarbour, drawSceneLight, viewPieces } from "./set_pieces.js";
+import { drawGiants, drawHarbour, viewPieces } from "./set_pieces.js";
 import { drawExit, drawLadder, drawPickup, drawPiece } from "./pieces.js";
 import { prepareRocks } from "./rock.js";
 import { sceneIdFor } from "./scenery.js";
@@ -314,6 +318,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   const art = bundle.images;
   const scene = sceneIdFor(level, Boolean(state.revealed));
+  setLight(lowQuality || settings.highContrast ? null : scene);
+  drawGloom(ctx, state.weather, vw, vh, Boolean(settings.reducedMotion));
   if (scene === "trestle") drawGiants(ctx, art, cam, 192);
   if (scene === "bay") drawHarbour(ctx, art, cam, elapsed, Boolean(settings.reducedMotion));
   if (preparedFor !== level) {
@@ -325,6 +331,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawSightings(ctx, bundle, level, cam, elapsed, vw, Boolean(settings.reducedMotion));
   drawMarks(ctx, art, state, cam, elapsed, "back");
   drawProps(ctx, art, state, cam, elapsed, false);
+  drawSecret(ctx, state, cam, vw, false);
   const target = owlTarget(state);
   for (const p of level.platforms) drawTiledPlatform(ctx, bundle, p, cam.x, cam.y, alpha, state, target);
   for (const lad of level.ladders || []) {
@@ -556,6 +563,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
     }
   }
 
+  const past = state.ghostNow;
+  if (past && hasCast("smudge") && !state.leaving) drawCast(ctx, "smudge", past.clip, elapsed, past.x - cam.x, past.y - cam.y, { flip: past.flip, alpha: 0.38, skin: "moonlight" });
+
   const blinkHide = player.invulnTimer > 0 && Math.floor(elapsed * 20) % 2 === 0;
   if (!blinkHide) {
     const napping = Boolean(feel && isNapping(feel));
@@ -581,7 +591,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
       drawCast(ctx, "smudge", shove ? "push" : feel.mood.clip, shove ? elapsed : feel.mood.t, px + player.w * 0.5 + (feel.mood.shake > 0 ? (Math.floor(feel.mood.shake * 24) % 2 ? 1 : -1) : 0), py + player.h, {
         tail: settings.reducedMotion ? 0 : feel.mood.tail,
         cell: shove ? undefined : feel.mood.cell,
-        flip: player.facing < 0,
+        flip: (player.facing < 0) !== (feel.mood.clip === "skid" && player.vx * player.facing < 0),
         skin: settings.skin,
         scaleX: player.scaleX,
         scaleY: player.scaleY,
@@ -601,11 +611,19 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawGulls(ctx, state, cam, art, elapsed);
 
   if (feel) drawPuffs(ctx, feel, cam);
-  if (!lowQuality && !settings.highContrast) drawSceneLight(ctx, scene);
+  if (!lowQuality && !settings.highContrast) {
+    drawWash(ctx, scene, z);
+    drawLamps(ctx, level, cam);
+  }
 
   // Water and weather go over his paws, not under them
   state.reflect = !lowQuality && z === 1;
+  state.mirror = (g) => {
+    renderBiomeBackground(g, bundle, level, cam, elapsed, vw, vh, { lift: level.lift ?? Math.max(0, level.height - vh), reducedMotion: true, lowQuality: true, revealed: Boolean(state.revealed) });
+    if (animated) drawCast(g, "smudge", feel.mood.clip, feel.mood.t, px + player.w * 0.5, py + player.h, { cell: feel.mood.cell, flip: player.facing < 0, skin: settings.skin });
+  };
   drawWater(ctx, state, cam, elapsed, art);
+  drawSecret(ctx, state, cam, vw, true);
   drawProps(ctx, art, state, cam, elapsed, true);
 
   // 12. Crisp Square Pixel Particles & Floating Popups
@@ -639,11 +657,14 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawWind(ctx, state, cam, elapsed, Boolean(settings.reducedMotion));
   drawPaper(ctx, state, cam, elapsed, Boolean(settings.reducedMotion));
 
+  setLight(null);
+  drawRain(ctx, state.weather, level, cam, elapsed, vw, vh, { calm: Boolean(settings.reducedMotion), low: lowQuality });
   // 13. Dark plants between the camera and the play
   if (!settings.highContrast) renderBiomeFront(ctx, bundle, level, cam, vw, vh, Boolean(state.revealed));
+  if (!settings.highContrast && !lowQuality) drawNear(ctx, state, scene, cam, elapsed, vw);
 
   // 14. Tutorial Sign Tooltips (above player & foreground)
-  for (const s of level.signs || []) {
+  for (const s of state.entrance ? [] : level.signs || []) {
     if (Math.abs(player.x - s.x) >= 75 || s.y - cam.y > vh - 24 || s.y - cam.y < -10) continue;
     const sx = Math.round(s.x - cam.x);
     const sy = Math.round(s.y - cam.y);

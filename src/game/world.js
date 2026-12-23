@@ -252,8 +252,9 @@ export function stepWorldAfter(world, level, player, dt, elapsed, events) {
   stepLoose(level, player, dt, events);
   trackFooting(player, world.footing, level);
   if (world.footing.grace > 0) world.footing.grace -= dt;
+  const fell = { x: player.x + player.w / 2, y: player.y + player.h - 14 };
   const hit = applySoftFall(player, level.softFalls, world.footing, level);
-  if (hit) events.push({ type: "splash", dry: hit.dry, cost: hit.cost ?? 1 });
+  if (hit) events.push({ type: "splash", dry: hit.dry, cost: hit.cost ?? 1, ...fell });
 }
 
 /** Low branches go over a cat who is lying flat. */

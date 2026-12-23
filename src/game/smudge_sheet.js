@@ -3,17 +3,29 @@
  * stray white edge pixels, the vine and the sound rings are lifted off as it loads, and closed
  * eyes are added so he can blink and sleep.
  */
+import { makePoses, POSES } from "./smudge_poses.js";
+
 const CELL = 64;
 const COLS = 4;
-const [BLINK, BLINK_TAIL, NAP, LOAF] = [16, 17, 18, 19];
+const P = Object.fromEntries(POSES.map((name, i) => [name, 16 + i]));
+const { blink: BLINK, blinkTail: BLINK_TAIL, nap: NAP, loaf: LOAF } = P;
 const hold = (cell, n) => Array(n).fill(cell);
 const still = (...cells) => ({ cells, fps: 1, loop: false });
 
 export const SMUDGE_CLIPS = {
   idle: { cells: [...hold(8, 9), BLINK, ...hold(8, 5), ...hold(9, 7), BLINK_TAIL, ...hold(9, 3)], fps: 7, loop: true, breath: 1 },
   sit: { cells: [...hold(9, 8), BLINK_TAIL, ...hold(9, 5), ...hold(8, 9), BLINK], fps: 7, loop: true, breath: 1 },
-  idle_groom: { cells: [...hold(9, 3), ...hold(BLINK_TAIL, 5), ...hold(9, 3)], fps: 7, loop: true, breath: 1 },
-  idle_stretch: { ...still(12), breath: 1 },
+  idle_groom: { cells: [8, P.lick, P.lickDown, P.lick, P.lickDown, P.lick, P.lickDown, P.lick, P.lick, 8, 8], fps: 5, loop: true },
+  idle_stretch: { cells: [12, P.stretch, ...hold(P.stretchDeep, 5), P.stretch, 12], fps: 6, loop: false },
+  // Straight down the lens. He does not blink first.
+  stare: { cells: [...hold(P.stare, 9)], fps: 5, loop: false, breath: 1 },
+  look_up: { ...still(P.lookUp), loop: true, breath: 1 },
+  look_down: { ...still(P.lookDown), loop: true, breath: 1 },
+  look_back: { ...still(P.lookBack), loop: true, breath: 1 },
+  ears_flat: { cells: [...hold(P.earsFlat, 11), P.squintSit, P.squintSit], fps: 7, loop: true },
+  wind_blown: { cells: [...hold(P.windBlown, 6), P.nap, P.nap], fps: 6, loop: true, breath: 1 },
+  swat: { cells: [9, P.swatUp, P.swatUp, P.swatHit, P.swatUp, P.swatHit, 9, 9, P.swatUp, P.swatHit, 9], fps: 9, loop: false },
+  shake_off: { cells: [P.teeterBack, P.teeterOver], fps: 17, loop: true },
   sleep: { cells: [NAP], fps: 1, loop: true, breath: 1 },
   loaf: { cells: [LOAF], fps: 1, loop: true, breath: 1 },
   // To a cat, this is a compliment.
@@ -27,14 +39,17 @@ export const SMUDGE_CLIPS = {
   pounce: still(12, 12, 10, 1, 11, 12),
   dash: still(6, 6, 6),
   crouch: still(12, 12, 12, 12),
-  sneak: { cells: [12], fps: 1, loop: true, breath: 1 },
-  slide: still(12),
+  sneak: { cells: [P.creepA, 12, P.creepB, 12], fps: 7, loop: true },
+  slide: still(P.creepB),
   land: still(12),
-  turn: still(11),
+  land_hard: still(...hold(P.thud, 6), 12),
+  skid: still(P.brace),
+  turn: still(P.pushOff),
+  teeter: { cells: [P.teeterOver, 7, P.teeterBack, 7], fps: 9, loop: true },
   climb: { cells: [13], fps: 1, loop: true, bob: 2 },
   wall_cling: still(13),
   hurt: still(11),
-  paw_bat: { cells: [9, 10, 10, 9, 9], fps: 9, loop: false },
+  paw_bat: { cells: [P.swatUp, P.swatHit, P.swatHit, 9, 9], fps: 9, loop: false },
   victory: { cells: [15], fps: 1, loop: true, bob: 2 },
   rescued: still(15),
   respawn: still(12, 8),
@@ -42,9 +57,8 @@ export const SMUDGE_CLIPS = {
 for (const clip of Object.values(SMUDGE_CLIPS)) clip.frames = clip.cells.length;
 
 const white = (d, i) => d[i + 3] > 0 && Math.min(d[i], d[i + 1], d[i + 2]) > 168 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 26;
-const blue = (d, i) => d[i + 3] > 0 && d[i + 2] > d[i] + 18 && d[i + 2] > 90;
 
-function cleanCell(d, cell) {
+export function cleanCell(d, cell) {
   const at = (x, y) => (y * CELL + x) * 4;
   const open = (x, y) => x < 0 || y < 0 || x >= CELL || y >= CELL || d[at(x, y) + 3] === 0;
   for (let i = 0; i < d.length; i += 4) {
@@ -102,34 +116,22 @@ function cleanCell(d, cell) {
   for (let i = 0; i < group.length; i++) if (group[i] !== cat) d[i * 4 + 3] = 0;
 }
 
-/** Closed eyes: the blue goes, and a dark lid line takes the lowest blue row. */
-function closeEyes(d) {
-  const eye = [];
-  for (let i = 0; i < d.length; i += 4) if (blue(d, i)) eye.push(i);
-  for (const i of eye) [d[i], d[i + 1], d[i + 2]] = eye.includes(i + CELL * 4) ? [112, 80, 66] : [44, 27, 28];
-}
-
-/** Returns a clean canvas, four cells across, with the blink and nap cells added below. */
+/** Returns a clean canvas, four cells across, with every made pose added below the painted ones. */
 export function prepareSmudge(img) {
   const out = document.createElement("canvas");
   out.width = CELL * COLS;
-  out.height = CELL * 5;
+  out.height = CELL * Math.ceil((16 + POSES.length) / COLS);
   const g = out.getContext("2d", { willReadFrequently: true });
   g.drawImage(img, 0, 0);
   const spot = (cell) => [(cell % COLS) * CELL, Math.floor(cell / COLS) * CELL];
+  const cells = [];
   for (let cell = 0; cell < 16; cell++) {
     const data = g.getImageData(...spot(cell), CELL, CELL);
     cleanCell(data.data, cell);
     g.putImageData(data, ...spot(cell));
+    cells.push(data.data);
   }
-  for (const [from, to] of [[8, BLINK], [9, BLINK_TAIL], [12, NAP]]) {
-    const data = g.getImageData(...spot(from), CELL, CELL);
-    closeEyes(data.data);
-    g.putImageData(data, ...spot(to));
-  }
-  // The loaf: the nap, with the front paws put away and the edge closed behind them.
-  const loaf = g.getImageData(...spot(NAP), CELL, CELL);
-  for (let y = 56; y < CELL; y++) for (let x = 50; x < CELL; x++) loaf.data[(y * CELL + x) * 4 + 3] = 0;
-  g.putImageData(loaf, ...spot(LOAF));
+  const poses = makePoses((cell) => new Uint8ClampedArray(cells[cell]));
+  POSES.forEach((name, i) => g.putImageData(new ImageData(poses[name], CELL, CELL), ...spot(16 + i)));
   return out;
 }

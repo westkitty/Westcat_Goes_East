@@ -9,7 +9,7 @@ const WOOD = "#e3bd8b";
 const PAPER = "#fbf3df";
 
 export function reactToWorld(state, events, audio, vibrate) {
-  const { camera, particles, popups, rings, settings } = state;
+  const { camera, particles, player, popups, rings, settings } = state;
   const calm = settings.reducedMotion;
   const { sfx } = audio;
   const shake = (mag, time) => triggerShake(camera, mag, time, calm);
@@ -91,7 +91,18 @@ export function reactToWorld(state, events, audio, vibrate) {
       case "feather": sfx.thud(0.3); sfx.clink(3); spray(e, "#c9f1ff", 9, 120); break;
       case "splash":
         if (e.dry) sfx.thud(0.5);
-        else sfx.splash();
+        else {
+          // The further he fell, the more of the river comes up to meet him.
+          const size = Math.min(1, Math.max(0.25, (state.feel?.mood.lastVy || 300) / 560));
+          sfx.splash(size);
+          const at = { x: e.x ?? player.x + 14, y: e.y ?? player.y + 30 };
+          const drops = Math.round((calm ? 6 : 14) + size * (calm ? 6 : 26));
+          for (let i = 0; i < drops; i++) {
+            const lean = (i / (drops - 1) - 0.5) * 2;
+            particles.push({ x: at.x + lean * 12, y: at.y - 4, vx: lean * (50 + size * 120), vy: -(90 + size * 230) * (1 - Math.abs(lean) * 0.55) * (0.6 + ((i * 37) % 10) / 25), life: 0.55 + size * 0.3, maxLife: 0.85, color: i % 3 ? "#d8f4fb" : "#8fd2da", size: i % 4 ? 2 : 3 });
+          }
+          ring(at, "rgba(214, 246, 255, 0.85)", 70 + size * 120);
+        }
         vibrate(20);
         break;
       case "sail": moment(e, 0.5, 0.08); sfx.gust(); sfx.whoosh(1.1); shake(3, 0.24); spray(e, "#f4fbff", 16, 190); break;

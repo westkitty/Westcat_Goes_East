@@ -1360,3 +1360,61 @@ h2 {
   border-color: transparent;
   box-shadow: none;
 }
+
+/* The records under each place, and the screen for checking things by ear and by thumb. */
+.place-record {
+  margin: 6px 2px 0;
+  color: var(--gold);
+  font-size: 0.78rem;
+}
+#screen-checks h3 {
+  margin: 14px 0 6px;
+  font-size: 0.95rem;
+}
+#checks-tunes {
+  margin-top: 6px;
+}
+.press-light {
+  min-width: 74px;
+  padding: 10px 8px;
+  border: 2px solid var(--border);
+  text-align: center;
+}
+.press-light.was-on {
+  border-color: #45e0d0;
+}
+.press-light.is-on {
+  background: #45e0d0;
+  color: #10231f;
+}
+.checks-notes ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+/* Cards arrive, and the row he is on leans towards him. Less motion leaves both out. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .overlay-screen:not(.hidden) > .modal-card {
+    animation: card-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  body:not(.calm) .overlay-screen .btn,
+  body:not(.calm) .overlay-screen .opt-row {
+    transition: transform 0.09s ease-out;
+  }
+  body:not(.calm) .overlay-screen .btn:focus-visible,
+  body:not(.calm) .overlay-screen .opt-row:focus-within {
+    transform: translateX(3px);
+  }
+}
+@keyframes card-in {
+  from {
+    transform: translateY(14px) scale(0.97);
+    opacity: 0;
+  }
+}
+
+/* Playing with a controller: the pointer gets out of the way until the mouse moves. */
+body.by-pad,
+body.by-pad * {
+  cursor: none !important;
+}

@@ -48,6 +48,7 @@ export function createInputManager(options = {}) {
   let prevHold = false;
   let padConnected = false;
   let activePad = null;
+  let touchpad = false; // browsers leave the DualShock 4's big button out; the Mac app passes it on
 
   const coarseInitial =
     typeof window !== "undefined" &&
@@ -58,6 +59,7 @@ export function createInputManager(options = {}) {
   const getSettings = options.getSettings || (() => ({ autoRun: false, vibration: true }));
   const onAnyInput = options.onAnyInput || (() => {});
   const onInputModeChange = options.onInputModeChange || (() => {});
+  const onPadLost = options.onPadLost || (() => {});
 
   function setInputMode(next) {
     if (inputMode !== next) {
@@ -68,6 +70,7 @@ export function createInputManager(options = {}) {
 
   function clearAll() {
     keys.clear();
+    touchpad = false;
     for (const k of Object.keys(touchState)) {
       touchState[k] = false;
     }
@@ -117,6 +120,18 @@ export function createInputManager(options = {}) {
     const stillConnected = Array.from(pads || []).some(Boolean);
     padConnected = stillConnected;
     if (!stillConnected) activePad = null;
+    // A flat battery or a dropped Bluetooth link in the middle of a jump.
+    if (!stillConnected && inputMode === "gamepad") onPadLost();
+  }
+
+  function onTouchpad(e) {
+    touchpad = Boolean(e.detail);
+    if (touchpad) setInputMode("gamepad");
+  }
+
+  /** The pointer hides while he plays with a controller; moving the mouse brings it back. */
+  function onPointerMove(e) {
+    if (e.pointerType === "mouse" && inputMode === "gamepad" && Math.abs(e.movementX) + Math.abs(e.movementY) > 3) setInputMode("keyboard");
   }
 
   function onVisibilityChange() {
@@ -130,6 +145,8 @@ export function createInputManager(options = {}) {
   window.addEventListener("click", onAnyInput); // on a phone only the finished tap counts
   window.addEventListener("gamepadconnected", onGamepadConnected);
   window.addEventListener("gamepaddisconnected", onGamepadDisconnected);
+  window.addEventListener("westcat-touchpad", onTouchpad);
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   function bindTouchButton(el, action) {
@@ -197,7 +214,8 @@ export function createInputManager(options = {}) {
     let jumpHeld = held("jump") || touchState.jump;
     let yowlHeld = held("yowl") || touchState.yowl;
     let dashHeld = held("dash") || touchState.dash;
-    let pauseHeld = keys.has("Escape") || held("pause");
+    let pauseHeld = keys.has("Escape") || held("pause") || touchpad;
+    let dashDir = 0;
     let confirmHeld = false;
     let cancelHeld = false;
     let holdHeld = false;
@@ -215,14 +233,21 @@ export function createInputManager(options = {}) {
       const pressed = (idx) => Boolean(b[idx]?.pressed || (b[idx]?.value || 0) > 0.35);
 
       let padActive = Math.abs(stick.x) > 0.05 || Math.abs(stick.y) > 0.05;
-      if (Math.abs(stick.x) > 0.05) moveX = stick.x;
+      if (Math.abs(stick.x) > 0.05) moveX = Math.max(-1, Math.min(1, stick.x / 0.85)); // a thumb rarely pushes dead level
       if (Math.abs(stick.y) > 0.05) moveY = stick.y;
 
       // Standard PlayStation Bluetooth mapping (DualSense / DualShock 4):
       // D-Pad: 12=Up, 13=Down, 14=Left, 15=Right
       // Face: 0=Cross(Jump/Confirm), 1=Circle(Yowl/Back), 2=Square(Yowl), 3=Triangle(Dash)
       // Shoulders/Triggers: 4=L1, 5=R1, 6=L2, 7=R2 (Dash)
-      // System: 8=Create/Share(Hold), 9=Options(Pause)
+      // System: 8=Create/Share(Pause and map), 9=Options(Pause), 17=Touchpad click(Pause)
+      // Right stick: flick left or right to dash that way
+      const flick = pad.axes[2] || 0;
+      if (Math.abs(flick) > 0.6 && Math.abs(flick) > Math.abs(pad.axes[3] || 0)) {
+        dashHeld = true;
+        dashDir = Math.sign(flick);
+        padActive = true;
+      }
       if (pressed(14)) { moveX = -1; padActive = true; }
       if (pressed(15)) { moveX = 1; padActive = true; }
       if (pressed(12)) { moveY = -1; padActive = true; }
@@ -234,8 +259,8 @@ export function createInputManager(options = {}) {
         dashHeld = true;
         padActive = true;
       }
-      if (pressed(8)) { holdHeld = true; padActive = true; }
-      if (pressed(9)) { pauseHeld = true; padActive = true; }
+      if (pressed(8)) { holdHeld = true; pauseHeld = true; padActive = true; }
+      if (pressed(9) || pressed(17)) { pauseHeld = true; padActive = true; }
 
       if (padActive) {
         setInputMode("gamepad");
@@ -251,13 +276,14 @@ export function createInputManager(options = {}) {
     const state = {
       moveX: Math.max(-1, Math.min(1, moveX)),
       moveY: Math.max(-1, Math.min(1, moveY)),
-      crouch: moveY > 0.45,
+      crouch: moveY > 0.45 && moveY > Math.abs(moveX) * 0.7, // running with the stick a little low is still running
       jumpHeld,
       jumpPressed: jumpHeld && !prevJump,
       jumpReleased: !jumpHeld && prevJump,
       yowlHeld,
       yowlPressed: yowlHeld && !prevYowl,
       dashPressed: dashHeld && !prevDash,
+      dashDir,
       pausePressed: pauseHeld && !prevPause,
       confirmPressed: confirmHeld && !prevConfirm,
       cancelPressed: cancelHeld && !prevCancel,
@@ -299,6 +325,8 @@ export function createInputManager(options = {}) {
       window.removeEventListener("click", onAnyInput);
       window.removeEventListener("gamepadconnected", onGamepadConnected);
       window.removeEventListener("gamepaddisconnected", onGamepadDisconnected);
+      window.removeEventListener("westcat-touchpad", onTouchpad);
+      window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     },
   };

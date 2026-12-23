@@ -10,6 +10,7 @@ const BEDS = {
   forest: { level: 3.98, layers: [["bandpass", 420, 0.4, 0.034, 0.6, 0.06]], birds: true },
   wind: { level: 3.98, layers: [["bandpass", 330, 1.1, 0.075, 0.7, 0.09], ["bandpass", 900, 2.2, 0.024, 0.9, 0.17]] },
   storm: { level: 2.51, layers: [["lowpass", 300, 0.6, 0.075, 0.6, 0.08], ["highpass", 2600, 0.4, 0.012, 0.4, 0.19]] },
+  rain: { level: 2.4, layers: [["highpass", 3800, 0.3, 0.012, 0.15, 0.13], ["bandpass", 1300, 0.4, 0.024, 0.2, 0.09], ["lowpass", 240, 0.5, 0.03, 0.4, 0.07]] },
   harbour: { level: 5.62, layers: [["lowpass", 420, 0.5, 0.06, 0.85, 0.12], ["bandpass", 2400, 0.7, 0.01, 0.9, 0.12]] },
 };
 export const BED_NAMES = Object.keys(BEDS);

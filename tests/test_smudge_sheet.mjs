@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SMUDGE_CLIPS } from "../src/game/smudge_sheet.js";
+import { POSES } from "../src/game/smudge_poses.js";
 import { newMood, smudgeClip } from "../src/game/cast.js";
 
 test("every pose Smudge can be asked for exists on his original sheet", () => {
@@ -18,5 +19,5 @@ test("every pose Smudge can be asked for exists on his original sheet", () => {
     assert.ok(cell < clip.frames, `${name} has no cell ${cell}`);
   }
   for (const name of ["paw_bat", "idle_groom", "rescued", "push", "sleep", "victory"]) assert.ok(SMUDGE_CLIPS[name]);
-  for (const clip of Object.values(SMUDGE_CLIPS)) assert.ok(clip.cells.every((c) => c >= 0 && c <= 19));
+  for (const clip of Object.values(SMUDGE_CLIPS)) assert.ok(clip.cells.every((c) => c >= 0 && c < 16 + POSES.length));
 });

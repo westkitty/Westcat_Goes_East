@@ -1,0 +1,34 @@
+/**
+ * What Smudge is looking at while he stands about. The nearest interesting thing wins:
+ * something that might hurt him, then somebody, then a prize, then a fish. Looks only.
+ */
+const SEES = 190;
+
+export function whereToLook({ level, player, boss, world }) {
+  const cx = player.x + player.w / 2;
+  const cy = player.y + player.h / 2;
+  let best = null;
+  const see = (kind, x, y, pull = 0, far = SEES) => {
+    const d = Math.hypot(x - cx, y - cy);
+    if (d > far || !Number.isFinite(d)) return;
+    const score = d - pull;
+    if (!best || score < best.score) best = { kind, dx: x - cx, dy: y - cy, d, score };
+  };
+  if (boss?.active && !boss.defeated && !boss.passed) see("threat", boss.x + boss.w / 2, boss.y + boss.h / 2, 160, 420);
+  for (const e of level.enemies || []) if (e.alive !== false) see(e.kind === "beetle" ? "somebody" : "threat", e.x + e.w / 2, e.y + e.h / 2, 60);
+  for (const c of level.companions || []) see("somebody", c.x, c.y, 20, 150);
+  if (level.fairy && !level.fairy.found) see("prize", level.fairy.x, level.fairy.y, 40, 260);
+  for (const p of level.pickups || []) if (!p.collected) see("prize", p.x + 8, p.y + 8, 40);
+  for (const c of level.coins || []) if (!c.collected) see("fish", c.x, c.y, 0, 120);
+  if (world?.wind?.force && best?.kind !== "threat") return null;
+  return best;
+}
+
+/** Turns a point into one of the four ways a sitting cat can move his head. */
+export function headFor(seen, facing) {
+  if (!seen) return null;
+  if (seen.dy < -44 && Math.abs(seen.dx) < 170) return "up";
+  if (seen.dx * facing < -26) return "back";
+  if (seen.dy > 26) return "down";
+  return "ahead";
+}

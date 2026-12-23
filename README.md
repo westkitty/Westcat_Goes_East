@@ -29,7 +29,7 @@ python3 -m http.server --bind 127.0.0.1 8000
 python3 tools/verify_intake.py
 python3 tools/build_manifest.py --verify
 python3 -m unittest discover -s tests -v
-node --test tests/*.mjs   # 369 checks: every lantern is finished by a scripted player, by one who is 0.4 s late, and with every limb already down
+node --test tests/*.mjs   # 385 checks: every lantern is finished by a scripted player, by one who is 0.4 s late, and with every limb already down
 node --check app.js
 git diff --check
 ```

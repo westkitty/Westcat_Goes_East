@@ -300,20 +300,3 @@ export function drawHarbour(ctx, art, cam, t, calm) {
     ctx.drawImage(gull, 60, 8, 56, 32, Math.round(x), Math.round(y), s * 1.6, s);
   }
 }
-
-/** Warm light on everything standing in it. Drawn over the cast, under the words. */
-const TINT = {
-  office: ["#ffd9a0", 0.07], office_break: ["#ffe6b8", 0.06], office_hall: ["#a9c8e0", 0.1], downtown: ["#ffe0b0", 0.05], station: ["#ffe0b0", 0.06],
-  river: ["#a9dcd8", 0.08], marsh: ["#cfeadf", 0.07], trees: ["#9fcf94", 0.1], canopy: ["#c9e6a0", 0.09], trestle: ["#c3d3dc", 0.09],
-  bluff: ["#d3dcd8", 0.07], tzouhalem: ["#ffe6a0", 0.08], prevost: ["#7f93b8", 0.16], estuary: ["#ffb868", 0.13], bay: ["#ffb060", 0.13],
-};
-export function drawSceneLight(ctx, scene) {
-  const tint = TINT[scene];
-  if (!tint) return;
-  ctx.save();
-  ctx.globalCompositeOperation = "soft-light";
-  ctx.globalAlpha = Math.min(1, tint[1] * 3.2);
-  ctx.fillStyle = tint[0];
-  ctx.fillRect(0, 0, VW, VH);
-  ctx.restore();
-}

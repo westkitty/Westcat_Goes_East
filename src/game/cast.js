@@ -4,6 +4,7 @@
  * when it loads so nobody gets lost against a painting.
  */
 
+import { edgeOf, lightNow } from "./light.js";
 import { prepareSmudge, SMUDGE_CLIPS } from "./smudge_sheet.js";
 
 const CAST = ["timbit", "ember", "dexter", "fairy"];
@@ -87,21 +88,34 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
   if (o.rotation) ctx.rotate(o.rotation);
   ctx.scale((o.flip ? -1 : 1) * (o.scaleX ?? 1), o.scaleY ?? 1);
   const lag = Math.round(o.tail || 0);
-  if (lag && TAILED.has(clipName) && !hitch) {
-    // The tail arrives a little after the rest of him. Whole pixels, column by column.
-    ctx.drawImage(sheet, sx, sy + 46, 64, 18, -ax, 46 - ay, 64, 18);
-    ctx.drawImage(sheet, sx + 20, sy, 44, 46, 20 - ax, -ay, 44, 46);
-    for (let c = 0; c < 20; c += 2) ctx.drawImage(sheet, sx + c, sy, 2, 46, c - ax, -ay + Math.round((lag * (20 - c)) / 18), 2, 46);
-  } else ctx.drawImage(sheet, sx, sy, 64, 64, -ax, -ay - swell - hitch, 64, 64 + swell);
+  const blit = (from) => {
+    if (lag && TAILED.has(clipName) && !hitch) {
+      // The tail arrives a little after the rest of him. Whole pixels, column by column.
+      ctx.drawImage(from, sx, sy + 46, 64, 18, -ax, 46 - ay, 64, 18);
+      ctx.drawImage(from, sx + 20, sy, 44, 46, 20 - ax, -ay, 44, 46);
+      for (let c = 0; c < 20; c += 2) ctx.drawImage(from, sx + c, sy, 2, 46, c - ax, -ay + Math.round((lag * (20 - c)) / 18), 2, 46);
+    } else ctx.drawImage(from, sx, sy, 64, 64, -ax, -ay - swell - hitch, 64, 64 + swell);
+  };
+  blit(sheet);
+  // Whatever light there is in this place catches the side of him that faces it.
+  const edge = o.alpha === undefined ? edgeOf(sheet, Boolean(o.flip)) : null;
+  if (edge) {
+    ctx.globalAlpha *= lightNow().much;
+    blit(edge);
+  }
   ctx.restore();
   return true;
 }
 
 const TAILED = new Set(["run", "walk", "dash", "jump", "fall", "push", "wall_jump"]);
 
-const IDLE_TURNS = [
-  [2.2, "idle"], [3.6, "idle_groom"], [5.2, "sit"], [6, "sit"], [7, "idle_stretch"],
+/** He never waits the same way twice running. Each row: until when, doing what. */
+const WAITING = [
+  [[1.8, "idle"], [4.2, "idle_groom"], [5.4, "sit"], [7, "idle_stretch"]],
+  [[1.6, "sit"], [3.1, "idle_stretch"], [5, "idle"], [7, "stare"]],
+  [[2.2, "idle"], [4.1, "stare"], [5.2, "sit"], [7, "idle_groom"]],
 ];
+const HEADS = { up: "look_up", down: "look_down", back: "look_back" };
 
 /** Picks what Smudge's body should be doing. `mood` is the little memory kept in feel. */
 export function smudgeClip(p, input, mood) {
@@ -120,20 +134,29 @@ export function smudgeClip(p, input, mood) {
   if (p.slideTimer > 0) return { name: "slide" };
   const speed = Math.abs(p.vx);
   if (input.crouch) return speed > 18 ? { name: "sneak" } : { name: "crouch", cell: 3 };
+  // Digging in first, still pointed the old way; then he's round and off.
+  if (mood.skid > 0.1) return { name: "skid" };
   if (mood.skid > 0) return { name: "turn" };
+  if (mood.hard > 0 && speed < 60) return { name: "land_hard" };
   if (mood.land > 0 && speed < 60) return { name: "land" };
+  if (speed > 46 && Math.abs(input.moveX) < 0.1) return { name: "skid" };
   if (speed > 105) return { name: "run" };
   if (speed > 14) return { name: "walk" };
   // Still, but it's blowing: low, ears down, waiting it out.
-  if (mood.windy) return { name: "sneak" };
+  if (mood.windy) return { name: "wind_blown" };
+  if (mood.shakeOff > 0) return { name: "shake_off" };
+  if (mood.tilt) return { name: "teeter" };
+  if (mood.wary) return { name: "ears_flat" };
   if (mood.still > 1.2 && mood.friend) return { name: "slow_blink" };
   if (mood.still > 20) return { name: "loaf" };
   if (mood.still > 7) return { name: "sleep" };
-  for (const [until, name] of IDLE_TURNS) if (mood.still < until) return { name };
+  if (mood.swat > 0) return { name: "swat" };
+  if (mood.still > 0.35 && mood.still < 5.4 && HEADS[mood.look]) return { name: HEADS[mood.look] };
+  for (const [until, name] of WAITING[mood.waits % WAITING.length]) if (mood.still < until) return { name };
   return { name: "sit" };
 }
 
-export const newMood = () => ({ clip: "idle", t: 0, cell: undefined, skid: 0, land: 0, wallJump: 0, still: 0, show: null, wasOnWall: 0, tail: 0, shake: 0, tilt: 0, windy: false, friend: false, lastVy: 0, bonk: false });
+export const newMood = () => ({ clip: "idle", t: 0, cell: undefined, skid: 0, land: 0, wallJump: 0, still: 0, show: null, wasOnWall: 0, tail: 0, shake: 0, tilt: 0, windy: false, friend: false, lastVy: 0, bonk: false, hard: 0, shakeOff: 0, swat: 0, look: null, wary: false, waits: 0 });
 
 export function stepMood(mood, p, input, dt) {
   // Rising, it drags below him; falling, it floats above; running, it bobs a beat late.
@@ -153,7 +176,7 @@ export function stepMood(mood, p, input, dt) {
   const over = s ? (mid > s.x + s.w - 3 ? 1 : mid < s.x + 3 ? -1 : 0) : 0;
   mood.edge = over ? (mood.edge || 0) + dt : 0;
   mood.tilt = over && mood.edge < 1.1 ? Math.sin(mood.edge * 19) * 0.09 * (1 - mood.edge / 1.1) : 0;
-  for (const k of ["skid", "land", "wallJump"]) mood[k] = Math.max(0, mood[k] - dt);
+  for (const k of ["skid", "land", "wallJump", "hard", "shakeOff", "swat"]) mood[k] = Math.max(0, mood[k] - dt);
   if (mood.wasOnWall && p.wallDir === 0 && p.vy < -120) mood.wallJump = 0.28;
   mood.wasOnWall = p.onGround ? 0 : p.wallDir;
   const next = smudgeClip(p, input, mood);

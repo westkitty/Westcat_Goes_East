@@ -23,5 +23,5 @@ test("pictures used by the code are downloaded, and only those", () => {
 test("each place has a sound of its own", () => {
   const scenes = ["office", "downtown", "river", "trees", "trestle", "prevost", "bay"];
   assert.equal(new Set(scenes.map(bedFor)).size, 7);
-  assert.equal(BED_NAMES.length, 7);
+  assert.equal(BED_NAMES.length, 8); // seven places, and the rain
 });

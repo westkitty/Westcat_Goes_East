@@ -6,6 +6,7 @@
 
 import { inked } from "./ink.js";
 import { drawCast, hasCast } from "./cast.js";
+import { boredom, drawOutNote, drawSouvenirs, drawTitleSky, HOME, PANES } from "./title_life.js";
 
 function drawImg(ctx, img, dx, dy, dw, dh, alpha = 1) {
   if (!img) return false;
@@ -39,12 +40,15 @@ export function renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, h
   // The boardroom, waiting.
   drawImg(ctx, imgs.spark_title_bg, 0, 0, vw, vh);
 
+  const far = titleState?.far || 1;
+  if (!highContrast) drawTitleSky(ctx, far);
+
   // Something pink drifts past the window now and then. Nobody at the table would notice.
   const pass = (t % 23) - 9;
   if (!reducedMotion && pass > 0 && pass < 9) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(117, 66, 383, 158);
+    for (const pane of PANES) ctx.rect(...pane);
     ctx.clip();
     drawCast(ctx, "timbit", pass > 3 && pass < 5 ? "victory" : "run", pass > 3 && pass < 5 ? pass - 3 : t, 90 + (pass < 3 ? pass * 62 : pass < 5 ? 186 : 186 + (pass - 5) * 72), 176 + Math.sin(t * 2) * 7, { scaleX: 1, scaleY: 1 });
     ctx.restore();
@@ -66,25 +70,17 @@ export function renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, h
     ctx.globalAlpha = 1;
   }
 
-  drawImg(ctx, imgs.spark_title_nameplate, 232, 222, 78, 28);
-
-  // The glass. He has not knocked it over yet.
-  const ripple = titleState?.rippleTimer > 0 && !reducedMotion;
-  const act = go > 0 ? { clip: "pounce", t: go * 0.5 } : ripple ? { clip: "paw_bat", t: 0.65 - titleState.rippleTimer } : reducedMotion ? { clip: "sit", t: 9 } : titlePose(t);
-  const batting = act.clip === "paw_bat";
-  const nudge = batting ? Math.sin(Math.min(1, act.t / 0.4) * Math.PI) * 4 : 0;
-  ctx.fillStyle = "rgba(43, 18, 10, 0.4)";
-  ctx.fillRect(Math.round(367 - nudge), TABLE_Y - 8, 24, 3);
-  drawImg(ctx, ripple ? imgs.spark_title_glass_ripple : imgs.spark_title_glass_idle, 366 - nudge, TABLE_Y - 58, 32, 64);
-
-  // Smudge, three times life size, and on Start he leaves by the right-hand side.
-  const sx = 452 + go * go * 260;
-  const sy = TABLE_Y + 2 - Math.sin(go * Math.PI * 0.8) * 86;
-  if (go === 0) {
-    ctx.fillStyle = "rgba(43, 18, 10, 0.42)";
-    ctx.fillRect(404, TABLE_Y - 3, 100, 5);
+  const bit = reducedMotion || go > 0 || titleState?.rippleTimer > 0 ? null : boredom(t - (titleState?.t0 || 0));
+  const plate = bit ? bit.plate : { dx: 0, dy: 0, turn: 0 };
+  if (far >= 8) drawOutNote(ctx, 271, 236);
+  else if (plate) {
+    ctx.save();
+    ctx.translate(271 + Math.round(plate.dx), 236 + Math.round(plate.dy));
+    ctx.rotate(plate.turn);
+    ctx.drawImage(imgs.spark_title_nameplate, -39, -14, 78, 28);
+    ctx.restore();
   }
-  drawCast(ctx, "smudge", act.clip, act.t, sx, sy, { scaleX: 3, scaleY: 3, flip: batting });
+  if (!highContrast) drawSouvenirs(ctx, far);
 
   // The name arrives once, with a bump, and points the way he is going.
   const wordmark = highContrast || reducedMotion ? imgs.spark_wordmark_alt : imgs.spark_wordmark_primary;
@@ -95,6 +91,28 @@ export function renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, h
     const h = Math.round((wordmark.height / wordmark.width) * w);
     drawImg(ctx, wordmark, 26 + go * go * 500, 22 + (128 - h) / 2 - (1 - over) * 190, w, h);
   }
+
+  // The glass. He has not knocked it over yet.
+  const ripple = titleState?.rippleTimer > 0 && !reducedMotion;
+  const act = go > 0 ? { clip: "pounce", t: go * 0.5 } : ripple ? { clip: "paw_bat", t: 0.65 - titleState.rippleTimer } : reducedMotion ? { clip: "sit", t: 9 } : bit?.act || titlePose(t);
+  const batting = act.clip === "paw_bat";
+  const nudge = batting ? Math.sin(Math.min(1, act.t / 0.4) * Math.PI) * 4 : 0;
+  ctx.fillStyle = "rgba(43, 18, 10, 0.4)";
+  ctx.fillRect(Math.round(367 - nudge), TABLE_Y - 8, 24, 3);
+  const glass = () => drawImg(ctx, ripple ? imgs.spark_title_glass_ripple : imgs.spark_title_glass_idle, 366 - nudge, TABLE_Y - 58, 32, 64);
+  const strolling = Boolean(bit?.act);
+  if (!strolling) glass();
+
+  // Smudge, three times life size, and on Start he leaves by the right-hand side.
+  const sx = (bit?.act?.x ?? HOME) + go * go * 260;
+  const sy = TABLE_Y + 2 - Math.sin(go * Math.PI * 0.8) * 86;
+  if (go === 0) {
+    ctx.fillStyle = "rgba(43, 18, 10, 0.42)";
+    ctx.fillRect(Math.round(sx) - 48, TABLE_Y - 3, 100, 5);
+  }
+  drawCast(ctx, "smudge", act.clip, act.t, sx, sy, { scaleX: 3, scaleY: 3, flip: batting || Boolean(bit?.act?.flip) });
+  if (strolling) glass(); // he goes round the back of it. This time.
+
   return true;
 }
 
@@ -149,53 +167,6 @@ export function renderSparkCreditsBackdrop(ctx, bundle, reducedMotion = false, v
   drawImg(ctx, d, 0, 0, vw, vh);
   drawImg(ctx, m, 0, 0, vw, vh, 0.92);
   drawImg(ctx, f, 0, 0, vw, vh, 0.96);
-}
-
-export function renderSparkTrailMap(canvas, bundle, vm) {
-  if (!canvas || !bundle?.images) return;
-  const ctx = canvas.getContext("2d");
-  const imgs = bundle.images;
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-  if (imgs.spark_world_map) {
-    ctx.drawImage(imgs.spark_world_map, 0, 0, w, h);
-  } else {
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(0, 0, w, h);
-  }
-  if (imgs.spark_map_landmarks) {
-    ctx.save();
-    ctx.globalAlpha = 0.25;
-    ctx.drawImage(imgs.spark_map_landmarks, 0, 0, w, h);
-    ctx.restore();
-  }
-  // Route pins for the 7 legs across Cowichan Valley
-  const pins = [
-    [38, 128],  // 1. Office
-    [88, 118],  // 2. Duncan
-    [138, 108], // 3. River
-    [182, 90],  // 4. Cedar
-    [224, 78],  // 5. Kinsol
-    [262, 62],  // 6. Owl
-    [292, 110], // 7. Bay
-  ];
-  const legs = vm?.legs || [];
-  for (let i = 0; i < pins.length; i++) {
-    const [px, py] = pins[i];
-    const leg = legs[i];
-    const status = leg?.status || "undiscovered";
-    ctx.fillStyle = status === "here" ? "#45e0d0" : status === "done" ? "#ffe047" : status === "seen" ? "#94a3b8" : "#334155";
-    ctx.beginPath();
-    ctx.arc(px, py, status === "here" ? 6 : 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    if (status === "here" && imgs.spark_map_marker) {
-      ctx.drawImage(imgs.spark_map_marker, px - 12, py - 24, 24, 24);
-    }
-  }
 }
 
 export const SPARK_EXTRA_PREVIEW_IDS = [

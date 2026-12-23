@@ -299,7 +299,6 @@ export const DOWNTOWN_SECTIONS = [
       for (const x of [168, 344, 696, 872]) r.fish([x, 246], [x + 88, 220]);
       r.arc(1010, 1150, 200, 16, 5);
       r.bench(64);
-      r.mark("rain", 0, 0);
     }],
     // Six of them, all full, and the Number 7 underneath with four people running beside it.
     ["Every awning on the street", 1408, (r) => {

@@ -1,6 +1,7 @@
 // West Cat Goes East, in its own fullscreen window.
 // The game's files sit inside the app. A tiny server hands them to the window; it answers this Mac only.
 import AppKit
+import GameController
 import Network
 import WebKit
 
@@ -128,12 +129,28 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             NSCursor.setHiddenUntilMouseMoves(true)
             return event
         }
+        watchControllers()
         server.start { [weak self] ok in
             guard let self else { return }
             guard ok else { return self.stop("Something else on this Mac is using the game's connection (port \(port)). Close it, or restart the Mac, and try again.") }
             self.web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(port)/")!))
         }
         DispatchQueue.main.async { self.window.toggleFullScreen(nil) }
+    }
+
+    /// The window's own controller support covers everything but two buttons on a PlayStation pad:
+    /// the touchpad click never reaches the page, and macOS holds on to Share for screenshots.
+    private func watchControllers() {
+        func wire(_ pad: GCController) {
+            pad.physicalInputProfile.buttons[GCInputButtonOptions]?.preferredSystemGestureState = .disabled
+            pad.physicalInputProfile.buttons[GCInputDualShockTouchpadButton]?.pressedChangedHandler = { [weak self] _, _, down in
+                self?.web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('westcat-touchpad', { detail: \(down) }))")
+            }
+        }
+        GCController.controllers().forEach(wire)
+        NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { note in
+            if let pad = note.object as? GCController { wire(pad) }
+        }
     }
 
     func stop(_ why: String) {

@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {loadRecords,newRun,openTrail,settleRun} from '../src/game/records.js';
+import {createResults} from '../src/game/results.js';
 import * as S from '../src/ui/storage.js';
 import * as L from '../src/levels/index.js';
 import {placeCast} from '../src/game/placement.js';
@@ -21,8 +23,8 @@ const makeStore=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem
 function launch(storage) {
  const manager=S.createSaveManager(storage);const save=manager.loadSave();
  const el={classList:{toggle(){},add(){},remove(){}},focus(){},addEventListener(_,h){ctx.fire=h;}};
- const ctx={structuredClone,attachStory,WHY,stillEventFor,setHome,placeCast,createWorld,throwScene:null,flight:null,limbFlash:null,bundle:{ready:()=>true},rememberPlace(){},fishIn:()=>0,fishOf:()=>1,startLimbFlash(done){ctx.cutaway={id:"limbs",h:{onComplete:done}};},...L,save,DEFAULT_CAMPAIGN:S.DEFAULT_CAMPAIGN,hasCommittedSave:S.hasCommittedSave,els:{stageBanner:el,btnContinue:{...el},btnPlay:el,btnNewGame:el,hud:el,touch:el},createPlayer:p=>({...p,maxHp:9,hp:9}),persistSave:()=>assert.ok(manager.writeSave(save,{practiceMode:ctx.practiceMode}).ok),
-  audio:{unlock(){},setBgmTheme(){},setBed(){},hush(){}},bedFor(){},sceneIdFor(){},loop:{setPaused(){}},VIEW_W:640,VIEW_H:360,createCamera(){return {};},inputManager:{poll:()=>({})},recordSectionVisit,recordLegComplete,showCompanionCue(){},showOverlay(){},syncTouchControlsVisibility(){},syncHud(){},showStageBanner(){},hideStageBanner(){},createFeel:()=>({}),showCard(){},snapCamera(){},
+ const ctx={newRun,openTrail,settleRun,createResults,writeRecords(){},records:loadRecords(makeStore()),run:null,results:null,arrive(){},echoOf(){},playtest:{note(){}},pace:{isLight:()=>false},structuredClone,attachStory,WHY,stillEventFor,setHome,placeCast,createWorld,throwScene:null,flight:null,limbFlash:null,bundle:{ready:()=>true},rememberPlace(){},fishIn:()=>0,fishOf:()=>1,startLimbFlash(done){ctx.cutaway={id:"limbs",h:{onComplete:done}};},...L,save,DEFAULT_CAMPAIGN:S.DEFAULT_CAMPAIGN,hasCommittedSave:S.hasCommittedSave,els:{stageBanner:el,btnContinue:{...el},btnPlay:el,btnNewGame:el,hud:el,touch:el},createPlayer:p=>({...p,maxHp:9,hp:9}),persistSave:()=>assert.ok(manager.writeSave(save,{practiceMode:ctx.practiceMode}).ok),
+  audio:{unlock(){},setBgmTheme(){},setBed(){},hush(){},setRoom(){},setRain(){}},bedFor(){},sceneIdFor(){},loop:{setPaused(){}},VIEW_W:640,VIEW_H:360,createCamera(){return {};},inputManager:{poll:()=>({}),clearAll(){}},recordSectionVisit,recordLegComplete,showCompanionCue(){},showOverlay(){},syncTouchControlsVisibility(){},syncHud(){},showStageBanner(){},hideStageBanner(){},createFeel:()=>({}),showCard(){},snapCamera(){},
   playCutaway:(id,h)=>ctx.cutaway={id,h},practiceMode:false,mode:'title',gameState:null,currentLevelIndex:0,currentSectionIndex:0};
  vm.createContext(ctx);vm.runInContext(code,ctx);return ctx;
 }
@@ -53,7 +55,8 @@ for (const [li,level] of L.LEVELS.entries()) {
    const c=launch(storage);
    c.startLevel(li,si);c.completeStage();
    const fresh=launch(storage);
-   fresh.fire();if(fresh.cutaway)fresh.cutaway.h.onComplete();
+   fresh.fire();
+   for(let film;(film=fresh.cutaway);){fresh.cutaway=null;film.h.onComplete();} // the film, then its picture, then on
    assert.equal(fresh.gameState.level.levelId,L.LEVELS[li+1].levelId);
    assert.equal(fresh.currentSectionIndex,0);
    assert.equal(fresh.save.progress.campaign.checkpointId,null);

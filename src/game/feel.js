@@ -4,6 +4,8 @@
  * Shared by the campaign and the test rooms. Draws nothing the rules depend on.
  */
 import { newMood, stepMood } from "./cast.js";
+import { drawCurtain } from "./curtains.js";
+import { headFor } from "./gaze.js";
 import { sceneIdFor } from "./scenery.js";
 
 const DUST = {
@@ -11,12 +13,13 @@ const DUST = {
   trestle: "#cdb896", spire: "#cdb896", tzouhalem: "#dcc98c", prevost: "#aeb6c4", estuary: "#dcc090", bay: "#e4d6b8",
 };
 const MAX_PUFFS = 90;
-export const IRIS_SECONDS = 0.5;
+export const IRIS_SECONDS = 0.62;
 export const NAP_AFTER = 7;
 
 export function createFeel(level, { reducedMotion = false } = {}) {
   return {
     scene: sceneIdFor(level),
+    curtain: level.levelId,
     dust: DUST[sceneIdFor(level)] || "#dfd2be",
     reducedMotion,
     puffs: [],
@@ -34,8 +37,8 @@ export function createFeel(level, { reducedMotion = false } = {}) {
   };
 }
 
-function puff(feel, x, y, vx, vy, size, life) {
-  if (feel.puffs.length < MAX_PUFFS) feel.puffs.push({ x, y, vx, vy, size, life, max: life });
+function puff(feel, x, y, vx, vy, size, life, color) {
+  if (feel.puffs.length < MAX_PUFFS) feel.puffs.push({ x, y, vx, vy, size, life, max: life, color });
 }
 
 export function feelJump(feel, p, isDouble) {
@@ -51,6 +54,7 @@ export function feelLand(feel, p, force, audio) {
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) puff(feel, x + s * (6 + i * 3), p.y + p.h - 2, s * (40 + i * 34) * (0.5 + force), -10 - i * 7, 3 + force * 5, 0.24 + force * 0.24);
   if (p.standingPlatform) feel.dips.set(p.standingPlatform, { t: 0, force });
   feel.mood.land = force > 0.25 ? 0.21 : 0.12;
+  if (force > 0.62) feel.mood.hard = 0.36;
   audio?.sfx.land(force);
 }
 
@@ -69,7 +73,7 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
     if (feel.stepTimer <= 0) {
       feel.stepTimer = 0.145;
       puff(feel, p.x + p.w * 0.5 - Math.sign(p.vx) * 12, feet - 2, -p.vx * 0.12, -16, 3, 0.24);
-      audio?.sfx.step(feel.stepCount++, underfoot(feel, p.standingPlatform));
+      audio?.sfx.step(feel.stepCount++, around.wet > 0 ? "wet" : underfoot(feel, p.standingPlatform));
     }
   } else feel.stepTimer = 0;
 
@@ -101,7 +105,20 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
   if (feel.still > 5.2 && feel.still - dt <= 5.2) audio?.sfx.sigh();
   feel.mood.windy = Boolean(around.windy);
   feel.mood.friend = Boolean(around.friend);
-  if (around.wet > 0 && idle) {
+  if (idle && feel.still <= dt) feel.mood.waits += 1;
+  look(feel, p, dt, around.seen, idle, audio);
+  // Out of the water and stopped at last: the whole cat goes, nose to tail.
+  if (around.wet > 0.4 && idle && !feel.mood.windy && feel.still > 0.22 && !feel.shookOff) {
+    feel.shookOff = true;
+    feel.mood.shakeOff = 0.62;
+    audio?.sfx.shakeOff?.();
+  }
+  if (!(around.wet > 0)) feel.shookOff = false;
+  if (feel.mood.shakeOff > 0 && !feel.reducedMotion) for (let i = 0; i < 2; i++) {
+    const a = Math.random() * Math.PI;
+    puff(feel, p.x + p.w / 2 + Math.cos(a) * 14, p.y + 8, Math.cos(a) * 150, -60 - Math.sin(a) * 90, 2, 0.4, "#bfeaff");
+  }
+  if (around.wet > 0 && idle && !(feel.mood.shakeOff > 0)) {
     // First one paw, then the other, then the principle of the thing.
     feel.flick = (feel.flick || 0) + dt;
     if (feel.flick > 0.5) {
@@ -133,6 +150,24 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
   }
   feel.iris.t = Math.min(1, feel.iris.t + dt / IRIS_SECONDS);
   if (feel.card && (feel.card.t += dt) > feel.card.seconds) feel.card = null;
+}
+
+/** Where his head goes. It waits a beat before moving, the way heads do. */
+function look(feel, p, dt, seen, idle, audio) {
+  const { mood } = feel;
+  const want = idle ? headFor(seen, p.facing) : null;
+  feel.lookFor = want === feel.lookWant ? (feel.lookFor || 0) + dt : 0;
+  feel.lookWant = want;
+  if (feel.lookFor > 0.18 || !idle) mood.look = want;
+  mood.wary = Boolean(idle && seen?.kind === "threat" && (seen.d < 74 || (seen.d < 420 && seen.score < seen.d - 100)));
+  // A fish just out of reach is a matter of honour.
+  feel.swatRest = Math.max(0, (feel.swatRest || 0) - dt);
+  if (idle && seen?.kind === "fish" && seen.d < 62 && seen.dx * p.facing > 0 && feel.still > 0.9 && !feel.swatRest) {
+    feel.swatRest = 3.4;
+    mood.swat = 1.2;
+    audio?.sfx.whoosh(0.3);
+  }
+  if (!idle) mood.swat = 0;
 }
 
 export const isNapping = (feel) => feel.still > NAP_AFTER;
@@ -168,8 +203,8 @@ export function showCard(feel, number, title, place, note = "", why = "") {
 }
 
 export function drawPuffs(ctx, feel, cam) {
-  ctx.fillStyle = feel.dust;
   for (const f of feel.puffs) {
+    ctx.fillStyle = f.color || feel.dust;
     const left = f.life / f.max;
     const size = Math.max(1, Math.round(f.size * (0.4 + left * 0.6)));
     ctx.globalAlpha = Math.min(1, left * 1.6);
@@ -244,9 +279,5 @@ export function drawFeelOverlay(ctx, feel, center, vw, vh, counter = { x: 96, y:
     ctx.fillRect(0, 0, vw, vh);
     return;
   }
-  ctx.fillStyle = "#100e1c";
-  ctx.beginPath();
-  ctx.rect(0, 0, vw, vh);
-  if (open > 0) ctx.arc(center.x, center.y, open * Math.hypot(vw, vh), 0, Math.PI * 2, true);
-  ctx.fill();
+  drawCurtain(ctx, feel.curtain, open, center, vw, vh, dir < 0, t * IRIS_SECONDS);
 }

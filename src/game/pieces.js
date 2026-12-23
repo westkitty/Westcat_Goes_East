@@ -8,6 +8,8 @@ import { drawBark, drawBranch, growth } from "./bark.js";
 import { drawRock, rockArt, rockTone } from "./rock.js";
 import { platformDip } from "./feel.js";
 import { inked } from "./ink.js";
+import { drawBench, drawCabinet, drawCounter, drawCrate, drawDesk, drawPost, drawTable } from "./furniture.js";
+import { edgeOf, lightNow } from "./light.js";
 
 const INK = "#1c1626";
 const PAPER = "#fbf3df";
@@ -74,6 +76,13 @@ export function standArt(ctx, img, x, base, h, { w, flip = false, alpha = 1, sca
   ctx.translate(Math.round(x), Math.round(base));
   ctx.scale(flip ? -1 : 1, scaleY);
   ctx.drawImage(pic, Math.round(-dw / 2) - 1, -Math.round(dh) - 1);
+  if (alpha === 1) {
+    const edge = edgeOf(pic, flip);
+    if (edge) {
+      ctx.globalAlpha *= lightNow().much * 0.8;
+      ctx.drawImage(edge, Math.round(-dw / 2) - 1, -Math.round(dh) - 1);
+    }
+  }
   ctx.restore();
   return true;
 }
@@ -81,59 +90,6 @@ export function standArt(ctx, img, x, base, h, { w, flip = false, alpha = 1, sca
 /* ---------- Office ---------- */
 
 const WOOD = ["#5e3219", "#a35c2b", "#e0a05c"];
-
-function desk(ctx, p, x, y) {
-  slab(ctx, x - 4, y, p.w + 8, 8, WOOD);
-  box(ctx, INK, x, y + 8, p.w, p.h - 8);
-  box(ctx, "#7a4322", x + 2, y + 8, p.w - 4, p.h - 10);
-  const n = Math.max(1, Math.floor(p.w / 60));
-  for (let i = 0; i < n; i++) {
-    const w = (p.w - 12) / n - 6;
-    const dx = x + 8 + i * (w + 6);
-    for (const [dy, dh] of [[13, 12], [28, p.h - 34]]) {
-      box(ctx, "#4a2716", dx, y + dy, w, dh);
-      box(ctx, "#94542a", dx + 1, y + dy + 1, w - 2, dh - 2);
-      box(ctx, "#f2c481", dx + w / 2 - 4, y + dy + 5, 8, 2);
-    }
-  }
-}
-
-function cabinet(ctx, p, x, y) {
-  box(ctx, INK, x, y, p.w, p.h);
-  box(ctx, "#6f7f86", x + 2, y + 2, p.w - 4, p.h - 4);
-  box(ctx, "#c3ced0", x + 2, y + 2, p.w - 4, 3);
-  const cols = Math.max(1, Math.round(p.w / 48));
-  const w = p.w / cols;
-  for (let c = 0; c < cols; c++) for (let dy = 9; dy < p.h - 24; dy += 30) {
-    const dx = x + c * w + 4;
-    box(ctx, "#3d494f", dx, y + dy, w - 8, 26);
-    box(ctx, "#8d9da3", dx + 1, y + dy + 1, w - 10, 24);
-    box(ctx, "#b8c5c8", dx + 1, y + dy + 1, w - 10, 2);
-    box(ctx, PAPER, dx + w / 2 - 12, y + dy + 6, 16, 6);
-    box(ctx, "#2f383d", dx + w / 2 - 10, y + dy + 16, 12, 3);
-  }
-}
-
-function table(ctx, p, x, y, level) {
-  const legs = (level.ground ?? 304) - p.y - 12;
-  for (const lx of p.w > 200 ? [16, p.w / 2 - 6, p.w - 28] : [10, p.w - 22]) {
-    box(ctx, INK, x + lx, y + 12, 12, legs);
-    box(ctx, "#6d3a1e", x + lx + 2, y + 12, 8, legs);
-  }
-  slab(ctx, x, y, p.w, 13, WOOD);
-  for (let i = 20; i < p.w - 30; i += 46) box(ctx, "#8a4a22", x + i, y + 6, 24, 1);
-}
-
-function counter(ctx, p, x, y, level) {
-  const h = (level.ground ?? 304) - p.y;
-  slab(ctx, x - 3, y, p.w + 6, 9, ["#7e8a8c", "#dfe4df", "#ffffff"]);
-  box(ctx, INK, x, y + 9, p.w, h - 9);
-  box(ctx, "#3f6f72", x + 2, y + 9, p.w - 4, h - 11);
-  for (let i = 8; i < p.w - 30; i += 52) {
-    box(ctx, "#2a5054", x + i, y + 15, 44, h - 22);
-    box(ctx, "#57898b", x + i + 2, y + 17, 40, h - 26);
-  }
-}
 
 function drawer(ctx, p, x, y) {
   box(ctx, INK, x, y, p.w, 16);
@@ -326,15 +282,6 @@ function canopy(ctx, p, x, y, level) {
   });
   slab(ctx, x, y, p.w, 10, ["#46545e", "#8496a0", "#cbd8dc"]);
   for (let i = 10; i < p.w - 6; i += 22) box(ctx, "#5d6d77", x + i, y + 4, 2, 2);
-}
-
-function bench(ctx, p, x, y) {
-  for (const lx of [x + 5, x + p.w - 9]) {
-    box(ctx, INK, lx - 1, y + 6, 6, p.floorY - p.y - 6);
-    box(ctx, "#3f5a4c", lx, y + 6, 4, p.floorY - p.y - 7);
-  }
-  slab(ctx, x, y, p.w, 7, ["#5b3a20", "#b97c45", "#ecba7c"]);
-  slab(ctx, x + 2, y + 18, p.w - 4, 6, ["#5b3a20", "#a86e3c", "#d8a468"]);
 }
 
 function planter(ctx, p, x, y) {
@@ -780,17 +727,17 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
     case "wall": return plaster(ctx, art, p, x, y) || (box(ctx, INK, x, y, p.w, p.h), box(ctx, "#5e6f7d", x + 2, y + 2, p.w - 4, p.h - 4), box(ctx, "#8497a5", x + 2, y + 2, p.w - 4, 3), box(ctx, "#4a5966", x + 2, y + p.h - 8, p.w - 4, 6)), true;
     case "iron": return iron(ctx, p, x, y), true;
     case "timber": return p.h > 40 ? beamPost(ctx, p, x, y, vh) : planks(ctx, art, p, x, y) || (slab(ctx, x, y, p.w, p.h, TIMBER), box(ctx, "#2f2520", x + 6, y + 6, 4, 4), box(ctx, "#2f2520", x + p.w - 10, y + 6, 4, 4)), true;
-    case "desk": return desk(ctx, p, x, y), true;
-    case "cabinet": return cabinet(ctx, p, x, y), true;
-    case "table": return table(ctx, p, x, y, level), true;
-    case "counter": return counter(ctx, p, x, y, level), true;
+    case "desk": return drawDesk(ctx, p, x, y), true;
+    case "cabinet": return drawCabinet(ctx, p, x, y), true;
+    case "table": return drawTable(ctx, p, x, y, level), true;
+    case "counter": return drawCounter(ctx, p, x, y, level), true;
     case "drawer": return drawer(ctx, p, x, y), true;
     case "paper": return paperPile(ctx, p, x, y), true;
     case "chair": return chair(ctx, p, x, y, art, t), true;
     case "lift": return lift(ctx, p, x, y), true;
-    case "bench": return bench(ctx, p, x, y), true;
+    case "bench": return drawBench(ctx, p, x, y), true;
     case "planter": return planter(ctx, p, x, y), true;
-    case "crate": return slab(ctx, x, y, p.w, p.h, ["#5b3a20", "#a86e3c", "#d8a468"]), line(ctx, "#5b3a20", 4, [x + 4, y + p.h - 5], [x + p.w - 4, y + 6]), true;
+    case "crate": return drawCrate(ctx, p, x, y), true;
     case "laundry": return laundry(ctx, p, x, y, t), true;
     case "brick": return brick(ctx, p, x, y, vh), true;
     case "roof": return roof(ctx, p, x, y, vh), true;
@@ -803,7 +750,7 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
     case "wood": return p.kind === "branch" ? limb(ctx, p, x, y, t, false) : wood(ctx, p, x, y, art), true;
     case "deck": return deck(ctx, p, x, y, level), true;
     case "pier": return pier(ctx, p, x, y, vh), true;
-    case "post": return slab(ctx, x, y, p.w, p.h, TIMBER), box(ctx, "#3c2a20", x + 5, y + 6, p.w - 10, 3), true;
+    case "post": return drawPost(ctx, p, x, y), true;
     case "board": {
       if (p.state === "fallen") return true;
       const r = p.state === "shaking" ? Math.round(Math.sin(t * 55) * 2) : Math.round(Math.sin(t * 7 + p.x) * 0.6);

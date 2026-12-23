@@ -48,7 +48,7 @@ const SCENES = {
     front: "spark_tz_bg_fg",
   },
   prevost: {
-    sky: "spark_pr_clouds_dist", haze: "#77859b", skyHaze: 0, floor: "#1c2129", motes: "rain",
+    sky: "spark_pr_clouds_dist", haze: "#77859b", skyHaze: 0, floor: "#1c2129", motes: "none", // the rain is in weather.js
     clouds: "spark_pr_clouds_fast",
     mids: [{ img: "spark_pr_bg_mid", bottom: 330, speed: 0.34, haze: 0.3 }],
     front: "spark_pr_bg_fg",
@@ -133,19 +133,6 @@ function tile(ctx, layer, shift, y, vw) {
 
 function drawMotes(ctx, kind, camX, t, vw, vh, lowQuality) {
   const wrap = (v, m) => ((v % m) + m) % m;
-  if (kind === "rain") {
-    ctx.strokeStyle = "rgba(205, 220, 238, 0.4)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < (lowQuality ? 24 : 70); i++) {
-      const x = wrap(i * 97 - t * 250 - camX * 0.6, vw + 40) - 20;
-      const y = wrap(i * 61 + t * (560 + (i % 5) * 40), vh);
-      ctx.moveTo(x, y);
-      ctx.lineTo(x - 5, y + 12);
-    }
-    ctx.stroke();
-    return;
-  }
   const colors = { dust: "rgba(255, 246, 208, 0.7)", pollen: "rgba(255, 248, 205, 0.75)", leaf: "rgba(196, 104, 58, 0.9)" };
   if (!colors[kind]) return;
   ctx.fillStyle = colors[kind];

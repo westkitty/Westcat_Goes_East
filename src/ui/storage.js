@@ -48,6 +48,9 @@ export const DEFAULT_SAVE = {
     skin: "classic",
     keybinds: {},
     touchControls: "auto",
+    detail: "auto", // how much dressing: auto, full, light
+    ghost: true, // his best run, faintly, alongside
+    playtest: false,
   },
   progress: {
     unlockedLevel: 1,
@@ -106,6 +109,7 @@ function mergeSettings(raw) {
   s.gameSpeed = [1, 0.85, 0.7].includes(Number(s.gameSpeed)) ? Number(s.gameSpeed) : 1;
   s.keybinds = cleanBinds(s.keybinds);
   s.touchControls = ["auto", "always", "off"].includes(s.touchControls) ? s.touchControls : "auto";
+  s.detail = ["auto", "full", "light"].includes(s.detail) ? s.detail : "auto";
   return s;
 }
 
