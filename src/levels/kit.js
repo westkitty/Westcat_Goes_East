@@ -6,7 +6,7 @@ export const G = 304; // ordinary ground
 const SPRING = { 1: 450, 2: 520, 3: 580 };
 
 export function section(info, rooms) {
-  const height = info.height || 360;
+  let height = info.height || 360;
   const ground = info.ground ?? height - 56;
   const s = {
     height, ground, platforms: [], ladders: [], hazards: [], enemies: [], coins: [], pickups: [], companions: [], checkpoints: [],
@@ -19,12 +19,34 @@ export function section(info, rooms) {
     build(tools(s, at));
     at += width;
   }
+  if (info.headroom) raise(s, info.headroom);
   s.width = at;
+  height = s.height;
   s.softFalls.push({ x: -200, y: height + 6, w: at + 400, h: 90, cost: 1, dry: !s.wet });
   s.goal ||= {};
-  s.goal = { x: at - 80, y: ground - 60, w: 32, h: 60, look: s.exit, ...s.goal };
+  s.goal = { x: at - 80, y: s.ground - 60, w: 32, h: 60, look: s.exit, ...s.goal };
   s.spawn ||= { x: s.checkpoints[0].x, y: s.checkpoints[0].y };
   return s;
+}
+
+/** Rooms may be written upwards, into negative y. This moves the whole section down to fit. */
+function raise(s, up) {
+  const down = (o, ...keys) => keys.forEach((k) => Number.isFinite(o?.[k]) && (o[k] += up));
+  for (const list of [s.platforms, s.ladders, s.hazards, s.enemies, s.coins, s.pickups, s.companions, s.checkpoints, s.softFalls, s.water, s.props, s.loose, s.signs, s.totems, s.landmarks, s.flags, s.marks, s.updrafts]) {
+    for (const o of list) down(o, "y", "baseY", "originY", "floorY");
+  }
+  for (const p of s.platforms) {
+    for (const o of [p.lodge, p.lodges?.left, p.lodges?.right, p.push?.to]) down(o, "y");
+    down(p.rise, "toY");
+    down(p.pair, "top", "bottom");
+    if (p.glide) p.glide.path = p.glide.path.map(([x, y]) => [x, y + up]);
+  }
+  down(s.fairy, "y");
+  down(s.spawn, "y");
+  down(s.goal, "y");
+  if (s.route) s.route = s.route.map(([x, y]) => [x, y + up]);
+  s.height += up;
+  s.ground += up;
 }
 
 function tools(s, ox) {
@@ -48,6 +70,8 @@ function tools(s, ox) {
       add({ x: ox + x, y: y + 16, w, h: Math.max(40, s.height - y - 16), look: "bed" });
       s.water.push({ x: ox + x, y: y + 7, w, h: s.height - y, look, shallow: true });
     },
+    /** Breaks when the thing named `by` runs into it. */
+    brittle: (look, by, x, y, w, h) => add({ x: ox + x, y, w, h, look, brittle: by, slick: true }),
     limb: (x, y, w, extra = {}) => add({ x: ox + x, y, w, h: 14, oneWay: true, look: "limb", ...extra }),
     cracked: (id, x, y, w, lodge, extra = {}) =>
       add({ id, x: ox + x, y, w, h: 14, oneWay: true, look: "limb", kind: "branch", state: "cracked", crackDelay: 0.5, lodge: { x: ox + lodge[0], y: lodge[1] }, ...extra }),
@@ -56,6 +80,7 @@ function tools(s, ox) {
     glide: (id, look, x, y, w, path, speed, extra = {}) =>
       add({ id, x: ox + x, y, w, h: 18, oneWay: true, look, glide: { speed, path: [[ox + x, y], ...path.map(([a, b]) => [ox + a, b])], ...(extra.glide || {}) }, ...extra.platform }),
     ladder: (x, y, h, look) => s.ladders.push({ x: ox + x, y, w: 20, h, look }),
+    commuter: (rides, jumpTimer = 1.2) => s.enemies.push({ kind: "frog", rides: rides.map(String), at: 0, jumpTimer, x: 0, y: 0, w: 28, h: 28 }),
     gap: (x, w, cost = 1, look = "pit", y = g) => {
       s.softFalls.push({ x: ox + x + 4, y: y + 30, w: w - 8, h: 90, cost, dry: look === "pit" });
       if (look !== "pit") s.water.push({ x: ox + x, y: y + 6, w, h: s.height - y, look });

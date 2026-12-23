@@ -6,11 +6,11 @@ import { aabbOverlap, PHYSICS, stepPlayerPhysics } from "../src/engine/physics.j
 import { checkPlayerHitByLocalHazards, updateOtterBoss, updateSquirrelBoss } from "../src/game/bosses.js";
 import { bossBites, stepBossPass } from "../src/game/boss_pass.js";
 import { createPlayer, updateEnemies } from "../src/game/entities.js";
-import { isGoalOpen } from "../src/game/goal.js";
-import { assistWind, createWorld, hazardPhase, stepWorldAfter, stepWorldBefore } from "../src/game/world.js";
+import { atGoal, isGoalOpen } from "../src/game/goal.js";
+import { assistWind, createWorld, hazardHits, stepWorldAfter, stepWorldBefore } from "../src/game/world.js";
 
 const DT = 1 / 60;
-const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazards", "enemies", "softFalls", "windZones", "shelterBelowY", "shelters", "updrafts", "owlZones", "owlRest", "pickups"];
+const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazards", "enemies", "softFalls", "windZones", "shelterBelowY", "shelters", "updrafts", "owlZones", "owlRest", "pickups", "rain", "aimFeathers"];
 
 export function start(section, abilities = {}, from = null, assist = false) {
   const level = {};
@@ -61,10 +61,10 @@ export function step(sim, input) {
     }
     if (player.standingPlatform?.id !== boss.sail && checkPlayerHitByLocalHazards(player, sim.clouds, sim.drips)) hurt();
   }
-  for (const h of level.hazards || []) if (hazardPhase(h, sim.elapsed).active && aabbOverlap(player, h)) hurt();
+  for (const h of level.hazards || []) if (hazardHits(h, player, sim.elapsed)) hurt();
   sim.misses += events.filter((e) => e.type === "splash").length;
   if (player.hp <= 0 || player.y > level.height + 32) sim.dead = true;
-  if (isGoalOpen(level, boss) && aabbOverlap(player, level.goal)) sim.done = true;
+  if (isGoalOpen(level, boss) && atGoal(level, player)) sim.done = true;
   sim.events = events;
   return events;
 }
@@ -77,7 +77,7 @@ function perform(sim, move, trace) {
   const n = move.frames || 14;
   let second = false;
   for (let i = 0; i < 150; i++) {
-    const input = { ...none, moveX: move.x || 0, moveY: move.y || 0 };
+    const input = { ...none, moveX: move.x || 0, moveY: move.y || 0, crouch: Boolean(move.crouch) };
     if (move.jump) {
       input.jumpPressed = i === 0;
       input.jumpHeld = i < move.jump;
@@ -106,6 +106,7 @@ const MOVES = [
   { x: 1, jump: 30 }, { x: 1, jump: 8 }, { x: 0, jump: 30 }, { x: -1, jump: 30 }, { x: 1, jump: 30, stop: 14 }, { x: 1, jump: 30, stop: 24 }, { x: -1, jump: 30, stop: 14 },
 ];
 const CLIMBS = [{ y: -1, frames: 30 }, { y: 1, frames: 30 }, { x: 1, jump: 30, y: -1 }, { x: -1, jump: 30, y: -1 }];
+const LOW = [{ x: 0, crouch: true, frames: 24 }, { x: 1, crouch: true, frames: 40 }];
 const EXTRA = {
   doubleJump: [{ x: 1, jump: 30, double: true }, { x: 0, jump: 30, double: true }, { x: -1, jump: 30, double: true }],
   airDash: [{ x: 1, jump: 30, dash: true }],
@@ -113,10 +114,10 @@ const EXTRA = {
 
 function key(sim) {
   const p = sim.player;
-  const things = sim.level.platforms.map((q) => (q.push && q.push.state !== "rest" ? q.push.state.slice(0, 2) + Math.round(q.x / 24) : "") || (q.stood ? "s" : "") || (q.rise?.on ? `r${Math.round(q.y / 40)}` : "") || (q.glide?.leg ? "g" : "") || (q.state || "")[0] || "").join("");
+  const things = sim.level.platforms.map((q) => (q.push && q.push.state !== "rest" ? q.push.state.slice(0, 2) + Math.round(q.x / 24) : "") || (q.stood ? "s" : "") || (q.rise?.on ? `r${Math.round(q.y / 40)}` : "") || (q.glide?.leg ? "g" : "") || (q.feather?.aimed && q.feather.stuck ? `f${Math.round(q.x / 30)}.${Math.round(q.y / 30)}` : "") || (q.brittle && q.hidden ? "b" : "") || (q.blown ? `w${Math.round(q.x / 160)}` : "") || (q.feather?.aimed && q.feather.t !== undefined ? `t${Math.floor(q.feather.t * 3)}` : "") || (q.state || "")[0] || "").join("");
   const on = p.standingPlatform;
-  const moving = on && (on.glide || on.vx || on.sink) ? `${Math.round(on.x / 60)}` : "";
-  return `${Math.round(p.x / 14)},${Math.round(p.y / 14)},${things},${moving},${sim.boss?.tier ?? ""},${sim.boss?.state?.[0] ?? ""},${sim.world.owl ? sim.world.owl.state + sim.level.platforms.filter((w) => w.wall && !w.hidden).map((w) => w.hits).join("") : ""},${Math.floor(sim.elapsed / 2.5) % 3}`;
+  const moving = on && (on.glide || on.vx || on.sink || on.blown || on.tarp || on.pair) ? `${Math.round(on.x / 60)}` : "";
+  return `${p.abilities.airDash ? 1 : 0}${p.abilities.doubleJump ? 1 : 0},${Math.round(p.x / 14)},${Math.round(p.y / 14)},${things},${moving},${sim.boss?.tier ?? ""},${sim.boss?.state?.[0] ?? ""},${sim.world.owl ? sim.world.owl.state + sim.level.platforms.filter((w) => w.wall && !w.hidden).map((w) => w.hits).join("") : ""},${Math.floor(sim.elapsed / 2.5) % 3}`;
 }
 
 /** Waypoints for places where "further east" is not the way. Default: the exit. */
@@ -134,11 +135,19 @@ function distance(sim, route) {
 }
 
 /** Returns { done, seconds, misses, hits, best } for a section. */
-export function solve(section, { abilities = {}, from = null, budget = 9000, wantPath = false, assist = false } = {}) {
+export function solve(section, { abilities = {}, from = null, budget = 14000, wantPath = false, assist = false, late = 0, change = null } = {}) {
+  // `late`: he stands there that many frames before every move. `change`: things already done to the level.
   const goal = [section.goal.x + 16, section.goal.y + 58];
   const route = [...(section.route || []), goal];
   const first = start(section, abilities, from, assist);
+  change?.(first.level);
+  // From a lantern halfway along, start with the nearest waypoint, not the first.
   first.leg = 0;
+  if (from) for (let i = 1; i < route.length; i++) {
+    const far = (w) => Math.abs(w[0] - from.x - 14) + Math.abs(w[1] - from.y - 30) * 1.4;
+    if (far(route[i]) < far(route[first.leg])) first.leg = i;
+    if (i === route.length - 1 && far(route[first.leg]) > 700) first.leg = i;
+  }
   for (let i = 0; i < 20; i++) step(first, none);
   first.cost = distance(first, route);
   const open = [{ sim: first, score: first.cost, path: null }];
@@ -152,10 +161,12 @@ export function solve(section, { abilities = {}, from = null, budget = 9000, wan
     const p = node.sim.player;
     const ladder = (node.sim.level.ladders || []).some((l) => p.x + 14 >= l.x - 110 && p.x + 14 <= l.x + l.w + 110 && p.y + 30 >= l.y - 2 && p.y - 70 <= l.y + l.h);
     const own = node.sim.player.abilities;
-    const moves = [...MOVES, ...(own.doubleJump ? EXTRA.doubleJump : []), ...(own.airDash ? EXTRA.airDash : [])];
+    const moves = [...MOVES, ...(own.doubleJump ? EXTRA.doubleJump : []), ...(own.airDash ? EXTRA.airDash : []), ...(node.sim.level.hazards?.some((h) => h.duck) ? LOW : [])];
     for (const move of ladder ? [...moves, ...CLIMBS] : moves) {
       tries++;
       const sim = structuredClone(node.sim);
+      for (let i = 0; i < late && !sim.done && !sim.dead && sim.player.onGround; i++) step(sim, none);
+      if (sim.done || sim.dead) continue;
       perform(sim, move);
       if (sim.dead) continue;
       const path = wantPath ? { move, prev: node.path } : null;
@@ -187,7 +198,7 @@ export function record(section, abilities, moves) {
   const keys = [];
   const spots = [];
   const note = (s, i) => {
-    keys.push((i.moveX < 0 ? 1 : 0) | (i.moveX > 0 ? 2 : 0) | (i.moveY < 0 ? 4 : 0) | (i.moveY > 0 ? 8 : 0) | (i.jumpHeld || i.jumpPressed ? 16 : 0) | (i.jumpPressed ? 32 : 0) | (i.dashPressed ? 64 : 0));
+    keys.push((i.moveX < 0 ? 1 : 0) | (i.moveX > 0 ? 2 : 0) | (i.moveY < 0 ? 4 : 0) | (i.moveY > 0 ? 8 : 0) | (i.jumpHeld || i.jumpPressed ? 16 : 0) | (i.jumpPressed ? 32 : 0) | (i.dashPressed ? 64 : 0) | (i.crouch ? 128 : 0));
     spots.push(Math.round(s.player.x), Math.round(s.player.y));
   };
   for (let i = 0; i < 20; i++) {

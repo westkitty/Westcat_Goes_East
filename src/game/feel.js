@@ -7,7 +7,7 @@ import { newMood, stepMood } from "./cast.js";
 import { sceneIdFor } from "./scenery.js";
 
 const DUST = {
-  office: "#e6d8c2", downtown: "#d9d6cd", station: "#d9d6cd", river: "#cfe6e4", trees: "#c9b68c",
+  office: "#e6d8c2", office_break: "#e6d8c2", office_hall: "#e6d8c2", downtown: "#d9d6cd", station: "#d9d6cd", river: "#cfe6e4", trees: "#c9b68c",
   trestle: "#cdb896", spire: "#cdb896", tzouhalem: "#dcc98c", prevost: "#aeb6c4", estuary: "#dcc090", bay: "#e4d6b8",
 };
 const MAX_PUFFS = 90;
@@ -16,6 +16,7 @@ export const NAP_AFTER = 7;
 
 export function createFeel(level, { reducedMotion = false } = {}) {
   return {
+    scene: sceneIdFor(level),
     dust: DUST[sceneIdFor(level)] || "#dfd2be",
     reducedMotion,
     puffs: [],
@@ -54,7 +55,12 @@ export function feelLand(feel, p, force, audio) {
 }
 
 /** Runs once per step, after movement. */
-export function stepFeel(feel, p, input, dt, audio) {
+const HARD = { desk: "wood", table: "wood", counter: "wood", drawer: "wood", crate: "wood", bench: "wood", boardwalk: "wood", timber: "wood", deck: "wood", wood: "wood", iron: "metal", vent: "metal", cabinet: "metal", lift: "metal", bus: "metal" };
+const UNDERFOOT = { office: "wood", office_break: "wood", office_hall: "wood", downtown: "wet", station: "wet", river: "soft", trees: "soft", canopy: "soft", trestle: "wood", bluff: "wood", tzouhalem: "soft", estuary: "soft", bay: "wood" };
+export const underfoot = (feel, platform) => (platform?.log ? "wood" : HARD[platform?.look] || UNDERFOOT[feel.scene] || "stone");
+
+/** `around` is what the place is doing to him: { wet, windy, friend }. */
+export function stepFeel(feel, p, input, dt, audio, around = {}) {
   const feet = p.y + p.h;
   const running = p.onGround && Math.abs(p.vx) > 95;
 
@@ -63,7 +69,7 @@ export function stepFeel(feel, p, input, dt, audio) {
     if (feel.stepTimer <= 0) {
       feel.stepTimer = 0.145;
       puff(feel, p.x + p.w * 0.5 - Math.sign(p.vx) * 12, feet - 2, -p.vx * 0.12, -16, 3, 0.24);
-      audio?.sfx.step(feel.stepCount++);
+      audio?.sfx.step(feel.stepCount++, underfoot(feel, p.standingPlatform));
     }
   } else feel.stepTimer = 0;
 
@@ -87,6 +93,18 @@ export function stepFeel(feel, p, input, dt, audio) {
       audio?.sfx.purr();
     }
   } else feel.purrTimer = 0.8;
+  if (feel.still > 5.2 && feel.still - dt <= 5.2) audio?.sfx.sigh();
+  feel.mood.windy = Boolean(around.windy);
+  feel.mood.friend = Boolean(around.friend);
+  if (around.wet > 0 && idle) {
+    // First one paw, then the other, then the principle of the thing.
+    feel.flick = (feel.flick || 0) + dt;
+    if (feel.flick > 0.5) {
+      feel.flick = 0;
+      feel.mood.shake = 0.24;
+      for (let i = 0; i < 3; i++) puff(feel, p.x + p.w / 2 + p.facing * 12, feet - 8, p.facing * (40 + i * 26), -50 - i * 18, 2, 0.32);
+    }
+  }
   feel.mood.still = feel.still;
   stepMood(feel.mood, p, input, dt);
 
@@ -140,8 +158,8 @@ export function closeIris(feel) {
 }
 export const irisDone = (feel) => feel.iris.t >= 1;
 
-export function showCard(feel, number, title, place) {
-  feel.card = { number, title, place, t: 0, seconds: 3 };
+export function showCard(feel, number, title, place, note = "") {
+  feel.card = { number, title, place, note, t: 0, seconds: note ? 3.8 : 3 };
 }
 
 export function drawPuffs(ctx, feel, cam) {
@@ -196,6 +214,7 @@ function drawCard(ctx, card, vh, reducedMotion) {
   ctx.fillStyle = "#ffd447";
   ctx.fillRect(x, y + 12, Math.round(182 * inT), 3);
   text("bold 13px ui-monospace, Menlo, Consolas, monospace", card.place, x, y + 34, "#fff3cf");
+  if (card.note) text("bold 11px ui-monospace, Menlo, Consolas, monospace", card.note, x, y + 54, "#ffd447");
   ctx.restore();
 }
 

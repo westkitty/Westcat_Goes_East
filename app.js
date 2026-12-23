@@ -9,9 +9,12 @@ import {
   updateSquirrelBoss,
 } from "./src/game/bosses.js";
 import { bossBites, hitBoss, stepBossPass } from "./src/game/boss_pass.js";
-import { createCamera, getCameraOffset, snapCamera, triggerShake, updateCamera } from "./src/game/camera.js";
+import { createCamera, getCameraOffset, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
 import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./src/game/feel.js";
+import { bedFor } from "./src/engine/ambience.js";
+import { sceneIdFor } from "./src/game/scenery.js";
 import { updateCompanions } from "./src/game/companions.js";
+import { footY, standX } from "./src/game/placement.js";
 import {
   completeCutawayOnce,
   createCutawayState,
@@ -47,7 +50,9 @@ import {
 } from "./src/game/journal.js";
 import { reactToWorld } from "./src/game/feedback.js";
 import { createFlight, drawFlight, stepFlight } from "./src/game/flight.js";
-import { isGoalOpen } from "./src/game/goal.js";
+import { bayLine, fishIn, fishOf, notesFor } from "./src/game/left_behind.js";
+import { createLimbFlash, drawLimbFlash, stepLimbFlash } from "./src/game/limb_flash.js";
+import { atGoal, isGoalOpen } from "./src/game/goal.js";
 import { placeCast } from "./src/game/placement.js";
 import { renderGame, renderPlace } from "./src/game/renderer.js";
 import {
@@ -64,7 +69,7 @@ import {
   stepTitleState,
   triggerGlassRipple,
 } from "./src/game/title.js";
-import { assistWind, createWorld, hazardPhase, stepWorldAfter, stepWorldBefore } from "./src/game/world.js";
+import { assistWind, createWorld, hazardHits, stepWorldAfter, stepWorldBefore } from "./src/game/world.js";
 import { abilitiesBefore, cloneLevel, LEVELS, recordContinueTarget, resolveContinueTarget } from "./src/levels/index.js";
 import {
   DEFAULT_CAMPAIGN,
@@ -112,6 +117,10 @@ const els = {
   credits: document.getElementById("screen-credits"),
   creditsNote: document.getElementById("credits-epilogue-note"),
   btnCreditsWaterfront: document.getElementById("btn-credits-waterfront"),
+  loading: document.getElementById("screen-loading"),
+  loadingTitle: document.getElementById("loading-title"),
+  loadingNote: document.getElementById("loading-note"),
+  btnLoadRetry: document.getElementById("btn-load-retry"),
   pause: document.getElementById("screen-pause"),
   pauseMap: document.getElementById("pause-trail-map"),
   pauseJournal: document.getElementById("pause-journal"),
@@ -124,12 +133,13 @@ const els = {
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "throw" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "credits"
+let mode = "title"; // "title" | "loading" | "throw" | "limbs" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "credits"
 let titleState = createTitleState();
 let cutawayState = null;
 let stingerState = null;
 let throwScene = null; // the end of Climbing Trees
 let flight = null; // the Owl carries him from Tzouhalem to Prevost
+let limbFlash = null; // the four coworkers cross the two limbs he left
 let skipHeld = 0;
 let practiceMode = false;
 let currentLevelIndex = 0;
@@ -206,6 +216,7 @@ function showOverlay(targetEl) {
     els.options,
     els.tutorial,
     els.credits,
+    els.loading,
     els.pause,
   ].forEach((el) => {
     if (el) el.classList.add("hidden");
@@ -304,7 +315,7 @@ function syncHud() {
     ).join("");
   }
   const bankedFairies = save.progress.fairies?.banked || 0;
-  els.lives.textContent = `FAIRY ×${bankedFairies}`;
+  els.lives.textContent = `Fairies ×${bankedFairies}`;
   els.level.textContent = `${level.name} · ${level.sectionName}`;
   els.coins.textContent = `${coins}`;
   els.score.textContent = `${score}`;
@@ -312,7 +323,7 @@ function syncHud() {
 
   const buffHtml = [];
   if (player.abilities.airDash) {
-    buffHtml.push(`<span class="hud-buff">${player.dashCooldown > 0 ? "DASH..." : "DASH READY"}</span>`);
+    buffHtml.push(`<span class="hud-buff">${player.dashCooldown > 0 ? "DASH…" : "DASH"}</span>`);
   }
   if (player.abilities.doubleJump) {
     buffHtml.push(`<span class="hud-buff">2X JUMP</span>`);
@@ -324,7 +335,7 @@ function syncHud() {
     buffHtml.push(`<span class="hud-buff">SHIELD ${Math.ceil(player.shieldTimer)}s</span>`);
   }
   if (practiceMode) {
-    buffHtml.push(`<span class="hud-buff">PRACTICE</span>`);
+    buffHtml.push(`<span class="hud-buff">VISITING</span>`);
   }
   els.buffs.innerHTML = buffHtml.join("");
 }
@@ -345,6 +356,14 @@ function refreshTitleMenu() {
   }
 }
 
+const plainName = (level) => level.name.replace(/^\d+\.\s*/, "");
+/** "Climbing Trees: 31 of 111 fish" */
+function fishNote(index) {
+  const lvl = LEVELS[index];
+  const n = lvl ? fishIn(save.progress.campaign.left, lvl) : 0;
+  return n ? `${plainName(lvl)}: ${n} of ${fishOf(lvl)} fish` : "";
+}
+
 /** The gimmick gets you past every boss. Hitting them works too; this is only the nudge. */
 const BOSS_HINTS = {
   otter: "Eggplant Otter · Let his own breath blow you across",
@@ -353,8 +372,41 @@ const BOSS_HINTS = {
 };
 const bossHint = (boss) => (boss.kind === "owl" ? BOSS_HINTS.owl[boss.round - 1] : BOSS_HINTS[boss.kind]);
 
+/** Pictures come level by level. If this one's aren't here yet, say so, fetch them, then carry on. */
+function whenReady(index, carryOnWith) {
+  if (bundle.ready(index + 1)) return true;
+  mode = "loading";
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  hideStageBanner();
+  loop.setPaused(false);
+  waitFor(() => bundle.need(index + 1), carryOnWith);
+  return false;
+}
+
+async function waitFor(fetchIt, then) {
+  const failed = (yes) => {
+    els.loadingTitle.textContent = yes ? "Couldn't get there" : "On the way…";
+    els.loadingNote.classList.toggle("hidden", !yes);
+    els.btnLoadRetry.classList.toggle("hidden", !yes);
+  };
+  failed(false);
+  showOverlay(els.loading);
+  try {
+    await fetchIt();
+  } catch (err) {
+    console.error("Loading failed:", err);
+    failed(true);
+    els.btnLoadRetry.onclick = () => waitFor(fetchIt, then);
+    els.btnLoadRetry.focus();
+    return;
+  }
+  then();
+}
+
 function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
-  throwScene = flight = null;
+  if (!whenReady(Math.max(0, Math.min(LEVELS.length - 1, index)), () => startLevel(index, sectionIdx, carry, checkpointId))) return;
+  throwScene = flight = limbFlash = null;
   currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
   const levelMeta = LEVELS[currentLevelIndex];
   currentSectionIndex = Math.max(0, Math.min(levelMeta.sections.length - 1, sectionIdx));
@@ -367,6 +419,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     parTime: levelMeta.parTime,
     bgm: levelMeta.bgm,
     exitEventId: levelMeta.exitEventId || null,
+    exitFlash: Boolean(levelMeta.exitFlash),
     isEpilogue: Boolean(levelMeta.isEpilogue),
     sectionIndex: sec.index,
     sectionName: sec.name,
@@ -460,13 +513,15 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   } else {
     audio.setBgmTheme(level.bgm || "office", { resumeOffset: true });
   }
+  audio.setBed(bedFor(sceneIdFor(level)));
+  gameState.hushFor = (seconds) => audio.hush(seconds);
 
   loop.setPaused(false);
   syncHud();
   if (carry?.kept) {
     showStageBanner("Back to the last lantern");
   } else if (currentSectionIndex === 0 && !checkpointId) {
-    showCard(gameState.feel, level.id, level.name.replace(/^\d+\.\s*/, ""), level.sectionName);
+    showCard(gameState.feel, level.id, plainName(level), level.sectionName, practiceMode ? "" : fishNote(currentLevelIndex - 1));
   } else if (level.boss) {
     showStageBanner(bossHint(level.boss), 4.5);
   } else {
@@ -636,7 +691,7 @@ function damagePlayer(amount = 1) {
   const { player } = gameState;
   if (safeNow() || player.invulnTimer > 0 || shieldTakesIt()) return;
   player.hp -= amount;
-  player.invulnTimer = save.settings.assistMode ? 2.4 : 1.15;
+  player.invulnTimer = save.settings.longSafety ? 2.4 : 1.15;
   player.vy = -220;
   player.vx = -player.facing * 120;
   hurtFeedback();
@@ -687,10 +742,13 @@ function settleBoss() {
     gameState.bossRewarded = true;
     gameState.score += passed ? 3000 : 1000;
     if (passed) player.hp = Math.min(player.maxHp, player.hp + 3);
-    spawnFloatingText(popups, player.x + player.w / 2, player.y - 14, passed ? "RIGHT PAST! +3 HEARTS" : "+1000", passed ? "#ffd447" : "#fff3cf");
+    // Nothing pops up over the Estuary. The hearts still arrive.
+    if (level.finaleRound !== 3) spawnFloatingText(popups, player.x + player.w / 2, player.y - 14, passed ? "RIGHT PAST! +3 HEARTS" : "+1000", passed ? "#ffd447" : "#fff3cf");
   }
-  rings.push({ x: player.x + player.w / 2, y: player.y + 15, r: 8, speed: 320, life: 0.6, maxLife: 0.6, color: "#ffd447" });
-  audio.sfx.victory();
+  if (level.finaleRound !== 3) {
+    rings.push({ x: player.x + player.w / 2, y: player.y + 15, r: 8, speed: 320, life: 0.6, maxLife: 0.6, color: "#ffd447" });
+    audio.sfx.victory();
+  }
 
   if (!practiceMode) {
     const key = `${level.levelId}_${level.sectionIndex}`;
@@ -726,11 +784,20 @@ function settleBoss() {
 
 const carryOn = () => ({ score: gameState.score, coins: gameState.coins, hp: gameState.player.hp, stageTimer: gameState.stageTimer });
 
+/** How he leaves a place is how the flight, the coworkers and the Bay will find it. */
+function rememberPlace() {
+  if (practiceMode || !gameState) return;
+  const { level, boss, highTime, lowTime } = gameState;
+  Object.assign(save.progress.campaign.left, notesFor(level, { boss, highTime, lowTime }));
+  persistSave();
+}
+
 function startFlight() {
+  rememberPlace();
   mode = "flight";
   hideStageBanner();
   skipHeld = 0;
-  flight = createFlight(Boolean(save.progress.campaign.graffitiTagged));
+  flight = createFlight(save.progress.campaign);
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
   showCompanionCue(null);
@@ -739,6 +806,7 @@ function startFlight() {
 }
 
 function startGust() {
+  rememberPlace();
   const carry = carryOn();
   playCutaway("ev_prevost_gust", { onComplete: () => startLevel(currentLevelIndex, 2, carry) });
 }
@@ -756,6 +824,22 @@ function startThrowScene() {
   syncTouchControlsVisibility();
 }
 
+function startLimbFlash(onDone) {
+  mode = "limbs";
+  hideStageBanner();
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  showCompanionCue(null);
+  limbFlash = createLimbFlash(save.progress.campaign.left);
+  limbFlash.onDone = onDone;
+}
+
+const limbPlace = () => {
+  const lvl = LEVELS.find((l) => l.levelId === "trees");
+  const level = placeCast({ ...cloneLevel(lvl.sections[1]), id: lvl.id });
+  return { level, room: level.rooms.find((r) => r.name === "High or low") };
+};
+
 /** Pause or Back, held for a moment, moves a scene along. A tap never does. */
 function heldToSkip(pad, dt) {
   skipHeld = pad.cancel || pad.pause ? skipHeld + dt : 0;
@@ -763,6 +847,7 @@ function heldToSkip(pad, dt) {
 }
 
 function completeSectionOrStage() {
+  rememberPlace();
   const levelMeta = LEVELS[currentLevelIndex];
   if (currentSectionIndex < levelMeta.sections.length - 1) {
     startLevel(currentLevelIndex, currentSectionIndex + 1, {
@@ -814,7 +899,9 @@ function completeStage() {
     return;
   }
 
-  if (level.exitEventId) {
+  if (level.exitFlash) {
+    startLimbFlash(() => startLevel(nextIndex, 0, { score, coins, hp: player.hp, stageTimer: 0 }));
+  } else if (level.exitEventId) {
     playCutaway(level.exitEventId, {
       onComplete: () => {
         startLevel(nextIndex, 0, {
@@ -930,6 +1017,11 @@ function updateGame(dt) {
     return;
   }
 
+  if (mode === "limbs" && limbFlash) {
+    if (stepLimbFlash(limbFlash, dt, audio) || heldToSkip(inputManager.poll(), dt)) limbFlash.onDone();
+    return;
+  }
+
   if (mode === "stinger" && stingerState) {
     if (stepStingerState(stingerState, dt)) {
       finishStrandedStinger();
@@ -975,6 +1067,8 @@ function updateGame(dt) {
     return;
   }
 
+  // Game speed is his to choose, in Settings.
+  dt *= save.settings.gameSpeed || 1;
   // The big moments get a breath of slow time.
   if (state.slowmo > 0) {
     state.slowmo -= dt;
@@ -1020,7 +1114,7 @@ function updateGame(dt) {
   updateFairyEncounters(state, save, dt, persistSave, showCompanionCue);
 
   stepPlayerPhysics(player, input, level, dt, {
-    airWind: save.settings.assistMode ? assistWind(airWind) : airWind,
+    airWind: save.settings.softWind ? assistWind(airWind) : airWind,
     onJump: (isDouble) => {
       audio.sfx.jump(isDouble);
       feelJump(state.feel, player, isDouble);
@@ -1042,7 +1136,7 @@ function updateGame(dt) {
   const heartsBefore = player.hp;
   stepWorldAfter(world, level, player, dt, state.elapsed, events);
   stepBossPass(level, world, boss, player, bossClouds, dt, events);
-  if (safeNow() || (player.hp < heartsBefore && save.settings.assistMode && events.some((e) => e.type === "splash"))) {
+  if (safeNow() || (player.hp < heartsBefore && save.settings.freeFalls && events.some((e) => e.type === "splash"))) {
     player.hp = heartsBefore;
   } else if (events.some((e) => e.type === "hurt")) {
     if (player.shieldTimer > 0) {
@@ -1056,12 +1150,14 @@ function updateGame(dt) {
     spawnFloatingText(popups, player.x + player.w / 2, player.y - 6, "TRY AGAIN", "#fff3cf");
     if (events.some((e) => e.type === "splash" && !e.dry)) state.wet = 2.4;
   }
+  if (world.rain?.heavy && player.x > level.rain.from + 170) state.wet = Math.max(state.wet || 0, 0.8);
   if (state.wet > 0) {
     // Soaked. He would rather you didn't mention it.
     const before = state.wet;
     state.wet -= dt;
     if (Math.floor(before * 9) !== Math.floor(state.wet * 9)) spawnParticles(particles, player.x + 4 + ((before * 97) % 20), player.y + 20, "#a7e4ff", 1, 26);
   }
+  if (level.shelterBelowY) state[player.y > level.shelterBelowY ? "lowTime" : "highTime"] = (state[player.y > level.shelterBelowY ? "lowTime" : "highTime"] || 0) + dt;
   stepNudge(state, input, dt);
   if (events.some((e) => e.type === "passed")) settleBoss();
   if (player.hp <= 0) {
@@ -1071,7 +1167,12 @@ function updateGame(dt) {
 
   els.touchUp?.classList.toggle("is-ready", Boolean(findLadder(player, level.ladders)));
 
-  stepFeel(state.feel, player, input, dt, audio);
+  stepFeel(state.feel, player, input, dt, audio, {
+    wet: state.wet,
+    windy: world.wind.force && !world.wind.sheltered,
+    friend: (level.companions || []).some((c) => c.triggered && c.rest && Math.abs(standX(c) - player.x) < 90 && Math.abs(footY(c) - player.y - player.h) < 40),
+  });
+  audio.soften(1 - Math.min(0.5, ((state.view || 1) - 1) * 0.3));
 
   if (player.dashTimer > 0 || player.zoomiesTimer > 0) {
     state.afterimageTimer -= dt;
@@ -1227,7 +1328,7 @@ function updateGame(dt) {
   }
 
   for (const h of level.hazards || []) {
-    if (hazardPhase(h, state.elapsed).active && aabbOverlap(player, h)) damagePlayer(1);
+    if (hazardHits(h, player, state.elapsed)) damagePlayer(1);
   }
   if (gameState !== state) return; // back at the lantern already
 
@@ -1318,7 +1419,7 @@ function updateGame(dt) {
                 showOverlay(null);
                 els.hud.classList.remove("hidden");
                 state.lastBayNpcId = npc.id;
-                showCompanionCue({ who: "bay", speaker: npc.speaker, line: npc.line });
+                showCompanionCue({ who: "bay", speaker: npc.speaker, line: bayLine(npc, save.progress.campaign, save.progress.fairies) });
               },
             });
             return;
@@ -1328,13 +1429,13 @@ function updateGame(dt) {
         }
         if (state.lastBayNpcId !== npc.id) {
           state.lastBayNpcId = npc.id;
-          showCompanionCue({ who: "bay", speaker: npc.speaker, line: npc.line });
+          showCompanionCue({ who: "bay", speaker: npc.speaker, line: bayLine(npc, save.progress.campaign, save.progress.fairies) });
         }
       }
     }
     // The end is there every time he walks to it, not only the first.
     const greeted = practiceMode ? state.practiceBaySeen : save.progress.campaign.bayPrincipalsSeen;
-    const atTheEnd = level.goal && aabbOverlap(player, level.goal);
+    const atTheEnd = atGoal(level, player);
     if (atTheEnd && allBayPrincipalsSeen(greeted)) {
       triggerStrandedStinger();
       return;
@@ -1347,7 +1448,7 @@ function updateGame(dt) {
 
   // Goal
   // When the Owl is about to carry him off, it does, even if he is already at the sign.
-  if (!state.leaving && !state.scriptedTransition && !level.isEpilogue && isGoalOpen(level, boss) && aabbOverlap(player, level.goal)) {
+  if (!state.leaving && !state.scriptedTransition && !level.isEpilogue && isGoalOpen(level, boss) && atGoal(level, player)) {
     state.leaving = true;
     closeIris(state.feel);
     audio.sfx.checkpoint();
@@ -1382,7 +1483,12 @@ function updateGame(dt) {
     if (pop.life <= 0) popups.splice(i, 1);
   }
 
+  camera.maxY = level.views?.find((v) => player.x >= v.x && player.x < v.x + v.w)?.maxY;
   updateCamera(camera, player, dt);
+  // Backing away is a move, so Less motion leaves it out.
+  const wide = save.settings.reducedMotion ? 1 : wantedView(level, player);
+  state.view = (state.view || 1) + (wide - (state.view || 1)) * Math.min(1, dt * 2.2);
+  if (Math.abs(state.view - 1) < 0.01 && wide === 1) state.view = 1;
   syncHud();
 }
 
@@ -1405,6 +1511,8 @@ function render(alpha) {
     });
   } else if (mode === "throw" && throwScene) {
     renderThrowScene(ctx, bundle.images, throwScene, alpha);
+  } else if (mode === "limbs" && limbFlash) {
+    drawLimbFlash(ctx, bundle, limbFlash, limbPlace, Boolean(save.settings.reducedMotion));
   } else if (mode === "flight" && flight) {
     drawFlight(ctx, bundle, flight, Boolean(save.settings.reducedMotion));
   } else if (gameState) {
@@ -1460,18 +1568,46 @@ const loop = createGameLoop({
   },
 });
 
+function visitThrow(levelIndex) {
+  startLevel(levelIndex, LEVELS[levelIndex].sections.length - 1);
+  startThrowScene();
+  showOverlay(null);
+}
+
 function populateLevels() {
   els.levelGrid.innerHTML = "";
   LEVELS.forEach((lvl, idx) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "card-tile";
-    btn.innerHTML = `<strong>${lvl.name}</strong><br><small>Practice (No Save Writes)</small>`;
-    btn.addEventListener("click", () => {
-      practiceMode = true;
-      startLevel(idx, 0);
+    // Every level can be visited; its parts open up once he has been to them.
+    const visit = (sectionIdx, label, className) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = className;
+      btn.innerHTML = label;
+      btn.addEventListener("click", () => {
+        practiceMode = true;
+        startLevel(idx, sectionIdx);
+      });
+      return btn;
+    };
+    const card = document.createElement("div");
+    card.className = "place-card";
+    card.appendChild(visit(0, `<strong>${lvl.name}</strong>`, "card-tile"));
+    const parts = document.createElement("div");
+    parts.className = "place-parts";
+    lvl.sections.forEach((sec, i) => {
+      if (i && save.progress.journal.visitedSections.includes(`${lvl.id}-${sec.index}`)) parts.appendChild(visit(i, sec.name, "place-part"));
     });
-    els.levelGrid.appendChild(btn);
+    if (lvl.levelId === "trees" && save.progress.journal.completedLegs.includes(lvl.id)) {
+      const btn = visit(0, "The Throw", "place-part");
+      const fresh = btn.cloneNode(true);
+      fresh.addEventListener("click", () => {
+        practiceMode = true;
+        if (whenReady(idx, () => fresh.click())) visitThrow(idx);
+      });
+      parts.appendChild(fresh);
+    }
+    if (parts.childNodes.length) card.appendChild(parts);
+    els.levelGrid.appendChild(card);
   });
 }
 
@@ -1513,11 +1649,21 @@ function syncOptionControls() {
   document.getElementById("opt-muted").checked = Boolean(s.muted);
   document.getElementById("opt-vibration").checked = Boolean(s.vibration);
   document.getElementById("opt-autorun").checked = Boolean(s.autoRun);
-  document.getElementById("opt-assist").checked = Boolean(s.assistMode);
+  document.getElementById("opt-free-falls").checked = Boolean(s.freeFalls);
+  document.getElementById("opt-soft-wind").checked = Boolean(s.softWind);
+  document.getElementById("opt-long-safety").checked = Boolean(s.longSafety);
+  document.getElementById("opt-speed").value = String(s.gameSpeed || 1);
   document.getElementById("opt-contrast").checked = Boolean(s.highContrast);
   document.getElementById("opt-reduced-motion").checked = Boolean(s.reducedMotion);
   document.getElementById("opt-caption-size").value = s.captionSize || "medium";
   document.getElementById("opt-caption-bg").checked = s.captionBg !== false;
+}
+
+function pauseFish() {
+  const lvl = LEVELS[currentLevelIndex];
+  const here = gameState.level.coins.filter((c) => c.collected).length;
+  const others = practiceMode ? 0 : fishIn({ ...save.progress.campaign.left, [`fish:${gameState.level.key}`]: 0 }, lvl);
+  return `${others + here} of ${fishOf(lvl)} in ${plainName(lvl)}`;
 }
 
 function renderPauseJournal() {
@@ -1532,7 +1678,8 @@ function renderPauseJournal() {
   els.pauseJournal.innerHTML = `<div class="journal-meta">
     <div><strong>Where:</strong> ${vm.currentPlace}</div>
     <div><strong>Next:</strong> ${vm.nextObjective}</div>
-    <div><strong>Rescues:</strong> ${vm.fairySummary}</div>
+    <div><strong>Fairies:</strong> ${vm.fairySummary}</div>
+    <div><strong>Fish:</strong> ${pauseFish()}</div>
   </div>`;
   renderSparkTrailMap(els.pauseMap, bundle, vm);
 }
@@ -1821,11 +1968,18 @@ function bindUI() {
     persistSave();
   });
 
+  document.getElementById("opt-speed").addEventListener("change", (e) => {
+    save.settings.gameSpeed = Number(e.target.value) || 1;
+    persistSave();
+  });
+
   const toggleMap = {
     "opt-muted": "muted",
     "opt-vibration": "vibration",
     "opt-autorun": "autoRun",
-    "opt-assist": "assistMode",
+    "opt-free-falls": "freeFalls",
+    "opt-soft-wind": "softWind",
+    "opt-long-safety": "longSafety",
     "opt-contrast": "highContrast",
     "opt-reduced-motion": "reducedMotion",
     "opt-caption-bg": "captionBg",
@@ -1878,10 +2032,15 @@ async function init() {
   if (!initialStorage.ok && initialStorage.message) {
     showSaveNotice(initialStorage.message);
   }
-  bundle = await loadAssetBundle("./assets/manifest.json");
-  loop.start();
+  // The title needs level 1's pictures. The rest arrive while he is still looking at the menu.
+  await waitFor(async () => {
+    bundle ??= await loadAssetBundle("./assets/manifest.json", 1);
+  }, () => {
+    showOverlay(els.title);
+    refreshTitleMenu();
+    loop.start();
+    bundle.rest().catch(() => {}); // whichever level needs them will ask again, and say so
+  });
 }
 
-init().catch((err) => {
-  console.error("Initialization failed:", err);
-});
+init();

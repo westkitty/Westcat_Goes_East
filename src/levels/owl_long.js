@@ -1,20 +1,37 @@
 /** Level 6 · The Owl. Make it miss; everything at once; walk away. */
 import { section } from "./kit.js";
 
+const DEEP = 720; // Tzouhalem starts two screens further down the hill
+
 const owl = (round, extra = {}) => ({ kind: "owl", round, name: "Crystalline Owl", x: -80, y: 40, w: 56, h: 56, hp: 3, maxHp: 3, phase: round, active: true, defeated: false, state: "hover", stateTimer: 1, pose: "idle", facing: 1, hurtTimer: 0, baseY: 100, arenaMinX: 0, arenaMaxX: 9999, cycle: 0, ...extra });
 
 export const OWL_SECTIONS = [
-  section({ index: 1, key: "owl1", name: "Mount Tzouhalem", role: "Make it miss", scene: "tzouhalem", bgOverride: "bg_tzouhalem", finaleRound: 1, exit: "ridge", boss: owl(1), goal: { requiresBoss: true } }, [
+  section({ index: 1, key: "owl1", name: "Mount Tzouhalem", role: "Make it miss", scene: "tzouhalem", bgOverride: "bg_tzouhalem", finaleRound: 1, exit: "ridge", boss: owl(1), height: 360 + DEEP, ground: 304, goal: { requiresBoss: true }, spawn: { x: 48, y: 274 + DEEP }, views: [{ x: 1280, w: 5000, maxY: 0 }],
+    route: [[560, 1024], [760, 970], [1000, 910], [1150, 850], [980, 790], [800, 730], [980, 670], [1150, 610], [980, 550], [800, 490], [980, 430], [1120, 370], [1240, 300], [3300, 304], [4800, 304], [4860, 88]] }, [
     ["Ridge trail", 640, (r) => {
-      r.floor(0, 4240);
-      r.cp("cp_finale_tzouhalem", 48);
-      r.cast("dexter", 136, 296, "\"We'll hold the lookout. You go and be looked at.\"");
-      r.cast("ember", 208, 296, "\"Don't get carried away. Literally.\"");
-      r.mark("bigprint", 380, 304);
-      r.mark("pinecone", 520, 304);
-      r.fish([400, 270], [440, 262], [480, 270]);
+      const y = 304 + DEEP;
+      r.floor(0, 1280, y);
+      r.cp("cp_finale_tzouhalem", 48, y);
+      r.cast("dexter", 136, y - 8, "\"We'll hold the lookout. You go and be looked at.\"");
+      r.cast("ember", 208, y - 8, "\"Don't get carried away. Literally.\"");
+      r.mark("bigprint", 380, y);
+      r.mark("pinecone", 520, y);
+      r.fish([400, y - 34], [440, y - 42], [480, y - 34]);
+    }],
+    // Straight up the hillside, from one old perch to the next.
+    ["The climb", 640, (r) => {
+      r.floor(560, 80, 304);
+      r.block(560, 320, 80, 704, { look: "cliff", slick: true });
+      [[60, 970, 144], [280, 910, 120], [440, 850, 112], [260, 790, 128], [80, 730, 128], [260, 670, 112], [440, 610, 112], [260, 550, 128], [80, 490, 128], [260, 430, 112], [420, 366, 120]].forEach(([x, py, w], i) => {
+        r.ledge(x, py, w, { look: i % 3 === 2 ? "ledge" : "boardwalk" });
+        r.fish([x + w / 2, py - 32]);
+      });
+      [[120, 970], [330, 790], [150, 490]].forEach(([x, py]) => r.prop("perch", x, { h: 50, draw: "perch", y: py }));
+      r.cp("cp_finale_climb", 480, 610);
+      r.mark("view", 200, 430);
     }],
     ["Stand here", 640, (r) => {
+      r.floor(0, 5000);
       r.dive(120, 480, "tree", 1.4, 360);
       r.wall("tree", 480, 96, 52, 208, { look: "deadtree" });
       r.sign(200, "It dives where you stand. Stand by the tree. Then don't.");
@@ -30,6 +47,15 @@ export const OWL_SECTIONS = [
       r.fish([570, 146], [600, 146]);
       r.pickup("heart", 612, 146);
     }],
+    // The first miss opens a gap. The second has to be led through it.
+    ["Two misses", 640, (r) => {
+      r.dive(60, 260, "front", 1.2, 420);
+      r.wall("front", 260, 96, 44, 208, { look: "deadtree" });
+      r.dive(300, 500, "back", 1.2, 440);
+      r.wall("back", 500, 40, 60, 264, { look: "crystal" });
+      r.fish([330, 270], [370, 262], [410, 270]);
+      r.pickup("heart", 440, 274);
+    }],
     ["The old perches", 560, (r) => {
       r.cp("cp_finale_perches", 48);
       [120, 210, 300, 390].forEach((x, i) => r.prop("perch", x, { h: 44 + i * 6, draw: "perch" }));
@@ -44,6 +70,15 @@ export const OWL_SECTIONS = [
       r.sign(80, "It throws feathers. It misses. They stay.");
       r.arc(400, 540, 100, 16, 5);
     }],
+    // It aims at him. So where he stands is where the next step goes.
+    ["Choose your steps", 640, (r) => {
+      r.block(448, 88, 192, 216, { look: "cliff", slick: true });
+      r.s.aimFeathers = { from: r.x + 40, to: r.x + 440, top: 104 };
+      for (let i = 0; i < 6; i++) r.block(200, -60, 56, 10, { oneWay: true, hidden: true, look: "feather", feather: { aimed: true, order: i } });
+      r.cp("cp_finale_steps", 24);
+      r.sign(70, "It throws at you. Every one you dodge is a step.");
+      r.fish([480, 58], [520, 58], [560, 58]);
+    }],
     ["The enormous miss", 1120, (r) => {
       r.dive(80, 360, "snag1", 1.0, 440);
       r.wall("snag1", 360, 112, 40, 192, { look: "snag" });
@@ -54,7 +89,7 @@ export const OWL_SECTIONS = [
       r.pickup("heart", 60, 274);
     }],
   ]),
-  section({ index: 2, key: "owl2", name: "Mount Prevost", role: "Everything at once", scene: "prevost", bgOverride: "bg_prevost", finaleRound: 2, sectionClearEventId: "ev_prevost_gust", exit: "storm", boss: owl(2, { passX: 4816 }), goal: { requiresBoss: true } }, [
+  section({ index: 2, key: "owl2", name: "Mount Prevost", role: "Everything at once", scene: "prevost", bgOverride: "bg_prevost", finaleRound: 2, sectionClearEventId: "ev_prevost_gust", exit: "storm", boss: owl(2, { passX: 6416 }), goal: { requiresBoss: true } }, [
     ["Loose rock", 800, (r) => {
       r.floor(0, 960);
       r.cp("cp_finale_prevost", 48);
@@ -95,14 +130,25 @@ export const OWL_SECTIONS = [
       r.pickup("heart", 130, 274);
       r.dive(160, 480, "pine", 1.0, 450);
       r.wall("pine", 480, 48, 48, 256, { look: "deadtree" });
-      r.sign(120, "You know this one.");
+    }],
+    // It dives, it misses, and what it hits becomes the stairs.
+    ["It breaks the tree for you", 720, (r) => {
+      r.floor(0, 720);
+      r.dive(40, 230, "limb1", 1.1, 440);
+      r.wall("limb1", 230, 176, 30, 128, { look: "snag" });
+      r.cracked("step1", 262, 120, 104, [300, 250], { brokenBy: "limb1" });
+      r.dive(264, 470, "limb2", 1.1, 460);
+      r.wall("limb2", 470, 176, 30, 128, { look: "snag" });
+      r.cracked("step2", 360, 72, 104, [404, 200], { brokenBy: "limb2" });
+      r.block(520, 144, 200, 160, { look: "cliff", slick: true });
+      r.fish([352, 220], [452, 170], [580, 112], [620, 112]);
     }],
     ["Ridge wind", 800, (r) => {
       r.block(96, 256, 64, 48, { look: "ledge", slick: true });
       r.block(160, 208, 128, 20, { look: "ledge" });
       r.block(416, 208, 128, 20, { look: "ledge" });
       r.block(688, 208, 112, 20, { look: "ledge" });
-      r.floor(0, 1580);
+      r.floor(0, 800);
       r.wind(0, 800, 70, { cycle: { blow: 2.4, calm: 0.9 }, below: 240 });
       r.flag(140, 300, 430, 560, 700);
       r.rock(350, 272, 34, 32);
@@ -110,7 +156,20 @@ export const OWL_SECTIONS = [
       r.arc(288, 416, 160, 30, 5);
       r.arc(544, 688, 160, 30, 5);
     }],
+    // Dark. Every few seconds the whole sky glows, slowly, and he can see where he's going.
+    ["Between the flashes", 880, (r) => {
+      r.floor(0, 96);
+      r.floor(784, 96);
+      r.cp("cp_finale_dark", 24);
+      r.gap(96, 688);
+      [[152, 272, 80], [288, 232, 80], [420, 264, 72], [540, 216, 72], [664, 252, 80]].forEach(([x, y, w]) => {
+        r.ledge(x, y, w, { look: "boardwalk" });
+        r.fish([x + w / 2, y - 30]);
+      });
+      r.mark("dark", 0, 0, { w: 880 });
+    }],
     ["Wingbeats", 780, (r) => {
+      r.floor(0, 780);
       r.wind(20, 640, -80, { cycle: { blow: 1.5, calm: 1.7 }, oneWay: true, shove: 200, wings: true });
       [100, 300, 500].forEach((x) => {
         r.block(x, 268, 36, 36, { look: "rock", slick: true, shelter: true });
@@ -122,7 +181,7 @@ export const OWL_SECTIONS = [
   ]),
   section({ index: 3, key: "owl3", name: "Cowichan Estuary", role: "Walk past", scene: "estuary", bgOverride: "bg_estuary", finaleRound: 3, exit: "shore", quiet: true, boss: owl(3), goal: { requiresBoss: true } }, [
     ["Set down", 800, (r) => {
-      r.floor(0, 2560);
+      r.floor(0, 3200);
       r.cp("cp_finale_estuary", 64);
       r.mark("birds", 520, 304);
       r.prop("spark_es_driftwood", 380, { draw: "driftwood", h: 26 });
@@ -130,6 +189,10 @@ export const OWL_SECTIONS = [
     ["One last try", 800, (r) => {
       r.dive(60, 560, null, 1.3, 380);
       r.s.owlRest = { x: r.x + 700, y: 278, afterDives: 2 };
+    }],
+    // Small ones and enormous ones, going the same way.
+    ["Two sets of prints", 640, (r) => {
+      r.mark("mudprints", 0, 304, { w: 640 });
     }],
     ["Walk past", 960, (r) => {
       r.cast("timbit", 640, 296, "(He holds up a box. He looks at you. You look at him. You nod.)", { holds: "box", duration: 5.5 });

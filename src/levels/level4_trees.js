@@ -7,6 +7,6 @@ export const LEVEL_4_TREES = {
   name: "4. Climbing Trees",
   parTime: 220,
   bgm: "trees",
-  exitEventId: "ev_l4_business",
+  exitFlash: true, // the four of them cross your two limbs
   sections: TREES_SECTIONS,
 };

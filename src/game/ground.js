@@ -6,9 +6,9 @@
 import { sceneIdFor } from "./scenery.js";
 
 const GROUND = {
-  office: "boards", downtown: "sidewalk", station: "sidewalk", trestle: "timber", spire: "rock", bluff: "rock", prevost: "rock", bay: "dock",
+  office: "boards", office_break: "boards", office_hall: "boards", downtown: "sidewalk", station: "sidewalk", trestle: "timber", spire: "rock", bluff: "rock", prevost: "rock", bay: "dock",
 };
-const LEDGE = { office: "shelf", downtown: "steel", station: "steel" };
+const LEDGE = { office: "shelf", office_break: "shelf", office_hall: "shelf", downtown: "steel", station: "steel" };
 const REPEAT = 128;
 const cache = {};
 

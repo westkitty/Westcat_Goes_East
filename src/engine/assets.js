@@ -4,6 +4,7 @@
  */
 
 import { loadCast } from "../game/cast.js";
+import { groupOf, LAST_GROUP, NOT_DRAWN } from "./asset_groups.js";
 
 export const SKINS = {
   classic: { id: "classic", name: "Classic Seal-Point", unlock: "Starter", filter: null },
@@ -27,11 +28,11 @@ export const SKINS = {
   },
 };
 
-function loadImage(src) {
+function loadImage(src, tries = 2) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+    img.onerror = () => (tries > 1 ? loadImage(src, tries - 1).then(resolve, reject) : reject(new Error(`Failed to load image: ${src}`)));
     img.src = src;
   });
 }
@@ -57,22 +58,45 @@ function bakeSkinCanvas(baseImg, filterStr) {
   return c;
 }
 
-export async function loadAssetBundle(manifestUrl = "./assets/manifest.json") {
+const IMAGE_KINDS = new Set(["spritesheet", "tileset", "background", "ui", "still"]);
+
+/** Loads group by group. `need(level)` resolves once that level can be drawn; a failed group can be asked for again. */
+function createGroupLoader(manifest, images, meta) {
+  const loading = new Map();
+  const loaded = new Set();
+  const entries = Object.entries(manifest.assets).filter(([id, e]) => IMAGE_KINDS.has(e.kind) && !NOT_DRAWN.has(id));
+  const group = (n) => {
+    if (!loading.has(n)) {
+      const wanted = entries.filter(([id]) => groupOf(id) === n && !images[id]);
+      const job = Promise.all(wanted.map(async ([id, entry]) => {
+        images[id] = await loadImage(`./${entry.path}`);
+        meta[id] = entry.data || entry;
+      })).then(() => loaded.add(n));
+      job.catch(() => loading.delete(n));
+      loading.set(n, job);
+    }
+    return loading.get(n);
+  };
+  const upTo = (level) => Array.from({ length: Math.min(LAST_GROUP, level) }, (_, i) => i + 1);
+  return {
+    ready: (level) => upTo(level).every((n) => loaded.has(n)),
+    need: (level) => Promise.all(upTo(level).map(group)),
+    /** The rest, in the order they will be played, without crowding each other out. */
+    async rest() {
+      for (const n of upTo(LAST_GROUP)) await group(n);
+    },
+  };
+}
+
+/** `first` is the level that has to be ready before this resolves. */
+export async function loadAssetBundle(manifestUrl = "./assets/manifest.json", first = LAST_GROUP) {
   const res = await fetch(manifestUrl);
   if (!res.ok) throw new Error(`Failed to load manifest: ${res.status}`);
   const manifest = await res.json();
   const images = {};
   const meta = {};
-
-  const IMAGE_KINDS = new Set(["spritesheet", "tileset", "background", "ui", "still"]);
-  await Promise.all(
-    Object.entries(manifest.assets)
-      .filter(([, entry]) => IMAGE_KINDS.has(entry.kind))
-      .map(async ([id, entry]) => {
-        images[id] = await loadImage(`./${entry.path}`);
-        meta[id] = entry.data || entry;
-      })
-  );
+  const groups = createGroupLoader(manifest, images, meta);
+  await groups.need(first);
 
   const skinSheets = { classic: bakeSkinCanvas(images.westcat_atlas, null) };
   for (const [id, skin] of Object.entries(SKINS)) {
@@ -85,6 +109,7 @@ export async function loadAssetBundle(manifestUrl = "./assets/manifest.json") {
 
   return {
     manifest,
+    ...groups,
     images,
     meta,
     skinSheets,

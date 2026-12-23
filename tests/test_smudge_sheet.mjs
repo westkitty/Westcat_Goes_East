@@ -18,5 +18,5 @@ test("every pose Smudge can be asked for exists on his original sheet", () => {
     assert.ok(cell < clip.frames, `${name} has no cell ${cell}`);
   }
   for (const name of ["paw_bat", "idle_groom", "rescued", "push", "sleep", "victory"]) assert.ok(SMUDGE_CLIPS[name]);
-  for (const clip of Object.values(SMUDGE_CLIPS)) assert.ok(clip.cells.every((c) => c >= 0 && c <= 18));
+  for (const clip of Object.values(SMUDGE_CLIPS)) assert.ok(clip.cells.every((c) => c >= 0 && c <= 19));
 });

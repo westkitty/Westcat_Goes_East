@@ -44,7 +44,7 @@ function goalFor(camera, target) {
   if (midY > camera.anchorY + below) camera.anchorY = midY - below;
   return {
     x: clamp(target.x + target.w * 0.5 + camera.lookAheadX - camera.viewW * 0.42, 0, Math.max(0, camera.worldW - camera.viewW)),
-    y: clamp(camera.anchorY - camera.viewH * 0.6, 0, Math.max(0, camera.worldH - camera.viewH)),
+    y: clamp(camera.anchorY - camera.viewH * 0.6, 0, Math.min(camera.maxY ?? Infinity, Math.max(0, camera.worldH - camera.viewH))),
   };
 }
 
@@ -70,6 +70,30 @@ export function updateCamera(camera, target, dt) {
     camera.shakeTime = Math.max(0, camera.shakeTime - dt);
     if (camera.shakeTime === 0) camera.shakeMag = 0;
   }
+}
+
+/**
+ * Places where the camera backs away: { from, full, hold, to, most, below }. It widens
+ * between `from` and `full`, stays, and comes back between `hold` and `to`.
+ */
+export function wantedView(level, player) {
+  for (const v of level.pullBacks || []) {
+    if (player.x < v.from || player.x > v.to || (v.above && player.y > v.above)) continue;
+    const u = Math.min(1, (player.x - v.from) / (v.full - v.from), (v.to - player.x) / Math.max(1, v.to - v.hold));
+    const s = u * u * (3 - 2 * u);
+    return 1 + (v.most - 1) * s;
+  }
+  return 1;
+}
+
+/** The wide picture's corner: he stays where he was on screen, unless that shows past the edge of the world. */
+export function wideCorner(cam, player, level, z, viewW = 640, viewH = 360) {
+  const px = player.x + player.w / 2;
+  const py = player.y + player.h;
+  const x = clamp(px - (px - cam.x) * z, 0, Math.max(0, level.width - viewW * z));
+  const deep = level.pullBacks?.some((v) => v.deep);
+  const top = py - (py - cam.y) * (deep ? 1 + (z - 1) * 0.45 : z);
+  return { x: Math.round(x), y: Math.round(deep ? top : clamp(top, 0, Math.max(0, level.height - viewH * z))) };
 }
 
 /** Start a room already framed, instead of swooping in from the corner. */

@@ -44,10 +44,14 @@ export function updateCompanions(state, dt, onCue = null) {
   }
 
   for (const c of level.companions || []) {
+    if (c.race && !c.race.done) {
+      stepRace(c, level, player, dt);
+      continue;
+    }
     if (c.triggered) continue;
     const dx = Math.abs(player.x + player.w * 0.5 - standX(c));
     const dy = Math.abs(player.y + player.h - footY(c));
-    if (dx <= (c.radius || 76) && dy <= 96) {
+    if (dx <= (c.radius || 76) && dy <= (c.reach || 96)) {
       c.triggered = true;
       if (c.who === "dexter" && c.effect) {
         state.companionFlags.dexterCue = c.effect;
@@ -71,6 +75,25 @@ export function updateCompanions(state, dt, onCue = null) {
       }
     }
   }
+}
+
+/** Ember on the high road. She stays just ahead, sits down short of the end, and says she won. */
+export function stepRace(c, level, player, dt) {
+  const r = c.race;
+  const at = standX(c);
+  if (!r.on && Math.abs(player.x - at) > 150) return;
+  r.on = true;
+  const want = Math.min(r.to, Math.max(at, player.x + 96));
+  const pace = Math.min(260, Math.max(90, (want - at) * 4));
+  const next = Math.min(want, at + pace * dt);
+  r.moving = next - at > 0.4;
+  c.offsetX += next - at;
+  c.x = next;
+  // Over a gap she jumps, without appearing to.
+  const roof = (x) => level.platforms.some((p) => p.y === c.floor.y && x >= p.x + 6 && x <= p.x + p.w - 6);
+  const goal = r.moving && [0, 20, 40].some((d) => !roof(next + d)) ? 30 : 0;
+  c.hop = (c.hop || 0) + (goal - (c.hop || 0)) * Math.min(1, dt * 11);
+  if (next >= r.to - 1) r.done = true;
 }
 
 /** What each friend does while waiting, on noticing Smudge, and afterwards. */
@@ -99,8 +122,48 @@ function drawFriend(ctx, c, state, camX, camY) {
   const clip = c.rest && !greeting ? c.rest : met < 0 ? act.wait : greeting ? act.greet : away > 260 ? act.rest : act.after;
   // Grooming plays once, then he looks up again.
   const loop = greeting ? met : clip === "idle_groom" ? (elapsed * 0.6) % 2.6 : clip === "lie_down" ? (c.rest ? 1.6 : Math.min(1.6, (away - 260) / 60)) : elapsed;
+  if (c.race?.on && !c.race.done) {
+    drawCast(ctx, c.who, c.race.moving ? "run" : "idle", elapsed, sx, sy, { flip: false });
+    return;
+  }
+  const nervous = c.floor?.nervy && c.floor.nerve > 0.5;
   contactShadow(ctx, sx, sy);
+  if (nervous) return void drawCast(ctx, c.who, "puff_hiss", elapsed % 0.9, sx, sy, { flip: player.x < wx });
   drawCast(ctx, c.who, clip, loop, sx, sy, { flip: player.x < wx });
+}
+
+/** Seconds until the wind turns nasty or the Owl commits; null when there is nothing to say. */
+export function dangerSoon(state) {
+  const { level, player, elapsed, world } = state;
+  if (world?.owl?.state === "lock") return 0.4;
+  if (world?.owl?.state === "aim" && world.owl.timer < 0.5) return world.owl.timer + 0.4;
+  const zone = (level.windZones || []).find((z) => z.cycle && player.x >= z.from && player.x < z.to);
+  if (!zone || world?.wind.sheltered) return null;
+  const { blow, calm } = zone.cycle;
+  const into = elapsed % (blow + calm);
+  const left = blow + calm - into;
+  return into >= blow && left < 0.9 ? left : null;
+}
+
+/** Once he has met you, Dexter keeps watch for the rest of the section, from wherever he is. */
+function drawWatch(ctx, state) {
+  const dexter = (state.level.companions || []).find((c) => c.who === "dexter" && c.triggered);
+  const soon = dexter ? dangerSoon(state) : null;
+  if (soon === null) return;
+  const hop = Math.sin(state.elapsed * 22) > 0 ? 2 : 0;
+  ctx.fillStyle = "#1c1626";
+  ctx.fillRect(12, 298 - hop, 70, 46);
+  ctx.fillStyle = "#fbf3df";
+  ctx.fillRect(14, 300 - hop, 66, 42);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(14, 300 - hop, 48, 42);
+  ctx.clip();
+  drawCast(ctx, "dexter", "bark", state.elapsed, 36, 341 - hop, {});
+  ctx.restore();
+  ctx.fillStyle = "#d9303c";
+  ctx.fillRect(68, 307 - hop, 6, 18);
+  ctx.fillRect(68, 329 - hop, 6, 6);
 }
 
 /** Timbit floats where only Smudge looks, then keeps him company for the rest of the section. */
@@ -175,6 +238,8 @@ export function drawCompanions(ctx, state, camX, camY, images = {}) {
       if (owl) ctx.drawImage(owl, sx - 63, sy - 126 - breath, 128, 128 + breath);
     }
   }
+
+  drawWatch(ctx, state);
 
   // Consequential tactical visual cues unlocked by companion beats
   if (companionFlags.dexterCue === "bus_cadence") {

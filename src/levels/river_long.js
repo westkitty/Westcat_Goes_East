@@ -25,7 +25,6 @@ export const RIVER_SECTIONS = [
       for (let i = 0; i < 5; i++) r.ledge(192 + i * 120, 272, 48, { look: "stone" });
       r.mark("heron", 420, 304);
       r.arc(160, 740, 214, 22, 9);
-      r.sign(50, "Step on. That's all.");
     }],
   ]),
   section({ index: 2, key: "river2", name: "The Cowichan", role: "Choose your log", scene: "river", exit: "trail", wet: true }, [
@@ -38,6 +37,21 @@ export const RIVER_SECTIONS = [
       for (let i = 0; i < 5; i++) r.ledge(216 + i * 128, 264, 56, { look: "stone" });
       r.arc(240, 760, 206, 22, 9);
     }],
+    // Two ways down the same river. Quick water low, with rocks to hop; slow water high, with the view.
+    ["The fork", 960, (r) => {
+      r.floor(832, 224);
+      r.gap(96, 736, 1, "river");
+      r.ledge(96, 208, 72, { look: "stone" });
+      r.ledge(32, 256, 56, { look: "stone" });
+      r.glide("fast", "rider", 104, 300, 96, [[728, 300]], 170, { glide: { wait: 0.35 } });
+      r.rock(360, 274, 34, 60);
+      r.rock(560, 274, 34, 60);
+      r.glide("slow", "rider", 184, 200, 112, [[704, 200]], 78, { glide: { wait: 0.3 } });
+      r.arc(330, 424, 246, 24, 4);
+      r.arc(530, 624, 246, 24, 4);
+      r.fish([260, 158], [340, 150], [420, 158], [500, 150], [580, 158], [660, 150]);
+      r.mark("heron", 470, 200);
+    }],
     ["Bad choices", 800, (r) => {
       r.floor(704, 192);
       r.gap(96, 608, 1, "river");
@@ -48,6 +62,17 @@ export const RIVER_SECTIONS = [
       r.log("sinker", 584, 300, 80, { sink });
       r.fish([196, 250], [356, 236], [496, 250], [624, 250]);
       r.pickup("heart", 760, 274);
+    }],
+    // Frogs take the logs to work. When one lands on yours, it dips.
+    ["Frog commute", 896, (r) => {
+      r.floor(800, 192);
+      r.gap(96, 704, 1, "river");
+      const sink = { delay: 1.3, speed: 34, depth: 60 };
+      [0, 1, 2, 3].forEach((i) => r.log("sinker", 136 + i * 164, 300, 112, { id: `commute${i}`, sink }));
+      r.commuter(["commute1", "commute2", "commute3", "commute2"], 0.4);
+      r.commuter(["commute3", "commute2", "commute1", "commute2"], 1.5);
+      r.fish([190, 250], [354, 240], [518, 240], [682, 250]);
+      r.sign(50, "Bounce off a frog. He's used to it.");
     }],
     ["Logrolling", 960, (r) => {
       r.floor(352, 96);
@@ -60,6 +85,17 @@ export const RIVER_SECTIONS = [
       r.sign(50, "Striped logs roll. Walk against it.");
       r.arc(160, 290, 250, 10, 4);
       r.arc(510, 660, 250, 10, 4);
+    }],
+    // Two cats, one log. The more he fusses the faster it spins.
+    ["Ember on the other end", 896, (r) => {
+      r.floor(0, 96);
+      r.floor(736, 160);
+      r.cp("cp_river_tandem", 24);
+      r.gap(96, 640, 0, "river");
+      r.glide("tandem", "roller", 104, 300, 232, [[496, 300]], 62, { glide: { wait: 0.5 }, platform: { log: "roller", rollCycle: { speed: 28, hold: 1.3, rest: 0.8 }, nervy: true } });
+      r.cast("ember", 0, 0, "I'm perfectly calm. Are you calm? Stop running. BE CALM.", { on: "tandem", seat: 192 });
+      r.arc(260, 640, 240, 16, 7);
+      r.sign(40, "Little steps.");
     }],
   ]),
   section({ index: 3, key: "river3", name: "The Rail Bed & the Second Sky", role: "Double Jump", scene: "river", exit: "trail", wet: true }, [
@@ -88,10 +124,27 @@ export const RIVER_SECTIONS = [
     }],
   ]),
   section({ index: 4, key: "river4", name: "The Rapids", role: "Hold on", scene: "river", exit: "trail", wet: true }, [
+    // A slow log under a low tree. Lie down, or slide, or hop, and it all goes over.
+    ["Under the branches", 1280, (r) => {
+      r.floor(0, 160);
+      r.floor(1120, 160);
+      r.cp("cp_river_branches", 48);
+      r.gap(160, 960, 1, "river");
+      r.glide("low", "rider", 168, 300, 136, [[992, 300]], 96, { glide: { wait: 0.4 } });
+      r.mark("lowtree", 330, 0, { w: 620 });
+      // Too low to stand under, too tall to jump, then one you can only hop, then two close together.
+      r.hazard("branch", 400, 150, 34, 134, { duck: true });
+      r.hazard("branch", 590, 276, 30, 24);
+      r.hazard("branch", 760, 150, 34, 134, { duck: true });
+      r.hazard("branch", 850, 150, 34, 134, { duck: true });
+      r.fish([416, 290], [604, 232], [776, 290], [866, 290]);
+      r.sign(70, "Down to duck. Smudge is very good at lying down.");
+    }],
     ["The rapids", 2400, (r) => {
       r.floor(0, 160, 256);
+      r.block(-48, 280, 48, 24, { look: "bank", slick: true });
       r.cp("cp_river_eddy", 48, 256);
-      r.s.softFalls.push({ x: 164, y: 288, w: 1016, h: 40, cost: 1 }, { x: 1180, y: 334, w: 1130, h: 60, cost: 1 });
+      r.s.softFalls.push({ x: r.x + 164, y: 288, w: 1016, h: 40, cost: 1 }, { x: r.x + 1180, y: 334, w: 1130, h: 60, cost: 1 });
       r.water(160, 1020, 262, "rapids");
       r.water(1180, 1220, 310, "rapids");
       r.glide("raft2", "rider", 168, 252, 136, [[1080, 252], [1168, 318], [1250, 300], [2170, 300]], 150, { glide: { wait: 0.35 } });
@@ -108,6 +161,27 @@ export const RIVER_SECTIONS = [
       r.sign(110, "Jump the rocks. The log keeps up.", 256);
       r.floor(2304, 192);
     }],
+    // Two logs, side by side, all the way down. Rocks in one lane, branches in the other.
+    ["Two lanes", 1600, (r) => {
+      r.floor(1440, 256);
+      r.cp("cp_river_lanes", 24);
+      r.gap(96, 1344, 1, "rapids");
+      r.glide("laneA", "rider", 104, 300, 128, [[1304, 300]], 150, { glide: { wait: 0.4, with: "laneB" } });
+      r.glide("laneB", "rider", 104, 244, 128, [[1304, 244]], 150, { glide: { wait: 0.4, with: "laneA" } });
+      for (const x of [440, 900]) r.rock(x, 264, 104, 70);
+      for (const x of [690, 1130]) r.hazard("branch", x, 116, 34, 116);
+      r.fish([460, 214], [492, 214], [524, 214], [676, 268], [706, 268], [736, 268], [920, 214], [952, 214], [984, 214], [1116, 268], [1146, 268], [1176, 268]);
+      r.sign(60, "Up for rocks. Down for branches.");
+    }],
+    // Still water. Rings of foam where somebody is walking about underneath.
+    ["Foam garden", 832, (r) => {
+      r.floor(736, 192);
+      r.gap(96, 640, 0, "still");
+      const stones = [168, 300, 396, 548, 660];
+      stones.forEach((x) => r.ledge(x, 308, 60, { look: "sunk" }));
+      r.mark("foamgarden", 96, 310, { w: 640, stones: stones.map((x) => r.x + x + 30) });
+      r.arc(200, 690, 262, 12, 7);
+    }],
     ["The eddy", 896, (r) => {
       r.floor(608, 288);
       r.gap(96, 512, 0, "still");
@@ -116,6 +190,17 @@ export const RIVER_SECTIONS = [
       r.mark("agenda", 500, 308);
       r.cast("timbit", 560, 262, "(He is standing on a log that is sinking. He is completely calm.)", { stand: "air" });
       r.arc(240, 460, 250, 14, 6);
+    }],
+    // The whole winter's logs, all at once. None of them will hold him for long.
+    ["Log drive", 1344, (r) => {
+      r.gap(96, 1120, 1, "river");
+      // The logs slide in under one bank and out under the other.
+      for (let i = 0; i < 14; i++) r.drift("sinker", 24 + i * 96, 304, i % 3 === 1 ? 60 : 74, 26, 24, 1368, { sink: { delay: 0.12, speed: 62, depth: 66 } });
+      r.floor(0, 96);
+      r.floor(1216, 128);
+      r.cp("cp_river_drive", 24);
+      r.arc(140, 1180, 246, 18, 14);
+      r.sign(52, "Don't stop.");
     }],
   ]),
   section({ index: 5, key: "river5", name: "The Log Jam", role: "Find the one", scene: "river", exit: "trail", wet: true }, [
@@ -132,6 +217,17 @@ export const RIVER_SECTIONS = [
       r.arc(850, 1300, 220, 26, 8);
       r.fish([690, 186], [720, 186]);
       r.sign(300, "One of these is holding up the rest.");
+    }],
+    // Somewhere upstream, something breathes out. An empty raft goes past like a leaf.
+    ["A big breath", 1088, (r) => {
+      r.floor(0, 160);
+      r.floor(928, 160);
+      r.cp("cp_river_breath", 24);
+      r.gap(160, 768, 1, "river");
+      r.block(168, 300, 112, 18, { oneWay: true, look: "sail", blown: { from: r.x + 168, to: r.x + 808, wait: 2, out: 230, hold: 1, back: 170 } });
+      r.mark("farbreath", 168, 262);
+      r.arc(320, 780, 236, 22, 8);
+      r.sign(90, "Wait for it to come back.");
     }],
   ]),
   section({ index: 6, key: "river6", name: "Koksilah Crossing", role: "The Eggplant Otter", scene: "river", exit: "trail", wet: true,

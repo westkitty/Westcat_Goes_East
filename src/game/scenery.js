@@ -6,6 +6,9 @@
 
 const SCENES = {
   office: { sky: "bg_office", haze: "#e9dcc4", skyHaze: 0.1, floor: "#5a4030", motes: "dust" },
+  // The same building, other rooms: a warmer kitchen corner, and the way out with its plants.
+  office_break: { sky: "spark_title_bg", haze: "#f3e2bf", skyHaze: 0.34, floor: "#5a4030", motes: "dust" },
+  office_hall: { sky: "spark_h2_office_bg", haze: "#dfe3dc", skyHaze: 0.12, floor: "#3d4650", motes: "dust" },
   downtown: {
     sky: "spark_duncan_bg_dist", haze: "#d5dcde", skyHaze: 0, floor: "#1d202b", motes: "leaf",
     mids: [{ img: "spark_duncan_sky_mid", bottom: 306, speed: 0.34, haze: 0.34 }],
@@ -56,8 +59,8 @@ const SCENES = {
     front: "spark_es_bg_fg",
   },
   bay: {
-    sky: "spark_bay_bg_dist", haze: "#cfe4f2", skyHaze: 0.1, floor: "#23566f", motes: "none",
-    mids: [{ img: "spark_bay_bg_mid", bottom: 314, speed: 0.34, haze: 0.16 }],
+    sky: "spark_bay_harbour", haze: "#e8a860", skyHaze: 0.04, floor: "#6b4a3c", motes: "pollen",
+    mids: [{ img: "spark_bay_bg_mid_alt", bottom: 326, speed: 0.34, haze: 0.3 }],
     front: null,
   },
 };

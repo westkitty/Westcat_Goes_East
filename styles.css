@@ -1004,3 +1004,114 @@ h2 {
   border-color: transparent;
   text-shadow: 0 2px 4px #000, 0 0 8px #000;
 }
+
+/* Our own menu frame, cut in nine, round every panel */
+.modal-card {
+  border: 20px solid transparent;
+  border-image: url("assets/spark/ui/menu_frame.png") 30 / 20px stretch;
+  scrollbar-width: thin;
+  scrollbar-color: #f5c542 #1c1626;
+  accent-color: #f5c542;
+  border-radius: 0;
+  background-clip: padding-box;
+  image-rendering: pixelated;
+}
+
+.modal-card h2,
+.pause-card h2,
+.opt-group,
+#stage-banner {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-shadow: 2px 2px 0 #1c1626;
+}
+
+.btn,
+.card-tile,
+.place-part,
+.pause-journal {
+  border-radius: 2px;
+}
+
+/* A paw in front of whatever is chosen */
+.modal-card .btn:focus-visible::before,
+.title-screen .btn:focus-visible::before,
+.place-part:focus-visible::before {
+  content: "🐾";
+  margin-right: 6px;
+}
+
+/* Pause: the story on one side, the choices on the other, and nothing to scroll for */
+@media (min-width: 560px) {
+  .pause-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(170px, 1fr);
+    gap: 14px;
+    max-width: 700px;
+    padding: 6px 8px;
+  }
+  .pause-card .menu-actions {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    margin: 0;
+  }
+  .pause-story {
+    min-width: 0;
+  }
+}
+
+.pause-card .pause-trail-map {
+  max-height: min(180px, 34vh);
+  width: auto;
+  max-width: 100%;
+}
+
+@media (max-height: 480px) and (min-width: 560px) {
+  .pause-card {
+    max-height: 98%;
+    font-size: 0.8rem;
+  }
+  .pause-card .btn {
+    min-height: 44px;
+  }
+  .pause-card .pause-journal {
+    margin: 4px 0 0;
+    padding: 5px 8px;
+    font-size: 0.68rem;
+    line-height: 1.25;
+  }
+  .pause-card .pause-trail-map {
+    max-height: 26vh;
+  }
+}
+
+.place-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.place-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.place-part {
+  min-height: 44px;
+  padding: 6px 10px;
+  background: rgba(30, 41, 59, 0.6);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.opt-group {
+  margin: 6px 0 2px;
+  color: var(--gold);
+  font-size: 0.85rem;
+}

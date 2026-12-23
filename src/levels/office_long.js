@@ -5,7 +5,7 @@ const CO = "office";
 export const OFFICE_SECTIONS = [
   section({ index: 1, key: `${CO}1`, name: "Boardroom", role: "Knock things over", scene: "office", exit: "corridor" }, [
     ["The spill", 768, (r) => {
-      r.floor(0, 2736);
+      r.floor(0, 3440);
       r.cp("cp_office_start", 264);
       for (const [i, img] of ["spark_emp1", "spark_emp2_vest", "spark_emp3_tweed", "spark_emp4_bob"].entries()) r.prop(img, 40 + i * 50, { front: true, h: 64, breathe: i });
       r.prop("spark_office_glass", 246, { h: 22 });
@@ -31,6 +31,19 @@ export const OFFICE_SECTIONS = [
       r.arc(60, 560, 216, 36, 9);
       r.pickup("heart", 408, 162);
     }],
+    // Two loose files, one table. Tip one off either end: low steps to the left, one big jump to the right.
+    ["This one or that one", 704, (r) => {
+      r.ledge(240, 208, 200, { look: "table", floorY: 304 });
+      r.block(168, 240, 64, 64, { look: "cabinet", slick: true });
+      r.block(448, 224, 48, 80, { look: "cabinet", slick: true });
+      r.push("fileL", "file", 276, 160, 40, 48, { dir: -1, edge: 220, to: [180, 192] });
+      r.push("fileR", "file", 372, 160, 40, 48, { edge: 420, to: [452, 176] });
+      r.ledge(72, 136, 40, { look: "wood" });
+      r.ledge(184, 88, 296, { look: "wood" });
+      r.block(560, 112, 96, 192, { look: "cabinet", slick: true });
+      r.arc(500, 560, 130, 26, 4);
+      r.fish([88, 106], [240, 58], [330, 58], [420, 58]);
+    }],
     ["Chair ferry", 640, (r) => {
       r.gap(80, 464, 0, "spill");
       r.glide("chair1", "chair", 88, 282, 60, [[250, 282]], 120);
@@ -49,8 +62,23 @@ export const OFFICE_SECTIONS = [
       r.fairy("fairy_business_business", 176, 70, "One drawer further than anyone files.");
       r.fish([90, 226], [186, 178], [290, 130], [400, 112]);
     }],
+    // A big parcel, a small cart. It goes first and clears the way; he rides behind it.
+    ["Special delivery", 832, (r) => {
+      r.floor(0, 264);
+      r.floor(728, 104);
+      r.gap(264, 464, 0, "spill");
+      r.block(40, 256, 56, 48, { look: "cabinet", slick: true });
+      r.block(112, 208, 144, 96, { look: "desk", slick: true });
+      r.push("parcel", "parcel", 176, 160, 40, 48, { edge: 236, to: [352, 214] }, { carriedBy: "cart" });
+      r.glide("cart", "cart", 272, 262, 128, [[592, 262]], 130, { glide: { when: "parcel", wait: 0.35 } });
+      r.brittle("papers", "parcel", 462, 178, 34, 140);
+      r.brittle("papers", "parcel", 556, 162, 34, 156);
+      r.arc(420, 640, 150, 14, 6);
+      r.fish([760, 270], [784, 270]);
+      r.sign(20, "Big parcel. Small cart. Ride at the back.");
+    }],
   ]),
-  section({ index: 2, key: `${CO}2`, name: "Break Room & Copier", role: "One paw", scene: "office", exit: "corridor" }, [
+  section({ index: 2, key: `${CO}2`, name: "Break Room & Copier", role: "One paw", scene: "office_break", exit: "corridor" }, [
     ["Break room", 512, (r) => {
       r.floor(0, 1408);
       r.cp("cp_office_break", 40);
@@ -76,34 +104,56 @@ export const OFFICE_SECTIONS = [
       r.sign(110, "One pencil. One paw.", 256);
       r.fish([590, 90], [620, 80], [690, 90]);
     }],
+    // Whatever he tips off, a hand puts back. So tip off something bigger.
+    ["The tidy person", 800, (r) => {
+      r.floor(0, 800);
+      r.cp("cp_office_tidy", 16);
+      r.block(72, 256, 144, 48, { look: "desk", slick: true });
+      r.push("cup", "cup", 140, 242, 18, 14, { edge: 206, to: [232, 290], small: true }, { tidy: {} });
+      r.block(312, 256, 136, 48, { look: "desk", slick: true });
+      r.push("bookcase", "bookcase", 352, 184, 56, 72, { edge: 424, to: [456, 232] });
+      r.block(528, 176, 128, 128, { look: "cabinet", slick: true });
+      r.mark("tidyhand", 0, 0);
+      r.fish([480, 196], [570, 146], [610, 146]);
+    }],
   ]),
-  section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office", height: 720, ground: 664, exit: "daylight", goalNeeds: true }, [
+  section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office_hall", height: 840, ground: 784, exit: "daylight", goalNeeds: true }, [
     ["The elevator", 1280, (r) => {
       r.floor(0, 480, 304);
-      r.floor(576, 160, 304);
-      r.floor(0, 1920, 664);
+      r.floor(0, 1920, 784);
       r.cp("cp_office_hall", 40, 304);
       r.prop("spark_office_props", 180, { h: 60, y: 304 });
       r.prop("spark_office_chair", 330, { h: 58, y: 304 });
-      r.glide("lift", "lift", 480, 304, 96, [[480, 664]], 105, { glide: { wait: 0.6 } });
-      r.mark("shaft", 480, 0, { w: 96, h: 664 });
+      // Down, a stop at somebody else's meeting, down again, and all the way back for anyone it left behind.
+      r.glide("lift", "lift", 480, 304, 96, [[480, 480], [480, 784], [480, 480], [480, 304]], 125, { glide: { wait: 0.6, stop: 2.4, loop: true } });
+      r.mark("shaft", 480, 0, { w: 96, h: 784 });
       r.mark("meeting", 200, 420);
-      r.mark("meeting", 610, 520);
       r.arc(500, 540, 400, 0, 2);
       r.sign(430, "Stand still. It's an elevator.", 304);
+      r.block(576, 0, 640, 344, { look: "wall" });
+      r.block(576, 480, 640, 72, { look: "wall" });
+      r.block(1168, 344, 48, 136, { look: "wall" });
+      // Someone else's meeting
+      r.mark("othermeeting", 576, 344, { w: 592, h: 136 });
+      r.ledge(664, 432, 440, { look: "table", floorY: 480 });
+      r.loose("mug", 432, 700, 780, 860, 940, 1020);
+      r.loose("laptop", 432, 740, 900, 1060);
+      r.loose("plate", 432, 820, 980);
+      r.arc(690, 1080, 398, 14, 9);
+      r.pickup("heart", 1124, 450);
+      // The lobby
       r.cp("cp_office_lobby", 620);
-      r.push("box2", "file", 760, 616, 40, 48, { edge: 838, to: [838, 616] });
-      r.block(920, 568, 112, 96, { look: "cabinet", slick: true });
-      r.fish([780, 580], [860, 580], [970, 530]);
+      r.push("box2", "file", 760, 736, 40, 48, { edge: 838, to: [838, 736] });
+      r.block(920, 688, 112, 96, { look: "cabinet", slick: true });
+      r.fish([780, 700], [860, 700], [970, 650]);
     }],
     ["The door", 640, (r) => {
-      r.glide("chair3", "chair", 0, 642, 60, [[150, 642]], 130);
-      r.loose("paper", 664, 230, 300, 370);
-      r.cast("timbit", 560, 660, "(Only Smudge can see him. He's pointing at the sunshine.)");
-      r.push("doorstop", "stop", 430, 652, 16, 12, { edge: 470, to: [474, 652] });
-      r.sign(380, "The last thing to push.");
-      r.arc(220, 420, 610, 20, 5);
+      r.glide("chair3", "chair", 0, 762, 60, [[150, 762]], 130);
+      r.loose("paper", 784, 230, 300, 370);
+      r.cast("timbit", 560, 780, "(Only Smudge can see him. He's pointing at the sunshine.)");
+      r.push("doorstop", "stop", 430, 772, 16, 12, { edge: 470, to: [474, 772] });
+      r.arc(220, 420, 730, 20, 5);
     }],
   ]),
 ];
-OFFICE_SECTIONS[2].goal = { x: 1280 + 540, y: 604, w: 32, h: 60, look: "daylight", needs: "doorstop" };
+OFFICE_SECTIONS[2].goal = { x: 1280 + 540, y: 724, w: 32, h: 60, look: "daylight", needs: "doorstop" };

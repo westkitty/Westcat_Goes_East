@@ -24,7 +24,7 @@ export function placeCast(level) {
   for (const c of level.companions || []) {
     c.stand ??= STANDS[c.who] || "ground";
     c.floor = c.on ? level.platforms.find((p) => p.id === c.on) : surfaceUnder(level, c.x, c.y);
-    if (c.on && c.floor) c.x = c.floor.x + c.floor.w / 2;
+    if (c.on && c.floor) c.x = c.floor.x + (c.seat ?? c.floor.w / 2);
     c.offsetX = c.floor ? c.x - c.floor.x : 0;
   }
   // A clock in the air needs a post to be on.
@@ -34,7 +34,7 @@ export function placeCast(level) {
 
 export function footY(c) {
   if (c.stand === "air" || c.stand === "hang" || !c.floor) return c.y;
-  return c.floor.y - (c.stand === "float" ? FLOAT : 0);
+  return c.floor.y - (c.hop || 0) - (c.stand === "float" ? FLOAT : 0);
 }
 
 /** Follows a floor that drives, drifts or sinks away underneath. */

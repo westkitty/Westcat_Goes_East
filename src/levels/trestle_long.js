@@ -8,7 +8,16 @@ const bent = (r, x) => r.block(x, 268, 26, 36, { look: "post", slick: true });
 const hatch = (r, ...xs) => xs.forEach((x) => r.ladder(x, D, 112, "timber"));
 
 export const TRESTLE_SECTIONS = [
-  section({ ...base, index: 1, key: "trestle1", name: "The First Bridge", role: "Two floors", spawn: { x: 48, y: 162 } }, [
+  section({ ...base, index: 1, key: "trestle1", name: "The First Bridge", role: "Two floors", spawn: { x: 48, y: 162 }, pullBacks: [{ from: 200, full: 760, hold: 1000, to: 1360, most: 3, deep: true }] }, [
+    // Ten seconds of walking while the picture backs away and the bridge turns out to be enormous.
+    ["The whole bridge, for real", 1280, (r) => {
+      deck(r, 0, 1280);
+      r.floor(0, 1280);
+      r.cp("cp_trestle_start", 48, D);
+      r.fish([300, 162], [420, 162], [540, 162], [660, 162], [780, 162], [900, 162], [1020, 162]);
+      r.flag(640);
+      r.mark("giants", 0, 0, { w: 1280 });
+    }],
     ["The whole bridge", 960, (r) => {
       deck(r, 0, 960);
       r.floor(0, 1216);
@@ -44,11 +53,12 @@ export const TRESTLE_SECTIONS = [
       r.bat(1720, 130, 1620, 1900);
     }],
   ]),
-  section({ ...base, index: 2, key: "trestle2", name: "The First Pier", role: "The wind turns", spawn: { x: 48, y: 162 } }, [
+  section({ ...base, index: 2, key: "trestle2", name: "The First Pier", role: "The wind turns", spawn: { x: 48, y: 162 }, height: 1080, ground: 304, goal: { x: 4294, y: 60, h: 132 }, views: [{ x: 0, w: 3200, maxY: 0 }, { x: 3740, w: 700, maxY: 0 }], lift: 0,
+    route: [[430, 190], [560, 300], [690, 300], [880, 300], [1160, 190], [1500, 190], [1900, 190], [2160, 190], [2300, 300], [2560, 300], [2800, 300], [3020, 300], [3140, 190], [3240, 300], [3400, 380], [3250, 460], [3420, 540], [3260, 620], [3420, 700], [3280, 780], [3420, 860], [3300, 940], [3560, 1000], [3620, 190], [4000, 190], [4300, 190]] }, [
     ["First pier", 640, (r) => {
       r.block(0, D, 480, 168, { look: "pier" });
       deck(r, 480, 160);
-      r.floor(480, 1360);
+      r.floor(480, 2000);
       r.cp("cp_trestle_mid", 48, D);
       r.cast("dexter", 280, D - 8, "Here it comes. Feet down. ...Now go.");
       r.mark("gauge", 400, D);
@@ -56,7 +66,20 @@ export const TRESTLE_SECTIONS = [
       r.flag(120, 460);
       hatch(r, 560);
       r.wind(0, 480, 60, { cycle: { blow: 1.6, calm: 1.2 }, oneWay: true });
-      r.wind(480, 2560, -60);
+      r.wind(480, 3200, -60);
+    }],
+    // The planks above are gone, and the way below is blocked. The wind comes straight up through the hatch.
+    ["Up through the floor", 640, (r) => {
+      deck(r, 0, 96);
+      r.floor(0, 640);
+      r.block(384, 210, 40, 94, { look: "post", slick: true });
+      r.block(184, 268, 32, 36, { look: "wood", slick: true });
+      deck(r, 96, 32);
+      deck(r, 384, 256);
+      r.updraft(222, 60, 56, 244, 250);
+      r.mark("updraft", 222, 60, { w: 56, h: 244 });
+      r.flag(60, 420, 580);
+      r.fish([240, 250], [240, 210], [240, 170], [240, 130]);
     }],
     ["The wind turns", 960, (r) => {
       deck(r, 0, 160);
@@ -88,6 +111,36 @@ export const TRESTLE_SECTIONS = [
       r.fish([380, 274], [460, 274], [540, 274], [720, 274], [800, 274], [400, 160]);
       r.sign(600, "Loose boards. Don't stop to read this.", 304);
     }],
+    // Down inside the frame, three screens of it, out of the wind. Then the river breathes out.
+    ["Among the timbers", 512, (r) => {
+      r.floor(0, 32);
+      r.mark("timbers", 0, 0, { w: 512, h: 1080 });
+      r.cp("cp_trestle_timbers", 0, 304);
+      r.block(-16, 360, 48, 720, { look: "timber", slick: true });
+      [[0, 1], [1, 0], [2, 1], [3, 0], [4, 1], [5, 0], [6, 1], [7, 0]].forEach(([i, right]) => {
+        r.ledge(right ? 176 : 40, 384 + i * 80, 112, { look: "timber", h: 18 });
+        r.fish([right ? 226 : 90, 352 + i * 80]);
+      });
+      r.block(304, 210, 32, 690, { look: "timber", slick: true });
+      r.floor(32, 480, 1024);
+      r.pickup("heart", 60, 994);
+      // A low beam across the way out: down on your belly.
+      r.hazard("beam", 304, 900, 32, 106, { duck: true });
+      r.updraft(360, 60, 80, 964, 330);
+      r.mark("updraft", 360, 60, { w: 80, h: 964 });
+      deck(r, 440, 72);
+      r.sign(250, "Out of the wind. Down is quicker.", 1024);
+    }],
+    // A bench. The valley. For the first time all day, no wind at all.
+    ["Third pier", 640, (r) => {
+      r.block(0, D, 640, 420, { look: "pier" });
+      r.cp("cp_trestle_bench", 64, D);
+      r.mark("valley", 0, 0, { w: 640 });
+      r.bench(280, 72, D);
+      r.mark("quiet", 230, D, { hush: 7 });
+      r.cast("timbit", 420, D - 20, "(He sits down. For once he hasn't got an idea.)");
+      r.fish([300, 114]);
+    }],
   ]),
   section({ ...base, index: 3, key: "trestle3", name: "The Second Pier", role: "Change floors", spawn: { x: 48, y: 162 } }, [
     ["The lull", 800, (r) => {
@@ -107,6 +160,22 @@ export const TRESTLE_SECTIONS = [
       r.flag(260, 440, 590, 760);
       r.sign(120, "When the birds sit down, go.", D);
     }],
+    // Nobody has put a flag up here. The leaves know, and so does his fur.
+    ["No flags", 800, (r) => {
+      deck(r, 0, 224);
+      deck(r, 352, 160);
+      deck(r, 648, 152);
+      r.floor(0, 800);
+      hatch(r, 120, 420, 700);
+      bent(r, 280);
+      bent(r, 580);
+      r.wind(0, 800, -85, { cycle: { blow: 2, calm: 1.8 }, oneWay: true, unmarked: true });
+      r.mark("birds", 190, D);
+      r.mark("birds", 480, D);
+      r.mark("leafwind", 0, 0, { w: 800 });
+      r.arc(224, 352, 146, 28, 5);
+      r.arc(512, 648, 146, 30, 5);
+    }],
     ["Second pier", 480, (r) => {
       r.block(0, D, 200, 168, { look: "pier" });
       r.block(220, D, 260, 168, { look: "pier" });
@@ -116,6 +185,39 @@ export const TRESTLE_SECTIONS = [
       r.ladder(200, D, 104, "timber");
       r.cast("timbit", 210, D + 20, "(Half of him is up here. Half of him is down there. He recommends both.)", { stand: "air" });
       r.pickup("heart", 380, D - 30);
+    }],
+    // A torn sheet on a rope. When it fills, it goes; he decides when to get off.
+    ["The loose sheet", 800, (r) => {
+      deck(r, 0, 120);
+      deck(r, 672, 128);
+      r.cp("cp_trestle_sheet", 24, D);
+      r.gap(120, 552, 1, "pit");
+      r.block(128, D + 2, 104, 14, { oneWay: true, look: "tarp", tarp: { from: r.x + 128, to: r.x + 560, pull: 1.9 } });
+      r.mark("tarprope", 120, D - 74, { w: 552 });
+      r.ledge(372, 122, 56, { look: "timber" });
+      r.pickup("heart", 390, 92);
+      r.wind(0, 800, 90, { cycle: { blow: 2.2, calm: 1.3 }, oneWay: true });
+      r.flag(70, 730);
+      r.arc(260, 360, 150, 14, 4);
+      r.arc(450, 640, 150, 14, 6);
+      r.sign(50, "It's only tied at the top.", D);
+    }],
+    // Half the bridge blows one way and half the other, and the place they meet keeps moving.
+    ["Half and half", 960, (r) => {
+      deck(r, 0, 224);
+      deck(r, 352, 224);
+      deck(r, 704, 256);
+      r.floor(0, 960);
+      hatch(r, 120, 440, 800);
+      bent(r, 280);
+      bent(r, 640);
+      r.wind(0, 480, -85, { cycle: { blow: 2.2, calm: 1.6 }, oneWay: true });
+      r.wind(480, 960, 85, { cycle: { blow: 2.2, calm: 1.6 }, oneWay: true });
+      r.mark("split", 480, 0);
+      r.flag(60, 190, 370, 460, 530, 730, 900);
+      r.arc(224, 352, 146, 28, 5);
+      r.arc(576, 704, 142, 34, 5);
+      r.fish([330, 274], [400, 274], [700, 274]);
     }],
     ["Change floors", 1120, (r) => {
       deck(r, 0, 320);
@@ -135,6 +237,22 @@ export const TRESTLE_SECTIONS = [
     }],
   ]),
   section({ ...base, index: 4, key: "trestle4", name: "The Paper Gale", role: "Follow the paper", spawn: { x: 48, y: 162 } }, [
+    // Four enormous gaps, and for once the wind is on his side.
+    ["With the wind", 1504, (r) => {
+      deck(r, 0, 256);
+      deck(r, 440, 112);
+      deck(r, 736, 112);
+      deck(r, 1032, 112);
+      deck(r, 1328, 176);
+      r.floor(0, 1504);
+      r.cp("cp_trestle_tail", 48, D);
+      hatch(r, 180, 490, 790, 1086, 1420);
+      [330, 640, 930, 1230].forEach((x) => bent(r, x));
+      r.wind(100, 1504, 110);
+      r.flag(220, 460, 756, 1052, 1350);
+      for (const x of [256, 552, 848, 1144]) r.arc(x, x + 184, 140, 42, 7);
+      r.sign(130, "It's behind you. Jump.", D);
+    }],
     ["The paper gale", 2240, (r) => {
       deck(r, 0, 384);
       deck(r, 544, 256);
@@ -145,6 +263,7 @@ export const TRESTLE_SECTIONS = [
       r.cp("cp_trestle_gale", 48, D);
       r.mark("paper", 0, 0, { w: 2240 });
       r.wind(120, 2240, 95);
+      r.s.enemies.push(...[620, 1040, 1300].map((x) => ({ kind: "bat", x: r.x + x, y: 140, baseY: 140, w: 28, h: 24, vx: -80, minX: r.x + x - 130, maxX: r.x + x + 130, blown: true, paper: true })));
       r.updraft(1650, 40, 300, 240, 300);
       hatch(r, 260, 640, 1100, 1500, 2080);
       r.arc(384, 544, 140, 34, 6);

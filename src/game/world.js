@@ -4,6 +4,7 @@
  */
 import { aabbOverlap, updatePlatformStates } from "../engine/physics.js";
 import { createOwl, stepLogs, stepOwl, stepPushables, windAt } from "./gimmicks.js";
+import { stepRoomsAfter, stepRoomsBefore, tellNeighbours } from "./room_rules.js";
 import { applySoftFall, trackFooting } from "./soft_fall.js";
 
 const byId = (level, id) => level.platforms.find((p) => p.id === id);
@@ -29,11 +30,13 @@ function stepGliders(level, player, dt, events) {
   for (const p of level.platforms) {
     const g = p.glide;
     if (!g) continue;
-    const ridden = player.standingPlatform === p && player.onGround;
+    // Two lanes set off together, whichever one he is on.
+    const twin = g.with ? byId(level, g.with) : null;
+    const ridden = (player.standingPlatform === p || (twin && player.standingPlatform === twin)) && player.onGround;
     g.leg ??= 0;
     g.rest ??= 0;
     const key = g.when && byId(level, g.when);
-    if (key && (key.stood || (key.state && key.state !== "cracked"))) g.freed = true;
+    if (key && (key.stood || (key.state && key.state !== "cracked") || key.push?.state === "placed")) g.freed = true;
     if (g.when && !g.freed && g.leg === 0) continue;
     if (g.leg === 0) {
       g.rest = ridden ? g.rest + dt : 0;
@@ -43,12 +46,17 @@ function stepGliders(level, player, dt, events) {
       }
       continue;
     }
+    if (g.pause > 0) {
+      g.pause -= dt;
+      continue;
+    }
     if (g.leg < g.path.length) {
       const [tx, ty] = g.path[g.leg];
+      if (g.leg === 1 && g.gather) g.pace = Math.min(g.speed, (g.pace || 20) + g.gather * dt);
       const dx = tx - p.x;
       const dy = ty - p.y;
       const dist = Math.hypot(dx, dy);
-      const step = g.speed * dt;
+      const step = (g.pace || g.speed) * dt;
       if (dist <= step) {
         p.dx = dx;
         p.dy = dy;
@@ -56,6 +64,8 @@ function stepGliders(level, player, dt, events) {
         p.y = ty;
         g.leg += 1;
         if (g.leg === g.path.length) events.push({ type: "arrive", x: p.x + p.w / 2, y: p.y, p, ridden });
+        if (g.stop) g.pause = g.stop;
+        if (g.loop && g.leg === g.path.length) g.leg = 1; // the way back ends where it began
       } else {
         p.dx = (dx / dist) * step;
         p.dy = (dy / dist) * step;
@@ -63,6 +73,7 @@ function stepGliders(level, player, dt, events) {
         p.y += p.dy;
       }
     }
+    if (g.loop) continue; // this one comes back by itself
     // Left behind: go home for the next try, but never while he could still be on it.
     const missed = !ridden && player.onGround && player.x + player.w < p.x + p.w - 30 && player.standingPlatform !== p;
     g.lost = missed ? (g.lost || 0) + dt : 0;
@@ -74,6 +85,7 @@ function stepGliders(level, player, dt, events) {
       g.leg = 0;
       g.rest = 0;
       g.lost = 0;
+      g.pace = 0;
       if (g.when) g.freed = false;
     }
   }
@@ -143,11 +155,12 @@ function stepLoose(level, player, dt, events) {
     if (!it.state) {
       if (Math.abs(player.vx) > 20 && aabbOverlap(player, { x: it.x, y: it.y - it.h, w: it.w, h: it.h })) {
         const dir = Math.sign(player.vx);
-        Object.assign(it, { state: "fly", vx: dir * (70 + Math.abs(player.vx) * 0.5), vy: -130 - ((it.x * 7) % 60), spin: dir * (5 + (it.x % 5)), angle: 0, life: 2.4 });
+        Object.assign(it, { state: "fly", homeX: it.x, homeY: it.y, vx: dir * (70 + Math.abs(player.vx) * 0.5), vy: -130 - ((it.x * 7) % 60), spin: dir * (5 + (it.x % 5)), angle: 0, life: 2.4 });
         events.push({ type: "loose", x: it.x, y: it.y, kind: it.kind });
       }
       continue;
     }
+    tellNeighbours(level.loose, it, dt, events);
     it.vy += 760 * dt;
     it.x += it.vx * dt;
     it.y += it.vy * dt;
@@ -169,7 +182,7 @@ function stepLoose(level, player, dt, events) {
 // platform.feather = { from, order }; they arrive one at a time while the cat is past `from`.
 
 function stepFeathers(level, world, player, dt, events) {
-  const waiting = level.platforms.filter((p) => p.feather && !p.feather.stuck && player.x > p.feather.from);
+  const waiting = level.platforms.filter((p) => p.feather && !p.feather.aimed && !p.feather.stuck && player.x > p.feather.from);
   for (const p of level.platforms) if (p.feather && !p.feather.stuck) p.hidden = true;
   if (!waiting.length) return;
   world.featherTimer -= dt;
@@ -197,6 +210,7 @@ export function stepWorldBefore(world, level, player, input, dt, elapsed, events
   stepLogs(level, player, dt, elapsed);
   stepNeeds(level, player, events);
   stepGliders(level, player, dt, events);
+  stepRoomsBefore(level, world, player, dt, elapsed, events);
   stepRisers(level, player, dt, events);
   world.pushing = stepPushables(level, player, input, dt, events);
   world.wind = windAt(level, player, elapsed);
@@ -222,11 +236,22 @@ export function stepWorldBefore(world, level, player, input, dt, elapsed, events
 /** Runs after the cat has moved. */
 export function stepWorldAfter(world, level, player, dt, elapsed, events) {
   if (world.owl) stepOwl(level, world.owl, player, dt, events);
+  for (const e of events) {
+    if (e.type !== "smash") continue;
+    for (const p of level.platforms) if (p.brokenBy === e.wall.wall && p.state === "cracked") Object.assign(p, { state: "cracking", timer: 0.05 });
+  }
   stepFeathers(level, world, player, dt, events);
+  stepRoomsAfter(level, world, player, dt, events);
   stepLoose(level, player, dt, events);
   trackFooting(player, world.footing);
   const hit = applySoftFall(player, level.softFalls, world.footing);
   if (hit) events.push({ type: "splash", dry: hit.dry, cost: hit.cost ?? 1 });
+}
+
+/** Low branches go over a cat who is lying flat. */
+export function hazardHits(h, player, elapsed) {
+  if (!hazardPhase(h, elapsed).active) return false;
+  return aabbOverlap(h.duck && player.low ? { x: player.x, y: player.y + 15, w: player.w, h: player.h - 15 } : player, h);
 }
 
 /** Timed dangers: { cycle: { on, off, phase } }. `soon` is the fair warning. */

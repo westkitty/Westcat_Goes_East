@@ -18,8 +18,8 @@ const makeStore=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem
 function launch(storage) {
  const manager=S.createSaveManager(storage);const save=manager.loadSave();
  const el={classList:{toggle(){},add(){},remove(){}},focus(){},addEventListener(_,h){ctx.fire=h;}};
- const ctx={structuredClone,placeCast,createWorld,throwScene:null,flight:null,...L,save,DEFAULT_CAMPAIGN:S.DEFAULT_CAMPAIGN,hasCommittedSave:S.hasCommittedSave,els:{stageBanner:el,btnContinue:{...el},btnPlay:el,btnNewGame:el,hud:el,touch:el},createPlayer:p=>({...p,maxHp:9,hp:9}),persistSave:()=>assert.ok(manager.writeSave(save,{practiceMode:ctx.practiceMode}).ok),
-  audio:{unlock(){},setBgmTheme(){}},loop:{setPaused(){}},VIEW_W:640,VIEW_H:360,createCamera(){return {};},inputManager:{poll:()=>({})},recordSectionVisit,recordLegComplete,showCompanionCue(){},showOverlay(){},syncTouchControlsVisibility(){},syncHud(){},showStageBanner(){},hideStageBanner(){},createFeel:()=>({}),showCard(){},snapCamera(){},
+ const ctx={structuredClone,placeCast,createWorld,throwScene:null,flight:null,limbFlash:null,bundle:{ready:()=>true},rememberPlace(){},fishIn:()=>0,fishOf:()=>1,startLimbFlash(done){ctx.cutaway={id:"limbs",h:{onComplete:done}};},...L,save,DEFAULT_CAMPAIGN:S.DEFAULT_CAMPAIGN,hasCommittedSave:S.hasCommittedSave,els:{stageBanner:el,btnContinue:{...el},btnPlay:el,btnNewGame:el,hud:el,touch:el},createPlayer:p=>({...p,maxHp:9,hp:9}),persistSave:()=>assert.ok(manager.writeSave(save,{practiceMode:ctx.practiceMode}).ok),
+  audio:{unlock(){},setBgmTheme(){},setBed(){},hush(){}},bedFor(){},sceneIdFor(){},loop:{setPaused(){}},VIEW_W:640,VIEW_H:360,createCamera(){return {};},inputManager:{poll:()=>({})},recordSectionVisit,recordLegComplete,showCompanionCue(){},showOverlay(){},syncTouchControlsVisibility(){},syncHud(){},showStageBanner(){},hideStageBanner(){},createFeel:()=>({}),showCard(){},snapCamera(){},
   playCutaway:(id,h)=>ctx.cutaway={id,h},practiceMode:false,mode:'title',gameState:null,currentLevelIndex:0,currentSectionIndex:0};
  vm.createContext(ctx);vm.runInContext(code,ctx);return ctx;
 }

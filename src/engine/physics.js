@@ -9,6 +9,7 @@
  */
 
 export const PHYSICS = {
+  RIDE_KEEP: 0.25,
   GRAVITY: 1080,
   MAX_FALL: 490,
   RUN_ACCEL: 1650,
@@ -47,6 +48,12 @@ export function aabbOverlap(a, b) {
 
 export function updatePlatformStates(platforms, dt, elapsed) {
   for (const p of platforms) {
+    // An awning on a crank: wound in is a small bounce, wound out a big one.
+    if (p.crank) {
+      const c = ((elapsed + (p.crank.phase || 0)) % p.crank.period) / p.crank.period;
+      p.open = Math.max(0, Math.min(1, 0.5 - Math.cos(c * Math.PI * 2) * 0.9));
+      p.spring = p.open > 0.6 ? p.crank.out : p.crank.in;
+    }
     p.prevX = p.x;
     p.prevY = p.y;
     p.dx = 0;
@@ -126,8 +133,14 @@ function stepBranch(p, dt) {
   }
 }
 
-/** Weight has just come down on p. */
-function pressPlatform(p) {
+/** Weight has just come down on p. Some limbs fall differently depending on which end he picked. */
+function pressPlatform(p, player) {
+  if (p.kind === "branch" && p.state === "cracked" && p.brokenBy) return; // only the Owl can break this one
+  if (p.kind === "branch" && p.state === "cracked" && p.lodges) {
+    const side = player.x + player.w * 0.5 < p.x + p.w * 0.5 ? "left" : "right";
+    p.lodge = p.lodges[side];
+    p.lodgedAs = side;
+  }
   if (p.kind === "collapsing" && (p.state || "solid") === "solid") {
     p.state = "shaking";
     p.timer = p.collapseDelay || 0.55;
@@ -193,11 +206,14 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
     player.jumpBuffer = PHYSICS.JUMP_BUFFER;
   }
   if (player.dropTimer > 0) player.dropTimer = Math.max(0, player.dropTimer - dt);
+  if (player.rideTimer > 0) player.rideTimer = Math.max(0, player.rideTimer - dt);
+  player.low = false;
   if (player.vy >= 0) player.springing = false;
 
   // Carry by moving, drifting, falling, or rolling platform
   const ride = player.onGround ? player.standingPlatform : null;
   if (ride) {
+    player.rideVx = (ride.dx || 0) / dt;
     const carryX = (ride.dx || 0) + (ride.roll || 0) * dt;
     player.x += carryX;
     player.y += ride.dy || 0;
@@ -209,6 +225,7 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
       else if (carryX < 0) player.x = p.x + p.w;
     }
   }
+  else if (player.onGround) player.rideVx = 0;
   player.standingPlatform = null;
 
   // Down + Jump drops through a one-way platform instead of jumping
@@ -293,13 +310,15 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
       player.scaleX = 1.24;
       player.scaleY = 0.78;
     }
+    player.low = wantsCrouch || player.slideTimer > 0;
     if (player.slideTimer > 0) {
       player.slideTimer = Math.max(0, player.slideTimer - dt);
       player.vx *= Math.pow(0.22, dt);
     } else {
       const speedMult = player.zoomiesTimer > 0 ? PHYSICS.ZOOMIES_MULT : 1;
       const targetVx = (wantsCrouch ? 0 : input.moveX) * PHYSICS.MAX_RUN_SPEED * speedMult +
-        (player.onGround ? 0 : events.airWind || 0);
+        (player.onGround ? 0 : events.airWind || 0) +
+        (player.rideTimer > 0 ? player.rideVx : 0);
       const accel = player.onGround
         ? Math.abs(targetVx) > 1
           ? PHYSICS.RUN_ACCEL
@@ -318,6 +337,14 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
     if (player.jumpBuffer > 0) {
       if (player.coyoteTimer > 0 || player.onGround) {
         player.vy = PHYSICS.JUMP_VEL;
+        // Jump the way the ride is going and its speed comes with him. It never holds him back.
+        // A slide hands its speed to the jump, the same way a moving ride does.
+        const spare = Math.abs(player.vx) - PHYSICS.MAX_RUN_SPEED;
+        if (player.slideTimer > 0 && spare > 0) player.rideVx = Math.sign(player.vx) * spare;
+        if (player.rideVx && player.rideVx * input.moveX >= 0) {
+          player.rideTimer = PHYSICS.RIDE_KEEP;
+          player.vx += player.rideVx;
+        }
         player.onGround = false;
         player.coyoteTimer = 0;
         player.jumpBuffer = 0;
@@ -395,7 +422,7 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
         player.vy = 0;
         player.onGround = true;
         player.standingPlatform = p;
-        pressPlatform(p);
+        pressPlatform(p, player);
       }
       continue;
     }
@@ -406,7 +433,7 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
         player.vy = 0;
         player.onGround = true;
         player.standingPlatform = p;
-        pressPlatform(p);
+        pressPlatform(p, player);
       } else if (player.vy < 0) {
         const leftOverlap = player.x + player.w - p.x;
         const rightOverlap = p.x + p.w - player.x;
@@ -424,7 +451,19 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
 
   if (player.onGround && player.standingPlatform?.spring) {
     const spring = player.standingPlatform;
-    player.vy = -spring.spring;
+    // A bough bends further towards its tip, and throws harder from there.
+    const out = spring.bow ? Math.max(0, Math.min(1, ((player.x + player.w * 0.5 - spring.x) / spring.w - (spring.bow.dir > 0 ? 0 : 1)) * spring.bow.dir)) : 0;
+    // A sagging awning: the first bounce only tips the water out.
+    if (spring.holds) {
+      spring.spring = spring.dumped ? spring.holds.dry : spring.holds.wet;
+      spring.dumped = true;
+    }
+    player.vy = -(spring.bow ? spring.bow.near + (spring.bow.far - spring.bow.near) * out : spring.spring);
+    const along = (spring.dx || 0) / dt;
+    if (along && along * input.moveX > 0) {
+      player.rideVx = along;
+      player.rideTimer = PHYSICS.RIDE_KEEP;
+    }
     player.onGround = false;
     player.springing = true;
     player.coyoteTimer = 0;

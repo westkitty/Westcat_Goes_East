@@ -5,7 +5,7 @@
  */
 const CELL = 64;
 const COLS = 4;
-const [BLINK, BLINK_TAIL, NAP] = [16, 17, 18];
+const [BLINK, BLINK_TAIL, NAP, LOAF] = [16, 17, 18, 19];
 const hold = (cell, n) => Array(n).fill(cell);
 const still = (...cells) => ({ cells, fps: 1, loop: false });
 
@@ -15,6 +15,9 @@ export const SMUDGE_CLIPS = {
   idle_groom: { cells: [...hold(9, 3), ...hold(BLINK_TAIL, 5), ...hold(9, 3)], fps: 7, loop: true, breath: 1 },
   idle_stretch: { ...still(12), breath: 1 },
   sleep: { cells: [NAP], fps: 1, loop: true, breath: 1 },
+  loaf: { cells: [LOAF], fps: 1, loop: true, breath: 1 },
+  // To a cat, this is a compliment.
+  slow_blink: { cells: [...hold(8, 5), ...hold(BLINK, 7), ...hold(8, 9)], fps: 7, loop: true, breath: 1 },
   run: { cells: [0, 1, 2, 3, 4, 5, 6, 7], fps: 14, loop: true },
   walk: { cells: [0, 2, 7, 2], fps: 7, loop: true },
   push: { cells: [0, 2, 7, 2], fps: 6, loop: true },
@@ -124,5 +127,9 @@ export function prepareSmudge(img) {
     closeEyes(data.data);
     g.putImageData(data, ...spot(to));
   }
+  // The loaf: the nap, with the front paws put away and the edge closed behind them.
+  const loaf = g.getImageData(...spot(NAP), CELL, CELL);
+  for (let y = 56; y < CELL; y++) for (let x = 50; x < CELL; x++) loaf.data[(y * CELL + x) * 4 + 3] = 0;
+  g.putImageData(loaf, ...spot(LOAF));
   return out;
 }

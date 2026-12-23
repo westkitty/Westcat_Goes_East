@@ -7,6 +7,7 @@
  * - Single active music instance guarantee, boss offset save/restore, dialogue ducking, and blur pause.
  */
 
+import { startBed } from "./ambience.js";
 import { MUSIC_TRACKS, resolveTrackForTheme } from "./music_loops.js";
 
 export function createAudioEngine(getSettings) {
@@ -22,6 +23,11 @@ export function createAudioEngine(getSettings) {
   let currentStartOffset = 0;
   let fallbackAudio = null;
   let ducked = false;
+  let hushes = 0;
+  let softness = 1;
+  let bedGain = null;
+  let bedName = null;
+  let stopBed = null;
   let paused = false;
   let requestSeq = 0;
 
@@ -40,6 +46,9 @@ export function createAudioEngine(getSettings) {
       sfxGain = ctx.createGain();
       musicGain.connect(masterGain);
       sfxGain.connect(masterGain);
+      bedGain = ctx.createGain();
+      bedGain.gain.value = 0;
+      bedGain.connect(masterGain);
       masterGain.connect(ctx.destination);
 
       noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
@@ -57,12 +66,14 @@ export function createAudioEngine(getSettings) {
     if (!ctx || !masterGain || !musicGain || !sfxGain) return;
     const s = getSettings() || {};
     const master = s.muted ? 0 : Math.max(0, Math.min(1, s.volume ?? 0.65));
-    const mVol = Math.max(0, Math.min(1, s.musicVolume ?? 0.75)) * (ducked ? 0.28 : 1.0);
+    const mVol = Math.max(0, Math.min(1, s.musicVolume ?? 0.75)) * (ducked ? 0.28 : 1.0) * (hushes ? 0.1 : softness);
     const sVol = Math.max(0, Math.min(1, s.sfxVolume ?? 0.85));
     const now = ctx.currentTime;
     masterGain.gain.setTargetAtTime(master, now, 0.03);
     musicGain.gain.setTargetAtTime(mVol, now, 0.06);
     sfxGain.gain.setTargetAtTime(sVol, now, 0.02);
+    bedGain.gain.setTargetAtTime(sVol * (hushes ? 0.04 : ducked ? 0.6 : 1), now, 0.12);
+    musicGain.gain.setTargetAtTime(mVol, now, hushes || softness < 1 ? 0.25 : 0.06);
     if (fallbackAudio) {
       fallbackAudio.volume = master * mVol;
       fallbackAudio.muted = Boolean(s.muted);
@@ -269,15 +280,29 @@ export function createAudioEngine(getSettings) {
       ducked = Boolean(active);
       syncVolume();
     },
+    /** Everything rests for a moment. Overlapping rests end with the last one. */
     hush(seconds = 0.75) {
-      ducked = true;
+      hushes += 1;
       syncVolume();
-      if (typeof window !== "undefined") {
-        window.setTimeout(() => {
-          ducked = false;
-          syncVolume();
-        }, seconds * 1000);
-      }
+      setTimeout(() => {
+        hushes -= 1;
+        syncVolume();
+      }, seconds * 1000);
+    },
+    /** The music steps back for a big view, and returns afterwards. */
+    soften(amount = 1) {
+      const next = Math.round(amount * 20) / 20;
+      if (next === softness) return;
+      softness = next;
+      syncVolume();
+    },
+    /** What the place itself sounds like. Null for nothing. */
+    setBed(name) {
+      if (name === bedName) return;
+      if (name && !ensureContext()) return;
+      stopBed?.();
+      bedName = name;
+      stopBed = name ? startBed(ctx, name, bedGain) : null;
     },
     syncVolume,
     setBgmTheme,
@@ -295,8 +320,20 @@ export function createAudioEngine(getSettings) {
         playTone(150 - force * 60, 0.05 + force * 0.09, "sine", 0.05 + force * 0.12, 48);
         playNoise(0.03 + force * 0.05, 0.012 + force * 0.03, 500);
       },
-      step(n = 0) {
-        playNoise(0.025, 0.012, n % 2 ? 2600 : 2000);
+      step(n = 0, under = "stone") {
+        const vary = 0.94 + ((n * 7) % 5) * 0.03;
+        if (under === "wood") {
+          playTone(128 * vary * (n % 2 ? 1.12 : 1), 0.045, "sine", 0.045, 80);
+          playNoise(0.016, 0.007, 1500);
+        } else if (under === "metal") {
+          playTone(620 * vary * (n % 2 ? 1.1 : 1), 0.05, "triangle", 0.014, 480);
+          playNoise(0.014, 0.008, 3000);
+        } else if (under === "wet") playNoise(0.05, 0.013, 900 * vary);
+        else if (under === "soft") playNoise(0.035, 0.007, 700 * vary);
+        else playNoise(0.025, 0.012, (n % 2 ? 2600 : 2000) * vary);
+      },
+      sigh() {
+        playNoise(0.1, 0.02, 700);
       },
       skid() {
         playNoise(0.09, 0.025, 1500);

@@ -86,10 +86,18 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
   ctx.translate(Math.round(x), Math.round(y));
   if (o.rotation) ctx.rotate(o.rotation);
   ctx.scale((o.flip ? -1 : 1) * (o.scaleX ?? 1), o.scaleY ?? 1);
-  ctx.drawImage(sheet, sx, sy, 64, 64, -ax, -ay - swell - hitch, 64, 64 + swell);
+  const lag = Math.round(o.tail || 0);
+  if (lag && TAILED.has(clipName) && !hitch) {
+    // The tail arrives a little after the rest of him. Whole pixels, column by column.
+    ctx.drawImage(sheet, sx, sy + 46, 64, 18, -ax, 46 - ay, 64, 18);
+    ctx.drawImage(sheet, sx + 20, sy, 44, 46, 20 - ax, -ay, 44, 46);
+    for (let c = 0; c < 20; c += 2) ctx.drawImage(sheet, sx + c, sy, 2, 46, c - ax, -ay + Math.round((lag * (20 - c)) / 18), 2, 46);
+  } else ctx.drawImage(sheet, sx, sy, 64, 64, -ax, -ay - swell - hitch, 64, 64 + swell);
   ctx.restore();
   return true;
 }
+
+const TAILED = new Set(["run", "walk", "dash", "jump", "fall", "push", "wall_jump"]);
 
 const IDLE_TURNS = [
   [2.2, "idle"], [3.6, "idle_groom"], [5.2, "sit"],
@@ -116,14 +124,35 @@ export function smudgeClip(p, input, mood) {
   if (mood.land > 0 && speed < 60) return { name: "land" };
   if (speed > 105) return { name: "run" };
   if (speed > 14) return { name: "walk" };
+  // Still, but it's blowing: low, ears down, waiting it out.
+  if (mood.windy) return { name: "sneak" };
+  if (mood.still > 1.2 && mood.friend) return { name: "slow_blink" };
+  if (mood.still > 20) return { name: "loaf" };
   if (mood.still > 7) return { name: "sleep" };
   for (const [until, name] of IDLE_TURNS) if (mood.still < until) return { name };
   return { name: "sit" };
 }
 
-export const newMood = () => ({ clip: "idle", t: 0, cell: undefined, skid: 0, land: 0, wallJump: 0, still: 0, show: null, wasOnWall: 0 });
+export const newMood = () => ({ clip: "idle", t: 0, cell: undefined, skid: 0, land: 0, wallJump: 0, still: 0, show: null, wasOnWall: 0, tail: 0, shake: 0, tilt: 0, windy: false, friend: false, lastVy: 0, bonk: false });
 
 export function stepMood(mood, p, input, dt) {
+  // Rising, it drags below him; falling, it floats above; running, it bobs a beat late.
+  const pull = p.onGround ? (Math.abs(p.vx) > 95 ? Math.sin(mood.t * 22 - 1.1) * 1.6 : 0) : Math.max(-4, Math.min(4, -p.vy * 0.013));
+  mood.tail += (pull - mood.tail) * Math.min(1, dt * 13);
+  // Head met ceiling. He'll be shaking that off when he lands.
+  if (!p.onGround && mood.lastVy < -110 && p.vy >= 0 && p.vy < 30) mood.bonk = true;
+  if (p.onGround && mood.bonk) {
+    mood.bonk = false;
+    mood.shake = 0.42;
+  }
+  mood.lastVy = p.vy;
+  mood.shake = Math.max(0, mood.shake - dt);
+  // Paws half over nothing: he has second thoughts, briefly.
+  const s = p.onGround && Math.abs(p.vx) < 12 ? p.standingPlatform : null;
+  const mid = p.x + p.w / 2;
+  const over = s ? (mid > s.x + s.w - 3 ? 1 : mid < s.x + 3 ? -1 : 0) : 0;
+  mood.edge = over ? (mood.edge || 0) + dt : 0;
+  mood.tilt = over && mood.edge < 1.1 ? Math.sin(mood.edge * 19) * 0.09 * (1 - mood.edge / 1.1) : 0;
   for (const k of ["skid", "land", "wallJump"]) mood[k] = Math.max(0, mood[k] - dt);
   if (mood.wasOnWall && p.wallDir === 0 && p.vy < -120) mood.wallJump = 0.28;
   mood.wasOnWall = p.onGround ? 0 : p.wallDir;

@@ -356,7 +356,7 @@ export function drawHud(ctx, state) {
 
 const FACES = { presenter: "spark_emp1", junior: "spark_emp2_vest", elder: "spark_emp3_tweed", colleague: "spark_emp4_bob" };
 
-function drawCoworker(ctx, art, a, t) {
+export function drawCoworker(ctx, art, a, t) {
   const img = art.images?.[FACES[a.id]];
   if (!img) return;
   const beat = t * 15 + a.x * 0.02;

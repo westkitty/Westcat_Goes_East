@@ -3,6 +3,7 @@
  * Finished art is used where there is any; the rest is drawn here in the same pixels.
  * Nothing in this file changes the rules.
  */
+import { drawParcelThing, drawRoomPiece } from "./room_art.js";
 import { drawBark, drawBranch, growth } from "./bark.js";
 import { drawRock, rockArt, rockTone } from "./rock.js";
 import { platformDip } from "./feel.js";
@@ -231,7 +232,43 @@ function looseThing(ctx, p, x, y, t, level) {
 
 const CLOTHS = [["#d9415d", "#ff7d8c", "#982741"], ["#2f8f86", "#62c4b4", "#1c5f5c"], ["#e0912f", "#ffc266", "#9c5b16"]];
 
+/** Our own office wallpaper over our own panelling. */
+function plaster(ctx, art, p, x, y) {
+  const paper = art?.spark_office_wall;
+  const panel = art?.spark_office_tiles;
+  if (!paper || !panel) return false;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, p.w, p.h);
+  ctx.clip();
+  for (let dy = Math.max(0, Math.floor(-y / 32) * 32); dy < p.h && y + dy < 400; dy += 32) for (let dx = Math.max(0, Math.floor(-x / 32) * 32); dx < p.w && x + dx < 700; dx += 32) {
+    ctx.drawImage(p.h - dy <= 64 ? panel : paper, x + dx, y + dy);
+  }
+  ctx.fillStyle = "rgba(52, 40, 58, 0.5)";
+  ctx.fillRect(x, y, p.w, p.h);
+  ctx.restore();
+  box(ctx, INK, x, y, p.w, 2);
+  box(ctx, INK, x, y + p.h - 3, p.w, 3);
+  box(ctx, INK, x, y, 2, p.h);
+  box(ctx, INK, x + p.w - 2, y, 2, p.h);
+  return true;
+}
+
 function awning(ctx, p, x, y, bounce, level) {
+  if (p.crank && p.open < 0.98) {
+    // Wound in: a roll of cloth on a bar, and plainly not something to land on.
+    const roll = 1 - p.open;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, Math.max(0.34, p.open));
+    awning(ctx, { ...p, crank: null }, 0, 0, 0, level);
+    ctx.restore();
+    if (roll > 0.35) {
+      box(ctx, INK, x, y, p.w, 10);
+      box(ctx, "#aab7bc", x + 2, y + 2, p.w - 4, 6);
+    }
+    return;
+  }
   const strain = Math.sin(Math.min(1, bounce) * Math.PI);
   const sag = strain * 10;
   const [base, light, dark] = CLOTHS[Math.floor(hash(p.x + 5) * 3)];
@@ -452,7 +489,7 @@ function jam(ctx, p, x, y, t) {
 
 /** A raft of river roots with one enormous maple leaf for a sail. It bellies out when it is moving. */
 function sail(ctx, p, x, y, t) {
-  const puff = p.glide?.freed ? 10 : 4 + Math.sin(t * 2) * 2;
+  const puff = p.glide?.freed || (p.blown && p.dx > 0) ? 10 : 4 + Math.sin(t * 2) * 2;
   const mid = x + p.w / 2 - 8;
   box(ctx, INK, mid - 3, y - 92, 8, 94);
   box(ctx, "#6e4b36", mid - 1, y - 91, 4, 92);
@@ -538,7 +575,18 @@ function trunk(ctx, art, p, x, y, vh) {
   }
 }
 
-function wood(ctx, p, x, y) {
+/** One of our painted planks, laid end to end. */
+function planks(ctx, art, p, x, y) {
+  const img = art?.spark_trestle_kit;
+  if (!img || p.h > 24) return false;
+  box(ctx, INK, x - 1, y - 1, p.w + 2, p.h + 2);
+  for (let i = 0; i < p.w; i += 65) ctx.drawImage(img, 0, 1, Math.min(65, p.w - i), 13, x + i, y, Math.min(65, p.w - i), p.h);
+  box(ctx, "#e2c79a", x, y, p.w, 2);
+  return true;
+}
+
+function wood(ctx, p, x, y, art) {
+  if (planks(ctx, art, p, x, y)) return;
   slab(ctx, x, y, p.w, Math.min(p.h, 400), ["#4b3225", "#9a6c47", "#d6a873"]);
   for (let i = 0; i * 34 < p.w - 20; i++) box(ctx, "#6e4b36", x + 10 + i * 34, y + 6 + (i % 2) * 4, 18, 2);
 }
@@ -616,7 +664,7 @@ function rock(ctx, p, x, y, level) {
   ctx.drawImage(canvas, Math.round(x) - pad, Math.round(y));
 }
 
-function wall(ctx, p, x, y, targeted, t, level) {
+function wall(ctx, p, x, y, targeted, t, level, art, vh = 360) {
   if (p.look === "ridge") drawRock(ctx, p, x, y, level);
   else if (p.look === "crystal") {
     box(ctx, INK, x, y, p.w, p.h);
@@ -636,8 +684,18 @@ function wall(ctx, p, x, y, targeted, t, level) {
     // Dead trees and snags: bare silver wood, broken off at the top.
     const lean = p.look === "snag" ? 5 : 0;
     poly(ctx, INK, [x - 6, y + p.h], [x + 1, y + 24], [x + 3 + lean, y + 6], [x + p.w * 0.35, y + 16], [x + p.w * 0.5, y - 2], [x + p.w * 0.7, y + 14], [x + p.w - 2, y + 2], [x + p.w + 1, y + 30], [x + p.w + 7, y + p.h]);
-    poly(ctx, "#8d8378", [x - 3, y + p.h], [x + 4, y + 25], [x + 6 + lean, y + 12], [x + p.w * 0.35, y + 20], [x + p.w * 0.5, y + 4], [x + p.w * 0.7, y + 19], [x + p.w - 4, y + 8], [x + p.w - 2, y + 30], [x + p.w + 4, y + p.h]);
-    for (let i = 0; i < 5; i++) box(ctx, i % 2 ? "#5e554d" : "#b8ada0", x + 8 + i * ((p.w - 14) / 5), y + 30 + hash(p.x + i) * 20, 3, p.h - 60);
+    const grey = [[x - 3, y + p.h], [x + 4, y + 25], [x + 6 + lean, y + 12], [x + p.w * 0.35, y + 20], [x + p.w * 0.5, y + 4], [x + p.w * 0.7, y + 19], [x + p.w - 4, y + 8], [x + p.w - 2, y + 30], [x + p.w + 4, y + p.h]];
+    poly(ctx, "#8d8378", ...grey);
+    // Real bark, gone silver.
+    ctx.save();
+    ctx.beginPath();
+    grey.forEach(([gx, gy], i) => ctx[i ? "lineTo" : "moveTo"](gx, gy));
+    ctx.clip();
+    drawBark(ctx, art, x - 4, p.w + 10, Math.max(-8, y), Math.min(vh + 8, y + p.h), y);
+    ctx.fillStyle = "rgba(178, 170, 160, 0.5)";
+    ctx.fillRect(x - 4, y, p.w + 10, p.h);
+    ctx.restore();
+
     for (const [s, h] of [[-1, 0.34], [1, 0.52], [-1, 0.68]]) {
       const bx = s < 0 ? x + 4 : x + p.w - 4;
       line(ctx, INK, 7, [bx, y + p.h * h], [bx + s * 26, y + p.h * h - 16]);
@@ -693,14 +751,39 @@ function slabRide(ctx, p, x, y, t, level) {
 const STONE = ["#59645f", "#8d9a93", "#c6d0c4"];
 
 /** Returns true when it has drawn p. Everything else falls through to the plain ground. */
+function iron(ctx, p, x, y) {
+  box(ctx, INK, x, y - 1, p.w, 10);
+  box(ctx, "#5e6b74", x + 1, y, p.w - 2, 7);
+  box(ctx, "#a9b8bf", x + 1, y, p.w - 2, 2);
+  for (let i = 6; i < p.w - 4; i += 9) box(ctx, "#33404a", x + i, y + 3, 5, 3);
+  for (const k of [0, p.w - 3]) box(ctx, INK, x + k, y - 24, 3, 24);
+  box(ctx, INK, x, y - 26, p.w, 3);
+}
+function beamPost(ctx, p, x, y, vh) {
+  const top = Math.max(-20, y);
+  const bottom = Math.min(vh + 20, y + p.h);
+  if (bottom <= top) return;
+  box(ctx, INK, x, top, p.w, bottom - top);
+  box(ctx, "#6d5038", x + 2, top, p.w - 4, bottom - top);
+  box(ctx, "#96744f", x + 2, top, 4, bottom - top);
+  box(ctx, "#4c3627", x + p.w - 7, top, 4, bottom - top);
+  for (let d = Math.ceil((top - y) / 80) * 80; d < bottom - y; d += 80) {
+    box(ctx, "#2f2520", x, y + d, p.w, 7);
+    box(ctx, "#8c8f92", x + 5, y + d + 2, 3, 3);
+    box(ctx, "#8c8f92", x + p.w - 9, y + d + 2, 3, 3);
+  }
+}
+
 export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
   const { level, feel } = state;
+  if (p.push && drawParcelThing(ctx, p, x, y)) return true;
   if (p.push) return looseThing(ctx, p, x, y, t, level), true;
   if (p.feather) return p.feather.stuck || p.feather.t !== undefined ? (feather(ctx, p, x, y, t, art), true) : true;
-  if (p.wall) return p.hidden || wall(ctx, p, x, y, targeted, t, level), true;
+  if (p.wall) return p.hidden || wall(ctx, p, x, y, targeted, t, level, art, vh), true;
   if (p.hidden) return true;
   const last = state.bounces?.get(p);
   const bounce = last === undefined ? 1 : (state.elapsed - last) / 0.3;
+  if (drawRoomPiece(ctx, art, state, p, x, y + (p.oneWay && !p.glide ? platformDip(feel, p) : 0), t)) return true;
   if (p.look === "juniper") return juniper(ctx, p, x, y, bounce), true;
   if (p.look === "bus") return bus(ctx, p, x, y, bounce, t), true;
   if (p.look === "awning") return awning(ctx, p, x, y, bounce, level), true;
@@ -709,6 +792,9 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
   if (p.log || p.look === "rider" || p.look === "keylog") return log(ctx, p, x, y, t), true;
   y += p.oneWay ? platformDip(feel, p) : 0;
   switch (p.look) {
+    case "wall": return plaster(ctx, art, p, x, y) || (box(ctx, INK, x, y, p.w, p.h), box(ctx, "#5e6f7d", x + 2, y + 2, p.w - 4, p.h - 4), box(ctx, "#8497a5", x + 2, y + 2, p.w - 4, 3), box(ctx, "#4a5966", x + 2, y + p.h - 8, p.w - 4, 6)), true;
+    case "iron": return iron(ctx, p, x, y), true;
+    case "timber": return p.h > 40 ? beamPost(ctx, p, x, y, vh) : planks(ctx, art, p, x, y) || (slab(ctx, x, y, p.w, p.h, TIMBER), box(ctx, "#2f2520", x + 6, y + 6, 4, 4), box(ctx, "#2f2520", x + p.w - 10, y + 6, 4, 4)), true;
     case "desk": return desk(ctx, p, x, y), true;
     case "cabinet": return cabinet(ctx, p, x, y), true;
     case "table": return table(ctx, p, x, y, level), true;
@@ -729,7 +815,7 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
     case "canopy": return canopy(ctx, p, x, y, level), true;
     case "limb": case "flex": case "amber": case "bough": case "deadfall": return (p.kind !== "branch" && ["limb", "bough"].includes(p.look) ? drawBranch(ctx, art, p, x, y, t, growth(p, level)) : limb(ctx, p, x, y, t)), true;
     case "trunk": return trunk(ctx, art, p, x, y, vh), true;
-    case "wood": return p.kind === "branch" ? limb(ctx, p, x, y, t, false) : wood(ctx, p, x, y), true;
+    case "wood": return p.kind === "branch" ? limb(ctx, p, x, y, t, false) : wood(ctx, p, x, y, art), true;
     case "deck": return deck(ctx, p, x, y, level), true;
     case "pier": return pier(ctx, p, x, y, vh), true;
     case "post": return slab(ctx, x, y, p.w, p.h, TIMBER), box(ctx, "#3c2a20", x + 5, y + 6, p.w - 10, 3), true;

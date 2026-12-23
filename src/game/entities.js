@@ -87,6 +87,48 @@ export function spawnFloatingText(popups, x, y, text, color = "#ffe047") {
   popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
 }
 
+/** What the weather does to a paper bat. */
+function windOver(world, x, elapsed) {
+  const z = (world.windZones || []).find((w) => x >= w.from && x < w.to);
+  if (!z) return 0;
+  if (!z.cycle) return z.force;
+  return (elapsed + (z.cycle.phase || 0)) % (z.cycle.blow + z.cycle.calm) < z.cycle.blow ? z.force : 0;
+}
+
+/** A frog who takes the logs to work: rides one, hops to the next, and his landing dips it. */
+function stepCommuter(e, world, dt) {
+  const log = (i) => world.platforms.find((p) => p.id === e.rides[i % e.rides.length]);
+  const seat = (p) => ({ x: p.x + p.w * (e.seat ?? 0.7) - e.w / 2, y: p.y - e.h });
+  e.at ??= 0;
+  if (e.hop === undefined) {
+    const p = log(e.at);
+    Object.assign(e, seat(p), { onGround: true, vy: 0 });
+    e.jumpTimer = (e.jumpTimer ?? 1.2) - dt;
+    const next = log(e.at + 1);
+    // Only when the next one is close enough to make it.
+    if (e.jumpTimer <= 0 && Math.abs(next.x + next.w / 2 - e.x) < 260) {
+      e.hop = 0;
+      e.fromX = e.x;
+      e.fromY = e.y;
+      e.facing = next.x > e.x ? 1 : -1;
+    }
+    return;
+  }
+  e.hop += dt / 0.62;
+  const to = log(e.at + 1);
+  const s = seat(to);
+  const t = Math.min(1, e.hop);
+  e.onGround = false;
+  e.vy = t < 0.5 ? -200 : 200;
+  e.x = e.fromX + (s.x - e.fromX) * t;
+  e.y = e.fromY + (s.y - e.fromY) * t - Math.sin(t * Math.PI) * 62;
+  if (t < 1) return;
+  e.at += 1;
+  e.hop = undefined;
+  e.jumpTimer = 1.5;
+  to.frogged = 1.1;
+}
+
 export function updateEnemies(enemies, world, dt, elapsed) {
   for (const e of enemies) {
     if (!e.alive) continue;
@@ -104,7 +146,7 @@ export function updateEnemies(enemies, world, dt, elapsed) {
       }
       e.facing = e.vx >= 0 ? 1 : -1;
     } else if (e.kind === "bat") {
-      e.x += (e.vx || -64) * dt;
+      e.x += ((e.vx || -64) + (e.blown ? windOver(world, e.x, elapsed) * 0.5 : 0)) * dt;
       if (e.x <= e.minX) {
         e.x = e.minX;
         e.vx = Math.abs(e.vx || 64);
@@ -114,6 +156,8 @@ export function updateEnemies(enemies, world, dt, elapsed) {
       }
       e.y = (e.baseY ?? e.y) + Math.sin(elapsed * 3.4 + (e.phase || 0)) * (e.ampY || 16);
       e.facing = e.vx >= 0 ? 1 : -1;
+    } else if (e.rides) {
+      stepCommuter(e, world, dt);
     } else if (e.kind === "frog") {
       e.jumpTimer = (e.jumpTimer ?? 1.2) - dt;
       if (e.onGround && e.jumpTimer <= 0) {

@@ -13,12 +13,14 @@ import { renderBiomeBackground, renderBiomeFront } from "./backgrounds.js";
 import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip } from "./feel.js";
 import { drawGround, drawLedge, isGreen } from "./ground.js";
 import { drawLocalBoss } from "./bosses.js";
-import { getCameraOffset } from "./camera.js";
+import { getCameraOffset, wideCorner } from "./camera.js";
 import { drawCast, hasCast } from "./cast.js";
 import { contactShadow, drawCompanions } from "./companions.js";
-import { drawFlags, drawHazards, drawLoose, drawMarks, drawOwl, drawPaper, drawProps, drawWater, drawWind, owlTarget } from "./dressing.js";
+import { drawFlags, drawHazards, drawLoose, drawMarks, drawOwl, drawPaper, drawProps, drawWater, drawWind, owlTarget, viewDressing } from "./dressing.js";
+import { drawGiants, drawHarbour, drawSceneLight, viewPieces } from "./set_pieces.js";
 import { drawExit, drawLadder, drawPickup, drawPiece } from "./pieces.js";
 import { prepareRocks } from "./rock.js";
+import { sceneIdFor } from "./scenery.js";
 import { resolvePlayerAnimation } from "./entities.js";
 import { BAY_PRINCIPALS } from "./epilogue.js";
 import { drawTownsperson } from "./townsfolk.js";
@@ -236,7 +238,27 @@ function findGroundYBelow(player, platforms) {
 
 let preparedFor = null;
 
+/** Same picture, more of it, when the camera has backed away. */
 export function renderGame(ctx, bundle, state, alpha) {
+  const z = state.view || 1;
+  if (z < 1.01) return paintGame(ctx, bundle, state, alpha, 1);
+  const { imageSmoothingEnabled } = ctx;
+  viewDressing(640 * z, 360 * z);
+  viewPieces(640 * z, 360 * z);
+  ctx.save();
+  ctx.scale(1 / z, 1 / z);
+  ctx.imageSmoothingEnabled = true;
+  try {
+    paintGame(ctx, bundle, state, alpha, z);
+  } finally {
+    ctx.restore();
+    ctx.imageSmoothingEnabled = imageSmoothingEnabled;
+    viewDressing(640, 360);
+    viewPieces(640, 360);
+  }
+}
+
+function paintGame(ctx, bundle, state, alpha, z) {
   const {
     level,
     player,
@@ -256,14 +278,15 @@ export function renderGame(ctx, bundle, state, alpha) {
     lowQuality,
   } = state;
 
-  const vw = camera.viewW;
-  const vh = camera.viewH;
+  const vw = camera.viewW * z;
+  const vh = camera.viewH * z;
   const { feel } = state;
-  const cam = getCameraOffset(camera, alpha);
+  const near = getCameraOffset(camera, alpha);
+  const cam = z > 1 ? wideCorner(near, player, level, z) : near;
 
   // 1. The painted scene
   renderBiomeBackground(ctx, bundle, level, cam, elapsed, vw, vh, {
-    lift: Math.max(0, level.height - vh),
+    lift: level.lift ?? Math.max(0, level.height - vh),
     highContrast: settings.highContrast,
     reducedMotion: settings.reducedMotion,
     lowQuality,
@@ -271,6 +294,9 @@ export function renderGame(ctx, bundle, state, alpha) {
   });
 
   const art = bundle.images;
+  const scene = sceneIdFor(level, Boolean(state.revealed));
+  if (scene === "trestle") drawGiants(ctx, art, cam, 192);
+  if (scene === "bay") drawHarbour(ctx, art, cam, elapsed, Boolean(settings.reducedMotion));
   if (preparedFor !== level) {
     preparedFor = level;
     prepareRocks(level);
@@ -350,7 +376,16 @@ export function renderGame(ctx, bundle, state, alpha) {
     else if (e.kind === "bat") frame = 4 + (Math.floor((e.animTime || 0) * 10) % 4);
     else if (e.kind === "frog") frame = 8 + (e.onGround ? Math.floor((e.animTime || 0) * 2) % 2 : 2);
 
-    if (e.kind !== "bat") {
+    if (e.paper) {
+      // A page of somebody's agenda, held on to for dear life.
+      ctx.fillStyle = "#1c1626";
+      ctx.fillRect(ex + 6, ey + 18, 18, 14);
+      ctx.fillStyle = "#fbf3df";
+      ctx.fillRect(ex + 7, ey + 19, 16, 12);
+      ctx.fillStyle = "#8b867b";
+      for (const d of [22, 25, 28]) ctx.fillRect(ex + 9, ey + d, 11, 1);
+    }
+    if (e.kind !== "bat" && (!e.rides || e.onGround)) {
       ctx.fillStyle = "rgba(8, 12, 24, 0.38)";
       ctx.fillRect(ex + 2, ey + e.h - 2, e.w - 4, 3);
     }
@@ -515,13 +550,14 @@ export function renderGame(ctx, bundle, state, alpha) {
     const lean = player.onGround ? player.vx * 0.0004 : 0;
     const shove = state.world?.pushing && player.onGround;
     if (animated) {
-      drawCast(ctx, "smudge", shove ? "push" : feel.mood.clip, shove ? elapsed : feel.mood.t, px + player.w * 0.5, py + player.h, {
+      drawCast(ctx, "smudge", shove ? "push" : feel.mood.clip, shove ? elapsed : feel.mood.t, px + player.w * 0.5 + (feel.mood.shake > 0 ? (Math.floor(feel.mood.shake * 24) % 2 ? 1 : -1) : 0), py + player.h, {
+        tail: settings.reducedMotion ? 0 : feel.mood.tail,
         cell: shove ? undefined : feel.mood.cell,
         flip: player.facing < 0,
         skin: settings.skin,
         scaleX: player.scaleX,
         scaleY: player.scaleY,
-        rotation: shove ? player.facing * 0.14 : lean,
+        rotation: shove ? player.facing * 0.14 : lean + (feel.mood.tilt || 0),
       });
     } else {
       bundle.drawAtlasFrame(ctx, "westcat_atlas", frame, drawX, drawY, 48, 48, {
@@ -536,10 +572,11 @@ export function renderGame(ctx, bundle, state, alpha) {
   }
 
   if (feel) drawPuffs(ctx, feel, cam);
+  if (!lowQuality && !settings.highContrast) drawSceneLight(ctx, scene);
 
   // Water and weather go over his paws, not under them
-  state.reflect = !lowQuality;
-  drawWater(ctx, state, cam, elapsed);
+  state.reflect = !lowQuality && z === 1;
+  drawWater(ctx, state, cam, elapsed, art);
   drawProps(ctx, art, state, cam, elapsed, true);
 
   // 12. Crisp Square Pixel Particles & Floating Popups
@@ -607,7 +644,8 @@ export function renderPlace(ctx, bundle, level, camX, t, cast) {
   const state = { level, elapsed: t, player: { x: -999, y: 0, w: 28, h: 30, vx: 0 }, settings: {}, revealed: false };
   renderBiomeBackground(ctx, bundle, level, cam, t, 640, 360, {});
   drawProps(ctx, bundle.images, state, cam, t, false);
-  for (const p of level.platforms) drawTiledPlatform(ctx, bundle, p, camX, 0, 1, state, null);
+  for (const p of level.platforms) drawTiledPlatform(ctx, bundle, { ...p, prevX: undefined, prevY: undefined }, camX, 0, 1, state, null);
+  for (const lad of level.ladders || []) drawLadder(ctx, lad, Math.round(lad.x - camX), lad.y, t);
   cast(cam);
   renderBiomeFront(ctx, bundle, level, cam, 640, 360);
 }

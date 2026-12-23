@@ -2,9 +2,9 @@
 import { section } from "./kit.js";
 
 export const BAY_SECTIONS = [
-  section({ index: 1, key: "bay", name: "Cowichan Bay", role: "Everybody loves Smudge", scene: "bay", bgOverride: "bg_bay", exit: "shore", goal: { x: 3752, w: 40 } }, [
+  section({ index: 1, key: "bay", name: "Cowichan Bay", role: "Everybody loves Smudge", scene: "bay", bgOverride: "bg_bay", exit: "shore", goal: { x: 5832, w: 40 } }, [
     ["The gate", 640, (r) => {
-      r.floor(0, 3840);
+      r.floor(0, 2560);
       r.cp("cp_bay_start", 64);
       r.s.totems.push({ x: 200, y: 224, w: 36, h: 80, label: "Cowichan Estuary Nature Centre" });
       r.ledge(440, 256, 144, { look: "table" });
@@ -27,7 +27,29 @@ export const BAY_SECTIONS = [
       r.crate(168, 64, 48);
       r.limb(300, 208, 128, { look: "flex", spring: 520 });
     }],
+    // The agenda, folded. It has never been so useful.
+    ["Paper boat", 640, (r) => {
+      r.floor(0, 96);
+      r.floor(544, 96);
+      r.gap(96, 448, 0, "still");
+      r.glide("paperboat", "paperboat", 104, 296, 104, [[432, 296]], 58, { glide: { wait: 0.6 } });
+      r.arc(200, 480, 246, 12, 6);
+    }],
+    // Over the top on the pier, or sit down and let the boat take him round.
+    ["Once around the harbour", 1440, (r) => {
+      r.floor(0, 160);
+      r.floor(1264, 176);
+      r.gap(160, 1104, 0, "still");
+      r.ledge(24, 248, 72, { look: "boardwalk" });
+      r.ledge(104, 200, 72, { look: "boardwalk" });
+      r.ledge(192, 152, 1040, { look: "boardwalk" });
+      r.bench(700, 56, 152);
+      r.glide("fishboat", "fishboat", 168, 292, 124, [[1132, 292], [168, 292]], 38, { glide: { wait: 1.2, stop: 3, loop: true } });
+      r.mark("gullfollow", 0, 0, { by: "fishboat" });
+      r.fish([400, 122], [560, 122], [900, 122], [1060, 122]);
+    }],
     ["Pier end", 640, (r) => {
+      r.floor(0, 1280);
       r.ledge(80, 208, 128, { look: "boardwalk" });
       r.ledge(368, 208, 128, { look: "boardwalk" });
       r.bench(24);

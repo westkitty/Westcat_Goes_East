@@ -57,7 +57,7 @@ export function getNextObjective(level, section) {
   }
   if (section.boss) return "Get past the boss to continue.";
   if (section.resonator && !section.resonator.activated) {
-    return "Awaken the Ancient Resonator with Yowl-Wave (X) to materialize the Astral Bridges.";
+    return "Something old is humming. Touch it, or yowl at it, and see.";
   }
   const relic = (section.collectibles || []).find((c) => c.kind === "relic" && !c.collected);
   if (relic) {
@@ -100,7 +100,7 @@ export function buildJournalViewModel(levels, journal, currentLevelIndex = 0, cu
     currentPlace: curLevel && curSection ? `${curLevel.id}-${curSection.index} · ${curSection.name}` : "Duncan, BC",
     lastLandmark: j.lastLandmark || (curSection ? curSection.name : "Charles Hoey Park"),
     nextObjective: getNextObjective(curLevel, curSection),
-    fairySummary: `Fairies: ${foundActive}/${activeFairyIds.size} found · ${fairies?.banked || 0} banked`,
+    fairySummary: `${foundActive} of ${activeFairyIds.size} found · ${fairies?.banked || 0} ready to catch you`,
     legs,
   };
 }

@@ -33,6 +33,14 @@ export function reactToWorld(state, events, audio, vibrate) {
       case "knock": sfx.thud(0.35); spray(e, WOOD, 4, 70); break;
       case "placed": moment(e, 0.3, 0.06); sfx.thud(1); shake(4, 0.2); vibrate(25); spray(e, WOOD, 16, 140); ring(e, "#ffd447", 200); break;
       case "lock": sfx.warn(); break;
+      case "burst":
+        sfx.smash();
+        shake(5, 0.22);
+        vibrate(20);
+        for (const d of [-30, 0, 30]) spray({ x: e.x, y: e.y + d }, e.look === "papers" ? PAPER : WOOD, 12, 190);
+        break;
+      case "tidied": sfx.clink(4); break;
+      case "breath": sfx.gust(); sfx.whoosh(0.8); spray(e, "#f4fbff", 14, 170); break;
       case "crack": sfx.thud(0.9); shake(4, 0.2); spray(e, WOOD, 10, 160); break;
       case "smash":
         sfx.smash();

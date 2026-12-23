@@ -3,6 +3,7 @@
  * An honest cut: it is a flight, not a map. Nothing here can be failed.
  */
 import { drawCast } from "./cast.js";
+import { isDown, limbState, messMade, trestlePath } from "./left_behind.js";
 import { box, poly } from "./pieces.js";
 
 export const FLIGHT_SECONDS = 15;
@@ -15,34 +16,78 @@ const PLACES = [
 ];
 const SPAN = 215; // pixels a second underneath
 
-export const createFlight = (graffiti = false) => ({ t: 0, graffiti });
+/** What he will see is what he did. Nothing here is a score, and nothing is explained. */
+export function createFlight(campaign = {}) {
+  const left = campaign.left || {};
+  const known = Object.keys(left).length > 0;
+  return {
+    t: 0,
+    graffiti: Boolean(campaign.graffitiTagged),
+    trestle: trestlePath(left),
+    otter: left.otter || (known ? null : "passed"),
+    mess: messMade(left),
+    // Top of the tree to the bottom, each limb exactly as he left it.
+    limbs: [["trees4", "e5"], ["trees4", "e4"], ["trees4", "e3"], ["trees4", "e2"], ["trees4", "e1"], ["trees2", "high"], ["trees2", "low"], ["trees2", "choice"], ["trees2", "bridge"], ["trees1", "first"]]
+      .map(([key, id]) => ({ down: isDown(left, key, id), how: limbState(left, key, id) })),
+  };
+}
 export const stepFlight = (f, dt) => (f.t += dt) >= FLIGHT_SECONDS;
 
-function yourMark(ctx, name, x, y, t, graffiti) {
+function yourMark(ctx, name, x, y, t, f) {
   if (name === "trestle") {
-    // Four tiny people, still coming.
+    // Four tiny people, still coming, by whichever floor he took.
+    const low = f.trestle === "low";
+    const top = y - (low ? 62 : 137);
+    const x0 = x - (low ? 66 : 0);
+    if (low) box(ctx, INK, x0 - 8, top + 10, 70, 5), box(ctx, "#9a6c47", x0 - 7, top + 11, 68, 3);
     ["#46546b", "#8a5a34", "#5a6b52", "#7b4b57"].forEach((c, i) => {
       const hop = Math.abs(Math.sin(t * 9 + i)) * 2;
-      box(ctx, INK, x + i * 13 - 1, y - 53 - hop, 7, 12);
-      box(ctx, "#eec39a", x + i * 13, y - 52 - hop, 5, 4);
-      box(ctx, c, x + i * 13, y - 48 - hop, 5, 6);
+      box(ctx, INK, x0 + i * 13 - 1, top - 1 - hop, 7, 12);
+      box(ctx, "#eec39a", x0 + i * 13, top - hop, 5, 4);
+      box(ctx, c, x0 + i * 13, top + 4 - hop, 5, 6);
     });
   } else if (name === "cedar") {
     box(ctx, INK, x, y - 190, 34, 200);
     box(ctx, "#6e4b36", x + 2, y - 190, 30, 200);
-    for (const [dx, dy, s, broken] of [[34, -160, 1, 1], [-44, -128, 1, 0], [34, -96, 1, 1], [-44, -62, 1, 1]]) {
-      box(ctx, INK, x + dx, y + dy, 46, 9);
-      box(ctx, broken ? "#edcf9c" : "#6c9c48", x + dx + 1, y + dy + 1, 44, 6);
-    }
+    f.limbs.forEach((limb, i) => {
+      const right = i % 2 === 0;
+      const dy = -178 + i * 18;
+      const lx = x + (right ? 34 : -46);
+      if (!limb.down) {
+        box(ctx, INK, lx, y + dy, 46, 8);
+        box(ctx, "#6c9c48", lx + 1, y + dy + 1, 44, 5);
+        return;
+      }
+      // The pale stump, and the limb itself hanging or lying where it fell.
+      box(ctx, INK, x + (right ? 34 : -9), y + dy, 10, 8);
+      box(ctx, "#edcf9c", x + (right ? 35 : -8), y + dy + 1, 8, 5);
+      ctx.save();
+      ctx.translate(x + (right ? 48 : -14), y + dy + 13);
+      ctx.rotate((right ? 1 : -1) * (limb.how === "left" ? 0.75 : 0.4));
+      box(ctx, INK, right ? 0 : -40, -4, 40, 8);
+      box(ctx, "#edcf9c", right ? 1 : -39, -3, 38, 5);
+      ctx.restore();
+    });
   } else if (name === "river") {
     box(ctx, "#2f7f96", x - 260, y - 8, 620, 30);
     for (let i = 0; i < 14; i++) box(ctx, "#cdeff5", x - 250 + ((i * 47 + t * 40) % 600), y - 4 + (i % 4) * 5, 16, 1);
     box(ctx, INK, x - 40, y - 12, 118, 11);
     box(ctx, "#cf9f66", x - 39, y - 11, 116, 9);
-    box(ctx, "#8a5a34", x + 130, y - 18, 14, 14); // someone in red briefs, waving
-    box(ctx, "#d9303c", x + 130, y - 8, 14, 5);
-    box(ctx, "#7a3f9c", x + 146, y - 22 + Math.sin(t * 8) * 3, 5, 10);
-  } else if (graffiti) {
+    if (f.otter) {
+      // Someone in red briefs. He waves at friends. Anyone who bonked him gets a pointed look, from sitting down.
+      const sat = f.otter === "beaten" ? 9 : 0;
+      const ox = x + 126;
+      const oy = y - 36 + sat;
+      box(ctx, INK, ox - 1, oy - 1, 22, 32 - sat);
+      box(ctx, "#8a5a34", ox, oy, 20, 30 - sat);
+      box(ctx, "#d6a873", ox + 6, oy + 7, 9, 8);
+      box(ctx, INK, ox + 5, oy + 4, 2, 2);
+      box(ctx, INK, ox + 13, oy + 4, 2, 2);
+      box(ctx, "#d9303c", ox, oy + 18, 20, 7);
+      box(ctx, "#8a5a34", ox + 20, oy + (sat ? 14 : 2 + Math.sin(t * 8) * 5), 9, 5);
+      if (sat) for (let i = 0; i < 3; i++) box(ctx, "#ffd447", ox + 9 + Math.cos(t * 4 + i * 2.1) * 16, oy - 6 + Math.sin(t * 4 + i * 2.1) * 4, 4, 4);
+    }
+  } else if (f.graffiti) {
     box(ctx, INK, x - 30, y - 66, 126, 58);
     box(ctx, "#ff4fa0", x - 28, y - 64, 122, 54);
     box(ctx, "#ffb0d4", x - 28, y - 64, 122, 5);
@@ -51,6 +96,16 @@ function yourMark(ctx, name, x, y, t, graffiti) {
     ctx.textAlign = "center";
     ctx.fillText("GET", x + 33, y - 42);
     ctx.fillText("SMUDGED", x + 33, y - 22);
+  } else {
+    // A perfectly clean wall.
+    box(ctx, INK, x - 30, y - 66, 126, 58);
+    box(ctx, "#9a5a4a", x - 28, y - 64, 122, 54);
+    for (let r = 0; r < 6; r++) for (let i = 0; i < 8; i++) box(ctx, "#b06f5c", x - 27 + i * 15 + (r % 2) * 6, y - 63 + r * 9, 13, 7);
+  }
+  if (name === "duncan") for (let i = 0; i < Math.min(12, Math.ceil(f.mess / 3)); i++) {
+    // Everything he knocked off a table, one piece in three.
+    box(ctx, INK, x + 108 + (i % 6) * 9, y - 12 - Math.floor(i / 6) * 7 - (i % 2) * 2, 7, 6);
+    box(ctx, ["#d9785f", "#4f8fa8", "#efe3bd"][i % 3], x + 109 + (i % 6) * 9, y - 11 - Math.floor(i / 6) * 7 - (i % 2) * 2, 5, 4);
   }
 }
 
@@ -97,7 +152,7 @@ export function drawFlight(ctx, bundle, f, reducedMotion) {
     const w = 700;
     const h = Math.min(230, (img.height / img.width) * w);
     ctx.drawImage(softPlace(p.name, img, w, h), Math.round(x), p.base - h + 26);
-    if (x > -520 && x < 420) yourMark(ctx, p.name, x + 330, p.base, t, f.graffiti);
+    if (x > -520 && x < 420) yourMark(ctx, p.name, x + 330, p.base, t, f);
   }
   const g = ctx.createLinearGradient(0, 210, 0, 360);
   g.addColorStop(0, "rgba(214, 230, 236, 0)");

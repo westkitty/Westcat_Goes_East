@@ -3,7 +3,7 @@
 A zero-build-step 2D HTML5 Canvas platformer built by **Stinky Weasel Productions** (Andrew Dolby), starring **Smudge** (West Cat) on a 6-level campaign + Cowichan Bay Epilogue across **Duncan, British Columbia** and the **Cowichan Valley**.
 
 ## Features
-- **Native `640×360` Modern Pixel-Art Pipeline**: Integer-scaled `640×360` Canvas2D rendering (`imageSmoothingEnabled = false`, `image-rendering: pixelated`) with 57 SHA-256 verified assets (`assets/manifest.json`).
+- **Native `640×360` Modern Pixel-Art Pipeline**: Integer-scaled `640×360` Canvas2D rendering (`imageSmoothingEnabled = false`, `image-rendering: pixelated`) with 271 SHA-256 verified assets (`assets/manifest.json`); pictures load level by level, and the ones the game never draws are not downloaded.
 - **Bespoke Boardroom Title Screen & Cutaway Player**: Low boardroom composition matching `start.mp4` frame 1, custom stepped `WEST CAT GOES EAST` wordmark with eastbound arrow, single-gesture audio unlock, inline MP4 playback with timed-still fallback, and fresh-input Skip guard.
 - **6-Level Campaign + Cowichan Bay Epilogue**:
   1. *1. Business Business* (Playable boardroom/office departure, `fairy_business_business`, exits to `after_L1.mp4`)
@@ -14,6 +14,8 @@ A zero-build-step 2D HTML5 Canvas platformer built by **Stinky Weasel Production
   6. *6. The Owl* (3 continuous rounds: Mount Tzouhalem → Mount Prevost `prevost.mp4` Timbit catch → Cowichan Estuary *Timbit Discovers Timbits* & Owl walkaway; `fairy_tzouhalem_ridge`)
   - *Epilogue · Cowichan Bay* (Safe free-roam waterfront, 8 principal callbacks, stranded Dexter & Ember `"Dude, what the fuck?"` stinger, Credits, safe waterfront return)
 - **Approved Round II Soundtrack**: 8 seamless looped MP3s (`assets/music/`) with audited `loopStart`/`loopEnd` boundaries and boss offset save/restore.
+- **Places with a sound**: seven quiet ambience beds made in code (`src/engine/ambience.js`), at least 12 dB under the music. Nothing depends on hearing them.
+- **It remembers**: broken limbs, bosses passed or beaten, which floor of the trestle he took and the mess he made are saved, and shown again in the flight and by the people at the Bay (`src/game/left_behind.js`).
 - **9 HP & Atomic Fairy Rescue**: Full 9 HP, 6 active Fairy encounters + legacy `fairy_ccc_plaza` migration, uncapped stacking, zero-Fairy checkpoint retry, and write-isolated Practice/Extras.
 
 ## Local Launch & Validation
@@ -25,7 +27,7 @@ python3 -m http.server --bind 127.0.0.1 8000
 python3 tools/verify_intake.py
 python3 tools/build_manifest.py --verify
 python3 -m unittest discover -s tests -v
-node --test tests/*.mjs
+node --test tests/*.mjs   # 327 checks: every lantern is finished by a scripted player, by one who is 0.4 s late, and with every limb already down
 node --check app.js
 git diff --check
 ```

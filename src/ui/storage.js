@@ -5,6 +5,7 @@
  */
 
 import { createEmptyFairies, normalizeFairies } from "../game/fairies.js";
+import { normalizeLeft } from "../game/left_behind.js";
 import { createEmptyJournal, normalizeJournal } from "../game/journal.js";
 
 export const STORAGE_KEY = "westcat_goes_east_save_v1";
@@ -22,6 +23,7 @@ export const DEFAULT_CAMPAIGN = {
   stingerSeen: false,
   creditsReached: false,
   tzouhalemCamera: null,
+  left: {},
 };
 
 export const DEFAULT_SAVE = {
@@ -34,7 +36,10 @@ export const DEFAULT_SAVE = {
     muted: false,
     vibration: true,
     autoRun: false,
-    assistMode: false,
+    freeFalls: false,
+    softWind: false,
+    longSafety: false,
+    gameSpeed: 1,
     highContrast: false,
     reducedMotion: false,
     captionSize: "medium",
@@ -88,7 +93,17 @@ function mergeCampaign(rawCampaign, parsedProgress) {
     stingerSeen: Boolean(c.stingerSeen),
     creditsReached: Boolean(c.creditsReached),
     tzouhalemCamera: c.tzouhalemCamera && typeof c.tzouhalemCamera === "object" ? { ...c.tzouhalemCamera } : null,
+    left: normalizeLeft(c.left),
   };
+}
+
+/** The old single Assist Mode switch did three jobs; whoever had it on keeps all three. */
+function mergeSettings(raw) {
+  const { assistMode, ...rest } = raw && typeof raw === "object" ? raw : {};
+  const s = { ...DEFAULT_SAVE.settings, ...(assistMode ? { freeFalls: true, softWind: true, longSafety: true } : {}), ...rest };
+  s.gameSpeed = [1, 0.85, 0.7].includes(Number(s.gameSpeed)) ? Number(s.gameSpeed) : 1;
+  s.keybinds = s.keybinds && typeof s.keybinds === "object" ? { ...s.keybinds } : {};
+  return s;
 }
 
 function mergeSaveData(parsed) {
@@ -106,11 +121,7 @@ function mergeSaveData(parsed) {
 
   return {
     schemaVersion: 2,
-    settings: {
-      ...DEFAULT_SAVE.settings,
-      ...(parsed.settings || {}),
-      keybinds: parsed.settings?.keybinds && typeof parsed.settings.keybinds === "object" ? { ...parsed.settings.keybinds } : {},
-    },
+    settings: mergeSettings(parsed.settings),
     progress: {
       ...DEFAULT_SAVE.progress,
       ...(parsed.progress || {}),

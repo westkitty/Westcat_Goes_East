@@ -6,12 +6,16 @@ import { drawBark } from "./bark.js";
 import { drawCast } from "./cast.js";
 import { wallInReach } from "./gimmicks.js";
 import { box, hash, poly, standArt } from "./pieces.js";
+import { backPieces, drawLowBar, frontPieces } from "./set_pieces.js";
+import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
 import { hazardPhase } from "./world.js";
 
 const INK = "#1c1626";
 const PAPER = "#fbf3df";
-const VW = 640;
-const VH = 360;
+/** How much world the picture shows. Bigger only while the camera has backed away. */
+let VW = 640;
+let VH = 360;
+export const viewDressing = (w, h) => ((VW = w), (VH = h), viewRooms(w, h));
 const wrap = (v, m) => ((v % m) + m) % m;
 const line = (ctx, color, width, ...pts) => {
   ctx.strokeStyle = color;
@@ -118,7 +122,8 @@ export function drawHazards(ctx, art, state, cam, t) {
     if (x > VW + 60 || x + h.w < -60) continue;
     const { active, soon, t: u } = hazardPhase(h, state.elapsed);
     const base = y + h.h;
-    if (h.kind === "traffic") {
+    if (h.duck || h.kind === "branch") drawLowBar(ctx, h, x, y, t, art);
+    else if (h.kind === "traffic") {
       for (let i = 0; i < 5; i++) box(ctx, "#f4f1e6", x + 6 + i * 25, base + 1, 15, 9);
       if (soon) {
         // Headlights up the street before anything arrives.
@@ -162,6 +167,10 @@ export function drawLoose(ctx, level, cam) {
       ctx.translate(0, 6);
     }
     if (it.life < 0.5) ctx.globalAlpha = Math.max(0, it.life * 2);
+    if (drawLooseRoom(ctx, it)) {
+      ctx.restore();
+      continue;
+    }
     if (it.kind === "mug") {
       const c = ["#d9785f", "#4f8fa8", "#efe3bd", "#6c9c48"][Math.floor(it.x / 7) % 4];
       box(ctx, INK, -6, -13, 13, 13);
@@ -198,7 +207,26 @@ const WATER = {
   spill: ["#4aa3cf", "#7cc8e6", "#eafaff", 6],
 };
 
-export function drawWater(ctx, state, cam, t) {
+/** The painted river, tinted to each water's own colour and pulled along at its own speed. */
+const CURRENT = { river: 0.5, rapids: 0.75, shallows: 0.32, still: 0.22 };
+const patterns = new Map();
+function paintedWater(ctx, art, look, x0, y, width, h, camX, t, speed) {
+  const img = art?.spark_river_current;
+  if (!img || !CURRENT[look]) return;
+  if (!patterns.has(img)) patterns.set(img, ctx.createPattern(img, "repeat"));
+  const shift = -Math.round(camX - t * speed * 0.6) % img.width;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, y + 3, width, h);
+  ctx.clip();
+  ctx.globalAlpha = CURRENT[look];
+  ctx.translate(shift, y + 3);
+  ctx.fillStyle = patterns.get(img);
+  ctx.fillRect(x0 - shift, 0, width, h);
+  ctx.restore();
+}
+
+export function drawWater(ctx, state, cam, t, art) {
   const { level, reflect = true } = state;
   for (const w of level.water || []) {
     const x0 = Math.max(0, Math.round(w.x - cam.x));
@@ -231,6 +259,7 @@ export function drawWater(ctx, state, cam, t) {
     ctx.globalAlpha *= 0.8;
     box(ctx, deep, x0, y + 13, width, h);
     ctx.globalAlpha = 1;
+    paintedWater(ctx, art, w.look, x0, y, width, h, cam.x, t, speed);
     const wave = (px) => Math.round(Math.sin(px * 0.045 + t * (speed ? 2.6 : 1)) * (speed > 100 ? 2 : 1));
     for (let px = x0 - (x0 % 8); px < x1; px += 8) {
       const l = Math.max(px, x0);
@@ -289,7 +318,8 @@ export function drawWind(ctx, state, cam, t, calm) {
   if (!world) return;
   const force = world.wind.force;
   const paper = level.marks?.some((m) => m.kind === "paper");
-  if (force) {
+  const unmarked = level.windZones?.some((z) => z.unmarked && state.player.x >= z.from && state.player.x < z.to);
+  if (force && !unmarked) {
     const d = Math.sign(force);
     const n = calm ? 7 : 20;
     const under = (level.shelterBelowY ?? 400) - cam.y;
@@ -496,8 +526,14 @@ const behind = {
     const u = m.flown === undefined ? 0 : t - m.flown;
     if (u > 3) return;
     for (let i = 0; i < 5; i++) {
-      const px = x + i * 15 - 30 + u * (60 + i * 22);
-      const py = y - 7 - u * (90 + i * 24) + Math.sin(u * 3 + i) * 6;
+      let px = x + i * 15 - 30 + u * (60 + i * 22);
+      let py = y - 7 - u * (90 + i * 24) + Math.sin(u * 3 + i) * 6;
+      if (m.to) {
+        // These ones have somewhere to be, and take the long way so he can see where.
+        const k = Math.min(1, u / 2.6);
+        px = x + i * 15 - 30 + (m.to.x - m.x) * k;
+        py = y - 7 + (m.to.y - m.y) * k - Math.sin(k * Math.PI) * (26 + i * 5);
+      }
       box(ctx, INK, px - 1, py - 1, 10, 7);
       box(ctx, i % 2 ? "#9aa7b4" : "#c4ccd2", px, py, 8, 5);
       box(ctx, INK, px + 8, py + 1 + (u ? 0 : Math.round(Math.sin(t * 4 + i * 2))), 3, 2);
@@ -656,6 +692,8 @@ const behind = {
     for (const d of [6, m.w - 10]) box(ctx, "#6d5a4e", x + d, 0, 4, VH);
     for (let i = 0; i < 12; i++) box(ctx, "#3b2c2a", x, wrap(i * 60 + y, 720) - 40, m.w, 6);
   },
+  ...backPieces,
+  ...roomBack,
   meeting(ctx, m, x, y) {
     box(ctx, INK, x - 4, y - 4, 188, 92);
     box(ctx, "#f3dfb4", x, y, 180, 84);
@@ -669,6 +707,8 @@ const behind = {
 };
 
 const inFront = {
+  ...frontPieces,
+  ...roomFront,
   reflection(ctx, m, x, y, t, state) {
     // Only in the water. He shows the prettiest way across.
     const p = state.player;
@@ -702,7 +742,7 @@ const inFront = {
   },
 };
 
-const ON_FLOOR = new Set(["footprints", "bigprint", "pinecone", "pigeons", "gauge", "graffiti", "claws", "riverview"]);
+const ON_FLOOR = new Set(["footprints", "bigprint", "pinecone", "pigeons", "gauge", "graffiti", "claws", "riverview", "pigeonhome", "mudprints", "foamgarden", "mine"]);
 
 /** layer: "back" behind the floor, "ground" lying on it, "front" over everyone */
 export function drawMarks(ctx, art, state, cam, t, layer) {

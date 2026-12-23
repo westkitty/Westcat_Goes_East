@@ -37,7 +37,7 @@ function stepLooseItem(level, item, dt, events) {
     if (t >= 1) {
       push.state = "placed";
       item.hidden = false;
-      events.push({ type: "placed", x: item.x + item.w / 2, y: item.y + item.h });
+      events.push({ type: push.small ? "clink" : "placed", x: item.x + item.w / 2, y: item.y + item.h });
       return true;
     }
   }
@@ -85,7 +85,8 @@ export function stepPushables(level, player, input, dt, events = []) {
 export function stepLogs(level, player, dt, elapsed) {
   for (const p of level.platforms) {
     if (p.sink) {
-      const ridden = player.onGround && player.standingPlatform === p;
+      if (p.frogged > 0) p.frogged -= dt;
+      const ridden = p.frogged > 0 || (player.onGround && player.standingPlatform === p);
       p.baseY ??= p.y;
       p.sinkTimer = ridden ? (p.sinkTimer || 0) + dt : 0;
       const before = p.y;

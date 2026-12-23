@@ -21,7 +21,7 @@
       <header id="hud" class="hud hidden" aria-label="Game status">
         <div class="hud-group">
           <div id="hud-hearts" class="hud-hearts" role="meter" aria-label="Health" aria-valuemin="0"></div>
-          <span id="hud-lives" class="hud-pill" title="Banked Fairy Rescues">FAIRY ×0</span>
+          <span id="hud-lives" class="hud-pill" title="Fairies who will catch you">Fairies ×0</span>
           <span id="hud-level" class="hud-pill">1-1 · Business Business</span>
           <div id="hud-buffs" class="hud-buffs"></div>
         </div>
@@ -34,7 +34,7 @@
       </header>
 
       <!-- Bespoke Boardroom Title Screen (Canvas renders the boardroom & stepped wordmark) -->
-      <section id="screen-title" class="overlay-screen title-screen v6-title" aria-label="Title screen">
+      <section id="screen-title" class="overlay-screen title-screen v6-title hidden" aria-label="Title screen">
         <div class="v6-title-dock">
           <div class="menu-actions v6-menu-actions" role="menu">
             <button id="btn-continue" type="button" class="btn btn-primary hidden">Continue</button>
@@ -50,11 +50,11 @@
       <!-- New Game Confirmation (Cancel focused by default) -->
       <section id="screen-confirm-new" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Confirm new game">
         <div class="modal-card compact">
-          <h2>Start New Game?</h2>
-          <p class="results-summary">This will replace your current committed campaign progress once the new run begins.</p>
+          <h2>Start again from the beginning?</h2>
+          <p class="results-summary">This replaces the journey you are on now.</p>
           <div class="menu-actions">
-            <button id="btn-cancel-new" type="button" class="btn btn-primary">Cancel</button>
-            <button id="btn-confirm-new" type="button" class="btn btn-secondary">Replace Save &amp; Start</button>
+            <button id="btn-cancel-new" type="button" class="btn btn-primary">Keep my journey</button>
+            <button id="btn-confirm-new" type="button" class="btn btn-secondary">Start again</button>
           </div>
         </div>
       </section>
@@ -63,15 +63,15 @@
       <section id="screen-extras" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Extras">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>Extras (Sandboxed)</h2>
+            <h2>Extras</h2>
             <button type="button" class="btn btn-ghost btn-close" data-close="screen-extras">Back</button>
           </div>
-          <p class="results-summary">Practice and replays never overwrite your campaign save.</p>
+          <p class="results-summary">Nothing here changes your journey.</p>
           <div class="menu-actions vertical">
-            <button id="btn-levels" type="button" class="btn btn-primary">Stage Practice</button>
-            <button id="btn-watch-opening" type="button" class="btn btn-secondary">Replay Opening Film</button>
-            <button id="btn-search-short" type="button" class="btn btn-secondary">Business Business: Complete Search Short</button>
-            <button id="btn-skins" type="button" class="btn btn-secondary">West Cat Skins</button>
+            <button id="btn-levels" type="button" class="btn btn-primary">Visit a Place</button>
+            <button id="btn-watch-opening" type="button" class="btn btn-secondary">Watch the Opening</button>
+            <button id="btn-search-short" type="button" class="btn btn-secondary">Business Business: The Search</button>
+            <button id="btn-skins" type="button" class="btn btn-secondary">Coats</button>
             <button id="btn-tutorial" type="button" class="btn btn-ghost">How to Play</button>
             <button id="btn-credits" type="button" class="btn btn-ghost">Credits</button>
           </div>
@@ -93,11 +93,11 @@
         </div>
       </section>
 
-      <!-- Stage Practice -->
-      <section id="screen-levels" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Stage practice">
+      <!-- Visit a Place -->
+      <section id="screen-levels" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Visit a place">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>Stage Practice (Zero Save Writes)</h2>
+            <h2>Visit a Place</h2>
             <button type="button" class="btn btn-ghost btn-close" data-close="screen-levels">Back</button>
           </div>
           <div id="level-grid" class="level-grid"></div>
@@ -105,10 +105,10 @@
       </section>
 
       <!-- Skins Selector -->
-      <section id="screen-skins" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Cat skins">
+      <section id="screen-skins" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Coats">
         <div class="modal-card">
           <div class="modal-head">
-            <h2>West Cat Skins</h2>
+            <h2>Coats</h2>
             <button type="button" class="btn btn-ghost btn-close" data-close="screen-skins">Back</button>
           </div>
           <div id="skins-grid" class="skins-grid"></div>
@@ -124,47 +124,64 @@
           </div>
           <div class="options-list">
             <label class="opt-row">
-              <span>Master Volume</span>
+              <span>Volume</span>
               <span class="opt-range-wrap"><input id="opt-volume" type="range" min="0" max="100" value="65"><output id="opt-volume-val" for="opt-volume">65%</output></span>
             </label>
             <label class="opt-row">
-              <span>Music Volume</span>
+              <span>Music</span>
               <span class="opt-range-wrap"><input id="opt-music-volume" type="range" min="0" max="100" value="75"><output id="opt-music-volume-val" for="opt-music-volume">75%</output></span>
             </label>
             <label class="opt-row">
-              <span>SFX Volume</span>
+              <span>Sounds</span>
               <span class="opt-range-wrap"><input id="opt-sfx-volume" type="range" min="0" max="100" value="85"><output id="opt-sfx-volume-val" for="opt-sfx-volume">85%</output></span>
             </label>
             <label class="opt-row">
-              <span>Dialogue Volume</span>
+              <span>Voices</span>
               <span class="opt-range-wrap"><input id="opt-dialogue-volume" type="range" min="0" max="100" value="100"><output id="opt-dialogue-volume-val" for="opt-dialogue-volume">100%</output></span>
             </label>
             <label class="opt-row">
-              <span>Mute Audio</span>
+              <span>Mute</span>
               <input id="opt-muted" type="checkbox">
             </label>
             <label class="opt-row">
-              <span>Touch Haptic Vibration</span>
+              <span>Vibration</span>
               <input id="opt-vibration" type="checkbox" checked>
             </label>
             <label class="opt-row">
-              <span>Auto-Run (Default Off)</span>
+              <span>Always run</span>
               <input id="opt-autorun" type="checkbox">
             </label>
+            <p class="opt-group">Play it your way. Nothing below is held against you.</p>
             <label class="opt-row">
-              <span>Assist Mode <small>(falls cost nothing, softer wind)</small></span>
-              <input id="opt-assist" type="checkbox">
+              <span>Falls are free</span>
+              <input id="opt-free-falls" type="checkbox">
             </label>
             <label class="opt-row">
-              <span>High Contrast Mode</span>
+              <span>Gentler wind</span>
+              <input id="opt-soft-wind" type="checkbox">
+            </label>
+            <label class="opt-row">
+              <span>More time to recover after a bump</span>
+              <input id="opt-long-safety" type="checkbox">
+            </label>
+            <label class="opt-row">
+              <span>Game speed</span>
+              <select id="opt-speed">
+                <option value="1" selected>Full</option>
+                <option value="0.85">A little slower</option>
+                <option value="0.7">Slower</option>
+              </select>
+            </label>
+            <label class="opt-row">
+              <span>High contrast</span>
               <input id="opt-contrast" type="checkbox">
             </label>
             <label class="opt-row">
-              <span>Reduced Motion (Direct Cuts, No Shake)</span>
+              <span>Less motion</span>
               <input id="opt-reduced-motion" type="checkbox">
             </label>
             <label class="opt-row">
-              <span>Caption Size</span>
+              <span>Caption size</span>
               <select id="opt-caption-size">
                 <option value="small">Small</option>
                 <option value="medium" selected>Medium</option>
@@ -172,7 +189,7 @@
               </select>
             </label>
             <label class="opt-row">
-              <span>Caption Background</span>
+              <span>Caption background</span>
               <input id="opt-caption-bg" type="checkbox" checked>
             </label>
           </div>
@@ -190,8 +207,8 @@
             <li><strong>Move / Climb:</strong> Arrow Keys, WASD, or Left D-Pad</li>
             <li><strong>Jump / Double Jump:</strong> Space, W, Up, Z, or Jump Button</li>
             <li><strong>Crouch / Slide:</strong> Down or S while running</li>
-            <li><strong>Yowl-Wave / Parry:</strong> X, J, Enter, or Yowl Button (or stomp enemies!)</li>
-            <li><strong>Air Dash (Duncan Relic):</strong> Shift, K, C, or Dash Button</li>
+            <li><strong>Yowl:</strong> X, J, Enter, or the Yowl button</li>
+            <li><strong>Air Dash (found in Duncan):</strong> Shift, K, C, or Dash Button</li>
             <li><strong>Controller:</strong> Stick/D-Pad Move, Cross (✕) Jump/Confirm, Square/Circle Yowl/Back, R1/R2/L1/L2/△ Dash, Options Pause</li>
           </ul>
         </div>
@@ -209,8 +226,8 @@
             <div>
               <p><strong>West Cat Goes East</strong></p>
               <p>Created by Andrew Dolby — Stinky Weasel Productions</p>
-              <p>Round II Soundtrack by Andrew Dolby • Fixed-Step 60Hz Canvas2D Engine</p>
-              <p id="credits-epilogue-note" class="hidden">Safe waterfront exploration unlocked — Continue anytime at Cowichan Bay.</p>
+              <p>Round II Soundtrack by Andrew Dolby</p>
+              <p id="credits-epilogue-note" class="hidden">Cowichan Bay is yours now. Come back whenever you like.</p>
             </div>
           </div>
           <div class="menu-actions" style="margin-top:12px;">
@@ -236,15 +253,28 @@
       <!-- Pause Modal + Trail Journal -->
       <section id="screen-pause" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Pause menu">
         <div class="modal-card pause-card">
-          <h2>Paused</h2>
-          <canvas id="pause-trail-map" class="pause-trail-map" width="320" height="180" aria-label="Cowichan Valley Trail Map"></canvas>
-          <div id="pause-journal" class="pause-journal" aria-label="Duncan Trail Journal"></div>
+                    <div class="pause-story">
+            <h2>Paused</h2>
+            <canvas id="pause-trail-map" class="pause-trail-map" width="320" height="180" aria-label="Cowichan Valley trail map"></canvas>
+            <div id="pause-journal" class="pause-journal" aria-label="Trail journal"></div>
+          </div>
           <div class="menu-actions">
             <button id="btn-resume" type="button" class="btn btn-primary">Resume</button>
             <button id="btn-lantern" type="button" class="btn btn-secondary">Back to Last Lantern</button>
-            <button id="btn-restart" type="button" class="btn btn-secondary">Restart Stage</button>
+            <button id="btn-restart" type="button" class="btn btn-secondary">Start This Part Again</button>
             <button id="btn-pause-options" type="button" class="btn btn-secondary">Settings</button>
             <button id="btn-quit-title" type="button" class="btn btn-ghost">Return to Title</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading, and what to do if it doesn't -->
+      <section id="screen-loading" class="overlay-screen" role="status" aria-live="polite" aria-label="Loading">
+        <div class="modal-card compact">
+          <h2 id="loading-title">On the way…</h2>
+          <p id="loading-note" class="results-summary hidden">Some of the pictures didn't arrive. Check your connection, then try again.</p>
+          <div class="menu-actions">
+            <button id="btn-load-retry" type="button" class="btn btn-primary hidden">Try again</button>
           </div>
         </div>
       </section>

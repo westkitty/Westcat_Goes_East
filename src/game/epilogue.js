@@ -57,7 +57,7 @@ export const BAY_PRINCIPALS = [
   },
   {
     id: "bay_trestle_owl",
-    x: 2700,
+    x: 4780,
     y: 260,
     speaker: "Trail Hiker",
     line: "I swear I saw a cat underneath Kinsol Trestle—and didn't an owl carry you off Tzouhalem?",
@@ -65,7 +65,7 @@ export const BAY_PRINCIPALS = [
   },
   {
     id: "bay_fairy",
-    x: 3120,
+    x: 5200,
     y: 260,
     speaker: "Fairy",
     line: "Made it, Smudge.",
@@ -73,7 +73,7 @@ export const BAY_PRINCIPALS = [
   },
   {
     id: "bay_timbits_photo",
-    x: 3560,
+    x: 5640,
     y: 260,
     speaker: "Photographer",
     line: "Smile beside your doughnut box, Smudge! (The photo shows only empty space beside him.)",
@@ -83,7 +83,7 @@ export const BAY_PRINCIPALS = [
 ];
 
 /** Both last pictures are real places from the game, exactly as he left them. */
-export const STINGER_VIEWS = { waterfront: { levelIndex: 6, camX: 3200 }, tzouhalem: { levelIndex: 5, camX: 0 } };
+export const STINGER_VIEWS = { waterfront: { levelIndex: 6, camX: 5280 }, tzouhalem: { levelIndex: 5, camX: 0 } };
 
 export const STRANDED_FINAL_LINE = "Dude, what the fuck?";
 
