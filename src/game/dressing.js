@@ -217,20 +217,23 @@ const WATER = {
 
 /** The painted river, tinted to each water's own colour and pulled along at its own speed. */
 const CURRENT = { river: 0.5, rapids: 0.75, shallows: 0.32, still: 0.22 };
-const patterns = new Map();
+/** Laid piece by piece. A repeating pattern looks the same and costs twenty times as much. */
 function paintedWater(ctx, art, look, x0, y, width, h, camX, t, speed) {
   const img = art?.spark_river_current;
   if (!img || !CURRENT[look]) return;
-  if (!patterns.has(img)) patterns.set(img, ctx.createPattern(img, "repeat"));
-  const shift = -Math.round(camX - t * speed * 0.6) % img.width;
+  const { width: w, height: tall } = img;
+  const shift = -Math.round(camX - t * speed * 0.6) % w;
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(x0, y + 3, width, h);
-  ctx.clip();
   ctx.globalAlpha = CURRENT[look];
-  ctx.translate(shift, y + 3);
-  ctx.fillStyle = patterns.get(img);
-  ctx.fillRect(x0 - shift, 0, width, h);
+  for (let ty = 0; ty < h; ty += tall) {
+    const down = Math.min(tall, h - ty);
+    for (let x = x0; x < x0 + width;) {
+      const from = (((x - shift) % w) + w) % w;
+      const n = Math.min(w - from, x0 + width - x);
+      ctx.drawImage(img, from, 0, n, down, x, y + 3 + ty, n, down);
+      x += n;
+    }
+  }
   ctx.restore();
 }
 

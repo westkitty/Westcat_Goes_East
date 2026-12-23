@@ -733,7 +733,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   if (!settings.highContrast && !lowQuality) drawNear(ctx, state, scene, cam, elapsed, vw);
 
   if (!state.entrance) drawHead(ctx, state, px + player.w * 0.5, py + player.h - (feel?.mood.clip === "sleep" || feel?.mood.clip === "loaf" ? 20 : 52), elapsed);
-  // 14. Tutorial Sign Tooltips (above player & foreground)
+  // 14. What the sign beside him says
   for (const s of state.entrance || state.photo || state.antics?.dream ? [] : level.signs || []) {
     if (Math.abs(player.x - s.x) >= 75 || s.y - cam.y > vh - 24 || s.y - cam.y < -10) continue;
     const sx = Math.round(s.x - cam.x);
@@ -746,8 +746,13 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.globalAlpha = 0; // once to see how wide it is
     for (const q of said) tw += q.action ? drawButton(ctx, q.action, 0, 0) + 4 : wide(q);
     ctx.globalAlpha = 1;
-    const bx = Math.max(4, Math.min(vw - tw - 4, Math.round(sx + 8 - tw * 0.5)));
-    const by = Math.max(28, sy - 54);
+    // Words go along the top with all the others. Three dots over the post say who is talking.
+    const bx = Math.round((vw - tw) * 0.5);
+    const by = Math.round(Math.max(32, (state.wordsEnd?.() || 0) + 4));
+    ctx.fillStyle = "#1a1730";
+    ctx.fillRect(sx + 1, sy - 12, 15, 7);
+    ctx.fillStyle = "#45e0d0";
+    for (let i = 0; i < 3; i++) ctx.fillRect(sx + 3 + i * 4, sy - 10, 3, 3);
     ctx.fillStyle = "rgba(12, 18, 34, 0.94)";
     ctx.fillRect(bx, by, Math.round(tw), 20);
     ctx.strokeStyle = "#45e0d0";

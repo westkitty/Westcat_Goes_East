@@ -282,15 +282,21 @@ function drawCard(ctx, card, vh, reducedMotion) {
   ctx.restore();
 }
 
+/** A caught fish on its way to the counter: the same fish, small and swimming left. */
+const FLYER = ["....kkkk......", "..kkoookkk.kk.", ".kohhhoooookok", "kowkhooooooook", "kookoooooooook", ".koooossookook", "..kkssskkk.kk.", "....kkkk......"];
+const FLYER_INK = { k: "#4a2c22", o: "#d98a52", h: "#f3bd84", s: "#a85f3a", w: "#fff6e4" };
+
 /** Screen-space layer: title card, flying fish, then the curtain over everything. */
 export function drawFeelOverlay(ctx, feel, center, vw, vh, counter = { x: 96, y: 14 }) {
-  ctx.fillStyle = "#ffb44f";
   for (const f of feel.flyers) {
     const e = f.t * f.t;
     const x = Math.round(f.x + (counter.x - f.x) * e);
     const y = Math.round(f.y + (counter.y - f.y) * e - Math.sin(f.t * Math.PI) * 26);
-    ctx.fillRect(x - 5, y - 3, 8, 6);
-    ctx.fillRect(x + 3, y - 4, 3, 8);
+    FLYER.forEach((row, j) => [...row].forEach((c, i) => {
+      if (c === ".") return;
+      ctx.fillStyle = FLYER_INK[c];
+      ctx.fillRect(x - 7 + i, y - 5 + j, 1, 1);
+    }));
   }
   if (feel.card) drawCard(ctx, feel.card, vh, feel.reducedMotion);
 

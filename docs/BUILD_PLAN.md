@@ -1,6 +1,6 @@
 # The build plan
 
-Written 2026-12-23, after looking at all 90 delivered pictures. Nothing in it is built yet.
+Written 2026-12-23, after looking at all 90 delivered pictures. All ten phases were built the same day. What is and isn't finished is in `POLISH_CHECKLIST.md`.
 
 - **What we're making** is in `SHOWSTOPPER_PLAN.md`: 13 requests, the opening stamp, the Timbit clip, 10 new big moments and 125 pieces of polish. All of it is in.
 - **This page is how and in what order.** Numbers like *P12* are polish items there. Numbers like *A12* are pictures on the two Spark lists.

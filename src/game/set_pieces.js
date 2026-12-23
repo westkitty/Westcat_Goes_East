@@ -45,12 +45,15 @@ function tower(ctx, img, x, y0, y1, size, haze) {
   const t = kitPiece(img, "tower", haze);
   const h = Math.round(t.height * size);
   const w = Math.round(t.width * size);
-  for (let y = y0; y < y1; y += h) ctx.drawImage(t, Math.round(x), Math.round(y), w, h);
+  if (x > VW || x + w < 0) return;
+  // Only the lengths that can be seen: these legs go down a very long way.
+  for (let y = y0 + Math.max(0, Math.floor(-y0 / h)) * h; y < Math.min(y1, VH); y += h) ctx.drawImage(t, Math.round(x), Math.round(y), w, h);
 }
 function beamRow(ctx, img, x0, x1, y, size, haze) {
   const b = kitPiece(img, "beam", haze);
   const w = Math.round(b.width * size);
-  for (let x = x0; x < x1; x += w) ctx.drawImage(b, Math.round(x), Math.round(y), Math.min(w, x1 - x), Math.round(b.height * size));
+  if (y > VH || y + b.height * size < 0) return;
+  for (let x = x0 + Math.max(0, Math.floor(-x0 / w)) * w; x < Math.min(x1, VW); x += w) ctx.drawImage(b, Math.round(x), Math.round(y), Math.min(w, x1 - x), Math.round(b.height * size));
 }
 
 /** The legs behind every deck: huge, pale and far apart, so the bridge has a size. */

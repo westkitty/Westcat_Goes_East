@@ -149,6 +149,11 @@ test("the pictures get plainer only when they are slow for a while, and only onc
   assert.equal(run(16.7, 400), false);
   assert.equal(run(30, 700), true);
   assert.equal(run(16.7, 900), true);
+  let at = 0;
+  const q = createPace();
+  for (let i = 0; i < 200; i++) q.sample((at += i === 50 ? 80 : 16.7), true, "The bend");
+  q.sample((at += 5000), true, "The bend"); // the laptop was shut
+  assert.deepEqual(q.report(), [{ room: "The bend", rate: 59, late: 0.5, worst: 80 }]);
 });
 
 test("playtest notes say where people fell, not who they were", () => {

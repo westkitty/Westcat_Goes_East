@@ -49,3 +49,9 @@ Zero draft `Score/` files, zero `primeb` / `Human_speaking` takes, and zero remo
 | `biz_03`, `biz_05`, `biz_07`, `biz_08`, `biz_10` | `assets/media/business/*.mp4` | `src/game/cutaways.js` (`ev_l4_business`, `ev_l5_business`, `ev_l3_business`, `ev_l6_business_owl`, `ev_bay_boardwalk`) |
 | `biz_01`, `biz_02`, `biz_04`, `biz_06`, `biz_09` (+ above 5) | `assets/media/business/*.mp4` | `src/game/cutaways.js` (`EXTRAS_SEARCH_SHORT_CLIPS` 10-clip Search Short in Extras) |
 | `still_boardroom_fallback`, `still_search_*`, `still_start_*`, `still_after_l1_*`, `still_timbit_catch_*`, `still_stamp_logo` | `assets/media/stills/*.jpg` | `src/game/cutaways.js` (`ev_l2_search_collapse` + timed-still fallback) |
+
+## Added on 2026-12-23
+- Songs 09 to 16: `src/engine/music_loops.js`, chosen per place by the level data. Song 15 is also under the trailer.
+- The business films play with their own sound.
+- Showstopper pictures (`ss_*`): grouped by place in `src/engine/asset_groups.js`; `tests/test_assets_loaded.mjs` fails on any that download without being drawn.
+- `assets/font/smudge.ttf`: the game's own lettering, made by `tools/build_font.py`.

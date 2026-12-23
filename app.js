@@ -257,7 +257,7 @@ const inputManager = createInputManager({
 });
 
 const playtest = createPlaytest(() => Boolean(save.settings.playtest));
-const checks = createChecks({ audio, input: inputManager, playtest });
+const checks = createChecks({ audio, input: inputManager, playtest, pace });
 const menuFeel = bindMenuSounds(audio.sfx);
 
 inputManager.bindTouchButton(document.getElementById("tc-left"), "left");
@@ -406,6 +406,14 @@ function showStageBanner(text, seconds = 2.2) {
     els.stageBanner.classList.add("hidden");
     bannerSaid = "";
   }, seconds * 1000);
+}
+
+/** How far down the picture the words already up there reach, so nothing is written over them. */
+function wordsEnd() {
+  const up = [els.stageBanner, els.companionCue].filter((el) => el && !el.classList.contains("hidden"));
+  if (!up.length) return 0;
+  const frame = canvas.getBoundingClientRect();
+  return Math.max(...up.map((el) => ((el.getBoundingClientRect().bottom - frame.top) / frame.height) * 360));
 }
 
 /** Hints belong to the room they were said in. */
@@ -635,6 +643,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     pendingAdvanceTimer: 0,
     pendingAdvanceAction: null,
     pendingBayCutawayId: null,
+    wordsEnd,
     saveRef: save,
     persistSaveFn: persistSave,
     settings: save.settings,
@@ -2419,7 +2428,7 @@ function render(alpha) {
   } else if (mode === "flight" && flight) {
     drawFlight(ctx, bundle, flight, Boolean(save.settings.reducedMotion));
   } else if (gameState) {
-    if (mode === "playing" && pace.sample(performance.now(), !document.hidden) && save.settings.detail !== "full") gameState.lowQuality = true;
+    if (mode === "playing" && pace.sample(performance.now(), !document.hidden, gameState.level.name) && save.settings.detail !== "full") gameState.lowQuality = true;
     gameState.ghostNow = gameState.ghost ? ghostAt(gameState.ghost, gameState.runClock || 0) : null;
     renderGame(ctx, bundle, gameState, alpha);
     drawPhoto(ctx, bundle, gameState, photoPlace, Boolean(save.settings.reducedMotion));

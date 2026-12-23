@@ -3,7 +3,7 @@
 - **Repository:** https://github.com/westkitty/Westcat_Goes_East
 - **Branch:** `round1-test-rooms` (test copy; the branch is also on GitHub; the push address here is switched off on purpose)
 - **Owner:** Andrew Dolby (Stinky Weasel Productions)
-- **Status:** v6 Full Production Implementation plus the Ascension pass, all 47 of its rooms, the Second Pass and the Polish Pass below (test copy, not live)
+- **Status:** v6 Full Production Implementation plus the Ascension pass, all 47 of its rooms, the Second Pass, the Polish Pass and the Showstopper Pass below (test copy, not live)
 - **Date:** 2026-12-23
 
 ## Architecture Summary
@@ -16,8 +16,17 @@
 - `src/ui/keybinds.js`: which keys do what.
 - `src/levels/`: `level1_office.js` .. `level7_bay.js` (6 numbered levels + Cowichan Bay epilogue), `index.js`.
 - `src/ui/storage.js`: Schema v2 save manager with raw v1 backup (`westcat_goes_east_save_v1_backup`), practice isolation, corrupt/conflict/quota protection.
-- `assets/manifest.json`: 271 SHA-256 verified assets (174 interface and scenery pictures, 49 stills, 14 backdrops, 13 sprite and tile sheets, 13 films, 8 music tracks).
+- `assets/manifest.json`: 401 SHA-256 verified assets.
 - `docs/`: `MEDIA_CONSUMER_LEDGER.md`, `AUDIO_LOOP_AUDIT.md`, `DUNCAN_ROUTE_REGISTER.md`, `PROVENANCE.md` (origins still to confirm before release).
+
+## Showstopper Pass (2026-12-23)
+All ten phases of `docs/BUILD_PLAN.md` are built. `docs/POLISH_CHECKLIST.md` goes through the 125 polish items one by one.
+- **Not done:** five people playing (item 99), and the speed on a phone (part of item 94).
+- **Never checked by a person:** how it plays, how it sounds, and rumble and light colours on a real controller.
+- **Speed:** a repeating canvas pattern for moving water cost 20 ms a picture. It is now laid tile by tile (`paintedWater` in `dressing.js`), about 1 ms for the whole room. Don't bring `createPattern` back. Trestle legs are only drawn where they can be seen.
+- **Settings → Checks → How smooth it has been** shows real numbers per level on any device.
+- **Trailer:** `docs/trailer/west_cat_trailer.mp4`, cut by `tools/make_trailer.mjs`. Kept out of git because of its size, and not posted anywhere.
+- **Signposts** talk along the top like everybody else.
 
 ## Polish Pass (2026-12-23)
 Andrew asked for all 25 suggestions. Nothing was bought, recorded or generated; no rule of movement changed.

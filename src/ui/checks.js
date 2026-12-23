@@ -12,7 +12,7 @@ const TUNES = [["Title", "title"], ["Office", "office"], ["Duncan", "downtown"],
   ["Agenda Adjourned", "agenda"], ["Yellow Footprints", "footprints"], ["Current Affairs", "currents"], ["Sap Rising", "sap"], ["Two Floors", "two_floors"], ["The Unappointed", "unappointed"], ["Everybody Loves Smudge", "everybody"], ["Boss Office Hours", "office_hours"]];
 const PRESSES = [["left", "Left"], ["right", "Right"], ["crouch", "Crouch"], ["jump", "Jump"], ["yowl", "Yowl"], ["dash", "Dash"], ["pause", "Pause"]];
 
-export function createChecks({ audio, input, playtest }) {
+export function createChecks({ audio, input, playtest, pace }) {
   const $ = (id) => document.getElementById(id);
   const button = (label, press) => {
     const b = document.createElement("button");
@@ -47,6 +47,9 @@ export function createChecks({ audio, input, playtest }) {
         s.textContent = label;
         return s;
       }));
+      const smooth = pace.report();
+      $("checks-smooth").replaceChildren(...(smooth.length ? smooth.map((r) => `${r.room}: ${r.rate} pictures a second, ${r.late}% late, slowest ${r.worst} ms`) : ["Play a room or two, then come back here."])
+        .map((text) => Object.assign(document.createElement("p"), { textContent: text })));
       notes();
     },
     /** Once a frame while the screen is up. */

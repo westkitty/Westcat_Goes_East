@@ -9,3 +9,6 @@ node_modules/
 dist/
 dist-pages/
 coverage/
+
+# Big, and cut again any time with tools/make_trailer.mjs
+docs/trailer/*.mp4
