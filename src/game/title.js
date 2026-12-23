@@ -12,6 +12,8 @@
  * - Activation clears lettering and aligns to frame 1 in ~180ms (instant in reducedMotion).
  */
 
+import { renderSparkTitleLayers } from "./spark_layers.js";
+
 export function createTitleState() {
   return {
     t: 0,
@@ -38,7 +40,7 @@ export function startTitleTransition(titleState, reducedMotion, onDone) {
   }
   titleState.transitioning = true;
   titleState.transitionT = 0;
-  titleState.transitionDuration = 0.18;
+  titleState.transitionDuration = 0.5;
   titleState.onTransitionDone = onDone;
 }
 
@@ -134,7 +136,10 @@ function drawSteppedWordmark(ctx, vw, alpha) {
   ctx.restore();
 }
 
-export function renderTitleScreen(ctx, titleState, reducedMotion = false, vw = 640, vh = 360) {
+export function renderTitleScreen(ctx, titleState, reducedMotion = false, vw = 640, vh = 360, bundle = null, highContrast = false) {
+  if (renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, highContrast, vw, vh)) {
+    return;
+  }
   const t = reducedMotion ? 0 : titleState?.t || 0;
   const trans = titleState?.transitioning ? Math.min(1, titleState.transitionT / titleState.transitionDuration) : 0;
 

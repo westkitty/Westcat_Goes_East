@@ -6,6 +6,7 @@
  * and remain completely independent of the Crystalline Owl.
  */
 
+import { trim } from "./pieces.js";
 import { aabbOverlap } from "../engine/physics.js";
 
 export function updateOtterBoss(boss, player, clouds, dt, elapsed, callbacks = {}) {
@@ -132,69 +133,110 @@ export function updateSquirrelBoss(boss, player, syrupDrips, dt, elapsed, callba
   }
 }
 
-export function drawLocalBoss(ctx, bundle, boss, clouds, syrupDrips, camX, camY, elapsed) {
-  if (!boss || !boss.active || boss.defeated) return;
-  const sx = Math.round(boss.x - camX);
-  const sy = Math.round(boss.y - camY);
+// The finished paintings, one per pose. Each is a 128px picture (the squirrel's rush is 256 wide).
+const POSES = {
+  otter: { idle: "spark_otter_anim", inhale: "spark_otter_cheek", blow: "spark_otter_cheek", recovery: "spark_otter_recovery" },
+  squirrel: { sticky: "spark_squirrel_sticky", peel: "spark_squirrel_tail", rush: "spark_squirrel_anim", recovery: "spark_squirrel_sticky" },
+};
+// How tall the animal itself is in each picture, so it never grows or shrinks between poses.
+const HEIGHT = { otter: { any: 70 }, squirrel: { any: 70, peel: 58, rush: 62 } };
 
-  if (boss.kind === "otter") {
-    const frameMap = { idle: 0, inhale: 1, blow: 2 };
-    const frame = frameMap[boss.pose] ?? 0;
-    if (bundle?.images?.otter_boss) {
-      bundle.drawAtlasFrame(ctx, "otter_boss", frame, sx - 12, sy - 16, 64, 64, {
-        flipX: boss.facing < 0,
-        flash: boss.hurtTimer > 0,
-      });
-    } else {
-      ctx.fillStyle = "#9a5328";
-      ctx.fillRect(sx, sy, boss.w, boss.h);
-      ctx.fillStyle = "#dc2626";
-      ctx.fillRect(sx + 6, sy + boss.h - 14, boss.w - 12, 8);
-    }
-    // Telegraph cheek-inflation badge
-    if (boss.state === "inhale") {
-      ctx.fillStyle = "#fef08a";
-      ctx.font = "bold 9px monospace";
-      ctx.textAlign = "center";
-      ctx.fillText("INHALE!", sx + boss.w * 0.5, sy - 12);
-    }
-    // Draw separate opaque cloud puffs
-    for (const c of clouds) {
-      const cx = Math.round(c.x - camX);
-      const cy = Math.round(c.y - camY);
-      if (bundle?.images?.otter_boss) {
-        bundle.drawAtlasFrame(ctx, "otter_boss", 3, cx - 18, cy - 18, 56, 56, {});
-      } else {
-        ctx.fillStyle = "#f1f5f9";
-        ctx.fillRect(cx, cy, c.w, c.h);
-      }
-    }
-  } else if (boss.kind === "squirrel") {
-    const frameMap = { sticky: 0, peel: 1, rush: 2, recovery: 3 };
-    const frame = frameMap[boss.pose] ?? 0;
-    if (bundle?.images?.squirrel_boss) {
-      bundle.drawAtlasFrame(ctx, "squirrel_boss", frame, sx - 12, sy - 14, 64, 64, {
-        flipX: boss.facing < 0,
-        flash: boss.hurtTimer > 0,
-      });
-    } else {
-      ctx.fillStyle = "#b44a22";
-      ctx.fillRect(sx, sy, boss.w, boss.h);
-    }
-    if (boss.state === "recovery") {
-      ctx.fillStyle = "#fde047";
-      ctx.font = "bold 9px monospace";
-      ctx.textAlign = "center";
-      ctx.fillText("STUCK!", sx + boss.w * 0.5, sy - 10);
-    }
-    for (const d of syrupDrips) {
-      const dx = Math.round(d.x - camX);
-      const dy = Math.round(d.y - camY);
-      ctx.fillStyle = "#f59e0b";
-      ctx.fillRect(dx, dy, d.w, d.h);
-      ctx.fillStyle = "#fef08a";
-      ctx.fillRect(dx + 3, dy + 2, 3, 4);
-    }
+function drawAnimal(ctx, img, x, feetY, height, o) {
+  const cut = trim(img);
+  const k = height / cut.h;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.translate(Math.round(x), Math.round(feetY));
+  if (o.rotation) ctx.rotate(o.rotation);
+  ctx.scale((o.flip ? -1 : 1) * o.sx, o.sy);
+  if (o.flash) ctx.filter = "brightness(2.2)";
+  ctx.drawImage(img, cut.x, cut.y, cut.w, cut.h, (-cut.w * k) / 2, -height, cut.w * k, height);
+  ctx.restore();
+}
+
+function drawPainting(ctx, img, x, feetY, height, { flip, sx = 1, sy = 1, rotation = 0, flash = false }) {
+  const h = height;
+  const w = Math.round((img.width / img.height) * h);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.translate(Math.round(x), Math.round(feetY));
+  if (rotation) ctx.rotate(rotation);
+  ctx.scale((flip ? -1 : 1) * sx, sy);
+  if (flash) ctx.filter = "brightness(2.2)";
+  ctx.drawImage(img, -w / 2, -h, w, h);
+  ctx.restore();
+}
+
+export function drawLocalBoss(ctx, bundle, boss, clouds, syrupDrips, camX, camY, elapsed) {
+  if (!boss?.active) return;
+  const done = boss.defeated || boss.passed;
+  const imgs = bundle?.images || {};
+  const cx = boss.x + boss.w * 0.5 - camX;
+  const feet = boss.y + boss.h - camY;
+  const pose = done || boss.state === "recovery" ? "recovery" : boss.pose;
+  const img = imgs[POSES[boss.kind]?.[pose]] || imgs[POSES[boss.kind]?.idle];
+  // Squash and stretch do the acting the single paintings can't.
+  const breathe = Math.sin(elapsed * 3) * 0.02;
+  let sx = 1 - breathe;
+  let sy = 1 + breathe;
+  let rotation = 0;
+  let lift = 0;
+  if (pose === "inhale") {
+    const fill = Math.min(1, 1 - boss.stateTimer / 0.85);
+    sx = 1 + fill * 0.16 + Math.sin(elapsed * 40) * 0.012 * fill;
+    sy = 1 + fill * 0.08;
+  } else if (pose === "blow") {
+    const kick = Math.max(0, boss.stateTimer / 0.9);
+    sx = 1 - kick * 0.12;
+    sy = 1 + kick * 0.06;
+    rotation = boss.facing * kick * 0.1;
+  } else if (pose === "peel") {
+    sx = 1 + Math.sin(elapsed * 34) * 0.05;
+    sy = 1 - Math.sin(elapsed * 34) * 0.05;
+  } else if (pose === "rush") {
+    lift = Math.abs(Math.sin(elapsed * 14)) * 9;
+    rotation = boss.facing * Math.sin(elapsed * 14) * 0.08;
+  } else if (pose === "recovery") {
+    sy = 0.95 + Math.sin(elapsed * 7) * 0.03;
+    rotation = Math.sin(elapsed * 3.5) * 0.05;
+  }
+  // The otter pictures face left with the eggplant forward; the squirrel pictures face right.
+  const facesRight = boss.kind === "squirrel" || pose !== "idle";
+  ctx.fillStyle = "rgba(8, 12, 24, 0.35)";
+  ctx.fillRect(Math.round(cx - boss.w * 0.5), Math.round(feet - 2), boss.w, 4);
+  if (img) {
+    drawAnimal(ctx, img, cx, feet + 2 - lift, HEIGHT[boss.kind][pose] || HEIGHT[boss.kind].any, { flip: facesRight ? boss.facing < 0 : boss.facing > 0, sx, sy, rotation, flash: boss.hurtTimer > 0 });
+  }
+
+  // No bar over his head. He just looks more and more tired.
+  const tired = done ? 0 : Math.min(4, (boss.maxHp || 0) - boss.hp);
+  for (let i = 0; i < tired; i++) {
+    const u = (elapsed * 1.3 + i / 4) % 1;
+    const side = i % 2 ? 1 : -1;
+    ctx.fillStyle = "#1c1626";
+    ctx.fillRect(Math.round(cx + side * (20 + u * 14) - 1), Math.round(feet - 66 - Math.sin(u * 3) * 12 - 1), 5, 7);
+    ctx.fillStyle = "#a7e4ff";
+    ctx.fillRect(Math.round(cx + side * (20 + u * 14)), Math.round(feet - 66 - Math.sin(u * 3) * 12), 3, 5);
+  }
+
+  const cloud = imgs.spark_otter_cloud_proj;
+  for (const c of clouds) {
+    const grow = 0.6 + Math.min(1, (c.maxLife - c.life) * 3) * 0.4;
+    const last = c.life < 0.4;
+    const art = last && imgs.spark_otter_cloud_diss ? imgs.spark_otter_cloud_diss : cloud;
+    if (art) drawPainting(ctx, art, c.x + c.w / 2 - camX, c.y + c.h + 16 - camY, 52 * grow, { flip: c.vx < 0, sy: 1 + Math.sin(elapsed * 9 + c.y) * 0.05 });
+  }
+
+  for (const d of syrupDrips) {
+    const x = Math.round(d.x - camX);
+    const y = Math.round(d.y - camY);
+    ctx.fillStyle = "#7c3a06";
+    ctx.fillRect(x + 1, y - 8, d.w - 2, d.h + 9);
+    ctx.fillStyle = "#e8890c";
+    ctx.fillRect(x + 3, y - 7, d.w - 6, d.h + 6);
+    ctx.fillRect(x + 2, y + 2, d.w - 4, d.h - 3);
+    ctx.fillStyle = "#ffe08a";
+    ctx.fillRect(x + 4, y + 2, 2, 4);
   }
 }
 

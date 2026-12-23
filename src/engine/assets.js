@@ -3,6 +3,8 @@
  * and integer-snapped sprite atlas renderer.
  */
 
+import { loadCast } from "../game/cast.js";
+
 export const SKINS = {
   classic: { id: "classic", name: "Classic Seal-Point", unlock: "Starter", filter: null },
   moonlight: {
@@ -40,6 +42,16 @@ function bakeSkinCanvas(baseImg, filterStr) {
   c.height = baseImg.height;
   const g = c.getContext("2d");
   g.imageSmoothingEnabled = false;
+  // A thin dark edge keeps Smudge readable on any painting.
+  const ink = document.createElement("canvas");
+  ink.width = c.width;
+  ink.height = c.height;
+  const ig = ink.getContext("2d");
+  ig.drawImage(baseImg, 0, 0);
+  ig.globalCompositeOperation = "source-in";
+  ig.fillStyle = "#1c1626";
+  ig.fillRect(0, 0, c.width, c.height);
+  for (const [ox, oy] of [[-1.4, 0], [1.4, 0], [0, -1.4], [0, 1.4]]) g.drawImage(ink, ox, oy);
   if (filterStr) g.filter = filterStr;
   g.drawImage(baseImg, 0, 0);
   return c;
@@ -62,12 +74,14 @@ export async function loadAssetBundle(manifestUrl = "./assets/manifest.json") {
       })
   );
 
-  const skinSheets = { classic: images.westcat_atlas };
+  const skinSheets = { classic: bakeSkinCanvas(images.westcat_atlas, null) };
   for (const [id, skin] of Object.entries(SKINS)) {
     if (id !== "classic" && skin.filter) {
       skinSheets[id] = bakeSkinCanvas(images.westcat_atlas, skin.filter);
     }
   }
+
+  loadCast(images, meta, SKINS);
 
   return {
     manifest,
@@ -92,7 +106,8 @@ export async function loadAssetBundle(manifestUrl = "./assets/manifest.json") {
       const scaleX = (options.flipX ? -1 : 1) * (options.scaleX ?? 1);
       const scaleY = options.scaleY ?? 1;
       const cx = Math.round(dx + dw * 0.5);
-      const cy = Math.round(dy + dh * 0.5);
+      // Squash and stretch from the feet, not the belly.
+      const cy = Math.round(dy + dh * 0.5 + (1 - scaleY) * dh * 0.42);
       ctx.translate(cx, cy);
       ctx.scale(scaleX, scaleY);
       if (options.rotation) ctx.rotate(options.rotation);

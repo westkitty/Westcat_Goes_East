@@ -4,6 +4,8 @@
  * - One-way, moving (rider carry), collapsing, and disappearing platforms
  * - Coyote time, jump buffer, variable jump cut, crouch/slide, ladder climb
  * - Air Dash and Double Jump permanent ability hooks + squash/stretch spring events
+ * - Air wind (events.airWind), drop-through, two-way ladders, drifting platforms,
+ *   breaking branches that lodge, springs, rolling surfaces, slick walls
  */
 
 export const PHYSICS = {
@@ -30,6 +32,13 @@ export const PHYSICS = {
   WALL_SLIDE_SPEED: 110,
   WALL_JUMP_VX: 240,
   WALL_JUMP_VY: -370,
+  DROP_THROUGH_TIME: 0.16,
+  STEP_UP: 14,
+  APEX_SPEED: 42, // below this, holding jump floats a little
+  APEX_GRAVITY: 0.55,
+  LEDGE_CATCH: 8, // feet this far under a lip still make it
+  LEDGE_CATCH_DASH: 14,
+  BRANCH_GRAVITY: 620,
 };
 
 export function aabbOverlap(a, b) {
@@ -51,6 +60,22 @@ export function updatePlatformStates(platforms, dt, elapsed) {
       p.dy = ny - p.y;
       p.x = nx;
       p.y = ny;
+    } else if (p.kind === "drifting") {
+      // One-way travel at constant speed; recycles out of sight between minX and maxX.
+      p.recycled = false;
+      const span = p.maxX - p.minX;
+      let nx = p.x + p.vx * dt;
+      if (nx > p.maxX) {
+        nx -= span;
+        p.recycled = true;
+      } else if (nx < p.minX) {
+        nx += span;
+        p.recycled = true;
+      }
+      p.dx = p.recycled ? 0 : nx - p.x;
+      p.x = nx;
+    } else if (p.kind === "branch") {
+      stepBranch(p, dt);
     } else if (p.kind === "collapsing") {
       if (p.state === "shaking") {
         p.timer -= dt;
@@ -75,11 +100,75 @@ export function updatePlatformStates(platforms, dt, elapsed) {
   }
 }
 
+/**
+ * Branch: "cracked" -> "cracking" (weight on it) -> "falling" -> "lodged".
+ * A lodged branch stays where it fell. p.lodge is { x, y }.
+ */
+function stepBranch(p, dt) {
+  if (p.state === "cracking") {
+    p.timer -= dt;
+    if (p.timer <= 0) {
+      p.state = "falling";
+      p.fallVy = 0;
+      p.fromX = p.x;
+      p.fromY = p.y;
+    }
+  } else if (p.state === "falling") {
+    p.fallVy = Math.min(PHYSICS.MAX_FALL, p.fallVy + PHYSICS.BRANCH_GRAVITY * dt);
+    const ny = Math.min(p.lodge.y, p.y + p.fallVy * dt);
+    const t = (ny - p.fromY) / Math.max(1, p.lodge.y - p.fromY);
+    const nx = p.fromX + (p.lodge.x - p.fromX) * t;
+    p.dx = nx - p.x;
+    p.dy = ny - p.y;
+    p.x = nx;
+    p.y = ny;
+    if (ny >= p.lodge.y) p.state = "lodged";
+  }
+}
+
+/** Weight has just come down on p. */
+function pressPlatform(p) {
+  if (p.kind === "collapsing" && (p.state || "solid") === "solid") {
+    p.state = "shaking";
+    p.timer = p.collapseDelay || 0.55;
+  } else if (p.kind === "branch" && p.state === "cracked") {
+    p.state = "cracking";
+    p.timer = p.crackDelay || 0.45;
+  }
+}
+
+/** The ladder the player could climb right now, or null. */
+export function findLadder(player, ladders) {
+  const mid = player.x + player.w * 0.5;
+  return (
+    (ladders || []).find(
+      (lad) =>
+        mid >= lad.x && mid <= lad.x + lad.w && player.y + player.h >= lad.y && player.y <= lad.y + lad.h
+    ) || null
+  );
+}
+
+/** True when a ladder runs through p, so a climber may pass. */
+function ladderPasses(lad, p) {
+  const mid = lad.x + lad.w * 0.5;
+  return mid > p.x && mid < p.x + p.w && lad.y <= p.y + 1 && lad.y + lad.h > p.y + p.h;
+}
+
 export function isPlatformSolid(p) {
+  if (p.hidden) return false;
   if (p.requiresReveal && !p.revealed) return false;
   if (p.kind === "collapsing") return p.state !== "fallen";
   if (p.kind === "disappearing") return p.solidNow !== false;
   return true;
+}
+
+/** Clipping the lip of a ledge pops the player up onto it instead of bonking. */
+function catchesLedge(player, p, world, wasOnGround) {
+  if (wasOnGround || p.slick || player.climbing || (player.vy < -60 && player.dashTimer <= 0)) return false;
+  const under = player.y + player.h - p.y;
+  if (under <= 0 || under > (player.dashTimer > 0 ? PHYSICS.LEDGE_CATCH_DASH : PHYSICS.LEDGE_CATCH)) return false;
+  const raised = { x: player.x, y: p.y - player.h, w: player.w, h: player.h };
+  return !world.platforms.some((q) => q !== p && !q.oneWay && isPlatformSolid(q) && aabbOverlap(raised, q));
 }
 
 export function stepPlayerPhysics(player, input, world, dt, events = {}) {
@@ -103,31 +192,46 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
   if (input.jumpPressed) {
     player.jumpBuffer = PHYSICS.JUMP_BUFFER;
   }
+  if (player.dropTimer > 0) player.dropTimer = Math.max(0, player.dropTimer - dt);
+  if (player.vy >= 0) player.springing = false;
 
-  // Carry by moving platform
-  if (player.onGround && player.standingPlatform) {
-    player.x += player.standingPlatform.dx || 0;
-    player.y += player.standingPlatform.dy || 0;
+  // Carry by moving, drifting, falling, or rolling platform
+  const ride = player.onGround ? player.standingPlatform : null;
+  if (ride) {
+    const carryX = (ride.dx || 0) + (ride.roll || 0) * dt;
+    player.x += carryX;
+    player.y += ride.dy || 0;
+    for (const p of world.platforms) {
+      if (p === ride || p.oneWay || !isPlatformSolid(p) || !aabbOverlap(player, p)) continue;
+      const step = player.y + player.h - p.y;
+      if (step <= PHYSICS.STEP_UP) player.y = p.y - player.h;
+      else if (carryX > 0) player.x = p.x - player.w;
+      else if (carryX < 0) player.x = p.x + p.w;
+    }
   }
   player.standingPlatform = null;
 
-  // Ladder check
-  const center = { x: player.x + player.w * 0.5, y: player.y + player.h * 0.5 };
-  let overlappingLadder = null;
-  for (const lad of world.ladders || []) {
-    if (
-      center.x >= lad.x &&
-      center.x <= lad.x + lad.w &&
-      player.y + player.h >= lad.y &&
-      player.y <= lad.y + lad.h
-    ) {
-      overlappingLadder = lad;
-      break;
-    }
+  // Down + Jump drops through a one-way platform instead of jumping
+  if (ride?.oneWay && input.crouch && input.jumpPressed) {
+    player.dropTimer = PHYSICS.DROP_THROUGH_TIME;
+    player.jumpBuffer = 0;
+    player.coyoteTimer = 0;
+    player.onGround = false;
   }
 
-  if (overlappingLadder && Math.abs(input.moveY) > 0.35 && player.dashTimer <= 0) {
+  // Ladder check
+  const overlappingLadder = findLadder(player, world.ladders);
+
+  const feet = player.y + player.h;
+  const canClimb =
+    overlappingLadder &&
+    (input.moveY < 0
+      ? feet > overlappingLadder.y + 2
+      : feet < overlappingLadder.y + overlappingLadder.h - 2 || !player.onGround);
+  if (canClimb && Math.abs(input.moveY) > 0.35 && player.dashTimer <= 0) {
     player.climbing = true;
+    // Up is also a jump key: on a ladder, Up means climb.
+    if (input.moveY < 0) player.jumpBuffer = 0;
     player.vx = 0;
     player.vy = input.moveY * PHYSICS.CLIMB_SPEED;
     player.onGround = false;
@@ -135,6 +239,8 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
   } else if (!overlappingLadder) {
     player.climbing = false;
   }
+  const passesLadder = (p) =>
+    player.climbing && overlappingLadder && ladderPasses(overlappingLadder, p);
 
   // Air Dash
   if (
@@ -159,8 +265,21 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
   } else if (player.climbing) {
     player.vx = input.moveX * 80;
     player.vy = Math.abs(input.moveY) > 0.2 ? input.moveY * PHYSICS.CLIMB_SPEED : 0;
-    if (input.jumpPressed) {
+    // Inside a deck opening, stay on the rungs until clear of it.
+    if (world.platforms.some((p) => isPlatformSolid(p) && passesLadder(p) && aabbOverlap(player, p))) {
+      player.vx = 0;
+      player.x = overlappingLadder.x + (overlappingLadder.w - player.w) * 0.5;
+    }
+    const nearTop = input.moveY <= 0 && feet - overlappingLadder.y <= 8;
+    if (nearTop || (input.moveY < 0 && feet + player.vy * dt <= overlappingLadder.y)) {
+      // Over the top: stand on the ladder's head.
+      player.y = overlappingLadder.y - player.h;
+      player.vy = 0;
       player.climbing = false;
+    }
+    if (input.jumpPressed && input.moveY >= -0.35) {
+      player.climbing = false;
+      player.jumpBuffer = 0;
       player.vy = PHYSICS.JUMP_VEL * 0.9;
       player.scaleX = 0.84;
       player.scaleY = 1.18;
@@ -179,7 +298,8 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
       player.vx *= Math.pow(0.22, dt);
     } else {
       const speedMult = player.zoomiesTimer > 0 ? PHYSICS.ZOOMIES_MULT : 1;
-      const targetVx = (wantsCrouch ? 0 : input.moveX) * PHYSICS.MAX_RUN_SPEED * speedMult;
+      const targetVx = (wantsCrouch ? 0 : input.moveX) * PHYSICS.MAX_RUN_SPEED * speedMult +
+        (player.onGround ? 0 : events.airWind || 0);
       const accel = player.onGround
         ? Math.abs(targetVx) > 1
           ? PHYSICS.RUN_ACCEL
@@ -224,15 +344,12 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
       }
     }
 
-    if (input.jumpReleased && player.vy < -90) {
+    if (input.jumpReleased && player.vy < -90 && !player.springing) {
       player.vy *= PHYSICS.JUMP_CUT_MULT;
     }
 
-    if (events.windForce) {
-      player.vx += events.windForce * dt;
-    }
-
-    player.vy = Math.min(PHYSICS.MAX_FALL, player.vy + PHYSICS.GRAVITY * dt);
+    const floating = input.jumpHeld && !player.onGround && !player.springing && Math.abs(player.vy) < PHYSICS.APEX_SPEED;
+    player.vy = Math.min(PHYSICS.MAX_FALL, player.vy + PHYSICS.GRAVITY * (floating ? PHYSICS.APEX_GRAVITY : 1) * dt);
   }
 
   // Horizontal integration + solid AABB + wall-slide detection
@@ -241,14 +358,20 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
   player.wallDir = 0;
 
   for (const p of world.platforms) {
-    if (!isPlatformSolid(p) || p.oneWay) continue;
+    if (!isPlatformSolid(p) || p.oneWay || passesLadder(p)) continue;
     if (aabbOverlap(player, p)) {
+      if (catchesLedge(player, p, world, wasOnGround)) {
+        player.y = p.y - player.h;
+        player.vy = Math.max(0, player.vy);
+        if (events.onLedge) events.onLedge();
+        continue;
+      }
       if (player.vx > 0) {
         player.x = p.x - player.w;
-        if (!player.onGround && input.moveX > 0.1) player.wallDir = 1;
+        if (!player.onGround && !p.slick && input.moveX > 0.1) player.wallDir = 1;
       } else if (player.vx < 0) {
         player.x = p.x + p.w;
-        if (!player.onGround && input.moveX < -0.1) player.wallDir = -1;
+        if (!player.onGround && !p.slick && input.moveX < -0.1) player.wallDir = -1;
       }
       player.vx = 0;
     }
@@ -260,18 +383,19 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
 
   // Vertical integration
   const prevBottom = player.y + player.h;
+  const impact = player.vy;
   player.y += player.vy * dt;
   player.onGround = false;
 
   for (const p of world.platforms) {
-    if (!isPlatformSolid(p)) continue;
+    if (!isPlatformSolid(p) || passesLadder(p)) continue;
     if (p.oneWay) {
-      const dropThrough = input.crouch && input.jumpPressed;
-      if (!dropThrough && player.vy >= 0 && prevBottom <= p.y + 6 && aabbOverlap(player, p)) {
+      if (!(player.dropTimer > 0) && player.vy >= 0 && prevBottom <= p.y + 6 && aabbOverlap(player, p)) {
         player.y = p.y - player.h;
         player.vy = 0;
         player.onGround = true;
         player.standingPlatform = p;
+        pressPlatform(p);
       }
       continue;
     }
@@ -282,10 +406,7 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
         player.vy = 0;
         player.onGround = true;
         player.standingPlatform = p;
-        if (p.kind === "collapsing" && p.state === "solid") {
-          p.state = "shaking";
-          p.timer = p.collapseDelay || 0.55;
-        }
+        pressPlatform(p);
       } else if (player.vy < 0) {
         const leftOverlap = player.x + player.w - p.x;
         const rightOverlap = p.x + p.w - player.x;
@@ -301,13 +422,33 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
     }
   }
 
+  if (player.onGround && player.standingPlatform?.spring) {
+    const spring = player.standingPlatform;
+    player.vy = -spring.spring;
+    player.onGround = false;
+    player.springing = true;
+    player.coyoteTimer = 0;
+    player.jumpBuffer = 0;
+    player.airJumpsLeft = player.abilities.doubleJump ? 1 : 0;
+    player.scaleX = 0.78;
+    player.scaleY = 1.28;
+    player.standingPlatform = null;
+    if (events.onSpring) events.onSpring(spring);
+    return;
+  }
+
+  // Feet on the floor: off the ladder, back to walking speed.
+  if (player.onGround && player.climbing && input.moveY >= 0) player.climbing = false;
+
   if (player.onGround) {
     player.coyoteTimer = PHYSICS.COYOTE_TIME;
     player.airJumpsLeft = player.abilities.doubleJump ? 1 : 0;
     if (!wasOnGround) {
-      player.scaleX = 1.24;
-      player.scaleY = 0.78;
-      if (events.onLand) events.onLand();
+      // A hop barely dents; a long fall flattens.
+      const force = Math.max(0, Math.min(1, impact / PHYSICS.MAX_FALL));
+      player.scaleX = 1.08 + force * 0.26;
+      player.scaleY = 0.94 - force * 0.26;
+      if (events.onLand) events.onLand(force);
     }
   }
 }

@@ -118,6 +118,10 @@ ASSET_SPECS = {
     "still_prevost_02": {"path": "assets/media/stills/prevost_02.jpg", "kind": "still"},
 }
 
+SPARK_SPECS_PATH = ROOT / "tools" / "spark_assets_specs.json"
+if SPARK_SPECS_PATH.is_file():
+    ASSET_SPECS.update(json.loads(SPARK_SPECS_PATH.read_text(encoding="utf-8")))
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()

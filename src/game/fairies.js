@@ -7,6 +7,9 @@
  * yellow pom-pom shoe accents, iridescent 4-lobe wings, star wand).
  */
 
+import { drawCast } from "./cast.js";
+import { isSteady } from "./soft_fall.js";
+
 export const FAIRY_IDS = [
   "fairy_business_business",
   "fairy_duncan_station",
@@ -95,7 +98,7 @@ export function isValidSafeAnchor(pos, level) {
     const hasSupport = platforms.some(
       (p) =>
         !p.requiresReveal &&
-        p.kind !== "collapsing" &&
+        !["collapsing", "branch", "drifting"].includes(p.kind) &&
         midX >= p.x - 4 &&
         midX <= p.x + p.w + 4 &&
         Math.abs(p.y - footY) <= 14
@@ -143,8 +146,11 @@ export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = nu
     state.bossProjectiles.length = 0;
     state.bossLances.length = 0;
     if (state.boss.clouds) state.boss.clouds.length = 0;
-    state.boss.state = "hover";
+    // Each boss goes back to its own resting state: "hover" means nothing to the river or the tree.
+    state.boss.state = { otter: "idle", squirrel: "sticky" }[state.boss.kind] || "hover";
     state.boss.stateTimer = 1.25;
+    if (state.syrupDrips) state.syrupDrips.length = 0;
+    if (state.bossClouds) state.bossClouds.length = 0;
   }
 
   state.rescueAnim = {
@@ -198,8 +204,7 @@ export function updateFairyEncounters(state, save, dt, persistSaveFn = null, onC
   // Record last validated safe grounded point on static solid platform
   if (
     player.onGround &&
-    player.standingPlatform &&
-    !player.standingPlatform.kind &&
+    isSteady(player.standingPlatform) &&
     !player.standingPlatform.requiresReveal
   ) {
     const p = player.standingPlatform;
@@ -241,6 +246,8 @@ export function updateFairyEncounters(state, save, dt, persistSaveFn = null, onC
 }
 
 export function drawFairySprite(ctx, sx, sy, pose = "hover", elapsed = 0) {
+  const clip = { hover: "hidden_hover", notice: "wand_cast", catch: "idle" }[pose] || "idle";
+  if (drawCast(ctx, "fairy", clip, elapsed, sx, sy - 8 + Math.sin(elapsed * 3) * 3)) return;
   const bob = pose === "catch" ? 0 : Math.round(Math.sin(elapsed * 4.5) * 2.5);
   const wingSpread = pose === "catch" ? 11 : 8 + Math.round(Math.sin(elapsed * 10) * 2);
 

@@ -43,25 +43,23 @@ export const CUTAWAY_EVENTS = {
     captions: [
       { start: 1.2, end: 3.2, speaker: "Human", text: "I'm sure he'll be back any minute." },
       { start: 4.4, end: 5.9, speaker: "Human", text: "This isn't like him." },
-      { start: 7.2, end: 8.8, speaker: "Human", text: "Mostly." },
+      { start: 7.2, end: 8.3, speaker: "Human", text: "Mostly." },
     ],
   },
   ev_l2_search_collapse: {
     id: "ev_l2_search_collapse",
     kind: "stills",
-    duration: 5.2,
+    duration: 3.6,
     preserveAudio: false,
     music: "downtown",
     destinationLevelId: "river",
     stills: [
-      { start: 0.0, end: 1.8, imgId: "still_search_office" },
-      { start: 1.8, end: 3.5, imgId: "still_search_station" },
-      { start: 3.5, end: 5.2, imgId: "still_search_cafe" },
+      { start: 0.0, end: 1.2, imgId: "still_search_office" },
+      { start: 1.2, end: 2.4, imgId: "still_search_station" },
+      { start: 2.4, end: 3.6, imgId: "still_search_cafe" },
     ],
     captions: [
-      { start: 0.0, end: 1.8, speaker: "Search Party", text: "Confidence collapses — scattered agendas in the office." },
-      { start: 1.8, end: 3.5, speaker: "Search Party", text: "Four drenched coworkers scramble past the E&N Station." },
-      { start: 3.5, end: 5.2, speaker: "Search Party", text: "Hurrying past the café puddle — an unseen pink friend laughs." },
+      { start: 0.0, end: 3.6, speaker: "Shareholders' meeting", text: "Moved to 1:00. Need the cat." },
     ],
   },
   ev_l3_business: {
@@ -72,9 +70,9 @@ export const CUTAWAY_EVENTS = {
     preserveAudio: false,
     music: "river",
     destinationLevelId: "trees",
-    stills: [{ start: 0, end: 4.0, imgId: "still_search_station" }],
+    stills: [{ start: 0, end: 4.0, imgId: "spark_biz_085" }],
     captions: [
-      { start: 0.0, end: 4.0, speaker: "Search Party", text: "Trying to cross the river in office shoes — trailing far behind Smudge." },
+      { start: 0.0, end: 4.0, speaker: "Shareholders' meeting", text: "Moved to 2:00. Still need the cat." },
     ],
   },
   ev_l4_business: {
@@ -85,9 +83,9 @@ export const CUTAWAY_EVENTS = {
     preserveAudio: false,
     music: "trees",
     destinationLevelId: "trestle",
-    stills: [{ start: 0, end: 4.0, imgId: "still_search_office" }],
+    stills: [{ start: 0, end: 4.0, imgId: "spark_biz_087" }],
     captions: [
-      { start: 0.0, end: 4.0, speaker: "Search Party", text: "Balance recovery on the steep trail — still nowhere near the cat." },
+      { start: 0.0, end: 4.0, speaker: "Shareholders' meeting", text: "Moved to 3:00. Bring other shoes." },
     ],
   },
   ev_l5_business: {
@@ -98,9 +96,9 @@ export const CUTAWAY_EVENTS = {
     preserveAudio: false,
     music: "trestle",
     destinationLevelId: "owl_finale",
-    stills: [{ start: 0, end: 4.0, imgId: "still_search_cafe" }],
+    stills: [{ start: 0, end: 4.0, imgId: "spark_biz_088" }],
     captions: [
-      { start: 0.0, end: 4.0, speaker: "Search Party", text: "Bunched together against the gorge crosswind." },
+      { start: 0.0, end: 4.0, speaker: "Shareholders' meeting", text: "Moved to 4:00. It's windy." },
     ],
   },
   ev_prevost_gust: {
@@ -113,7 +111,7 @@ export const CUTAWAY_EVENTS = {
     destinationLevelId: "owl_finale",
     stills: [
       { start: 0, end: 4.2, imgId: "still_prevost_01" },
-      { start: 4.2, end: 7.2, imgId: "still_prevost_02" },
+      { start: 4.2, end: 7.2, imgId: "spark_pr_catch_plate" },
     ],
     captions: [
       { start: 0.0, end: 4.2, speaker: "Mount Prevost", text: "A sudden mountain gust sweeps both Smudge and the Owl off the ledge!" },
@@ -128,9 +126,9 @@ export const CUTAWAY_EVENTS = {
     preserveAudio: false,
     music: "silence",
     destinationLevelId: "epilogue",
-    stills: [{ start: 0, end: 4.0, imgId: "still_search_office" }],
+    stills: [{ start: 0, end: 4.0, imgId: "spark_biz_089" }],
     captions: [
-      { start: 0.0, end: 4.0, speaker: "Minutes earlier", text: "Minutes earlier: the search party's own ridge encounter." },
+      { start: 0.0, end: 4.0, speaker: "Minutes earlier", text: "Shareholders' meeting: moved to tomorrow." },
     ],
   },
   ev_bay_boardwalk: {
@@ -141,9 +139,9 @@ export const CUTAWAY_EVENTS = {
     preserveAudio: false,
     music: "bay",
     destinationLevelId: "epilogue",
-    stills: [{ start: 0, end: 4.0, imgId: "still_search_cafe" }],
+    stills: [{ start: 0, end: 4.0, imgId: "spark_biz_090" }],
     captions: [
-      { start: 0.0, end: 4.0, speaker: "Cowichan Bay", text: "Four exhausted coworkers finally reach the waterfront — Smudge is already comfortable." },
+      { start: 0.0, end: 4.0, speaker: "Shareholders' meeting", text: "Found the cat." },
     ],
   },
 };
@@ -188,6 +186,7 @@ export function createCutawayState(eventId, options = {}) {
     skipped: false,
     completedOnce: false,
     fallbackMode: Boolean(options.reducedMotion || def.kind === "stills" || options.forceFallback),
+    reducedMotion: Boolean(options.reducedMotion),
     videoReady: false,
     videoFailed: false,
     practiceOnly: Boolean(options.practiceOnly),
@@ -252,6 +251,25 @@ export function renderCutawayFallback(ctx, cs, bundle, vw = 640, vh = 360) {
   ctx.fillRect(0, 0, vw, vh);
   if (img) {
     ctx.drawImage(img, 0, 0, vw, vh);
+  }
+  if (!cs.reducedMotion) {
+    const strip = bundle?.images?.spark_tail_strip;
+    const mask = bundle?.images?.spark_tail_mask;
+    const alpha = Math.max(0, 0.28 * (1 - Math.min(1, cs.t / 0.6)));
+    if (alpha > 0.01) {
+      if (strip) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(strip, 0, 0, vw, vh);
+        ctx.restore();
+      }
+      if (mask) {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.5;
+        ctx.drawImage(mask, vw - 125, vh - 161, 125, 161);
+        ctx.restore();
+      }
+    }
   }
   // Subtle pixel frame border
   ctx.strokeStyle = "rgba(255,255,255,0.18)";

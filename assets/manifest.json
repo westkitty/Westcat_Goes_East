@@ -582,6 +582,1980 @@
       "kind": "still",
       "bytes": 21044,
       "sha256": "71701f818badb34b699225091771d175f96319c85c7f7cdc564c46bb62c871b5"
+    },
+    "spark_biz_081": {
+      "path": "assets/spark/business/081_realization.png",
+      "kind": "still",
+      "bytes": 539782,
+      "sha256": "0a68b01b1fe5884d9198870fd185f415f8dd361b7167909d7a9132eac33dd4ec"
+    },
+    "spark_biz_082": {
+      "path": "assets/spark/business/082_emergency.png",
+      "kind": "still",
+      "bytes": 551634,
+      "sha256": "e3c07c83d3895f28c462a4e86a938a78ea0ed7b5fc7470481dec3897a65ac5dd"
+    },
+    "spark_biz_083": {
+      "path": "assets/spark/business/083_wrong_dir.png",
+      "kind": "still",
+      "bytes": 659954,
+      "sha256": "a78895388bf1c47e894dfe0eadc4a7ddf2051ecc4ee75977b77401a8466b273f"
+    },
+    "spark_biz_084": {
+      "path": "assets/spark/business/084_rain.png",
+      "kind": "still",
+      "bytes": 688912,
+      "sha256": "cf338a8e1ce1e55937f50bc3f35815b15ef1a8949bddc76d48ac98548de760e5"
+    },
+    "spark_biz_085": {
+      "path": "assets/spark/business/085_river.png",
+      "kind": "still",
+      "bytes": 688202,
+      "sha256": "6d1b63bf9ef0299814d7605a536dfd9c6ecaba595ade1c78c02515fedfbadf95"
+    },
+    "spark_biz_086": {
+      "path": "assets/spark/business/086_tree.png",
+      "kind": "still",
+      "bytes": 701241,
+      "sha256": "2303e01909957d4695f17c620fc02b2944e5c6c9e0d76e47a1e1818aa55b2efc"
+    },
+    "spark_biz_087": {
+      "path": "assets/spark/business/087_syrup.png",
+      "kind": "still",
+      "bytes": 702939,
+      "sha256": "8079b917241f924ee1bb11a8d513dfc4a94962846bb608bfdbafe8e1038bf270"
+    },
+    "spark_biz_088": {
+      "path": "assets/spark/business/088_trestle.png",
+      "kind": "still",
+      "bytes": 672982,
+      "sha256": "dcfc65c6e622986d70c1ea6a8bf6f4c2fe14f6afbe7dbdbfe9cf317421b4e19c"
+    },
+    "spark_biz_089": {
+      "path": "assets/spark/business/089_mountain.png",
+      "kind": "still",
+      "bytes": 674044,
+      "sha256": "6b1b73b63a65dfed28ceb0aec8b84829ead1b773b8a1912d7d0e7cf8b6a3eca8"
+    },
+    "spark_biz_090": {
+      "path": "assets/spark/business/090_reunion.png",
+      "kind": "still",
+      "bytes": 683379,
+      "sha256": "6bda9a5a07bb160168df1e3a8976e3868f8a3b6c50886a0c91df48fe62ca2132"
+    },
+    "spark_cedar_far": {
+      "path": "assets/spark/cedar/cedar_far.png",
+      "kind": "ui",
+      "bytes": 362381,
+      "sha256": "eefaf18fae064bb739f50764f7f448bcc8ecfbc3515c05e429bbcbb18667c64e"
+    },
+    "spark_cedar_mid": {
+      "path": "assets/spark/cedar/cedar_mid.png",
+      "kind": "ui",
+      "bytes": 333964,
+      "sha256": "70172f1b0a1ef2bffb7aa1296fe18680b1b0e2b9ec9ff53a187cc869abe0f2dc"
+    },
+    "spark_cedar_near": {
+      "path": "assets/spark/cedar/cedar_near.png",
+      "kind": "ui",
+      "bytes": 177555,
+      "sha256": "a6b4d884877ca6777c80f1094d031fb57025b1b48d3ad84b6abf94b323b71332"
+    },
+    "spark_cedar_bark": {
+      "path": "assets/spark/cedar/climbable_bark.png",
+      "kind": "ui",
+      "bytes": 42324,
+      "sha256": "e42dd96aecb802356236a4d9d14a3cae5d1d484823d2683bf472d57b4bcd1c61"
+    },
+    "spark_cedar_flex_branch": {
+      "path": "assets/spark/cedar/flexing_branch.png",
+      "kind": "ui",
+      "bytes": 2289,
+      "sha256": "acf3c5c043ba53c8e33aeb15c0d610ab06d827fb20fae46ebb00e45adde70a27"
+    },
+    "spark_cedar_break_branch": {
+      "path": "assets/spark/cedar/breaking_branch.png",
+      "kind": "ui",
+      "bytes": 2169,
+      "sha256": "0e7c83656feadf645f791ec8ce8222a5dbda45453a2483766d1a69ae3cc857ee"
+    },
+    "spark_cedar_vine": {
+      "path": "assets/spark/cedar/swinging_vine.png",
+      "kind": "ui",
+      "bytes": 6246,
+      "sha256": "b3b02d60c9ec2ab8ceff08f02f3e7819ab5252301f40d9f5e1d03fb4c398046c"
+    },
+    "spark_cedar_debris": {
+      "path": "assets/spark/cedar/falling_debris.png",
+      "kind": "ui",
+      "bytes": 5962,
+      "sha256": "ba18438ba5916c67784a98b459ca09919bec89befdec84dc6111ec4dcc165f69"
+    },
+    "spark_cedar_sunshafts": {
+      "path": "assets/spark/cedar/sunshafts.png",
+      "kind": "ui",
+      "bytes": 287855,
+      "sha256": "8364edb16e2d936226b9e45563bed0aca2daeeaa17e0ea3e8db194053796fe68"
+    },
+    "spark_syrup_fx": {
+      "path": "assets/spark/cedar/syrup_fx.png",
+      "kind": "ui",
+      "bytes": 7041,
+      "sha256": "2e7398415dbf682e32982a995252e8b34be43e22156e5953549050bbb5ccf61b"
+    },
+    "spark_cedar_bg_dist": {
+      "path": "assets/spark/cedar/bg_distant.png",
+      "kind": "ui",
+      "bytes": 225065,
+      "sha256": "d7826eb8b2d28cc99ebcbbe24148b64fa8bc7a0f0d069754db338711742b0f9d"
+    },
+    "spark_cedar_bg_fg": {
+      "path": "assets/spark/cedar/bg_foreground.png",
+      "kind": "ui",
+      "bytes": 166770,
+      "sha256": "546b7fedd852dccd5fb648039de2b717c550ff2e89c3dc6629afaa59b6257a21"
+    },
+    "spark_cedar_bg_mid": {
+      "path": "assets/spark/cedar/bg_midground.png",
+      "kind": "ui",
+      "bytes": 190747,
+      "sha256": "e46d3c0ded4e63500c1ac266422eaf1ca0c15f71306f747d4c97aaed84c37c31"
+    },
+    "spark_cedar_props": {
+      "path": "assets/spark/cedar/cedar_props.png",
+      "kind": "ui",
+      "bytes": 4109,
+      "sha256": "20c73f6cbf36ec6c38ee99503afa857a7c721512487ba9fc515f1e9c7eedca79"
+    },
+    "spark_otter_cheek": {
+      "path": "assets/spark/cast/otter_cheek.png",
+      "kind": "ui",
+      "bytes": 17002,
+      "sha256": "a70835958215bd3bd712ab1a4d12b72d0fe1bd20cc73bdcf859e0ab6355497eb"
+    },
+    "spark_otter_cloud_diss": {
+      "path": "assets/spark/cast/otter_cloud_diss.png",
+      "kind": "ui",
+      "bytes": 2266,
+      "sha256": "7ead561e147a0e85b616672b9b816f7a4808f81436b7aeea72f992a6a38c61b1"
+    },
+    "spark_otter_recovery": {
+      "path": "assets/spark/cast/otter_recovery.png",
+      "kind": "ui",
+      "bytes": 15095,
+      "sha256": "d8fc608c7950503fcd0fc2d8acc86a3951b8132d78c05556c647fb18658fc4ab"
+    },
+    "spark_squirrel_sticky": {
+      "path": "assets/spark/cast/squirrel_sticky.png",
+      "kind": "ui",
+      "bytes": 14500,
+      "sha256": "5dc1be67681caaec76bfaf30ca30e77e8f1f0e1fd9a59a87c32adb19760204a9"
+    },
+    "spark_squirrel_tail": {
+      "path": "assets/spark/cast/squirrel_tail.png",
+      "kind": "ui",
+      "bytes": 11730,
+      "sha256": "3c240995c10a8d38c10a4609425d48f2bc0a64b42541e8408d311de353778670"
+    },
+    "spark_owl_feather": {
+      "path": "assets/spark/cast/owl_feather.png",
+      "kind": "ui",
+      "bytes": 12092,
+      "sha256": "b57d383618912c8fcc43aa2f2dfe7a3736cd4c7f2e966485494acd3ff1a48a75"
+    },
+    "spark_owl_gust": {
+      "path": "assets/spark/cast/owl_wing_gust.png",
+      "kind": "ui",
+      "bytes": 8883,
+      "sha256": "4f0659eaf9b2d1d2bfb7cc7db472b6902ff4e998846c5fab508380f491254772"
+    },
+    "spark_owl_warn": {
+      "path": "assets/spark/cast/owl_ground_warn.png",
+      "kind": "ui",
+      "bytes": 5931,
+      "sha256": "e6bbbde8246f0c4c7600332926f07816ad7c4b06a79b6a9ca990d9432e2619f9"
+    },
+    "spark_timbit_trail": {
+      "path": "assets/spark/cast/timbit_trail.png",
+      "kind": "ui",
+      "bytes": 2618,
+      "sha256": "e40f44bc0c164883eeeda0ba40d4d505ff05b564af8f8be204976d5005427a9a"
+    },
+    "spark_owl_walkaway": {
+      "path": "assets/spark/cast/owl_walkaway.png",
+      "kind": "ui",
+      "bytes": 12082,
+      "sha256": "e799825b6b3d47e8dede9cadc31b87ea7a9ec016806bc44a751b7f99d0ef5614"
+    },
+    "spark_fairy_fx": {
+      "path": "assets/spark/cast/fairy_return_fx.png",
+      "kind": "ui",
+      "bytes": 2912,
+      "sha256": "fd974f6222d75d4927a9c6fbfd24a85668e685e26508f852c657eb0e9187bdb7"
+    },
+    "spark_emp1": {
+      "path": "assets/spark/cast/emp1_bearded.png",
+      "kind": "ui",
+      "bytes": 4518,
+      "sha256": "50f310aa382496ef88bf44a0d5b75a3753d63538bfd7252896205e40f37f4b7e"
+    },
+    "spark_emp3_tweed": {
+      "path": "assets/spark/cast/emp3_tweed.png",
+      "kind": "ui",
+      "bytes": 5322,
+      "sha256": "165e5927ea6d8263082fc3d411e6aa7a7af15c850ed0e2c8b9bf929277b6da1d"
+    },
+    "spark_emp4_bob": {
+      "path": "assets/spark/cast/emp4_bob.png",
+      "kind": "ui",
+      "bytes": 4203,
+      "sha256": "7d0475912e771769dbad1913e8148ea265c735b3e7a439ecad74b4f07e85c46a"
+    },
+    "spark_emp2_vest": {
+      "path": "assets/spark/cast/emp2_vest.png",
+      "kind": "ui",
+      "bytes": 4497,
+      "sha256": "fd5994e6c5034cd1a2207832624ec56e45fbee3b05bf4bf92d2c4be1af2be42d"
+    },
+    "spark_otter_anim": {
+      "path": "assets/spark/cast/otter_anim.png",
+      "kind": "ui",
+      "bytes": 17351,
+      "sha256": "ce0a0cf1bf3850793c106e547eec61530a8f4c46c0ce38a6302348541e195b6c"
+    },
+    "spark_squirrel_anim": {
+      "path": "assets/spark/cast/squirrel_anim.png",
+      "kind": "ui",
+      "bytes": 41068,
+      "sha256": "8c709d41a5b100e69d67d1a7a10761063d4c8e9116db7aee7d61c2d650ce861d"
+    },
+    "spark_fairy_carry": {
+      "path": "assets/spark/cast/fairy_carry.png",
+      "kind": "ui",
+      "bytes": 6341,
+      "sha256": "7bb465d79d0d579bd8052476e56a864224f61842dccf44ba0d56672b6676cf64"
+    },
+    "spark_dexter_idle": {
+      "path": "assets/spark/cast/dexter_idle.png",
+      "kind": "ui",
+      "bytes": 4515,
+      "sha256": "51aeb7498ab59f4157d1522c369d1d65f2d39f011a7dcf4bb603a21dd1a7eefe"
+    },
+    "spark_ember_idle": {
+      "path": "assets/spark/cast/ember_idle.png",
+      "kind": "ui",
+      "bytes": 3973,
+      "sha256": "38ba54e6122e3a186fa8ddee8dd990d2f56494b722d4dc2d8edd3f07c776c87a"
+    },
+    "spark_ember_walk": {
+      "path": "assets/spark/cast/ember_walk.png",
+      "kind": "ui",
+      "bytes": 5716,
+      "sha256": "4266359790c6632ffb31495bd30148af8a30887c9b60c42dc1f5768d161d48a1"
+    },
+    "spark_otter_cloud_proj": {
+      "path": "assets/spark/cast/otter_cloud_proj.png",
+      "kind": "ui",
+      "bytes": 6285,
+      "sha256": "1f7e58ae7305570bc4d40fbbc9e014c20252450193795f4a146e112fde618ec4"
+    },
+    "spark_dexter_listen": {
+      "path": "assets/spark/cast/dexter_listen.png",
+      "kind": "ui",
+      "bytes": 2995,
+      "sha256": "7041d050e9fdee14c6f63e2b5a2920431d606f39653c59947c650e9262c31626"
+    },
+    "spark_dexter_walk": {
+      "path": "assets/spark/cast/dexter_walk.png",
+      "kind": "ui",
+      "bytes": 3127,
+      "sha256": "56325a64c30bd6b243c63018e36798422da3840e257cb1a97cb1d6649fa8e9e0"
+    },
+    "spark_ember_climb": {
+      "path": "assets/spark/cast/ember_climb.png",
+      "kind": "ui",
+      "bytes": 3202,
+      "sha256": "6e7244bdcf609fdf1039ebc12603b7e5cb40251f5c9aa805f2c5d076355c5d25"
+    },
+    "spark_smudge_push": {
+      "path": "assets/spark/cast/smudge_push.png",
+      "kind": "ui",
+      "bytes": 4006,
+      "sha256": "edbcfb75fac73207fe042994b3359a249b02747fab970ad8e697c11cfeae9f9f"
+    },
+    "spark_bay_harbour": {
+      "path": "assets/spark/bay/harbour_distant.png",
+      "kind": "ui",
+      "bytes": 351316,
+      "sha256": "1965bcf659ae1b014b529926a3d0f9f4d0af12bc8c626ee1ecc49a1332efd345"
+    },
+    "spark_bay_boardwalk": {
+      "path": "assets/spark/bay/boardwalk_kit.png",
+      "kind": "ui",
+      "bytes": 6616,
+      "sha256": "80e013459722ffff96fcc588470cc744de4cb799ea0f643e2a0a8f842a3022a5"
+    },
+    "spark_bay_boat": {
+      "path": "assets/spark/bay/fishing_boat.png",
+      "kind": "ui",
+      "bytes": 5888,
+      "sha256": "0d3d94ae0a079f976555c4b55369a104c1c4e313bcab195b7f437e273dbb684f"
+    },
+    "spark_bay_seagull": {
+      "path": "assets/spark/bay/seagull.png",
+      "kind": "ui",
+      "bytes": 11489,
+      "sha256": "212268d05ed02b82d54bdc81c5e29ccb221abc589a66de77f239b274dc3bb088"
+    },
+    "spark_bay_golden": {
+      "path": "assets/spark/bay/golden_hour.png",
+      "kind": "ui",
+      "bytes": 220730,
+      "sha256": "687a4f56879e440b74a090495ad1d5717b1eddd77e3197ddaabc27fa9002179e"
+    },
+    "spark_bay_shore_kit": {
+      "path": "assets/spark/bay/shore_kit.png",
+      "kind": "ui",
+      "bytes": 17283,
+      "sha256": "d642eea33afa8bbf2829df2fb612468587f787c6f3cc46889621ede790589796"
+    },
+    "spark_bay_bg_dist": {
+      "path": "assets/spark/bay/bg_distant.png",
+      "kind": "ui",
+      "bytes": 258235,
+      "sha256": "7bafe67557e45291947578779cb08c033440888b30c7e7b7c82e50e0bcf9c94a"
+    },
+    "spark_bay_bg_dist_alt": {
+      "path": "assets/spark/bay/bg_distant_alt.png",
+      "kind": "still",
+      "bytes": 168245,
+      "sha256": "e71bcdc9168522e2f2822a76b42c906d794ee2ca5b8c8f21741358c353fdea75"
+    },
+    "spark_bay_bg_fg": {
+      "path": "assets/spark/bay/bg_foreground.png",
+      "kind": "ui",
+      "bytes": 100522,
+      "sha256": "8fc48ac48c1526cf015bdc71d937b59869548c75af4a652088d54ea6533f637f"
+    },
+    "spark_bay_bg_mid_alt": {
+      "path": "assets/spark/bay/bg_midground_alt.png",
+      "kind": "still",
+      "bytes": 184439,
+      "sha256": "0f4ab1835d9083486fa458e09b53d5c32fe91afbd8b886af9533278554611f8b"
+    },
+    "spark_bay_bg_mid": {
+      "path": "assets/spark/bay/bg_midground.png",
+      "kind": "ui",
+      "bytes": 196492,
+      "sha256": "ce3a0f5639eb5262e2808a26e93be354197ce2e0c3ed80622bbf876ef9ea3e69"
+    },
+    "spark_bay_interactions": {
+      "path": "assets/spark/bay/interactions.png",
+      "kind": "ui",
+      "bytes": 7567,
+      "sha256": "d291655aec160a2bc76a845d2322436bf28f51eb6134686d3a164721f39c8f85"
+    },
+    "spark_bay_waterfront": {
+      "path": "assets/spark/bay/waterfront_kit.png",
+      "kind": "ui",
+      "bytes": 52031,
+      "sha256": "e565ce7e008b091ab76dacfdaab090240a0a48ba80e954cc7651273ce1dc6a89"
+    },
+    "spark_credits_fg_alt": {
+      "path": "assets/spark/credits/boardwalk_fg_alt.png",
+      "kind": "still",
+      "bytes": 230671,
+      "sha256": "6aaccd04a9338fd19ab8b634d8f5e856d89d742a90ba3b14f8d4a0ff9a72fc95"
+    },
+    "spark_credits_dist": {
+      "path": "assets/spark/credits/credits_distant.png",
+      "kind": "ui",
+      "bytes": 467388,
+      "sha256": "071cfab2bbceb3500be73b34e131256ba29563cc3c1fa35e32e935d7ff2a2bfc"
+    },
+    "spark_credits_fg": {
+      "path": "assets/spark/credits/credits_foreground.png",
+      "kind": "ui",
+      "bytes": 228438,
+      "sha256": "1d2de1ab890cbdc6cca7fa8bb188071e242f7f6a21c608682a832fe42669a177"
+    },
+    "spark_credits_dist_alt": {
+      "path": "assets/spark/credits/harbour_dist_alt.png",
+      "kind": "still",
+      "bytes": 473218,
+      "sha256": "1b6f7f562350bfe91b655ff9fb0d9f8499ac3aea377201c30793e2252099e9a3"
+    },
+    "spark_credits_mid_alt": {
+      "path": "assets/spark/credits/harbour_mid_alt.png",
+      "kind": "still",
+      "bytes": 428399,
+      "sha256": "4e0f8358f23994c9ee3c8f553436c9061da6b7350e6ff98dec581947184a1ee1"
+    },
+    "spark_credits_mid": {
+      "path": "assets/spark/credits/credits_mid.png",
+      "kind": "ui",
+      "bytes": 411096,
+      "sha256": "d85a069c72b3f6a5a3072d3af47c7469202121013827b1ae5dd4dad89219e2c2"
+    },
+    "spark_duncan_sky_dist": {
+      "path": "assets/spark/downtown/skyline_distant.png",
+      "kind": "ui",
+      "bytes": 301616,
+      "sha256": "4bce20f321ec5ba627ffb9dc5f4f8f0224d697efe22bd139b70d6a86355737f6"
+    },
+    "spark_duncan_sky_mid": {
+      "path": "assets/spark/downtown/skyline_mid.png",
+      "kind": "ui",
+      "bytes": 266637,
+      "sha256": "cc8a7c55caa81de2231cf8df1f0c5e92a3bbe088b6622af66dfcaf97184ef8a9"
+    },
+    "spark_duncan_sky_near": {
+      "path": "assets/spark/downtown/skyline_near.png",
+      "kind": "ui",
+      "bytes": 161379,
+      "sha256": "af66ef450f32f3101f1564b07b5e6e2272bde1d6183e94a8d104a6ad7cb09d5a"
+    },
+    "spark_duncan_station_fg": {
+      "path": "assets/spark/downtown/station_fg.png",
+      "kind": "ui",
+      "bytes": 23541,
+      "sha256": "e1d5873d88b024f4afbe9373aa2bfd71dc5a5055087f793908b3f047710e9de6"
+    },
+    "spark_duncan_awnings": {
+      "path": "assets/spark/downtown/awnings.png",
+      "kind": "ui",
+      "bytes": 27656,
+      "sha256": "58906f95acfd80f71b3beed86a6a20f0efdbbe99b03adddd515a1ec9b7323e11"
+    },
+    "spark_duncan_gutter": {
+      "path": "assets/spark/downtown/rain_gutter.png",
+      "kind": "ui",
+      "bytes": 21473,
+      "sha256": "e55a64369226e421a9a2434290994432cfb9e1ed20f7c30f728d7398cae96925"
+    },
+    "spark_duncan_puddle": {
+      "path": "assets/spark/downtown/street_puddle.png",
+      "kind": "ui",
+      "bytes": 6956,
+      "sha256": "6d28f60895ab2c48488c8194b6f87691b1247da46cd2bd4d49ee20035ff90f4f"
+    },
+    "spark_duncan_crosswalk": {
+      "path": "assets/spark/downtown/crosswalk.png",
+      "kind": "ui",
+      "bytes": 9201,
+      "sha256": "e978cbee7ac499270cb32bb521fb9e1c336b46664d99aaf31196db247fe30885"
+    },
+    "spark_duncan_cafe": {
+      "path": "assets/spark/downtown/cafe_interior.png",
+      "kind": "still",
+      "bytes": 615824,
+      "sha256": "97a4c9d2d94a7205d9178b64b6f0e9f2d236b7d0dd55e57d238f690571e8cc2d"
+    },
+    "spark_duncan_alley_wall": {
+      "path": "assets/spark/downtown/alley_wall.png",
+      "kind": "ui",
+      "bytes": 647170,
+      "sha256": "0d8f548712fe61db934762b348303a7d8882a1c6269a95e0894fdc5bea33ead9"
+    },
+    "spark_duncan_spray_fx": {
+      "path": "assets/spark/downtown/pink_spray_fx.png",
+      "kind": "ui",
+      "bytes": 1587,
+      "sha256": "fa7128f891d39d6cc7e340811c9883b4db14c7bebc7845162ca0cae54866457d"
+    },
+    "spark_duncan_pawprints": {
+      "path": "assets/spark/downtown/wet_pawprints.png",
+      "kind": "ui",
+      "bytes": 1209,
+      "sha256": "0698e2f6dec214b17915c8445964d1abc57e7e50b8687e3c43d6bc528ecc4e08"
+    },
+    "spark_duncan_bg_dist": {
+      "path": "assets/spark/downtown/bg_distant.png",
+      "kind": "still",
+      "bytes": 173613,
+      "sha256": "8b9068efd1d3a93b7aca37de36642aadbdc6f4c832148ef6eb32140e6a9b6acc"
+    },
+    "spark_duncan_bg_fg": {
+      "path": "assets/spark/downtown/bg_foreground.png",
+      "kind": "ui",
+      "bytes": 61111,
+      "sha256": "4cde499d2ab1228608fec70d5fab11a4eddb5666562251bf0cb7e6ef1bf5274d"
+    },
+    "spark_duncan_bg_mid": {
+      "path": "assets/spark/downtown/bg_midground.png",
+      "kind": "ui",
+      "bytes": 196333,
+      "sha256": "a7800db98eb10faa4e18895177e7413c07e6264c4d558e6834b3cc6d3bb60f4c"
+    },
+    "spark_duncan_station_kit": {
+      "path": "assets/spark/downtown/station_kit.png",
+      "kind": "ui",
+      "bytes": 56369,
+      "sha256": "68961410dd408985c58c6470da6b756f369848753e85754a87c9cbbfd6f98eb7"
+    },
+    "spark_duncan_clock": {
+      "path": "assets/spark/downtown/street_clock.png",
+      "kind": "ui",
+      "bytes": 19423,
+      "sha256": "64cdfdfcfee81987b24b93abf63fed6cb69ed578a3c4c6455919b9eb523ad345"
+    },
+    "spark_duncan_get_smudged": {
+      "path": "assets/spark/downtown/get_smudged_decal.png",
+      "kind": "ui",
+      "bytes": 60236,
+      "sha256": "7363c2e69fa170e3f260c8fc6162acda40ae9b99931e3b969d888159c133ce7d"
+    },
+    "spark_es_dist": {
+      "path": "assets/spark/owl/estuary_distant.png",
+      "kind": "ui",
+      "bytes": 292941,
+      "sha256": "0cccc297379451b979c9c47a1e742a7dfd6ef514f11640abe745417fe4925ba3"
+    },
+    "spark_es_mid": {
+      "path": "assets/spark/owl/estuary_mid.png",
+      "kind": "ui",
+      "bytes": 258054,
+      "sha256": "da58cf4b57944b51cdb662ed15690f884d6e7cdf1aa421e0c0e7cd58628b79d8"
+    },
+    "spark_es_near": {
+      "path": "assets/spark/owl/estuary_near.png",
+      "kind": "ui",
+      "bytes": 173480,
+      "sha256": "06dc0d4257a77561ac0d01c0f333f77379f488811dd552e2612c2ad9b6add8f6"
+    },
+    "spark_es_grass": {
+      "path": "assets/spark/owl/estuary_grass.png",
+      "kind": "ui",
+      "bytes": 7427,
+      "sha256": "bc741a70be692f31ccb71beb2a67114329d336a960b9ae1abebebeb07f9ccbe5"
+    },
+    "spark_es_driftwood": {
+      "path": "assets/spark/owl/estuary_driftwood.png",
+      "kind": "ui",
+      "bytes": 203453,
+      "sha256": "e7428ea718586a2861a7f4e90f8b46e27724315d7d05949aa75cfc5ddc12b345"
+    },
+    "spark_es_bg_dist": {
+      "path": "assets/spark/owl/estuary_bg_distant.png",
+      "kind": "ui",
+      "bytes": 187405,
+      "sha256": "ea94d2410ed66bcf23b2cd8d4d1b6d2b0d2d4a2c881e913e2c8fe28213d6f73d"
+    },
+    "spark_es_bg_fg": {
+      "path": "assets/spark/owl/estuary_bg_foreground.png",
+      "kind": "ui",
+      "bytes": 98863,
+      "sha256": "e20629987154c721c0a73579c2f791d006d0cddcc20cffdea76352c3da323b4e"
+    },
+    "spark_es_bg_mid": {
+      "path": "assets/spark/owl/estuary_bg_midground.png",
+      "kind": "ui",
+      "bytes": 185587,
+      "sha256": "18ceff749d7bda27bf040ff3295f7010b0f608d182246116a90804e69e74ec9f"
+    },
+    "spark_es_layer_dist": {
+      "path": "assets/spark/owl/estuary_layer_distant.png",
+      "kind": "still",
+      "bytes": 235864,
+      "sha256": "5086f47910240d943861e2a79105bf3c06be03b47c56170e34ca83dcfc8e91ba"
+    },
+    "spark_es_layer_fg": {
+      "path": "assets/spark/owl/estuary_layer_foreground.png",
+      "kind": "still",
+      "bytes": 158794,
+      "sha256": "e61a58bc32710f70afa5f0029306b8a69303a64e3e74bf4019ef7ee000b5eb2f"
+    },
+    "spark_es_layer_mid": {
+      "path": "assets/spark/owl/estuary_layer_midground.png",
+      "kind": "still",
+      "bytes": 118949,
+      "sha256": "1ebcf7f24c113f29682b474bb09b0521cb21a5078d017721490ffe7289e5a182"
+    },
+    "spark_menu_frame": {
+      "path": "assets/spark/ui/menu_frame.png",
+      "kind": "ui",
+      "bytes": 77986,
+      "sha256": "f15b0d4ba7e73beb79c9a5288dc4c081941b6ce539c06188c15aaeef718e2d66"
+    },
+    "spark_paw_cursor": {
+      "path": "assets/spark/ui/paw_cursor.png",
+      "kind": "ui",
+      "bytes": 1309,
+      "sha256": "202fab9b32bf72f39c6ee06261494633ee4a6d6838cda0dfc837e7cb6ea3f78e"
+    },
+    "spark_world_map": {
+      "path": "assets/spark/ui/world_map.png",
+      "kind": "ui",
+      "bytes": 598420,
+      "sha256": "6719f531d046b05d673a56200ea845bdf59846ffc23ae05061b86721bd0cc47e"
+    },
+    "spark_map_landmarks": {
+      "path": "assets/spark/ui/map_landmarks.png",
+      "kind": "ui",
+      "bytes": 533265,
+      "sha256": "c113d239343759a027b3251c8091f3c00bd3731c431a8e2d291143c66dd9a10c"
+    },
+    "spark_map_marker": {
+      "path": "assets/spark/ui/map_marker.png",
+      "kind": "ui",
+      "bytes": 3024,
+      "sha256": "a3aadeb6142a8c4f63aa1825a7f8ef0f37dd9321e17de0be01b9684b2f6dde83"
+    },
+    "spark_protection_ind": {
+      "path": "assets/spark/ui/protection_indicator.png",
+      "kind": "ui",
+      "bytes": 4433,
+      "sha256": "26ca5e6b0f55ff6d88fcad704637a233fdc387ff77fb5e7cb6c808f472beda41"
+    },
+    "spark_nine_hp_ui": {
+      "path": "assets/spark/ui/nine_hp_bar.png",
+      "kind": "ui",
+      "bytes": 6714,
+      "sha256": "a4b7a7e30aaf05bcc12f6bb17ae024d2c47dbc00d0f7467c5d971bf83f56abee"
+    },
+    "spark_tail_mask": {
+      "path": "assets/spark/ui/tail_transition_mask.png",
+      "kind": "ui",
+      "bytes": 20329,
+      "sha256": "86946924afefa0dbf531a659e5046970e92947a69768028a2a05ba5178d76697"
+    },
+    "spark_tail_strip": {
+      "path": "assets/spark/ui/tail_transition_strip.png",
+      "kind": "ui",
+      "bytes": 67042,
+      "sha256": "25307d53a2441a86ee2a4334bf66162d7686669d79b4a666bd8683f6b60af34b"
+    },
+    "spark_ability_icons": {
+      "path": "assets/spark/ui/ability_icons.png",
+      "kind": "ui",
+      "bytes": 2576,
+      "sha256": "ff3872143526037ebcb0a27bd5c5837ba92e97725753362ace0851d71406d121"
+    },
+    "spark_ui_icons": {
+      "path": "assets/spark/ui/ui_icons.png",
+      "kind": "ui",
+      "bytes": 1959,
+      "sha256": "575a547d4a6aa5b9b3f2d87320b6882d8d0e87a3cf50531318ae08af721eca6b"
+    },
+    "spark_timbit_pink_icon": {
+      "path": "assets/spark/ui/timbit_pink_icon.png",
+      "kind": "ui",
+      "bytes": 3222,
+      "sha256": "cb3f940801cdcab2a2b15ed0cfdffc092280a3b2d9a1433362d013deb753d84a"
+    },
+    "spark_checkpoint_paw": {
+      "path": "assets/spark/ui/checkpoint_paw.png",
+      "kind": "ui",
+      "bytes": 3578,
+      "sha256": "63275f88b6b509580859e5cabb8e618803589c087268f4d439dca26cc31839d9"
+    },
+    "spark_hud_icons": {
+      "path": "assets/spark/ui/hud_icons_sheet.png",
+      "kind": "ui",
+      "bytes": 116263,
+      "sha256": "4d91e04c3a6cb1073b2650e43b31e25be5bad01239f63c1d6df2e6fa7fcea100"
+    },
+    "spark_smudge_hud_icon": {
+      "path": "assets/spark/ui/smudge_hud_icon.png",
+      "kind": "ui",
+      "bytes": 3084,
+      "sha256": "50ceda549e4bb8818a6ea79554c72dc205a162752f1302bd4590cba75a4de92a"
+    },
+    "spark_timbit_portrait": {
+      "path": "assets/spark/ui/timbit_portrait.png",
+      "kind": "ui",
+      "bytes": 3292,
+      "sha256": "33eb5459871cc13c7a96d967e52e7dbb4e8d1d03272431a53c21a7cbe8ecae02"
+    },
+    "spark_trestle_dist": {
+      "path": "assets/spark/trestle/valley_distant.png",
+      "kind": "ui",
+      "bytes": 310172,
+      "sha256": "ad123c425fe43593f304ef7dd61a0b35edb7bd81ab73c6b511daabbccbd3c91f"
+    },
+    "spark_trestle_mid": {
+      "path": "assets/spark/trestle/valley_mid.png",
+      "kind": "ui",
+      "bytes": 275824,
+      "sha256": "25f84e73b972a6044b102dce983ff771fc1ac6f75fb712a036de3ffe7e0547d1"
+    },
+    "spark_trestle_river": {
+      "path": "assets/spark/trestle/valley_river.png",
+      "kind": "ui",
+      "bytes": 182920,
+      "sha256": "96d72be1f002ccbd95d63d28e6d08fb2b24c08c8db958d20c728c5a969790489"
+    },
+    "spark_trestle_struct": {
+      "path": "assets/spark/trestle/structure_kit.png",
+      "kind": "ui",
+      "bytes": 148077,
+      "sha256": "2393cb729d21b30fc394fb2448e001ed37f1712fff85fbc3b8369c4ac0752b42"
+    },
+    "spark_trestle_upper": {
+      "path": "assets/spark/trestle/upper_deck.png",
+      "kind": "ui",
+      "bytes": 8405,
+      "sha256": "4a99dc4caab926339fe87049db8fa3c3355f7d6422871d370245cc9125d53768"
+    },
+    "spark_trestle_lower": {
+      "path": "assets/spark/trestle/lower_walkway.png",
+      "kind": "ui",
+      "bytes": 5339,
+      "sha256": "6307cbb075d7ae09d2f017adfdc8a2ca9778b2debff2928af0fa2721be003c47"
+    },
+    "spark_trestle_ladder": {
+      "path": "assets/spark/trestle/ladder_kit.png",
+      "kind": "ui",
+      "bytes": 5720,
+      "sha256": "b5046c569dfbd09cc3cd8352088199e146be6fb42c9805a59c6cfbc5e1f44f04"
+    },
+    "spark_trestle_wind": {
+      "path": "assets/spark/trestle/wind_telegraph.png",
+      "kind": "ui",
+      "bytes": 5008,
+      "sha256": "0c9eff656112cf510ef9f01c7db1496f787b2535ccf815ed332ceea8b6b14ff1"
+    },
+    "spark_trestle_board": {
+      "path": "assets/spark/trestle/loose_board.png",
+      "kind": "ui",
+      "bytes": 3304,
+      "sha256": "00fb075109b37bc19723472b2753a23a659aaca8169df89b11675d0ff5dba686"
+    },
+    "spark_trestle_birds": {
+      "path": "assets/spark/trestle/bird_flock.png",
+      "kind": "ui",
+      "bytes": 928,
+      "sha256": "64611032e304cd180bc9c9ab58556b3e26cca77e5da48b37675f8d09aed675fd"
+    },
+    "spark_trestle_fog": {
+      "path": "assets/spark/trestle/depth_fog.png",
+      "kind": "ui",
+      "bytes": 132215,
+      "sha256": "dd5a38d3c0d091c6898f8aaeb95ef598bf50ba2db1d64714a15926c6215e0332"
+    },
+    "spark_trestle_obs": {
+      "path": "assets/spark/trestle/observation_platform.png",
+      "kind": "ui",
+      "bytes": 138810,
+      "sha256": "735389318568e28c977da84affe1d1f4f1e1aedb56bb0ecae25e1c6f195b9121"
+    },
+    "spark_kinsol_dist": {
+      "path": "assets/spark/trestle/kinsol_distant.png",
+      "kind": "still",
+      "bytes": 254956,
+      "sha256": "9c1b4c3e072c47d0a003fba1419e5f5c113d536a89baa6cdb342aaa802b44031"
+    },
+    "spark_kinsol_fg": {
+      "path": "assets/spark/trestle/kinsol_foreground.png",
+      "kind": "ui",
+      "bytes": 97216,
+      "sha256": "26fe020696d70a17d8fcf3b4e300b304f3ee22a3f266962db5bd55f41cb135f7"
+    },
+    "spark_kinsol_mid_v2": {
+      "path": "assets/spark/trestle/kinsol_midground_v2.png",
+      "kind": "ui",
+      "bytes": 285422,
+      "sha256": "180c2fb4aa9205e26c479d270da01672373ce05a403f5204e62725745fc1a4e2"
+    },
+    "spark_kinsol_mid": {
+      "path": "assets/spark/trestle/kinsol_midground.png",
+      "kind": "still",
+      "bytes": 274383,
+      "sha256": "0181fcf98a1cb294b44fafdc8e362bee98ab9fae595793a9e96e88634211b03d"
+    },
+    "spark_trestle_bg_dist": {
+      "path": "assets/spark/trestle/bg_distant.png",
+      "kind": "still",
+      "bytes": 223264,
+      "sha256": "1adbb41060b0925ea52128af688ca4b59a5f486a672c30d8bb5d758193e0a16a"
+    },
+    "spark_trestle_bg_mid": {
+      "path": "assets/spark/trestle/bg_midground.png",
+      "kind": "still",
+      "bytes": 177991,
+      "sha256": "08d1760060a4ed89e36049a7dec5641a4d4a161e840a139db9cf0989d3e336ff"
+    },
+    "spark_trestle_kit": {
+      "path": "assets/spark/trestle/trestle_kit.png",
+      "kind": "ui",
+      "bytes": 3349,
+      "sha256": "87a3bab876a4e843b95930ad77544b0ed361b2a360e70ba7084fd24231a4641a"
+    },
+    "spark_pr_clouds_dist": {
+      "path": "assets/spark/owl/prevost_clouds_distant.png",
+      "kind": "ui",
+      "bytes": 312286,
+      "sha256": "66d1d393cf85d873f63295c8abc9b9a632d43d988a7323baf2d5e335d96222df"
+    },
+    "spark_pr_clouds_fast": {
+      "path": "assets/spark/owl/prevost_clouds_fast.png",
+      "kind": "ui",
+      "bytes": 258778,
+      "sha256": "43d4aa241dfa1cf097379a2c2876ede983465c35fb30a5cab2cdc224622ba956"
+    },
+    "spark_pr_debris": {
+      "path": "assets/spark/owl/prevost_debris.png",
+      "kind": "ui",
+      "bytes": 797,
+      "sha256": "d838a16429d6d34e3f6edfd7e99c45e3083fe3ae965a35ba4405041400381910"
+    },
+    "spark_pr_catch_plate": {
+      "path": "assets/spark/owl/prevost_catch_plate.png",
+      "kind": "still",
+      "bytes": 571101,
+      "sha256": "3c4473d061e231a6f83ce9daee9680a37ea90f915d3db3198e144c32a6ed1d2f"
+    },
+    "spark_pr_bg_dist": {
+      "path": "assets/spark/owl/prevost_bg_distant.png",
+      "kind": "ui",
+      "bytes": 222442,
+      "sha256": "4be03a50907646f35f886fdf0e3523ec04c07084c530b35bd85a1d6aee9a89b6"
+    },
+    "spark_pr_bg_fg": {
+      "path": "assets/spark/owl/prevost_bg_foreground.png",
+      "kind": "ui",
+      "bytes": 112972,
+      "sha256": "f7f49d73df0936ca311ea3878c244216a1b26f43c2a04d17ca8a81ad0f255ad6"
+    },
+    "spark_pr_bg_mid": {
+      "path": "assets/spark/owl/prevost_bg_midground.png",
+      "kind": "ui",
+      "bytes": 212876,
+      "sha256": "d30d1eb840cfb37eece2e3c73852ccc5fba066042ebb038b5014d426972f8106"
+    },
+    "spark_pr_layer_dist": {
+      "path": "assets/spark/owl/prevost_layer_distant.png",
+      "kind": "still",
+      "bytes": 218867,
+      "sha256": "e43f93fe9a9b9348e9830b058e732dbbb765fc70e514b8bd004e8608d0dff437"
+    },
+    "spark_pr_layer_fg": {
+      "path": "assets/spark/owl/prevost_layer_foreground.png",
+      "kind": "still",
+      "bytes": 102291,
+      "sha256": "36e828237504004ad13bb52e73381b02416718c3f2f454a19d329a2f95db4120"
+    },
+    "spark_pr_layer_mid": {
+      "path": "assets/spark/owl/prevost_layer_midground.png",
+      "kind": "still",
+      "bytes": 204491,
+      "sha256": "dfad1f9f973106bb5ab5e78f24319f995392c96610e65934fa4b99cad4aa0be5"
+    },
+    "spark_tz_plate": {
+      "path": "assets/spark/owl/tzouhalem_plate.png",
+      "kind": "ui",
+      "bytes": 656489,
+      "sha256": "5ccabba6db045431883a1698315fb949e8daa2ab8dfbd7e764855184ef71fc55"
+    },
+    "spark_tz_grass": {
+      "path": "assets/spark/owl/tzouhalem_grass.png",
+      "kind": "ui",
+      "bytes": 5543,
+      "sha256": "949c69b662d6d4b8d39e8a6fed11a6f359e9f59256c9c139b88d99dc428166a1"
+    },
+    "spark_tz_bg_dist": {
+      "path": "assets/spark/owl/tzouhalem_bg_distant.png",
+      "kind": "ui",
+      "bytes": 258951,
+      "sha256": "0fd093cce2b853784b1929cdbbe1b48b712e2aff47a637dbe82213ac0418cfe1"
+    },
+    "spark_tz_bg_fg": {
+      "path": "assets/spark/owl/tzouhalem_bg_foreground.png",
+      "kind": "ui",
+      "bytes": 79686,
+      "sha256": "c47af30e896c3f4559f227b0fdd99087d7fc5efdb276b090dbbd02586e6fcf07"
+    },
+    "spark_tz_bg_mid": {
+      "path": "assets/spark/owl/tzouhalem_bg_midground.png",
+      "kind": "ui",
+      "bytes": 230218,
+      "sha256": "92c4b5943d30fe24f1d41b4c48ed485d122b9a834df227ccd350ce0b78a1b07d"
+    },
+    "spark_river_dist": {
+      "path": "assets/spark/river/watershed_distant.png",
+      "kind": "ui",
+      "bytes": 347026,
+      "sha256": "df29aaf6dad787eacc7017927f6f1167a813a814ef76822c841e1b7dc682ab6a"
+    },
+    "spark_river_mid": {
+      "path": "assets/spark/river/watershed_mid.png",
+      "kind": "ui",
+      "bytes": 323878,
+      "sha256": "25be69673785459457ea2fcd4fc368cd3140f93328a695b95d0dd1f5ef9102ee"
+    },
+    "spark_river_near": {
+      "path": "assets/spark/river/watershed_near.png",
+      "kind": "ui",
+      "bytes": 158005,
+      "sha256": "1085f2829e990c7a48b33a9f4a8c1a4b0545719e43ca401d957dea34aa297422"
+    },
+    "spark_river_current": {
+      "path": "assets/spark/river/current_strip.png",
+      "kind": "ui",
+      "bytes": 406332,
+      "sha256": "ac934dbef44fd57841aa2f7d26240ca992d3d4881f4b69397d4a1a184239aa3f"
+    },
+    "spark_river_foam": {
+      "path": "assets/spark/river/foam_kit.png",
+      "kind": "ui",
+      "bytes": 222444,
+      "sha256": "b8d521597c9b92e4de96be79204929ca33c68715e4c47f321fdf4e402adb81ed"
+    },
+    "spark_river_rocks": {
+      "path": "assets/spark/river/rocks_kit.png",
+      "kind": "ui",
+      "bytes": 6154,
+      "sha256": "2e7ba54042caedabca7d5663797edbbdbfab5aaf5ca002f9064972841aebec58"
+    },
+    "spark_river_log": {
+      "path": "assets/spark/river/floating_log.png",
+      "kind": "ui",
+      "bytes": 4361,
+      "sha256": "8f8b6e0f51ae9fd7251e2fea8ac82f0b33fe84b934cc9441ba29996bf8383480"
+    },
+    "spark_river_reeds": {
+      "path": "assets/spark/river/reeds.png",
+      "kind": "ui",
+      "bytes": 7273,
+      "sha256": "5c2a384c813afb922ee0dc684b7a930b6feb30a9dd1b2d6cfb3b76c0d559543f"
+    },
+    "spark_river_splash": {
+      "path": "assets/spark/river/splash_landing.png",
+      "kind": "ui",
+      "bytes": 4108,
+      "sha256": "207120e9fce4247f5967daae1a01adef397db4d102719f7eb846883c26290d40"
+    },
+    "spark_otter_wind_fx": {
+      "path": "assets/spark/river/otter_wind_fx.png",
+      "kind": "ui",
+      "bytes": 9525,
+      "sha256": "ad7510cd184d81bdcb1b207113cbeb4e3194a12bf78858e0633431f262a22065"
+    },
+    "spark_river_bg_dist": {
+      "path": "assets/spark/river/bg_distant.png",
+      "kind": "still",
+      "bytes": 177246,
+      "sha256": "0318661fe01588441ec8ad7360e301b8527e3329ae4dacdf24776d643a3e018a"
+    },
+    "spark_river_bg_fg": {
+      "path": "assets/spark/river/bg_foreground.png",
+      "kind": "ui",
+      "bytes": 83032,
+      "sha256": "6477bc103ca994318d881ae710ce4c0942b7b2866cc84663cda1ff12b5de3709"
+    },
+    "spark_river_bg_mid": {
+      "path": "assets/spark/river/bg_midground.png",
+      "kind": "still",
+      "bytes": 182290,
+      "sha256": "5e17854610a2e261d7697f4d03e73d4ba69ae132cb733fb51247a9f936a8667a"
+    },
+    "spark_river_props": {
+      "path": "assets/spark/river/river_props.png",
+      "kind": "ui",
+      "bytes": 11114,
+      "sha256": "ca9f723835a78b0679cbbd24c614c1e1365771c1950941ef130df464bf30b2a3"
+    },
+    "spark_river_water_strip": {
+      "path": "assets/spark/river/water_4frame.png",
+      "kind": "ui",
+      "bytes": 3066,
+      "sha256": "14ea4150242b1434e95e70c375360e61cbda0a6747995c18fd738f42cee22eae"
+    },
+    "spark_river_water_base": {
+      "path": "assets/spark/river/water_base.png",
+      "kind": "ui",
+      "bytes": 3228,
+      "sha256": "22e94f4e7eb93a9beb0e29b964691671725b96e1198378b6cd6fbabdb142678a"
+    },
+    "spark_donut_closed": {
+      "path": "assets/spark/owl/donut_box_closed.png",
+      "kind": "ui",
+      "bytes": 27980,
+      "sha256": "aafaa5caf12c7f00c01c37edb07457ae06842089bb2bff4c586e6176cc601490"
+    },
+    "spark_donut_open": {
+      "path": "assets/spark/owl/donut_box_open.png",
+      "kind": "ui",
+      "bytes": 20622,
+      "sha256": "d937136950c24ded9944d9b0a73705ad9ef3225c34d685414660f4a46513c97e"
+    },
+    "spark_resonator": {
+      "path": "assets/spark/trestle/resonator_states.png",
+      "kind": "ui",
+      "bytes": 15893,
+      "sha256": "1b6de681e71abb88cd828d84a15bc1c05fb9fa05abdedd92e1d66f9222ef2958"
+    },
+    "spark_callback_props": {
+      "path": "assets/spark/ui/callback_props.png",
+      "kind": "ui",
+      "bytes": 2236,
+      "sha256": "963c89db79d9c06f37de2bcad30b9091156bbd84478c4160831577545ea260e6"
+    },
+    "spark_relic_set": {
+      "path": "assets/spark/ui/relic_set.png",
+      "kind": "ui",
+      "bytes": 2968,
+      "sha256": "9c9e9a0076c0c71641f558c40d22fdf2d5ea81754e478014e69de1a177724e26"
+    },
+    "spark_syrup_kit": {
+      "path": "assets/spark/cedar/syrup_kit.png",
+      "kind": "ui",
+      "bytes": 7782,
+      "sha256": "e074c7c08fa244bd51b75ad69eb50db5b34c5f16e976791d2f226c2d0e672d5c"
+    },
+    "spark_treat_sheet": {
+      "path": "assets/spark/ui/treat_sheet.png",
+      "kind": "ui",
+      "bytes": 1816,
+      "sha256": "44f2081843a502d1b9bc566ea136bae94085280464e897ae81264a91346bd5fa"
+    },
+    "spark_title_bg": {
+      "path": "assets/spark/title/boardroom_bg.png",
+      "kind": "ui",
+      "bytes": 517376,
+      "sha256": "91f344ec3cbaf22376f6004e6cb25bbf3aaa3f8c85f27c5572cb11f162d61aa2"
+    },
+    "spark_title_win_dist": {
+      "path": "assets/spark/title/window_distant.png",
+      "kind": "ui",
+      "bytes": 298084,
+      "sha256": "af89c695353d9be6a0e1c997916a3ca1a687eca7d6dba346d2a1dad63f162580"
+    },
+    "spark_title_win_mid": {
+      "path": "assets/spark/title/window_mid.png",
+      "kind": "ui",
+      "bytes": 199122,
+      "sha256": "04e6c6858d62affa5dbd2bb11dadcd15f1012d2bd6014cd25b2f95c3b5df899d"
+    },
+    "spark_title_win_near": {
+      "path": "assets/spark/title/window_near.png",
+      "kind": "ui",
+      "bytes": 186636,
+      "sha256": "04df5d20f43392317f41634fb855de086086bf748d8b51da8f83ac9a73097c1f"
+    },
+    "spark_title_rain": {
+      "path": "assets/spark/title/window_rain.png",
+      "kind": "ui",
+      "bytes": 371,
+      "sha256": "0398e1fa512bef83a20009849e63a170d6cfb0129b82fe40aca7a347735d7d93"
+    },
+    "spark_title_dust": {
+      "path": "assets/spark/title/dust_mote.png",
+      "kind": "ui",
+      "bytes": 223,
+      "sha256": "7ed60b26f902db2668d677c6c78066a4467aa772647db3ada299b2ef921b8f71"
+    },
+    "spark_title_sun": {
+      "path": "assets/spark/title/sunlight_shafts.png",
+      "kind": "ui",
+      "bytes": 291183,
+      "sha256": "b36aa4fa051afd50f78d67ce11bd4d0dee43b7e681eb6b053d8a51ea23339215"
+    },
+    "spark_title_glass_idle": {
+      "path": "assets/spark/title/glass_idle.png",
+      "kind": "ui",
+      "bytes": 3658,
+      "sha256": "0ecf10a55fb59e6513f27898aa2a07ae6006960021a9da423a3fe12967a5e95c"
+    },
+    "spark_title_glass_ripple": {
+      "path": "assets/spark/title/glass_ripple.png",
+      "kind": "ui",
+      "bytes": 3395,
+      "sha256": "11d2f73807b252ba213fa950667940659986a7c321f48f1872fbcf301088ca23"
+    },
+    "spark_title_nameplate": {
+      "path": "assets/spark/title/nameplate.png",
+      "kind": "ui",
+      "bytes": 26421,
+      "sha256": "ea5240a677adc8aa0adddb8ed227752b8bc51464ad0861d8fe3f880ca041ea15"
+    },
+    "spark_title_ornament": {
+      "path": "assets/spark/title/eastbound_ornament.png",
+      "kind": "ui",
+      "bytes": 3588,
+      "sha256": "b8e33d67b8e14ed532d2c264affe0164cffcb774304bdec0cdc2528f80e9327c"
+    },
+    "spark_office_spill": {
+      "path": "assets/spark/office/spilled_water.png",
+      "kind": "ui",
+      "bytes": 7493,
+      "sha256": "ba42658e4154985c31033a8a8830d172e9701c34814e4e880f30c4f23d9a8541"
+    },
+    "spark_office_glass": {
+      "path": "assets/spark/office/fallen_glass.png",
+      "kind": "ui",
+      "bytes": 36047,
+      "sha256": "a077e09f93a76781f809b81b0b692b3fc6c20ecbfd829c14b7e90a2e9cfb50b9"
+    },
+    "spark_office_chair": {
+      "path": "assets/spark/office/chair_wobble.png",
+      "kind": "ui",
+      "bytes": 4986,
+      "sha256": "ca21222642a237da8f12d14d9d8eb6d12e2a3bbf76f31c46cf0acea9c89600c3"
+    },
+    "spark_office_door": {
+      "path": "assets/spark/office/office_door.png",
+      "kind": "ui",
+      "bytes": 6834,
+      "sha256": "b269b4f459c1913887b388d41aa8edd867f98f724a364ed1f6246e80f0fa58f0"
+    },
+    "spark_office_door_alt": {
+      "path": "assets/spark/office/office_door_alt.png",
+      "kind": "still",
+      "bytes": 5745,
+      "sha256": "2817739c6c906560912907859cfe8e33ea01dea46871aa1ecb4a61faf29b332b"
+    },
+    "spark_office_paper": {
+      "path": "assets/spark/office/flying_paper.png",
+      "kind": "ui",
+      "bytes": 1285,
+      "sha256": "2f46f9053a23f945b1f46c19127f8fb1359d1ec1d249930011730a0532490c9d"
+    },
+    "spark_office_printer": {
+      "path": "assets/spark/office/printer.png",
+      "kind": "ui",
+      "bytes": 17576,
+      "sha256": "7734d825b2b51af895aec9d03ce8050e84ef3aae119d7b75957048ef9dce8444"
+    },
+    "spark_office_elevator": {
+      "path": "assets/spark/office/elevator.png",
+      "kind": "ui",
+      "bytes": 11188,
+      "sha256": "e46421cb213a3ff165dc34ff58112cc3fdd665eed77aa7a897cd7f34b84a2e1c"
+    },
+    "spark_office_cooler": {
+      "path": "assets/spark/office/water_cooler.png",
+      "kind": "ui",
+      "bytes": 7407,
+      "sha256": "88b04e2e7e67e20b009adfea7c92859777658c00fc49e3a79b14969a860aa064"
+    },
+    "spark_office_agenda": {
+      "path": "assets/spark/office/forgotten_agenda.png",
+      "kind": "ui",
+      "bytes": 64187,
+      "sha256": "e79004a6cf19277b4b24e6e5e533e7bf8ed8e30297368cd65209ba779b432ac5"
+    },
+    "spark_title_chairs": {
+      "path": "assets/spark/title/boardroom_chairs.png",
+      "kind": "ui",
+      "bytes": 18441,
+      "sha256": "b00d21a992e321a069e6b21cb7362f64393b809484912c2d712c4882f3789ebf"
+    },
+    "spark_title_table": {
+      "path": "assets/spark/title/boardroom_table.png",
+      "kind": "ui",
+      "bytes": 61597,
+      "sha256": "840335b1e5b73f67f9abeb10af3ede41c1c2941cc5a5b39a49810a360233ea47"
+    },
+    "spark_wordmark_primary": {
+      "path": "assets/spark/title/wordmark_primary.png",
+      "kind": "ui",
+      "bytes": 78692,
+      "sha256": "634ffe88edddea28876df7beadf18e9dbc069d90223971e6c8f7797b0f90c07d"
+    },
+    "spark_wordmark_alt": {
+      "path": "assets/spark/title/wordmark_alt.png",
+      "kind": "still",
+      "bytes": 913825,
+      "sha256": "7feebc5cd76041395e8e97541684a2fa67e81df7e4bc82538d730554c75839ba"
+    },
+    "spark_title_seated": {
+      "path": "assets/spark/title/seated_poses.png",
+      "kind": "ui",
+      "bytes": 4660,
+      "sha256": "ff940de9593238362e364e22d971f9781aeef11a7e7ff2f09e771dec7f1ae123"
+    },
+    "spark_office_props": {
+      "path": "assets/spark/office/office_props.png",
+      "kind": "ui",
+      "bytes": 7145,
+      "sha256": "af9591b74916fda6a19e77aed1e8e40e449579732559d7452f47e5b7be5ab669"
+    },
+    "spark_office_tiles": {
+      "path": "assets/spark/office/office_tiles.png",
+      "kind": "ui",
+      "bytes": 2322,
+      "sha256": "5fff8093d213754e42cba7e71f981e36ff4d28c501449d26a233c5e828d3c74e"
+    },
+    "spark_office_wall": {
+      "path": "assets/spark/office/wall_tile.png",
+      "kind": "ui",
+      "bytes": 2096,
+      "sha256": "e1593da87c19ed9bc0bff157519ad2737dfd01f9b93c2910d490f3df4c9a3ed6"
+    },
+    "spark_office_floor": {
+      "path": "assets/spark/office/floor_tile.png",
+      "kind": "ui",
+      "bytes": 3091,
+      "sha256": "8a434c39f7c8a7ae9d114477a9cb1ea7ced6420ed7cf8ea8002c3feae59b3e7c"
+    },
+    "spark_h2_smudge_pose1": {
+      "path": "assets/spark/h2/smudge_pose1.png",
+      "kind": "still",
+      "bytes": 2021,
+      "sha256": "f4252b93026b8dbcf49f8740822f5b4cb59b09a37564c6f9d843b39ee757ed49"
+    },
+    "spark_h2_smudge_pose2": {
+      "path": "assets/spark/h2/smudge_pose2.png",
+      "kind": "still",
+      "bytes": 2007,
+      "sha256": "905bacf8b5c0fd853d8078c08f88b861cf57b3b91c9ce8e7d31afcb8f7ac8ae9"
+    },
+    "spark_h2_smudge_pose3": {
+      "path": "assets/spark/h2/smudge_pose3.png",
+      "kind": "still",
+      "bytes": 1942,
+      "sha256": "f0dad99e9eaa8bd970ae2020b13b92cd3703c3dc558814f273532d61f3576957"
+    },
+    "spark_h2_title_fallback": {
+      "path": "assets/spark/h2/title_boardroom_h2.png",
+      "kind": "still",
+      "bytes": 354381,
+      "sha256": "7ea90e45babd219618158f26955c6a54b6e02579cd40d79afee2f22087a42d37"
+    },
+    "spark_h2_office_bg": {
+      "path": "assets/spark/h2/office_departure_h2.png",
+      "kind": "ui",
+      "bytes": 227522,
+      "sha256": "54103a7356446b92fe6efea23c6182f15146604c5346e7e830ffdc5eae00adca"
+    },
+    "spark_h2_duncan_station": {
+      "path": "assets/spark/h2/duncan_station_h2.png",
+      "kind": "ui",
+      "bytes": 471323,
+      "sha256": "3bb72c24b4d690eb900b8ec841169ab0d9555033af5acd7b10ccef979f448d50"
+    },
+    "spark_h2_smudge_sheet": {
+      "path": "assets/spark/h2/smudge_sheet_h2.png",
+      "kind": "still",
+      "bytes": 38418,
+      "sha256": "ec6cd79aa4d0397ad9ec285676a7b9aa658bb64585184c6ef83e3303dcd9b998"
+    },
+    "spark_h2_bay_reflect": {
+      "path": "assets/spark/h2/bay_reflection_h2.png",
+      "kind": "ui",
+      "bytes": 241092,
+      "sha256": "3377dbfb27a448bf4cd3db6aa243091fe6cfcb607b3fa42415e87d2d7548e233"
+    },
+    "cast_smudge": {
+      "path": "assets/sprites/cast_smudge.png",
+      "kind": "spritesheet",
+      "bytes": 189666,
+      "sha256": "87db3612833f587f4768f0586f972a1629206ff240bc35033b1ef55498784434",
+      "meta": "assets/sprites/cast_smudge.json",
+      "metaSha256": "3d3f9602d7c5995a9e1a4fa17d3309262a5711d131d2bf997c29a3e254160d5e",
+      "data": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "anchor": [
+          32,
+          63
+        ],
+        "clips": {
+          "idle": {
+            "row": 0,
+            "frames": 8,
+            "fps": 6,
+            "loop": true
+          },
+          "run": {
+            "row": 1,
+            "frames": 8,
+            "fps": 14,
+            "loop": true
+          },
+          "jump": {
+            "row": 2,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "fall": {
+            "row": 3,
+            "frames": 4,
+            "fps": 10,
+            "loop": true
+          },
+          "crouch": {
+            "row": 4,
+            "frames": 4,
+            "fps": 8,
+            "loop": false
+          },
+          "slide": {
+            "row": 5,
+            "frames": 4,
+            "fps": 12,
+            "loop": true
+          },
+          "climb": {
+            "row": 6,
+            "frames": 6,
+            "fps": 10,
+            "loop": true
+          },
+          "pounce": {
+            "row": 7,
+            "frames": 6,
+            "fps": 14,
+            "loop": false
+          },
+          "dash": {
+            "row": 8,
+            "frames": 6,
+            "fps": 16,
+            "loop": true
+          },
+          "hurt": {
+            "row": 9,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "victory": {
+            "row": 10,
+            "frames": 8,
+            "fps": 8,
+            "loop": false
+          },
+          "walk": {
+            "row": 11,
+            "frames": 8,
+            "fps": 8,
+            "loop": true
+          },
+          "land": {
+            "row": 12,
+            "frames": 3,
+            "fps": 14,
+            "loop": false
+          },
+          "turn": {
+            "row": 13,
+            "frames": 3,
+            "fps": 14,
+            "loop": false
+          },
+          "wall_cling": {
+            "row": 14,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "wall_jump": {
+            "row": 15,
+            "frames": 4,
+            "fps": 14,
+            "loop": false
+          },
+          "ledge_grab": {
+            "row": 16,
+            "frames": 3,
+            "fps": 8,
+            "loop": false
+          },
+          "ledge_climb": {
+            "row": 17,
+            "frames": 5,
+            "fps": 12,
+            "loop": false
+          },
+          "sneak": {
+            "row": 18,
+            "frames": 8,
+            "fps": 8,
+            "loop": true
+          },
+          "idle_groom": {
+            "row": 19,
+            "frames": 10,
+            "fps": 8,
+            "loop": false
+          },
+          "idle_stretch": {
+            "row": 20,
+            "frames": 10,
+            "fps": 8,
+            "loop": false
+          },
+          "sit": {
+            "row": 21,
+            "frames": 10,
+            "fps": 6,
+            "loop": false
+          },
+          "sleep": {
+            "row": 22,
+            "frames": 6,
+            "fps": 3,
+            "loop": true
+          },
+          "paw_bat": {
+            "row": 23,
+            "frames": 5,
+            "fps": 12,
+            "loop": false
+          },
+          "rescued": {
+            "row": 24,
+            "frames": 6,
+            "fps": 8,
+            "loop": true
+          },
+          "defeat": {
+            "row": 25,
+            "frames": 6,
+            "fps": 8,
+            "loop": false
+          },
+          "respawn": {
+            "row": 26,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          }
+        }
+      }
+    },
+    "cast_timbit": {
+      "path": "assets/sprites/cast_timbit.png",
+      "kind": "spritesheet",
+      "bytes": 180865,
+      "sha256": "4c74019c8e241b4d8b2d88f683c46558f90e3199ed9682372ce55dfde3a7bc68",
+      "meta": "assets/sprites/cast_timbit.json",
+      "metaSha256": "74d4e5f6caf6d0054e5bffb377067699d95ef9f13aeca2f7c0329d5fbdaba096",
+      "data": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "anchor": [
+          32,
+          32
+        ],
+        "clips": {
+          "idle": {
+            "row": 0,
+            "frames": 8,
+            "fps": 6,
+            "loop": true
+          },
+          "run": {
+            "row": 1,
+            "frames": 8,
+            "fps": 10,
+            "loop": true
+          },
+          "jump": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "fall": {
+            "row": 3,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "crouch": {
+            "row": 4,
+            "frames": 4,
+            "fps": 8,
+            "loop": false
+          },
+          "slide": {
+            "row": 5,
+            "frames": 4,
+            "fps": 10,
+            "loop": true
+          },
+          "climb": {
+            "row": 6,
+            "frames": 6,
+            "fps": 8,
+            "loop": true
+          },
+          "pounce": {
+            "row": 7,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          },
+          "dash": {
+            "row": 8,
+            "frames": 6,
+            "fps": 14,
+            "loop": true
+          },
+          "hurt": {
+            "row": 9,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "victory": {
+            "row": 10,
+            "frames": 8,
+            "fps": 8,
+            "loop": false
+          },
+          "hover_hint": {
+            "row": 11,
+            "frames": 8,
+            "fps": 7,
+            "loop": true
+          },
+          "tail_grab": {
+            "row": 12,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          },
+          "tail_hang": {
+            "row": 13,
+            "frames": 6,
+            "fps": 6,
+            "loop": true
+          },
+          "tail_swing": {
+            "row": 14,
+            "frames": 8,
+            "fps": 10,
+            "loop": true
+          },
+          "turn": {
+            "row": 15,
+            "frames": 3,
+            "fps": 12,
+            "loop": false
+          },
+          "idle_fidget": {
+            "row": 16,
+            "frames": 10,
+            "fps": 8,
+            "loop": false
+          },
+          "defeat": {
+            "row": 17,
+            "frames": 6,
+            "fps": 8,
+            "loop": false
+          },
+          "respawn": {
+            "row": 18,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          }
+        }
+      }
+    },
+    "cast_dexter": {
+      "path": "assets/sprites/cast_dexter.png",
+      "kind": "spritesheet",
+      "bytes": 226675,
+      "sha256": "70f0ab1e68d43802c0f0843ffc808ca55e0472ef3458ca8e594e1b45898d0a7a",
+      "meta": "assets/sprites/cast_dexter.json",
+      "metaSha256": "846b48d33d038d89ead3bec22a717a5710f2e539774cb0fccb3382e194e3d792",
+      "data": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "anchor": [
+          32,
+          63
+        ],
+        "clips": {
+          "idle": {
+            "row": 0,
+            "frames": 8,
+            "fps": 6,
+            "loop": true
+          },
+          "run": {
+            "row": 1,
+            "frames": 8,
+            "fps": 14,
+            "loop": true
+          },
+          "jump": {
+            "row": 2,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "fall": {
+            "row": 3,
+            "frames": 4,
+            "fps": 10,
+            "loop": true
+          },
+          "crouch": {
+            "row": 4,
+            "frames": 4,
+            "fps": 8,
+            "loop": false
+          },
+          "slide": {
+            "row": 5,
+            "frames": 4,
+            "fps": 12,
+            "loop": true
+          },
+          "climb": {
+            "row": 6,
+            "frames": 6,
+            "fps": 10,
+            "loop": true
+          },
+          "pounce": {
+            "row": 7,
+            "frames": 6,
+            "fps": 14,
+            "loop": false
+          },
+          "dash": {
+            "row": 8,
+            "frames": 6,
+            "fps": 16,
+            "loop": true
+          },
+          "hurt": {
+            "row": 9,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "victory": {
+            "row": 10,
+            "frames": 8,
+            "fps": 8,
+            "loop": false
+          },
+          "listening_idle": {
+            "row": 11,
+            "frames": 8,
+            "fps": 6,
+            "loop": true
+          },
+          "walk": {
+            "row": 12,
+            "frames": 8,
+            "fps": 8,
+            "loop": true
+          },
+          "land": {
+            "row": 13,
+            "frames": 3,
+            "fps": 14,
+            "loop": false
+          },
+          "turn": {
+            "row": 14,
+            "frames": 3,
+            "fps": 14,
+            "loop": false
+          },
+          "bark": {
+            "row": 15,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          },
+          "restrained_rage": {
+            "row": 16,
+            "frames": 8,
+            "fps": 10,
+            "loop": true
+          },
+          "dig": {
+            "row": 17,
+            "frames": 8,
+            "fps": 12,
+            "loop": true
+          },
+          "shake_off": {
+            "row": 18,
+            "frames": 8,
+            "fps": 14,
+            "loop": false
+          },
+          "lie_down": {
+            "row": 19,
+            "frames": 10,
+            "fps": 6,
+            "loop": false
+          },
+          "sleep": {
+            "row": 20,
+            "frames": 6,
+            "fps": 3,
+            "loop": true
+          },
+          "defeat": {
+            "row": 21,
+            "frames": 6,
+            "fps": 8,
+            "loop": false
+          },
+          "respawn": {
+            "row": 22,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          }
+        }
+      }
+    },
+    "cast_ember": {
+      "path": "assets/sprites/cast_ember.png",
+      "kind": "spritesheet",
+      "bytes": 208420,
+      "sha256": "718b8a38879440ebd51c6d4e879794467155542ba78cf900939e274b1c666a07",
+      "meta": "assets/sprites/cast_ember.json",
+      "metaSha256": "86627aed0f76e38a2cc60194a009c1868a2a8e6fe5133873fbf0cd2708e13ef4",
+      "data": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "anchor": [
+          32,
+          63
+        ],
+        "clips": {
+          "idle": {
+            "row": 0,
+            "frames": 8,
+            "fps": 6,
+            "loop": true
+          },
+          "run": {
+            "row": 1,
+            "frames": 8,
+            "fps": 14,
+            "loop": true
+          },
+          "jump": {
+            "row": 2,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "fall": {
+            "row": 3,
+            "frames": 4,
+            "fps": 10,
+            "loop": true
+          },
+          "crouch": {
+            "row": 4,
+            "frames": 4,
+            "fps": 8,
+            "loop": false
+          },
+          "slide": {
+            "row": 5,
+            "frames": 4,
+            "fps": 12,
+            "loop": true
+          },
+          "climb": {
+            "row": 6,
+            "frames": 6,
+            "fps": 10,
+            "loop": true
+          },
+          "pounce": {
+            "row": 7,
+            "frames": 6,
+            "fps": 14,
+            "loop": false
+          },
+          "dash": {
+            "row": 8,
+            "frames": 6,
+            "fps": 16,
+            "loop": true
+          },
+          "hurt": {
+            "row": 9,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "victory": {
+            "row": 10,
+            "frames": 8,
+            "fps": 8,
+            "loop": false
+          },
+          "high_route_jump": {
+            "row": 11,
+            "frames": 10,
+            "fps": 14,
+            "loop": false
+          },
+          "walk": {
+            "row": 12,
+            "frames": 8,
+            "fps": 8,
+            "loop": true
+          },
+          "land": {
+            "row": 13,
+            "frames": 3,
+            "fps": 14,
+            "loop": false
+          },
+          "turn": {
+            "row": 14,
+            "frames": 3,
+            "fps": 14,
+            "loop": false
+          },
+          "stalk": {
+            "row": 15,
+            "frames": 8,
+            "fps": 8,
+            "loop": true
+          },
+          "puff_hiss": {
+            "row": 16,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          },
+          "idle_groom": {
+            "row": 17,
+            "frames": 10,
+            "fps": 8,
+            "loop": false
+          },
+          "sleep": {
+            "row": 18,
+            "frames": 6,
+            "fps": 3,
+            "loop": true
+          },
+          "defeat": {
+            "row": 19,
+            "frames": 6,
+            "fps": 8,
+            "loop": false
+          },
+          "respawn": {
+            "row": 20,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          }
+        }
+      }
+    },
+    "cast_fairy": {
+      "path": "assets/sprites/cast_fairy.png",
+      "kind": "spritesheet",
+      "bytes": 112753,
+      "sha256": "b60cdb6f1d87c125ed6eb4750e36aeab4cdf02b2ef3df1d6fb785ecfac4f091a",
+      "meta": "assets/sprites/cast_fairy.json",
+      "metaSha256": "fadc1e99fe9ec39e796d3b8bbb41531d950d66888cde25ef1e28462226b156c4",
+      "data": {
+        "cellWidth": 64,
+        "cellHeight": 64,
+        "anchor": [
+          32,
+          44
+        ],
+        "clips": {
+          "hidden_hover": {
+            "row": 0,
+            "frames": 8,
+            "fps": 10,
+            "loop": true
+          },
+          "found": {
+            "row": 1,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          },
+          "rescue_catch": {
+            "row": 2,
+            "frames": 12,
+            "fps": 12,
+            "loop": false
+          },
+          "idle": {
+            "row": 3,
+            "frames": 8,
+            "fps": 10,
+            "loop": true
+          },
+          "run": {
+            "row": 4,
+            "frames": 8,
+            "fps": 12,
+            "loop": true
+          },
+          "jump": {
+            "row": 5,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "fall": {
+            "row": 6,
+            "frames": 4,
+            "fps": 10,
+            "loop": true
+          },
+          "dash": {
+            "row": 7,
+            "frames": 6,
+            "fps": 16,
+            "loop": true
+          },
+          "wand_cast": {
+            "row": 8,
+            "frames": 6,
+            "fps": 12,
+            "loop": false
+          },
+          "hurt": {
+            "row": 9,
+            "frames": 4,
+            "fps": 12,
+            "loop": false
+          },
+          "victory": {
+            "row": 10,
+            "frames": 8,
+            "fps": 8,
+            "loop": false
+          },
+          "sit_branch": {
+            "row": 11,
+            "frames": 6,
+            "fps": 6,
+            "loop": true
+          },
+          "think": {
+            "row": 12,
+            "frames": 6,
+            "fps": 6,
+            "loop": true
+          },
+          "defeat": {
+            "row": 13,
+            "frames": 6,
+            "fps": 8,
+            "loop": false
+          },
+          "emotes": {
+            "row": 14,
+            "frames": 5,
+            "fps": 6,
+            "loop": false
+          }
+        }
+      }
     }
   }
 }

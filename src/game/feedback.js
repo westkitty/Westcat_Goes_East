@@ -1,0 +1,68 @@
+/**
+ * What the player sees, hears and feels when something in the world moves.
+ * Every sound here has a picture that says the same thing.
+ */
+import { triggerShake } from "./camera.js";
+import { spawnFloatingText, spawnParticles } from "./entities.js";
+
+const WOOD = "#e3bd8b";
+const PAPER = "#fbf3df";
+
+export function reactToWorld(state, events, audio, vibrate) {
+  const { camera, particles, popups, rings, settings } = state;
+  const calm = settings.reducedMotion;
+  const { sfx } = audio;
+  const shake = (mag, time) => triggerShake(camera, mag, time, calm);
+  const spray = (e, color, n, speed) => spawnParticles(particles, e.x, e.y, color, calm ? Math.ceil(n / 3) : n, speed);
+  const ring = (e, color, speed = 160) => rings.push({ x: e.x, y: e.y, r: 6, speed, life: 0.4, maxLife: 0.4, color });
+  /** Slow time and lean in. Never with reduced motion. */
+  const moment = (e, seconds, amount) => {
+    if (calm) return;
+    state.slowmo = Math.max(state.slowmo || 0, seconds);
+    state.punch = { x: e.x, y: e.y, t: 0, length: seconds * 0.35 + 0.42, amount };
+  };
+  for (const e of events) {
+    switch (e.type) {
+      case "depart": sfx.creak(0.7); spray(e, WOOD, 5, 60); break;
+      case "arrive": sfx.thud(0.5); if (e.ridden) shake(2, 0.14); spray(e, WOOD, 8, 80); break;
+      case "rise": sfx.whoosh(0.6); spray(e, PAPER, 12, 120); break;
+      case "open": sfx.checkpoint(); ring(e, "#ffd447"); break;
+      case "loose": sfx.clink(Math.round(e.x)); break;
+      case "clink": sfx.clink(Math.round(e.x) + 2); spray(e, PAPER, 3, 50); break;
+      case "tip": sfx.whoosh(0.4); break;
+      case "knock": sfx.thud(0.35); spray(e, WOOD, 4, 70); break;
+      case "placed": moment(e, 0.3, 0.06); sfx.thud(1); shake(4, 0.2); vibrate(25); spray(e, WOOD, 16, 140); ring(e, "#ffd447", 200); break;
+      case "lock": sfx.warn(); break;
+      case "crack": sfx.thud(0.9); shake(4, 0.2); spray(e, WOOD, 10, 160); break;
+      case "smash":
+        sfx.smash();
+        shake(8, 0.34);
+        vibrate(45);
+        state.hitstop = Math.max(state.hitstop, 0.08);
+        for (let i = 0; i < 4; i++) spray({ x: e.x + 20, y: e.y - 60 + i * 40 }, i % 2 ? "#8d8378" : WOOD, 11, 210);
+        spawnFloatingText(popups, e.x + 20, e.y - 40, "MISSED", "#ffd447");
+        moment(e, 0.35, 0.07);
+        break;
+      case "enormous":
+        sfx.smash();
+        setTimeout(() => sfx.smash(), 140);
+        shake(16, 0.9);
+        vibrate(120);
+        state.hitstop = 0.28;
+        moment(e, 0.9, 0.12);
+        for (let i = 0; i < 7; i++) spray({ x: e.x + 40, y: 60 + i * 34 }, i % 2 ? "#a0a9b5" : "#6d7484", 14, 300);
+        break;
+      case "featherWarn": sfx.warn(); break;
+      case "feather": sfx.thud(0.3); sfx.clink(3); spray(e, "#c9f1ff", 9, 120); break;
+      case "splash":
+        if (e.dry) sfx.thud(0.5);
+        else sfx.splash();
+        vibrate(20);
+        break;
+      case "sail": moment(e, 0.5, 0.08); sfx.gust(); sfx.whoosh(1.1); shake(3, 0.24); spray(e, "#f4fbff", 16, 190); break;
+      case "limb": moment(e, 0.4, 0.07); sfx.creak(1); sfx.smash(); shake(6, 0.26); spray(e, e.how === "bind" ? "#ffb63d" : WOOD, 18, 170); break;
+      case "owlLanded": sfx.thud(0.4); spray(e, "#dcc090", 8, 60); break;
+      default: break;
+    }
+  }
+}

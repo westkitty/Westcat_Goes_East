@@ -1,0 +1,863 @@
+{
+  "spark_biz_081": {
+    "path": "assets/spark/business/081_realization.png",
+    "kind": "still"
+  },
+  "spark_biz_082": {
+    "path": "assets/spark/business/082_emergency.png",
+    "kind": "still"
+  },
+  "spark_biz_083": {
+    "path": "assets/spark/business/083_wrong_dir.png",
+    "kind": "still"
+  },
+  "spark_biz_084": {
+    "path": "assets/spark/business/084_rain.png",
+    "kind": "still"
+  },
+  "spark_biz_085": {
+    "path": "assets/spark/business/085_river.png",
+    "kind": "still"
+  },
+  "spark_biz_086": {
+    "path": "assets/spark/business/086_tree.png",
+    "kind": "still"
+  },
+  "spark_biz_087": {
+    "path": "assets/spark/business/087_syrup.png",
+    "kind": "still"
+  },
+  "spark_biz_088": {
+    "path": "assets/spark/business/088_trestle.png",
+    "kind": "still"
+  },
+  "spark_biz_089": {
+    "path": "assets/spark/business/089_mountain.png",
+    "kind": "still"
+  },
+  "spark_biz_090": {
+    "path": "assets/spark/business/090_reunion.png",
+    "kind": "still"
+  },
+  "spark_cedar_far": {
+    "path": "assets/spark/cedar/cedar_far.png",
+    "kind": "ui"
+  },
+  "spark_cedar_mid": {
+    "path": "assets/spark/cedar/cedar_mid.png",
+    "kind": "ui"
+  },
+  "spark_cedar_near": {
+    "path": "assets/spark/cedar/cedar_near.png",
+    "kind": "ui"
+  },
+  "spark_cedar_bark": {
+    "path": "assets/spark/cedar/climbable_bark.png",
+    "kind": "ui"
+  },
+  "spark_cedar_flex_branch": {
+    "path": "assets/spark/cedar/flexing_branch.png",
+    "kind": "ui"
+  },
+  "spark_cedar_break_branch": {
+    "path": "assets/spark/cedar/breaking_branch.png",
+    "kind": "ui"
+  },
+  "spark_cedar_vine": {
+    "path": "assets/spark/cedar/swinging_vine.png",
+    "kind": "ui"
+  },
+  "spark_cedar_debris": {
+    "path": "assets/spark/cedar/falling_debris.png",
+    "kind": "ui"
+  },
+  "spark_cedar_sunshafts": {
+    "path": "assets/spark/cedar/sunshafts.png",
+    "kind": "ui"
+  },
+  "spark_syrup_fx": {
+    "path": "assets/spark/cedar/syrup_fx.png",
+    "kind": "ui"
+  },
+  "spark_cedar_bg_dist": {
+    "path": "assets/spark/cedar/bg_distant.png",
+    "kind": "ui"
+  },
+  "spark_cedar_bg_fg": {
+    "path": "assets/spark/cedar/bg_foreground.png",
+    "kind": "ui"
+  },
+  "spark_cedar_bg_mid": {
+    "path": "assets/spark/cedar/bg_midground.png",
+    "kind": "ui"
+  },
+  "spark_cedar_props": {
+    "path": "assets/spark/cedar/cedar_props.png",
+    "kind": "ui"
+  },
+  "spark_otter_cheek": {
+    "path": "assets/spark/cast/otter_cheek.png",
+    "kind": "ui"
+  },
+  "spark_otter_cloud_diss": {
+    "path": "assets/spark/cast/otter_cloud_diss.png",
+    "kind": "ui"
+  },
+  "spark_otter_recovery": {
+    "path": "assets/spark/cast/otter_recovery.png",
+    "kind": "ui"
+  },
+  "spark_squirrel_sticky": {
+    "path": "assets/spark/cast/squirrel_sticky.png",
+    "kind": "ui"
+  },
+  "spark_squirrel_tail": {
+    "path": "assets/spark/cast/squirrel_tail.png",
+    "kind": "ui"
+  },
+  "spark_owl_feather": {
+    "path": "assets/spark/cast/owl_feather.png",
+    "kind": "ui"
+  },
+  "spark_owl_gust": {
+    "path": "assets/spark/cast/owl_wing_gust.png",
+    "kind": "ui"
+  },
+  "spark_owl_warn": {
+    "path": "assets/spark/cast/owl_ground_warn.png",
+    "kind": "ui"
+  },
+  "spark_timbit_trail": {
+    "path": "assets/spark/cast/timbit_trail.png",
+    "kind": "ui"
+  },
+  "spark_owl_walkaway": {
+    "path": "assets/spark/cast/owl_walkaway.png",
+    "kind": "ui"
+  },
+  "spark_fairy_fx": {
+    "path": "assets/spark/cast/fairy_return_fx.png",
+    "kind": "ui"
+  },
+  "spark_emp1": {
+    "path": "assets/spark/cast/emp1_bearded.png",
+    "kind": "ui"
+  },
+  "spark_emp3_tweed": {
+    "path": "assets/spark/cast/emp3_tweed.png",
+    "kind": "ui"
+  },
+  "spark_emp4_bob": {
+    "path": "assets/spark/cast/emp4_bob.png",
+    "kind": "ui"
+  },
+  "spark_emp2_vest": {
+    "path": "assets/spark/cast/emp2_vest.png",
+    "kind": "ui"
+  },
+  "spark_otter_anim": {
+    "path": "assets/spark/cast/otter_anim.png",
+    "kind": "ui"
+  },
+  "spark_squirrel_anim": {
+    "path": "assets/spark/cast/squirrel_anim.png",
+    "kind": "ui"
+  },
+  "spark_fairy_carry": {
+    "path": "assets/spark/cast/fairy_carry.png",
+    "kind": "ui"
+  },
+  "spark_dexter_idle": {
+    "path": "assets/spark/cast/dexter_idle.png",
+    "kind": "ui"
+  },
+  "spark_ember_idle": {
+    "path": "assets/spark/cast/ember_idle.png",
+    "kind": "ui"
+  },
+  "spark_ember_walk": {
+    "path": "assets/spark/cast/ember_walk.png",
+    "kind": "ui"
+  },
+  "spark_otter_cloud_proj": {
+    "path": "assets/spark/cast/otter_cloud_proj.png",
+    "kind": "ui"
+  },
+  "spark_dexter_listen": {
+    "path": "assets/spark/cast/dexter_listen.png",
+    "kind": "ui"
+  },
+  "spark_dexter_walk": {
+    "path": "assets/spark/cast/dexter_walk.png",
+    "kind": "ui"
+  },
+  "spark_ember_climb": {
+    "path": "assets/spark/cast/ember_climb.png",
+    "kind": "ui"
+  },
+  "spark_smudge_push": {
+    "path": "assets/spark/cast/smudge_push.png",
+    "kind": "ui"
+  },
+  "spark_bay_harbour": {
+    "path": "assets/spark/bay/harbour_distant.png",
+    "kind": "ui"
+  },
+  "spark_bay_boardwalk": {
+    "path": "assets/spark/bay/boardwalk_kit.png",
+    "kind": "ui"
+  },
+  "spark_bay_boat": {
+    "path": "assets/spark/bay/fishing_boat.png",
+    "kind": "ui"
+  },
+  "spark_bay_seagull": {
+    "path": "assets/spark/bay/seagull.png",
+    "kind": "ui"
+  },
+  "spark_bay_golden": {
+    "path": "assets/spark/bay/golden_hour.png",
+    "kind": "ui"
+  },
+  "spark_bay_shore_kit": {
+    "path": "assets/spark/bay/shore_kit.png",
+    "kind": "ui"
+  },
+  "spark_bay_bg_dist": {
+    "path": "assets/spark/bay/bg_distant.png",
+    "kind": "ui"
+  },
+  "spark_bay_bg_dist_alt": {
+    "path": "assets/spark/bay/bg_distant_alt.png",
+    "kind": "still"
+  },
+  "spark_bay_bg_fg": {
+    "path": "assets/spark/bay/bg_foreground.png",
+    "kind": "ui"
+  },
+  "spark_bay_bg_mid_alt": {
+    "path": "assets/spark/bay/bg_midground_alt.png",
+    "kind": "still"
+  },
+  "spark_bay_bg_mid": {
+    "path": "assets/spark/bay/bg_midground.png",
+    "kind": "ui"
+  },
+  "spark_bay_interactions": {
+    "path": "assets/spark/bay/interactions.png",
+    "kind": "ui"
+  },
+  "spark_bay_waterfront": {
+    "path": "assets/spark/bay/waterfront_kit.png",
+    "kind": "ui"
+  },
+  "spark_credits_fg_alt": {
+    "path": "assets/spark/credits/boardwalk_fg_alt.png",
+    "kind": "still"
+  },
+  "spark_credits_dist": {
+    "path": "assets/spark/credits/credits_distant.png",
+    "kind": "ui"
+  },
+  "spark_credits_fg": {
+    "path": "assets/spark/credits/credits_foreground.png",
+    "kind": "ui"
+  },
+  "spark_credits_dist_alt": {
+    "path": "assets/spark/credits/harbour_dist_alt.png",
+    "kind": "still"
+  },
+  "spark_credits_mid_alt": {
+    "path": "assets/spark/credits/harbour_mid_alt.png",
+    "kind": "still"
+  },
+  "spark_credits_mid": {
+    "path": "assets/spark/credits/credits_mid.png",
+    "kind": "ui"
+  },
+  "spark_duncan_sky_dist": {
+    "path": "assets/spark/downtown/skyline_distant.png",
+    "kind": "ui"
+  },
+  "spark_duncan_sky_mid": {
+    "path": "assets/spark/downtown/skyline_mid.png",
+    "kind": "ui"
+  },
+  "spark_duncan_sky_near": {
+    "path": "assets/spark/downtown/skyline_near.png",
+    "kind": "ui"
+  },
+  "spark_duncan_station_fg": {
+    "path": "assets/spark/downtown/station_fg.png",
+    "kind": "ui"
+  },
+  "spark_duncan_awnings": {
+    "path": "assets/spark/downtown/awnings.png",
+    "kind": "ui"
+  },
+  "spark_duncan_gutter": {
+    "path": "assets/spark/downtown/rain_gutter.png",
+    "kind": "ui"
+  },
+  "spark_duncan_puddle": {
+    "path": "assets/spark/downtown/street_puddle.png",
+    "kind": "ui"
+  },
+  "spark_duncan_crosswalk": {
+    "path": "assets/spark/downtown/crosswalk.png",
+    "kind": "ui"
+  },
+  "spark_duncan_cafe": {
+    "path": "assets/spark/downtown/cafe_interior.png",
+    "kind": "still"
+  },
+  "spark_duncan_alley_wall": {
+    "path": "assets/spark/downtown/alley_wall.png",
+    "kind": "ui"
+  },
+  "spark_duncan_spray_fx": {
+    "path": "assets/spark/downtown/pink_spray_fx.png",
+    "kind": "ui"
+  },
+  "spark_duncan_pawprints": {
+    "path": "assets/spark/downtown/wet_pawprints.png",
+    "kind": "ui"
+  },
+  "spark_duncan_bg_dist": {
+    "path": "assets/spark/downtown/bg_distant.png",
+    "kind": "still"
+  },
+  "spark_duncan_bg_fg": {
+    "path": "assets/spark/downtown/bg_foreground.png",
+    "kind": "ui"
+  },
+  "spark_duncan_bg_mid": {
+    "path": "assets/spark/downtown/bg_midground.png",
+    "kind": "ui"
+  },
+  "spark_duncan_station_kit": {
+    "path": "assets/spark/downtown/station_kit.png",
+    "kind": "ui"
+  },
+  "spark_duncan_clock": {
+    "path": "assets/spark/downtown/street_clock.png",
+    "kind": "ui"
+  },
+  "spark_duncan_get_smudged": {
+    "path": "assets/spark/downtown/get_smudged_decal.png",
+    "kind": "ui"
+  },
+  "spark_es_dist": {
+    "path": "assets/spark/owl/estuary_distant.png",
+    "kind": "ui"
+  },
+  "spark_es_mid": {
+    "path": "assets/spark/owl/estuary_mid.png",
+    "kind": "ui"
+  },
+  "spark_es_near": {
+    "path": "assets/spark/owl/estuary_near.png",
+    "kind": "ui"
+  },
+  "spark_es_grass": {
+    "path": "assets/spark/owl/estuary_grass.png",
+    "kind": "ui"
+  },
+  "spark_es_driftwood": {
+    "path": "assets/spark/owl/estuary_driftwood.png",
+    "kind": "ui"
+  },
+  "spark_es_bg_dist": {
+    "path": "assets/spark/owl/estuary_bg_distant.png",
+    "kind": "ui"
+  },
+  "spark_es_bg_fg": {
+    "path": "assets/spark/owl/estuary_bg_foreground.png",
+    "kind": "ui"
+  },
+  "spark_es_bg_mid": {
+    "path": "assets/spark/owl/estuary_bg_midground.png",
+    "kind": "ui"
+  },
+  "spark_es_layer_dist": {
+    "path": "assets/spark/owl/estuary_layer_distant.png",
+    "kind": "still"
+  },
+  "spark_es_layer_fg": {
+    "path": "assets/spark/owl/estuary_layer_foreground.png",
+    "kind": "still"
+  },
+  "spark_es_layer_mid": {
+    "path": "assets/spark/owl/estuary_layer_midground.png",
+    "kind": "still"
+  },
+  "spark_menu_frame": {
+    "path": "assets/spark/ui/menu_frame.png",
+    "kind": "ui"
+  },
+  "spark_paw_cursor": {
+    "path": "assets/spark/ui/paw_cursor.png",
+    "kind": "ui"
+  },
+  "spark_world_map": {
+    "path": "assets/spark/ui/world_map.png",
+    "kind": "ui"
+  },
+  "spark_map_landmarks": {
+    "path": "assets/spark/ui/map_landmarks.png",
+    "kind": "ui"
+  },
+  "spark_map_marker": {
+    "path": "assets/spark/ui/map_marker.png",
+    "kind": "ui"
+  },
+  "spark_protection_ind": {
+    "path": "assets/spark/ui/protection_indicator.png",
+    "kind": "ui"
+  },
+  "spark_nine_hp_ui": {
+    "path": "assets/spark/ui/nine_hp_bar.png",
+    "kind": "ui"
+  },
+  "spark_tail_mask": {
+    "path": "assets/spark/ui/tail_transition_mask.png",
+    "kind": "ui"
+  },
+  "spark_tail_strip": {
+    "path": "assets/spark/ui/tail_transition_strip.png",
+    "kind": "ui"
+  },
+  "spark_ability_icons": {
+    "path": "assets/spark/ui/ability_icons.png",
+    "kind": "ui"
+  },
+  "spark_ui_icons": {
+    "path": "assets/spark/ui/ui_icons.png",
+    "kind": "ui"
+  },
+  "spark_timbit_pink_icon": {
+    "path": "assets/spark/ui/timbit_pink_icon.png",
+    "kind": "ui"
+  },
+  "spark_checkpoint_paw": {
+    "path": "assets/spark/ui/checkpoint_paw.png",
+    "kind": "ui"
+  },
+  "spark_hud_icons": {
+    "path": "assets/spark/ui/hud_icons_sheet.png",
+    "kind": "ui"
+  },
+  "spark_smudge_hud_icon": {
+    "path": "assets/spark/ui/smudge_hud_icon.png",
+    "kind": "ui"
+  },
+  "spark_timbit_portrait": {
+    "path": "assets/spark/ui/timbit_portrait.png",
+    "kind": "ui"
+  },
+  "spark_trestle_dist": {
+    "path": "assets/spark/trestle/valley_distant.png",
+    "kind": "ui"
+  },
+  "spark_trestle_mid": {
+    "path": "assets/spark/trestle/valley_mid.png",
+    "kind": "ui"
+  },
+  "spark_trestle_river": {
+    "path": "assets/spark/trestle/valley_river.png",
+    "kind": "ui"
+  },
+  "spark_trestle_struct": {
+    "path": "assets/spark/trestle/structure_kit.png",
+    "kind": "ui"
+  },
+  "spark_trestle_upper": {
+    "path": "assets/spark/trestle/upper_deck.png",
+    "kind": "ui"
+  },
+  "spark_trestle_lower": {
+    "path": "assets/spark/trestle/lower_walkway.png",
+    "kind": "ui"
+  },
+  "spark_trestle_ladder": {
+    "path": "assets/spark/trestle/ladder_kit.png",
+    "kind": "ui"
+  },
+  "spark_trestle_wind": {
+    "path": "assets/spark/trestle/wind_telegraph.png",
+    "kind": "ui"
+  },
+  "spark_trestle_board": {
+    "path": "assets/spark/trestle/loose_board.png",
+    "kind": "ui"
+  },
+  "spark_trestle_birds": {
+    "path": "assets/spark/trestle/bird_flock.png",
+    "kind": "ui"
+  },
+  "spark_trestle_fog": {
+    "path": "assets/spark/trestle/depth_fog.png",
+    "kind": "ui"
+  },
+  "spark_trestle_obs": {
+    "path": "assets/spark/trestle/observation_platform.png",
+    "kind": "ui"
+  },
+  "spark_kinsol_dist": {
+    "path": "assets/spark/trestle/kinsol_distant.png",
+    "kind": "still"
+  },
+  "spark_kinsol_fg": {
+    "path": "assets/spark/trestle/kinsol_foreground.png",
+    "kind": "ui"
+  },
+  "spark_kinsol_mid_v2": {
+    "path": "assets/spark/trestle/kinsol_midground_v2.png",
+    "kind": "ui"
+  },
+  "spark_kinsol_mid": {
+    "path": "assets/spark/trestle/kinsol_midground.png",
+    "kind": "still"
+  },
+  "spark_trestle_bg_dist": {
+    "path": "assets/spark/trestle/bg_distant.png",
+    "kind": "still"
+  },
+  "spark_trestle_bg_mid": {
+    "path": "assets/spark/trestle/bg_midground.png",
+    "kind": "still"
+  },
+  "spark_trestle_kit": {
+    "path": "assets/spark/trestle/trestle_kit.png",
+    "kind": "ui"
+  },
+  "spark_pr_clouds_dist": {
+    "path": "assets/spark/owl/prevost_clouds_distant.png",
+    "kind": "ui"
+  },
+  "spark_pr_clouds_fast": {
+    "path": "assets/spark/owl/prevost_clouds_fast.png",
+    "kind": "ui"
+  },
+  "spark_pr_debris": {
+    "path": "assets/spark/owl/prevost_debris.png",
+    "kind": "ui"
+  },
+  "spark_pr_catch_plate": {
+    "path": "assets/spark/owl/prevost_catch_plate.png",
+    "kind": "still"
+  },
+  "spark_pr_bg_dist": {
+    "path": "assets/spark/owl/prevost_bg_distant.png",
+    "kind": "ui"
+  },
+  "spark_pr_bg_fg": {
+    "path": "assets/spark/owl/prevost_bg_foreground.png",
+    "kind": "ui"
+  },
+  "spark_pr_bg_mid": {
+    "path": "assets/spark/owl/prevost_bg_midground.png",
+    "kind": "ui"
+  },
+  "spark_pr_layer_dist": {
+    "path": "assets/spark/owl/prevost_layer_distant.png",
+    "kind": "still"
+  },
+  "spark_pr_layer_fg": {
+    "path": "assets/spark/owl/prevost_layer_foreground.png",
+    "kind": "still"
+  },
+  "spark_pr_layer_mid": {
+    "path": "assets/spark/owl/prevost_layer_midground.png",
+    "kind": "still"
+  },
+  "spark_tz_plate": {
+    "path": "assets/spark/owl/tzouhalem_plate.png",
+    "kind": "ui"
+  },
+  "spark_tz_grass": {
+    "path": "assets/spark/owl/tzouhalem_grass.png",
+    "kind": "ui"
+  },
+  "spark_tz_bg_dist": {
+    "path": "assets/spark/owl/tzouhalem_bg_distant.png",
+    "kind": "ui"
+  },
+  "spark_tz_bg_fg": {
+    "path": "assets/spark/owl/tzouhalem_bg_foreground.png",
+    "kind": "ui"
+  },
+  "spark_tz_bg_mid": {
+    "path": "assets/spark/owl/tzouhalem_bg_midground.png",
+    "kind": "ui"
+  },
+  "spark_river_dist": {
+    "path": "assets/spark/river/watershed_distant.png",
+    "kind": "ui"
+  },
+  "spark_river_mid": {
+    "path": "assets/spark/river/watershed_mid.png",
+    "kind": "ui"
+  },
+  "spark_river_near": {
+    "path": "assets/spark/river/watershed_near.png",
+    "kind": "ui"
+  },
+  "spark_river_current": {
+    "path": "assets/spark/river/current_strip.png",
+    "kind": "ui"
+  },
+  "spark_river_foam": {
+    "path": "assets/spark/river/foam_kit.png",
+    "kind": "ui"
+  },
+  "spark_river_rocks": {
+    "path": "assets/spark/river/rocks_kit.png",
+    "kind": "ui"
+  },
+  "spark_river_log": {
+    "path": "assets/spark/river/floating_log.png",
+    "kind": "ui"
+  },
+  "spark_river_reeds": {
+    "path": "assets/spark/river/reeds.png",
+    "kind": "ui"
+  },
+  "spark_river_splash": {
+    "path": "assets/spark/river/splash_landing.png",
+    "kind": "ui"
+  },
+  "spark_otter_wind_fx": {
+    "path": "assets/spark/river/otter_wind_fx.png",
+    "kind": "ui"
+  },
+  "spark_river_bg_dist": {
+    "path": "assets/spark/river/bg_distant.png",
+    "kind": "still"
+  },
+  "spark_river_bg_fg": {
+    "path": "assets/spark/river/bg_foreground.png",
+    "kind": "ui"
+  },
+  "spark_river_bg_mid": {
+    "path": "assets/spark/river/bg_midground.png",
+    "kind": "still"
+  },
+  "spark_river_props": {
+    "path": "assets/spark/river/river_props.png",
+    "kind": "ui"
+  },
+  "spark_river_water_strip": {
+    "path": "assets/spark/river/water_4frame.png",
+    "kind": "ui"
+  },
+  "spark_river_water_base": {
+    "path": "assets/spark/river/water_base.png",
+    "kind": "ui"
+  },
+  "spark_donut_closed": {
+    "path": "assets/spark/owl/donut_box_closed.png",
+    "kind": "ui"
+  },
+  "spark_donut_open": {
+    "path": "assets/spark/owl/donut_box_open.png",
+    "kind": "ui"
+  },
+  "spark_resonator": {
+    "path": "assets/spark/trestle/resonator_states.png",
+    "kind": "ui"
+  },
+  "spark_callback_props": {
+    "path": "assets/spark/ui/callback_props.png",
+    "kind": "ui"
+  },
+  "spark_relic_set": {
+    "path": "assets/spark/ui/relic_set.png",
+    "kind": "ui"
+  },
+  "spark_syrup_kit": {
+    "path": "assets/spark/cedar/syrup_kit.png",
+    "kind": "ui"
+  },
+  "spark_treat_sheet": {
+    "path": "assets/spark/ui/treat_sheet.png",
+    "kind": "ui"
+  },
+  "spark_title_bg": {
+    "path": "assets/spark/title/boardroom_bg.png",
+    "kind": "ui"
+  },
+  "spark_title_win_dist": {
+    "path": "assets/spark/title/window_distant.png",
+    "kind": "ui"
+  },
+  "spark_title_win_mid": {
+    "path": "assets/spark/title/window_mid.png",
+    "kind": "ui"
+  },
+  "spark_title_win_near": {
+    "path": "assets/spark/title/window_near.png",
+    "kind": "ui"
+  },
+  "spark_title_rain": {
+    "path": "assets/spark/title/window_rain.png",
+    "kind": "ui"
+  },
+  "spark_title_dust": {
+    "path": "assets/spark/title/dust_mote.png",
+    "kind": "ui"
+  },
+  "spark_title_sun": {
+    "path": "assets/spark/title/sunlight_shafts.png",
+    "kind": "ui"
+  },
+  "spark_title_glass_idle": {
+    "path": "assets/spark/title/glass_idle.png",
+    "kind": "ui"
+  },
+  "spark_title_glass_ripple": {
+    "path": "assets/spark/title/glass_ripple.png",
+    "kind": "ui"
+  },
+  "spark_title_nameplate": {
+    "path": "assets/spark/title/nameplate.png",
+    "kind": "ui"
+  },
+  "spark_title_ornament": {
+    "path": "assets/spark/title/eastbound_ornament.png",
+    "kind": "ui"
+  },
+  "spark_office_spill": {
+    "path": "assets/spark/office/spilled_water.png",
+    "kind": "ui"
+  },
+  "spark_office_glass": {
+    "path": "assets/spark/office/fallen_glass.png",
+    "kind": "ui"
+  },
+  "spark_office_chair": {
+    "path": "assets/spark/office/chair_wobble.png",
+    "kind": "ui"
+  },
+  "spark_office_door": {
+    "path": "assets/spark/office/office_door.png",
+    "kind": "ui"
+  },
+  "spark_office_door_alt": {
+    "path": "assets/spark/office/office_door_alt.png",
+    "kind": "still"
+  },
+  "spark_office_paper": {
+    "path": "assets/spark/office/flying_paper.png",
+    "kind": "ui"
+  },
+  "spark_office_printer": {
+    "path": "assets/spark/office/printer.png",
+    "kind": "ui"
+  },
+  "spark_office_elevator": {
+    "path": "assets/spark/office/elevator.png",
+    "kind": "ui"
+  },
+  "spark_office_cooler": {
+    "path": "assets/spark/office/water_cooler.png",
+    "kind": "ui"
+  },
+  "spark_office_agenda": {
+    "path": "assets/spark/office/forgotten_agenda.png",
+    "kind": "ui"
+  },
+  "spark_title_chairs": {
+    "path": "assets/spark/title/boardroom_chairs.png",
+    "kind": "ui"
+  },
+  "spark_title_table": {
+    "path": "assets/spark/title/boardroom_table.png",
+    "kind": "ui"
+  },
+  "spark_wordmark_primary": {
+    "path": "assets/spark/title/wordmark_primary.png",
+    "kind": "ui"
+  },
+  "spark_wordmark_alt": {
+    "path": "assets/spark/title/wordmark_alt.png",
+    "kind": "still"
+  },
+  "spark_title_seated": {
+    "path": "assets/spark/title/seated_poses.png",
+    "kind": "ui"
+  },
+  "spark_office_props": {
+    "path": "assets/spark/office/office_props.png",
+    "kind": "ui"
+  },
+  "spark_office_tiles": {
+    "path": "assets/spark/office/office_tiles.png",
+    "kind": "ui"
+  },
+  "spark_office_wall": {
+    "path": "assets/spark/office/wall_tile.png",
+    "kind": "ui"
+  },
+  "spark_office_floor": {
+    "path": "assets/spark/office/floor_tile.png",
+    "kind": "ui"
+  },
+  "spark_h2_smudge_pose1": {
+    "path": "assets/spark/h2/smudge_pose1.png",
+    "kind": "still"
+  },
+  "spark_h2_smudge_pose2": {
+    "path": "assets/spark/h2/smudge_pose2.png",
+    "kind": "still"
+  },
+  "spark_h2_smudge_pose3": {
+    "path": "assets/spark/h2/smudge_pose3.png",
+    "kind": "still"
+  },
+  "spark_h2_title_fallback": {
+    "path": "assets/spark/h2/title_boardroom_h2.png",
+    "kind": "still"
+  },
+  "spark_h2_office_bg": {
+    "path": "assets/spark/h2/office_departure_h2.png",
+    "kind": "ui"
+  },
+  "spark_h2_duncan_station": {
+    "path": "assets/spark/h2/duncan_station_h2.png",
+    "kind": "ui"
+  },
+  "spark_h2_smudge_sheet": {
+    "path": "assets/spark/h2/smudge_sheet_h2.png",
+    "kind": "still"
+  },
+  "spark_h2_bay_reflect": {
+    "path": "assets/spark/h2/bay_reflection_h2.png",
+    "kind": "ui"
+  },
+  "cast_smudge": {
+    "path": "assets/sprites/cast_smudge.png",
+    "meta": "assets/sprites/cast_smudge.json",
+    "kind": "spritesheet"
+  },
+  "cast_timbit": {
+    "path": "assets/sprites/cast_timbit.png",
+    "meta": "assets/sprites/cast_timbit.json",
+    "kind": "spritesheet"
+  },
+  "cast_dexter": {
+    "path": "assets/sprites/cast_dexter.png",
+    "meta": "assets/sprites/cast_dexter.json",
+    "kind": "spritesheet"
+  },
+  "cast_ember": {
+    "path": "assets/sprites/cast_ember.png",
+    "meta": "assets/sprites/cast_ember.json",
+    "kind": "spritesheet"
+  },
+  "cast_fairy": {
+    "path": "assets/sprites/cast_fairy.png",
+    "meta": "assets/sprites/cast_fairy.json",
+    "kind": "spritesheet"
+  }
+}

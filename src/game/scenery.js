@@ -1,0 +1,205 @@
+/**
+ * One clean painted scene per place: a solid sky plate, a cut-out middle distance,
+ * and dark plants in front of the camera. Every layer is opaque; depth comes from haze
+ * baked into each layer, never from stacking see-through paintings.
+ */
+
+const SCENES = {
+  office: { sky: "bg_office", haze: "#e9dcc4", skyHaze: 0.1, floor: "#5a4030", motes: "dust" },
+  downtown: {
+    sky: "spark_duncan_bg_dist", haze: "#d5dcde", skyHaze: 0, floor: "#1d202b", motes: "leaf",
+    mids: [{ img: "spark_duncan_sky_mid", bottom: 306, speed: 0.34, haze: 0.34 }],
+    front: "spark_duncan_bg_fg",
+  },
+  station: {
+    sky: "spark_duncan_bg_dist", haze: "#d5dcde", skyHaze: 0, floor: "#1d202b", motes: "leaf",
+    mids: [{ img: "spark_duncan_bg_mid", bottom: 330, street: 304, speed: 0.34, haze: 0.3 }],
+    front: "spark_duncan_bg_fg",
+  },
+  river: {
+    sky: "spark_river_bg_dist", haze: "#b9d3cf", skyHaze: 0.08, floor: "#2b5e63", motes: "pollen",
+    mids: [{ img: "spark_river_mid", bottom: 312, speed: 0.34, haze: 0.34 }],
+    front: "spark_river_bg_fg",
+  },
+  trees: {
+    sky: "spark_cedar_bg_dist", haze: "#b5cfb4", skyHaze: 0.12, floor: "#21392e", motes: "pollen",
+    mids: [{ img: "spark_cedar_bg_mid", bottom: 360, speed: 0.36, haze: 0.4, scale: 1.5 }],
+    front: "spark_cedar_bg_fg", shafts: "spark_cedar_sunshafts",
+  },
+  trestle: {
+    sky: "spark_trestle_bg_dist", haze: "#b7c6cb", skyHaze: 0.14, floor: "#2a3c36", motes: "none",
+    mids: [{ img: "spark_trestle_mid", bottom: 350, speed: 0.3, haze: 0.42, scale: 1.25 }],
+    front: "spark_kinsol_fg",
+  },
+  marsh: { sky: "bg_river", haze: "#cfe4e6", skyHaze: 0.14, floor: "#2b5e63", motes: "pollen", front: "spark_river_near" },
+  canopy: { sky: "bg_trees", haze: "#a9cdb0", skyHaze: 0.2, floor: "#21392e", motes: "pollen", front: "spark_cedar_bg_fg", shafts: "spark_cedar_sunshafts" },
+  bluff: {
+    sky: "spark_trestle_dist", haze: "#b7c6cb", skyHaze: 0.1, floor: "#2a3c36", motes: "none",
+    mids: [{ img: "spark_kinsol_mid_v2", bottom: 352, speed: 0.3, haze: 0.3 }],
+    front: "spark_kinsol_fg",
+  },
+  spire: { sky: "bg_spire", haze: "#b7c6cb", skyHaze: 0, floor: "#2a3c36", motes: "none" },
+  tzouhalem: {
+    sky: "spark_tz_bg_dist", haze: "#dfe3c6", skyHaze: 0.06, floor: "#6a5a2c", motes: "pollen",
+    mids: [{ img: "spark_tz_bg_mid", bottom: 314, speed: 0.34, haze: 0.3 }],
+    front: "spark_tz_bg_fg",
+  },
+  prevost: {
+    sky: "spark_pr_clouds_dist", haze: "#77859b", skyHaze: 0, floor: "#1c2129", motes: "rain",
+    clouds: "spark_pr_clouds_fast",
+    mids: [{ img: "spark_pr_bg_mid", bottom: 330, speed: 0.34, haze: 0.3 }],
+    front: "spark_pr_bg_fg",
+  },
+  estuary: {
+    sky: "spark_es_bg_dist", haze: "#f0c78f", skyHaze: 0, floor: "#5d5a34", motes: "pollen",
+    mids: [{ img: "spark_es_bg_mid", bottom: 322, speed: 0.34, haze: 0.24 }],
+    front: "spark_es_bg_fg",
+  },
+  bay: {
+    sky: "spark_bay_bg_dist", haze: "#cfe4f2", skyHaze: 0.1, floor: "#23566f", motes: "none",
+    mids: [{ img: "spark_bay_bg_mid", bottom: 314, speed: 0.34, haze: 0.16 }],
+    front: null,
+  },
+};
+
+const BY_LEVEL = { 1: "office", 2: "downtown", 3: "river", 4: "trees", 5: "trestle", 7: "bay" };
+const FINALE = { 1: "tzouhalem", 2: "prevost", 3: "estuary" };
+
+export function sceneIdFor(level, revealed = false) {
+  if (level.id === 5 && revealed) return "spire";
+  if (SCENES[level.scene]) return level.scene;
+  if (level.id === 6) return FINALE[level.finaleRound || 1] || "tzouhalem";
+  if (level.id === 2 && level.sectionIndex === 2) return "station";
+  if (level.id === 3 && level.sectionIndex === 1) return "marsh";
+  if (level.id === 4 && level.sectionIndex === 2) return "canopy";
+  if (level.id === 5 && level.sectionIndex === 2) return "bluff";
+  return BY_LEVEL[level.id] || "downtown";
+}
+
+const baked = new Map();
+
+/** Scale once, tint once, reuse forever. */
+function bake(images, id, haze, amount, scale, feather = 0) {
+  const key = `${id}|${haze}|${amount}|${scale}|${feather}`;
+  if (baked.has(key)) return baked.get(key);
+  const img = images[id];
+  if (!img) return null;
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = scale !== 1;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(img, 0, 0, c.width, c.height);
+  if (amount > 0) {
+    g.globalCompositeOperation = "source-atop";
+    g.globalAlpha = amount;
+    g.fillStyle = haze;
+    g.fillRect(0, 0, c.width, c.height);
+  }
+  if (feather) {
+    // Melt the top edge away, for places tall enough to see over it.
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "destination-in";
+    const fade = g.createLinearGradient(0, 0, 0, feather);
+    fade.addColorStop(0, "rgba(0, 0, 0, 0)");
+    fade.addColorStop(1, "#000");
+    g.fillStyle = fade;
+    g.fillRect(0, 0, c.width, c.height);
+  }
+  baked.set(key, c);
+  return c;
+}
+
+/** Repeat a layer sideways, flipping every other copy so the joins match. */
+function tile(ctx, layer, shift, y, vw) {
+  const w = layer.width;
+  const first = Math.floor(shift / w);
+  for (let n = first; n * w - shift < vw; n++) {
+    const x = Math.round(n * w - shift);
+    if (n % 2 === 0) ctx.drawImage(layer, x, y);
+    else {
+      ctx.save();
+      ctx.translate(x + w, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(layer, 0, 0);
+      ctx.restore();
+    }
+  }
+}
+
+function drawMotes(ctx, kind, camX, t, vw, vh, lowQuality) {
+  const wrap = (v, m) => ((v % m) + m) % m;
+  if (kind === "rain") {
+    ctx.strokeStyle = "rgba(205, 220, 238, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < (lowQuality ? 24 : 70); i++) {
+      const x = wrap(i * 97 - t * 250 - camX * 0.6, vw + 40) - 20;
+      const y = wrap(i * 61 + t * (560 + (i % 5) * 40), vh);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 5, y + 12);
+    }
+    ctx.stroke();
+    return;
+  }
+  const colors = { dust: "rgba(255, 246, 208, 0.7)", pollen: "rgba(255, 248, 205, 0.75)", leaf: "rgba(196, 104, 58, 0.9)" };
+  if (!colors[kind]) return;
+  ctx.fillStyle = colors[kind];
+  const leaf = kind === "leaf";
+  for (let i = 0; i < (lowQuality ? 6 : 14); i++) {
+    const x = wrap(i * 67 + t * (leaf ? -26 : 7) + Math.sin(t * 1.3 + i) * 10 - camX * 0.4, vw);
+    const y = wrap(i * 43 + t * (leaf ? 22 : -5) + Math.sin(t * 0.9 + i * 2) * 6, vh - 60);
+    ctx.fillRect(Math.round(x), Math.round(y), leaf ? 3 : 2, 2);
+  }
+}
+
+export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = false, reducedMotion = false, highContrast = false, lift = 0 } = {}) {
+  const s = SCENES[sceneId];
+  // Tall places: the far hills belong to the bottom of the climb and sink away as he rises.
+  cam = { x: cam.x, y: cam.y - lift };
+  ctx.fillStyle = s.floor;
+  ctx.fillRect(0, 0, vw, vh);
+  const plate = images[s.sky];
+  if (plate) {
+    const sky = bake(images, s.sky, s.haze, s.skyHaze, vh / plate.height);
+    tile(ctx, sky, cam.x * 0.12, 0, vw);
+  }
+  if (s.clouds && images[s.clouds]) {
+    tile(ctx, bake(images, s.clouds, s.haze, 0.25, 1), cam.x * 0.2 + (reducedMotion ? 0 : t * 26), -34, vw);
+  }
+  for (const m of s.mids || []) {
+    const layer = bake(images, m.img, s.haze, m.haze, m.scale || 1, lift ? 120 : 0);
+    if (!layer) continue;
+    const y = Math.round(m.bottom - layer.height - cam.y * m.speed * 0.5);
+    tile(ctx, layer, cam.x * m.speed, y, vw);
+    ctx.fillStyle = s.floor;
+    ctx.fillRect(0, m.street ? m.street - cam.y : y + layer.height, vw, vh);
+  }
+  if (s.shafts && images[s.shafts]) {
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.34 + (reducedMotion ? 0 : Math.sin(t * 0.5) * 0.06);
+    ctx.drawImage(images[s.shafts], 0, 0, vw, vh);
+    ctx.restore();
+  }
+  if (!reducedMotion) drawMotes(ctx, s.motes, cam.x, t, vw, vh, lowQuality);
+  if (highContrast) {
+    ctx.fillStyle = "rgba(8, 12, 24, 0.42)";
+    ctx.fillRect(0, 0, vw, vh);
+  }
+}
+
+/** Dark plants between the camera and the play. Only the bottom edge, never over the action. */
+export function drawSceneFront(ctx, images, sceneId, cam, vw, vh) {
+  const s = SCENES[sceneId];
+  if (!s.front || !images[s.front]) return;
+  const layer = bake(images, s.front, "#0a1016", 0.55, 1);
+  const show = 30;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, vh - show, vw, show);
+  ctx.clip();
+  tile(ctx, layer, cam.x * 1.25, vh - layer.height + 14, vw);
+  ctx.restore();
+}

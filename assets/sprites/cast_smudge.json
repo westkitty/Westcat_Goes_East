@@ -1,0 +1,172 @@
+{
+ "cellWidth": 64,
+ "cellHeight": 64,
+ "anchor": [
+  32,
+  63
+ ],
+ "clips": {
+  "idle": {
+   "row": 0,
+   "frames": 8,
+   "fps": 6,
+   "loop": true
+  },
+  "run": {
+   "row": 1,
+   "frames": 8,
+   "fps": 14,
+   "loop": true
+  },
+  "jump": {
+   "row": 2,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "fall": {
+   "row": 3,
+   "frames": 4,
+   "fps": 10,
+   "loop": true
+  },
+  "crouch": {
+   "row": 4,
+   "frames": 4,
+   "fps": 8,
+   "loop": false
+  },
+  "slide": {
+   "row": 5,
+   "frames": 4,
+   "fps": 12,
+   "loop": true
+  },
+  "climb": {
+   "row": 6,
+   "frames": 6,
+   "fps": 10,
+   "loop": true
+  },
+  "pounce": {
+   "row": 7,
+   "frames": 6,
+   "fps": 14,
+   "loop": false
+  },
+  "dash": {
+   "row": 8,
+   "frames": 6,
+   "fps": 16,
+   "loop": true
+  },
+  "hurt": {
+   "row": 9,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "victory": {
+   "row": 10,
+   "frames": 8,
+   "fps": 8,
+   "loop": false
+  },
+  "walk": {
+   "row": 11,
+   "frames": 8,
+   "fps": 8,
+   "loop": true
+  },
+  "land": {
+   "row": 12,
+   "frames": 3,
+   "fps": 14,
+   "loop": false
+  },
+  "turn": {
+   "row": 13,
+   "frames": 3,
+   "fps": 14,
+   "loop": false
+  },
+  "wall_cling": {
+   "row": 14,
+   "frames": 4,
+   "fps": 6,
+   "loop": true
+  },
+  "wall_jump": {
+   "row": 15,
+   "frames": 4,
+   "fps": 14,
+   "loop": false
+  },
+  "ledge_grab": {
+   "row": 16,
+   "frames": 3,
+   "fps": 8,
+   "loop": false
+  },
+  "ledge_climb": {
+   "row": 17,
+   "frames": 5,
+   "fps": 12,
+   "loop": false
+  },
+  "sneak": {
+   "row": 18,
+   "frames": 8,
+   "fps": 8,
+   "loop": true
+  },
+  "idle_groom": {
+   "row": 19,
+   "frames": 10,
+   "fps": 8,
+   "loop": false
+  },
+  "idle_stretch": {
+   "row": 20,
+   "frames": 10,
+   "fps": 8,
+   "loop": false
+  },
+  "sit": {
+   "row": 21,
+   "frames": 10,
+   "fps": 6,
+   "loop": false
+  },
+  "sleep": {
+   "row": 22,
+   "frames": 6,
+   "fps": 3,
+   "loop": true
+  },
+  "paw_bat": {
+   "row": 23,
+   "frames": 5,
+   "fps": 12,
+   "loop": false
+  },
+  "rescued": {
+   "row": 24,
+   "frames": 6,
+   "fps": 8,
+   "loop": true
+  },
+  "defeat": {
+   "row": 25,
+   "frames": 6,
+   "fps": 8,
+   "loop": false
+  },
+  "respawn": {
+   "row": 26,
+   "frames": 6,
+   "fps": 12,
+   "loop": false
+  }
+ }
+}

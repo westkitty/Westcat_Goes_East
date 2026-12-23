@@ -1,0 +1,717 @@
+/**
+ * What makes a room that room: water, weather, props, rooms you can see into, and small
+ * things that react. All looks, no rules.
+ */
+import { drawBark } from "./bark.js";
+import { drawCast } from "./cast.js";
+import { wallInReach } from "./gimmicks.js";
+import { box, hash, poly, standArt } from "./pieces.js";
+import { hazardPhase } from "./world.js";
+
+const INK = "#1c1626";
+const PAPER = "#fbf3df";
+const VW = 640;
+const VH = 360;
+const wrap = (v, m) => ((v % m) + m) % m;
+const line = (ctx, color, width, ...pts) => {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.stroke();
+};
+
+/* ---------- Props: painted objects that stand on the floor they are given ---------- */
+
+export function propBase(level, prop) {
+  return prop.y ?? level.ground ?? 304;
+}
+
+export function drawProps(ctx, art, state, cam, t, front) {
+  const { level } = state;
+  for (const p of level.props || []) {
+    if (Boolean(p.front) !== front || p.kind) continue;
+    const x = p.x - cam.x;
+    if (x < -140 || x > VW + 140) continue;
+    const base = propBase(level, p) - cam.y;
+    if (p.draw === "perch") {
+      box(ctx, INK, x - 5, base - p.h, 10, p.h);
+      box(ctx, "#8d8378", x - 3, base - p.h, 6, p.h);
+      box(ctx, INK, x - 15, base - p.h - 6, 30, 9);
+      box(ctx, "#b8ada0", x - 13, base - p.h - 5, 26, 4);
+      for (const d of [-9, -2, 5]) box(ctx, "#4d463f", x + d, base - p.h - 5, 2, 4); // worn by claws
+      continue;
+    }
+    if (p.draw === "driftwood") {
+      const img = art.spark_es_driftwood;
+      if (img) ctx.drawImage(img, 0, 0, 220, 68, Math.round(x - 60), Math.round(base - 34), 120, 37);
+      continue;
+    }
+    if (p.id === "signal") {
+      drawSignal(ctx, level, state, p, x, base, art);
+      continue;
+    }
+    if (p.post) {
+      box(ctx, INK, x - 4, base - 6, 8, p.post - cam.y - base + 6);
+      box(ctx, "#5e7480", x - 2, base - 6, 3, p.post - cam.y - base + 6);
+      box(ctx, INK, x - 10, p.post - cam.y - 5, 20, 5);
+    }
+    const breathe = p.breathe === undefined ? 1 : 1 + Math.sin(t * 2.4 + p.breathe * 1.7) * 0.012;
+    if (p.id === "copier") {
+      const busy = level.platforms.some((q) => q.rise?.on);
+      const shake = busy ? Math.sin(t * 60) * 2 : 0;
+      standArt(ctx, art[p.img], x + shake, base, p.h);
+      if (busy) for (let i = 0; i < 6; i++) {
+        const u = (t * 1.4 + i / 6) % 1;
+        ctx.save();
+        ctx.translate(x - 20 - u * 120, base - 50 - Math.sin(u * Math.PI) * 60);
+        ctx.rotate(u * 9 + i);
+        box(ctx, PAPER, -6, -4, 12, 9);
+        ctx.restore();
+      }
+      continue;
+    }
+    standArt(ctx, art[p.img], x, base + (p.flat ? 4 : 0), p.h, { w: p.w, flip: p.flip, scaleY: breathe });
+  }
+}
+
+function drawSignal(ctx, level, state, p, x, base, art) {
+  standArt(ctx, art[p.img], x, base, p.h);
+  const lane = level.hazards.find((h) => h.kind === "traffic" && h.x > p.x && h.x < p.x + 80);
+  if (!lane) return;
+  const { active, soon } = hazardPhase(lane, state.elapsed);
+  const y = base - p.h + 9;
+  if (active || (soon && Math.floor(state.elapsed * 8) % 2)) {
+    box(ctx, "#ff5a48", x - 6, y + 2, 12, 11);
+    box(ctx, "#ffd1c8", x - 4, y + 4, 8, 3);
+  } else if (!soon) {
+    for (const [a, b] of [[-3, 0], [1, 0], [-5, 3], [3, 3]]) box(ctx, "#d9ffe6", x + a, y + b + 1, 3, 3);
+    box(ctx, "#d9ffe6", x - 3, y + 7, 7, 5);
+  }
+}
+
+/* ---------- Traffic and gutters ---------- */
+
+function truck(ctx, cx, base, s, color, t) {
+  const w = 50 * s;
+  const h = 48 * s;
+  const y = base - h;
+  box(ctx, "rgba(10, 10, 20, 0.4)", cx - w * 0.6, base - 3, w * 1.2, 5);
+  box(ctx, INK, cx - w / 2 - 2, y - 2, w + 4, h);
+  box(ctx, color, cx - w / 2, y, w, h - 6 * s);
+  box(ctx, "#ffffff", cx - w / 2, y, w, 3);
+  box(ctx, INK, cx - w * 0.4, y + 7 * s, w * 0.8, 15 * s);
+  box(ctx, "#a7d9e8", cx - w * 0.37, y + 9 * s, w * 0.74, 11 * s);
+  box(ctx, INK, cx - w * 0.22, y + 27 * s, w * 0.44, 8 * s);
+  for (const d of [-1, 1]) {
+    box(ctx, "#fff6b8", cx + d * w * 0.36 - 4 * s, y + 27 * s, 8 * s, 7 * s);
+    box(ctx, INK, cx + d * w * 0.38 - 5 * s, base - 9 * s, 10 * s, 9 * s);
+  }
+  box(ctx, "#5b6168", cx - w / 2, base - 11 * s + Math.sin(t * 40) * 0.6, w, 4 * s);
+}
+
+export function drawHazards(ctx, art, state, cam, t) {
+  const { level } = state;
+  for (const h of level.hazards || []) {
+    const x = Math.round(h.x - cam.x);
+    const y = Math.round(h.y - cam.y);
+    if (x > VW + 60 || x + h.w < -60) continue;
+    const { active, soon, t: u } = hazardPhase(h, state.elapsed);
+    const base = y + h.h;
+    if (h.kind === "traffic") {
+      for (let i = 0; i < 5; i++) box(ctx, "#f4f1e6", x + 6 + i * 25, base + 1, 15, 9);
+      if (soon) {
+        // Headlights up the street before anything arrives.
+        ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 22);
+        for (const d of [0.27, 0.73]) for (const e of [-9, 5]) box(ctx, "#fff2a8", x + h.w * d + e, base - 26, 5, 5);
+        ctx.globalAlpha = 1;
+      }
+      if (active) {
+        const s = Math.min(1.12, 0.62 + u * 1.6) * (u > 0.86 ? 1 - (u - 0.86) * 3 : 1);
+        truck(ctx, x + h.w * 0.27, base + 2, s, "#d9785f", t);
+        truck(ctx, x + h.w * 0.74, base + 2, Math.max(0.5, s - 0.08), "#4f8fa8", t);
+      }
+    } else if (h.kind === "gutter") {
+      const cx = x + h.w / 2;
+      box(ctx, INK, cx - 13, y - 22, 26, 24);
+      box(ctx, "#8fa2ab", cx - 11, y - 20, 22, 20);
+      box(ctx, "#d3dde0", cx - 11, y - 20, 5, 20);
+      if (soon) for (let i = 0; i < 4; i++) box(ctx, "#bfe9f5", cx - 8 + i * 5, y + ((t * 150 + i * 19) % h.h), 3, 7);
+      if (active) {
+        box(ctx, "rgba(110, 190, 225, 0.85)", x + 3, y, h.w - 6, h.h);
+        for (let i = 0; i < 6; i++) box(ctx, i % 2 ? "#e6fbff" : "#9bdcf0", x + 5 + i * 4, y + ((t * 420 + i * 31) % (h.h - 22)), 3, 22);
+        for (let i = 0; i < 8; i++) box(ctx, "#e6fbff", cx + Math.sin(i * 2.4 + t * 21) * 24, base - 3 - Math.abs(Math.sin(t * 17 + i)) * 12, 4, 4);
+      }
+      box(ctx, "#2a2f36", x - 4, base, h.w + 8, 4);
+    }
+  }
+}
+
+/* ---------- Loose things on tables ---------- */
+
+export function drawLoose(ctx, level, cam) {
+  for (const it of level.loose || []) {
+    if (it.state === "gone") continue;
+    const x = it.x - cam.x;
+    if (x < -30 || x > VW + 30) continue;
+    ctx.save();
+    ctx.translate(Math.round(x + 6), Math.round(it.y - cam.y));
+    if (it.angle) {
+      ctx.translate(0, -6);
+      ctx.rotate(it.angle);
+      ctx.translate(0, 6);
+    }
+    if (it.life < 0.5) ctx.globalAlpha = Math.max(0, it.life * 2);
+    if (it.kind === "mug") {
+      const c = ["#d9785f", "#4f8fa8", "#efe3bd", "#6c9c48"][Math.floor(it.x / 7) % 4];
+      box(ctx, INK, -6, -13, 13, 13);
+      box(ctx, c, -5, -12, 11, 11);
+      box(ctx, "#ffffff", -4, -12, 2, 10);
+      box(ctx, INK, 7, -10, 3, 7);
+    } else if (it.kind === "plate") {
+      box(ctx, INK, -8, -5, 17, 5);
+      box(ctx, PAPER, -7, -4, 15, 3);
+      box(ctx, "#c98b51", -4, -9, 9, 5);
+      box(ctx, "#ffb7ce", -4, -9, 9, 2);
+    } else if (it.kind === "laptop") {
+      box(ctx, INK, -9, -14, 17, 11);
+      box(ctx, "#8cc6de", -7, -12, 13, 7);
+      box(ctx, INK, -11, -4, 21, 4);
+      box(ctx, "#b8c5c8", -10, -3, 19, 2);
+    } else if (it.kind === "case") {
+      box(ctx, INK, -9, -15, 19, 15);
+      box(ctx, "#8a5a34", -8, -12, 17, 11);
+      box(ctx, "#ffd447", -1, -9, 3, 4);
+    } else {
+      box(ctx, INK, -8, -4, 17, 4);
+      box(ctx, PAPER, -7, -3, 15, 2);
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- Water ---------- */
+
+const WATER = {
+  river: ["#1c5870", "#2f7f96", "#8fd2da", 26], rapids: ["#1a5570", "#3b93a8", "#e9fbff", 150], shallows: ["#357f86", "#62b0ae", "#d3f3ea", 18],
+  still: ["#245f70", "#3f8593", "#a9dbdb", 7], mirror: ["#3b7680", "#5f9da3", "#d4f0ea", 0], trench: ["#241f26", "#3b333a", "#6d5f5c", 0],
+  spill: ["#4aa3cf", "#7cc8e6", "#eafaff", 6],
+};
+
+export function drawWater(ctx, state, cam, t) {
+  const { level, reflect = true } = state;
+  for (const w of level.water || []) {
+    const x0 = Math.max(0, Math.round(w.x - cam.x));
+    const x1 = Math.min(VW, Math.round(w.x - cam.x + w.w));
+    const y = Math.round(w.y - cam.y);
+    if (x1 <= x0 || y > VH) continue;
+    const [deep, mid, foam, speed] = WATER[w.look] || WATER.river;
+    const width = x1 - x0;
+    const h = Math.min(VH - y, w.h + 20);
+    if (w.look === "trench") {
+      box(ctx, deep, x0, y - 2, width, h + 2);
+      box(ctx, mid, x0, y + 20, width, h);
+      for (let i = 0; i < 7; i++) box(ctx, foam, x0 + ((i * 47) % width), y + 24 + (i % 3) * 5, 14, 5);
+      continue;
+    }
+    if (reflect && (w.look === "mirror" || w.look === "still") && h > 4) {
+      // The picture above the waterline, upside down.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y, width, h);
+      ctx.clip();
+      ctx.translate(0, y * 2);
+      ctx.scale(1, -1);
+      const tall = Math.min(y, h * 3);
+      ctx.drawImage(ctx.canvas, x0, y - tall, width, tall, x0, y - h, width, h);
+      ctx.restore();
+      ctx.globalAlpha = 0.36;
+    } else ctx.globalAlpha = w.shallow ? 0.6 : 0.86;
+    box(ctx, mid, x0, y, width, h);
+    ctx.globalAlpha *= 0.8;
+    box(ctx, deep, x0, y + 13, width, h);
+    ctx.globalAlpha = 1;
+    const wave = (px) => Math.round(Math.sin(px * 0.045 + t * (speed ? 2.6 : 1)) * (speed > 100 ? 2 : 1));
+    for (let px = x0 - (x0 % 8); px < x1; px += 8) {
+      const l = Math.max(px, x0);
+      box(ctx, foam, l, y + wave(px + cam.x), Math.min(px + 8, x1) - l, 2);
+    }
+    const n = Math.ceil(w.w / (speed > 100 ? 26 : 52));
+    for (let i = 0; i < n; i++) {
+      const wx = w.x + wrap(i * (speed > 100 ? 26 : 52) + t * speed, w.w) - cam.x;
+      const lw = 10 + (i % 4) * (speed > 100 ? 9 : 5);
+      if (wx < x0 || wx + lw > x1) continue;
+      ctx.globalAlpha = 0.75;
+      box(ctx, foam, wx, y + 6 + ((i * 7) % Math.max(8, h - 8)), lw, i % 3 ? 1 : 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- Wind you can see ---------- */
+
+const flagForce = (state, fx) => {
+  const zone = (state.level.windZones || []).find((z) => fx >= z.from && fx < z.to);
+  if (!zone) return [0, 0];
+  if (!zone.cycle) return [zone.force, zone.force];
+  const { blow, calm } = zone.cycle;
+  const span = blow + calm;
+  const c = state.elapsed % (zone.oneWay ? span : span * 2);
+  const f = c % span < blow ? (c < span ? zone.force : -zone.force) : 0;
+  const next = f || (zone.oneWay || c > span ? zone.force : -zone.force);
+  // The last moment before it blows, the flag lifts.
+  return [f, next, span - (c % span) < 0.6 && !f];
+};
+
+export function drawFlags(ctx, state, cam, t) {
+  const { level } = state;
+  for (const fx of level.flags || []) {
+    const x = fx - cam.x;
+    if (x < -50 || x > VW + 50) continue;
+    const [f, next, lifting] = flagForce(state, fx);
+    const floor = level.platforms.reduce((best, p) => (!p.hidden && !p.push && fx >= p.x && fx <= p.x + p.w && p.y > 60 && p.y < best ? p.y : best), level.ground ?? 304);
+    const top = floor - cam.y - 66;
+    box(ctx, INK, x - 1, top - 2, 5, 68);
+    box(ctx, "#d8dbd8", x, top - 1, 2, 66);
+    const d = Math.sign(f || (lifting ? next : 0)) || 1;
+    const lift = f ? 1 : lifting ? 0.45 : 0.08;
+    const flap = Math.sin(t * (f ? 17 : 5) + fx) * 3 * lift;
+    const len = 12 + 26 * lift;
+    const drop = 20 * (1 - lift);
+    const color = f || !lifting || Math.floor(t * 8) % 2 ? "#e85d2c" : "#ffd447";
+    poly(ctx, INK, [x, top - 2], [x + d * (len + 3), top + 4 + drop + flap], [x, top + 20 + drop * 0.4]);
+    poly(ctx, color, [x + d * 2, top + 1], [x + d * len, top + 5 + drop + flap], [x + d * 2, top + 16 + drop * 0.4]);
+  }
+}
+
+export function drawWind(ctx, state, cam, t, calm) {
+  const { world, level } = state;
+  if (!world) return;
+  const force = world.wind.force;
+  const paper = level.marks?.some((m) => m.kind === "paper");
+  if (force) {
+    const d = Math.sign(force);
+    const n = calm ? 7 : 20;
+    const under = (level.shelterBelowY ?? 400) - cam.y;
+    ctx.globalAlpha = 0.6;
+    for (let i = 0; i < n; i++) {
+      const x = wrap(i * 97 + d * t * (260 + (i % 5) * 50) - cam.x * 0.6, VW + 80) - 40;
+      const y = 20 + ((i * 43) % 190) + Math.sin(t * 2 + i) * 5;
+      if (y > under) continue;
+      box(ctx, "#f4fbff", x, y, 18 + (i % 4) * 9, 1 + (i % 3 === 0));
+    }
+    ctx.globalAlpha = 1;
+    if (!paper) for (let i = 0; i < (calm ? 2 : 7); i++) {
+      const x = wrap(i * 137 + d * t * 210 - cam.x, VW + 40) - 20;
+      const y = 50 + ((i * 61) % 170) + Math.sin(t * 5 + i * 2) * 12;
+      if (y < under) box(ctx, ["#c98b51", "#8fb05a", "#e2b04a"][i % 3], x, y, 5, 3);
+    }
+  }
+  for (const u of level.updrafts || []) {
+    const x = u.x - cam.x;
+    if (x > VW || x + u.w < 0) continue;
+    for (let i = 0; i < 16; i++) {
+      const y = u.y + u.h - wrap(i * 41 + t * 230, u.h) - cam.y;
+      ctx.globalAlpha = 0.55;
+      box(ctx, "#f4fbff", x + ((i * 53) % u.w), y, 2, 16 + (i % 3) * 7);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** Hundreds of pages, going the way the wind goes. */
+export function drawPaper(ctx, state, cam, t, calm) {
+  const m = state.level.marks?.find((k) => k.kind === "paper");
+  if (!m) return;
+  const lifts = state.level.updrafts || [];
+  const n = calm ? 24 : 130;
+  for (let i = 0; i < n; i++) {
+    const far = i % 3 === 0;
+    const sp = 170 + hash(i) * 150;
+    const x = wrap(hash(i * 3) * 900 + t * sp - cam.x * (far ? 0.7 : 1), VW + 120) - 60;
+    let y = 24 + hash(i * 7) * 190 + Math.sin(t * 2.4 + i) * 16;
+    const lift = lifts.find((u) => x + cam.x > u.x && x + cam.x < u.x + u.w);
+    if (lift) y -= Math.sin(((x + cam.x - lift.x) / lift.w) * Math.PI) * 90;
+    const turn = t * (3 + hash(i) * 4) + i;
+    const w = (far ? 6 : 11) * Math.abs(Math.cos(turn)) + 2;
+    const h = far ? 8 : 13;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y - cam.y * 0.2));
+    ctx.rotate(Math.sin(turn * 0.6) * 0.7);
+    if (far) ctx.globalAlpha = 0.65;
+    else box(ctx, "rgba(28, 22, 38, 0.55)", -w / 2 - 1, -h / 2 - 1, w + 2, h + 2);
+    box(ctx, Math.cos(turn) > 0 ? "#ffffff" : "#ddd5c2", -w / 2, -h / 2, w, h);
+    if (!far && w > 8) for (const d of [-3, 0, 3]) box(ctx, "#a7a59c", -w / 2 + 2, d, w - 4, 1);
+    ctx.restore();
+  }
+}
+
+/* ---------- The Owl ---------- */
+
+export function drawOwl(ctx, bundle, state, cam, t) {
+  const o = state.world?.owl;
+  const { boss, level } = state;
+  if (!o || !boss) return;
+  const ox = o.x - cam.x;
+  const oy = o.y - cam.y;
+  if (o.target && ["aim", "lock", "dive"].includes(o.state)) {
+    const tx = o.target.x - cam.x;
+    const ty = o.target.y - cam.y;
+    const locked = o.state !== "aim";
+    const color = locked ? "#ff4a5e" : "#ffffff";
+    for (const [c, w] of [[INK, locked ? 6 : 4], [color, locked ? 3 : 2]]) {
+      ctx.save();
+      ctx.setLineDash(locked ? [] : [8, 7]);
+      ctx.lineDashOffset = -t * 50;
+      line(ctx, c, w, [ox, oy], [tx, ty], [tx + 168, ty]);
+      ctx.restore();
+    }
+    poly(ctx, INK, [tx + 162, ty - 11], [tx + 184, ty], [tx + 162, ty + 11]);
+    poly(ctx, color, [tx + 165, ty - 7], [tx + 179, ty], [tx + 165, ty + 7]);
+    ctx.fillStyle = "rgba(20, 14, 34, 0.5)";
+    ctx.beginPath();
+    ctx.ellipse(tx, ty + 15, locked ? 30 : 20, 5, 0, 0, 7);
+    ctx.fill();
+  }
+  if (o.state === "landed") {
+    const away = boss.walkT ? Math.max(0, boss.walkT - 0.8) * 26 : 0;
+    const lx = ox - away;
+    const hop = away ? Math.abs(Math.sin(t * 7)) * 3 : Math.sin(t * 1.8);
+    box(ctx, "rgba(8, 12, 24, 0.35)", lx - 22, level.ground - cam.y - 2, 44, 4);
+    const back = bundle.images.spark_owl_walkaway;
+    if (back) ctx.drawImage(back, Math.round(lx - 63), Math.round(level.ground - cam.y - 126 - hop), 128, 128);
+    return;
+  }
+  if (boss.passed && !["dazed", "beaten"].includes(o.state)) return;
+  const pose = o.state === "dive" || o.state === "skim" ? 1 : o.state === "dazed" || o.state === "beaten" ? 3 : o.state === "lock" ? 2 : 0;
+  const wings = level.windZones?.some((z) => z.wings && state.player.x >= z.from && state.player.x < z.to);
+  const beat = Math.sin(t * (wings && state.world.wind.force ? 16 : 5)) * (wings && state.world.wind.force ? 7 : 4);
+  ctx.save();
+  ctx.translate(Math.round(ox), Math.round(oy + (pose === 0 ? beat : 0)));
+  if (o.state === "dive") ctx.rotate(0.5);
+  if (pose === 3) ctx.rotate(Math.sin(t * 6) * 0.2);
+  bundle.drawAtlasFrame(ctx, "boss_owl", pose, -46, -46, 92, 92, { flipX: true, flash: boss.hurtTimer > 0 });
+  ctx.restore();
+  if (pose === 3) for (let i = 0; i < 4; i++) box(ctx, "#ffd447", ox + Math.cos(t * 5 + i * 1.57) * 26, oy - 42 + Math.sin(t * 5 + i * 1.57) * 6, 4, 4);
+  if (pose === 1) for (let i = 1; i < 5; i++) box(ctx, "rgba(214, 246, 255, 0.6)", ox - 34 - i * 17, oy - 8 + (i % 3) * 7, 14, 2);
+}
+
+export const owlTarget = (state) => (state.world?.owl?.target ? wallInReach(state.level, state.world.owl.target) : null);
+
+/* ---------- Rooms, views and small things ---------- */
+
+const behind = {
+  footprints(ctx, m, x, y) {
+    for (let i = 0; i < m.n; i++) {
+      const fx = x + i * 52;
+      if (fx < -20 || fx > VW + 20) continue;
+      const fy = y + (i % 2 ? 6 : 1);
+      box(ctx, "#ffd447", fx, fy, 10, 4);
+      box(ctx, "#ffd447", fx + 12, fy, 4, 4);
+      box(ctx, "#c79a1e", fx, fy + 4, 16, 1);
+    }
+  },
+  cafe(ctx, m, x, y, t, state, art) {
+    box(ctx, INK, x - 6, y - 6, m.w + 12, m.h + 6);
+    if (art.spark_duncan_cafe) ctx.drawImage(art.spark_duncan_cafe, 0, 40, 640, 246, x, y, m.w, m.h);
+    for (const d of [0, m.w - 7]) box(ctx, "#5e3219", x + d, y, 7, m.h);
+    box(ctx, "#5e3219", x - 6, y - 10, m.w + 12, 10);
+    box(ctx, "#e0a05c", x - 6, y - 10, m.w + 12, 2);
+    for (let i = 0; i < 5; i++) {
+      ctx.globalAlpha = 0.18 + 0.05 * Math.sin(t * 2 + i);
+      ctx.fillStyle = "#ffd98a";
+      ctx.beginPath();
+      ctx.arc(x + 60 + i * 108, y + 36, 46, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  },
+  alley(ctx, m, x, y, t, state, art) {
+    box(ctx, INK, x - 5, y - 5, m.w + 10, m.h + 5);
+    if (art.spark_duncan_alley_wall) ctx.drawImage(art.spark_duncan_alley_wall, 0, 8, 640, 355, x, y, m.w, m.h);
+  },
+  graffiti(ctx, m, x, y, t, state, art) {
+    if (!state.saveRef?.progress?.campaign?.graffitiTagged) return;
+    const c = state.level.companions.find((k) => k.triggersGraffiti);
+    const since = c?.metAt === undefined ? 9 : t - c.metAt;
+    const u = Math.min(1, Math.max(0, (since - 1.2) / 2.2));
+    const img = art.spark_duncan_get_smudged;
+    if (!img || u <= 0) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y - 40, 250 * u, 140);
+    ctx.clip();
+    ctx.drawImage(img, Math.round(x), Math.round(y - 30));
+    ctx.restore();
+    if (u < 1) for (let i = 0; i < 9; i++) box(ctx, i % 2 ? "#ff4fa0" : "#ffb0d4", x + 250 * u + Math.sin(i * 5 + t * 30) * 16, y + 24 + Math.cos(i * 3 + t * 24) * 32, 4, 4);
+  },
+  windows(ctx, m, x, y, t) {
+    const floor = y + m.h;
+    if (!m.face) {
+      // The shop front, laid brick by brick once.
+      m.face = document.createElement("canvas");
+      m.face.width = m.w;
+      m.face.height = m.h;
+      const g = m.face.getContext("2d");
+      box(g, INK, 0, 0, m.w, m.h);
+      for (let r = 0; r * 7 < m.h; r++) for (let i = -1; i < m.w / 15; i++) {
+        box(g, ["#7d4038", "#8a4a3f", "#733830", "#96564a"][Math.floor(hash(r * 31 + i * 7) * 4)], i * 15 + (r % 2) * 7, r * 7 + 1, 14, 6);
+      }
+      box(g, "#3a2b2b", 0, m.h - 22, m.w, 22);
+      box(g, "#54403c", 0, m.h - 22, m.w, 2);
+    }
+    ctx.drawImage(m.face, Math.round(x), Math.round(y));
+    box(ctx, INK, x - 5, y - 10, m.w + 10, 13);
+    box(ctx, "#8d9da3", x - 4, y - 9, m.w + 8, 8);
+    box(ctx, "#cfd9db", x - 4, y - 9, m.w + 8, 2);
+    for (let i = 0; i < 4; i++) {
+      const wx = x + 38 + i * 96;
+      box(ctx, INK, wx - 5, y + 47, 74, 96);
+      box(ctx, "#c9b48c", wx - 3, y + 49, 70, 92);
+      box(ctx, "#33485a", wx, y + 52, 64, 86);
+      poly(ctx, "#4d687d", [wx, y + 112], [wx + 44, y + 52], [wx + 60, y + 52], [wx, y + 132]);
+      box(ctx, INK, wx + 31, y + 52, 2, 86);
+      // Everything he has just done, still swinging, in the glass.
+      const swing = Math.sin(t * 3 + i) * 3;
+      const c = ["#d9415d", "#2f8f86", "#e0912f", "#5b7fc7"][i];
+      line(ctx, "#cfd9db", 1, [wx + 16, y + 52], [wx + 16 + swing, y + 74]);
+      box(ctx, c, wx + 8 + swing, y + 74, 17, 9);
+      box(ctx, "#fff3cf", wx + 11 + swing, y + 77, 11, 2);
+      box(ctx, INK, wx - 7, y + 140, 78, 6);
+      box(ctx, "#a9b2b5", wx - 6, y + 141, 76, 3);
+    }
+    box(ctx, INK, x - 2, floor - 1, m.w + 4, 2);
+  },
+  view(ctx, m, x, y, t) {
+    for (let i = 0; i < 3; i++) box(ctx, "#ffd98a", x - 60 + i * 50, y - 4, 4, 4);
+    box(ctx, INK, x + 44, y - 40, 3, 40);
+    box(ctx, INK, x + 28, y - 40, 34, 3);
+    box(ctx, INK, x + 32, y - 33, 26, 2);
+    line(ctx, INK, 1, [x - 220, y - 46], [x + 45, y - 39], [x + 160, y - 50]);
+    for (let i = 0; i < 4; i++) box(ctx, INK, x - 150 + i * 34, y - 50 + i * 1.6 + (Math.sin(t * 2 + i * 9) > 0.9 ? -2 : 0), 6, 5);
+  },
+  pigeons(ctx, m, x, y, t, state) {
+    const near = Math.abs(state.player.x - m.x) < 110;
+    m.flown = near ? (m.flown ?? t) : m.flown;
+    const u = m.flown === undefined ? 0 : t - m.flown;
+    if (u > 3) return;
+    for (let i = 0; i < 5; i++) {
+      const px = x + i * 15 - 30 + u * (60 + i * 22);
+      const py = y - 7 - u * (90 + i * 24) + Math.sin(u * 3 + i) * 6;
+      box(ctx, INK, px - 1, py - 1, 10, 7);
+      box(ctx, i % 2 ? "#9aa7b4" : "#c4ccd2", px, py, 8, 5);
+      box(ctx, INK, px + 8, py + 1 + (u ? 0 : Math.round(Math.sin(t * 4 + i * 2))), 3, 2);
+      if (u) box(ctx, "#e6ecef", px + 1, py - 4 + Math.sin(t * 34 + i) * 5, 5, 4);
+    }
+  },
+  heron(ctx, m, x, y, t, state) {
+    const near = Math.abs(state.player.x - m.x) < 60;
+    const b = near ? 0 : Math.round(Math.sin(t * 0.8) * 1.5);
+    for (const d of [0, 6]) box(ctx, INK, x + d, y - 22, 2, 24);
+    poly(ctx, INK, [x - 14, y - 26], [x + 6, y - 40], [x + 16, y - 34], [x + 10, y - 20]);
+    poly(ctx, "#7f98ac", [x - 11, y - 26], [x + 6, y - 38], [x + 13, y - 33], [x + 8, y - 22]);
+    line(ctx, INK, 6, [x + 10, y - 34], [x + 15, y - 48 + b], [x + 11, y - 58 + b]);
+    line(ctx, "#cdd9e0", 3, [x + 10, y - 34], [x + 15, y - 48 + b], [x + 11, y - 58 + b]);
+    box(ctx, "#ffffff", x + 8, y - 62 + b, 8, 5);
+    box(ctx, INK, x + 8, y - 63 + b, 8, 2);
+    box(ctx, "#ffb44f", x + 16, y - 60 + b, 13, 2);
+  },
+  falls(ctx, m, x, y, t) {
+    for (let i = 0; i < 9; i++) {
+      box(ctx, i % 2 ? "#cdeff5" : "#6fbccc", x + i * 5, y + i * 3, 5, m.h + 6);
+      box(ctx, "#ffffff", x + i * 5, y + i * 3 + ((t * 170 + i * 17) % m.h), 3, 12);
+    }
+    for (let i = 0; i < 16; i++) box(ctx, "#ffffff", x + 8 + i * 5 + Math.sin(t * 13 + i) * 6, y + m.h - 2 - Math.abs(Math.sin(t * 9 + i * 2)) * 14, 6, 6);
+  },
+  agenda(ctx, m, x, y, t) {
+    ctx.save();
+    ctx.translate(x + Math.sin(t * 0.5) * 60, y);
+    ctx.rotate(Math.sin(t * 0.9) * 0.12);
+    box(ctx, INK, -14, -7, 28, 9);
+    box(ctx, PAPER, -13, -6, 26, 7);
+    for (const d of [-4, -1]) box(ctx, "#8b867b", -9, d, 16, 1);
+    ctx.restore();
+  },
+  logbridge(ctx, m, x, y) {
+    box(ctx, INK, x - 120, y - 15, 170, 17);
+    box(ctx, "#a97d52", x - 119, y - 14, 168, 14);
+    box(ctx, "#e3bd8b", x - 119, y - 14, 168, 3);
+    box(ctx, "#ecc692", x + 42, y - 12, 7, 11);
+  },
+  trunk(ctx, m, x, y, t, state, art) {
+    drawBark(ctx, art, x, m.w, 0, VH, y, 0.28);
+  },
+  hollow(ctx, m, x, y, t) {
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.roundRect(x - 8, y - 8, m.w + 16, m.h + 8, [120, 120, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = "#4b3225";
+    ctx.beginPath();
+    ctx.roundRect(x, y, m.w, m.h, [112, 112, 0, 0]);
+    ctx.fill();
+    for (let i = 0; i < 16; i++) box(ctx, "#5e4130", x + 26 + i * 27, y + 24 + hash(i) * 60, 4, m.h - 90);
+    for (let i = 0; i < 9; i++) {
+      ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 2 + i * 2);
+      box(ctx, "#ffe08a", x + 50 + hash(i * 3) * (m.w - 100) + Math.sin(t + i) * 9, y + 50 + hash(i * 7) * 120, 3, 3);
+    }
+    ctx.globalAlpha = 1;
+  },
+  riverview(ctx, m, x, y, t) {
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 52, 32, 0, 0, 7);
+    ctx.fill();
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x, y, 47, 27, 0, 0, 7);
+    ctx.clip();
+    box(ctx, "#cfe4e6", x - 50, y - 30, 100, 60);
+    poly(ctx, "#7fa28d", [x - 50, y + 6], [x - 20, y - 12], [x + 10, y + 2], [x + 50, y - 14], [x + 50, y + 30], [x - 50, y + 30]);
+    poly(ctx, "#5fb0c2", [x - 12, y + 4], [x + 2, y + 4], [x + 34, y + 30], [x - 30, y + 30]);
+    box(ctx, "#cf9f66", x - 8 + Math.sin(t * 0.6) * 5, y + 16, 15, 3); // your log, still going
+    ctx.restore();
+  },
+  inside(ctx, m, x, y, t, state) {
+    box(ctx, "#33231a", x, 0, m.w, VH);
+    for (let i = 0; i < 12; i++) box(ctx, i % 2 ? "#3f2c21" : "#3a281e", x + i * 30, 0, 18, VH);
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (let i = 0; i < 7; i++) {
+      const ly = i * 160 + 40 + y;
+      if (ly < -160 || ly > VH) continue;
+      const left = i % 2;
+      const a = 0.16 + 0.05 * Math.sin(t + i);
+      poly(ctx, `rgba(255, 224, 138, ${a})`, [left ? x : x + m.w, ly], [left ? x : x + m.w, ly + 16], [left ? x + 260 : x + m.w - 260, ly + 150], [left ? x + 200 : x + m.w - 200, ly + 150]);
+    }
+    ctx.restore();
+  },
+  claws(ctx, m, x, y) {
+    for (let i = 0; i < 3; i++) line(ctx, "#1b120d", 6, [x + i * 16, y - 36], [x + 8 + i * 16, y + 4], [x + 4 + i * 16, y + 34]);
+    for (let i = 0; i < 3; i++) line(ctx, "#d7a877", 2, [x + 3 + i * 16, y - 34], [x + 11 + i * 16, y + 4], [x + 7 + i * 16, y + 30]);
+  },
+  gauge(ctx, m, x, y, t, state) {
+    const near = state.player.x > m.x - 150;
+    m.gone = near ? (m.gone ?? t + 1.4) : m.gone;
+    const u = m.gone === undefined ? 0 : Math.max(0, t - m.gone);
+    box(ctx, INK, x - 2, y - 52, 5, 52);
+    if (u > 2.5) return;
+    ctx.save();
+    ctx.translate(x + u * 260, y - 54 - u * 110);
+    ctx.rotate(t * (near ? 22 : 4));
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      box(ctx, INK, 0, -1, 15, 3);
+      box(ctx, "#e85d2c", 12, -4, 8, 8);
+    }
+    ctx.restore();
+  },
+  birds(ctx, m, x, y, t, state) {
+    const f = state.world?.wind.force;
+    m.u ??= 0;
+    const soon = flagForce(state, m.x)[2];
+    m.u += ((f || soon ? 1 : 0) - m.u) * 0.07;
+    for (let i = 0; i < 6; i++) {
+      const up = m.u * (50 + i * 16);
+      const px = x + i * 13 - 36 + m.u * Math.sin(t * 1.4 + i * 2) * 40;
+      const py = y - 34 - up;
+      box(ctx, INK, px, py, 8, 5);
+      box(ctx, PAPER, px + 2, py + 2, 3, 3);
+      if (m.u > 0.1) box(ctx, INK, px + 1, py - 4 + Math.sin(t * 26 + i) * 5, 6, 3);
+    }
+  },
+  leaf(ctx, m, x, y, t) {
+    const lx = x + Math.sin(t * 0.7) * 60;
+    ctx.save();
+    ctx.translate(lx, y + Math.sin(t * 1.4) * 22);
+    ctx.rotate(Math.sin(t * 1.6) * 0.9);
+    poly(ctx, INK, [-9, 0], [0, -6], [10, 0], [0, 6]);
+    poly(ctx, "#e2913a", [-7, 0], [0, -4], [8, 0], [0, 4]);
+    ctx.restore();
+  },
+  bigprint(ctx, m, x, y) {
+    ctx.fillStyle = "rgba(28, 22, 38, 0.5)";
+    for (const d of [-0.5, 0, 0.5]) {
+      ctx.beginPath();
+      ctx.ellipse(x + d * 58, y + 3, 17, 4, d * 0.2, 0, 7);
+      ctx.fill();
+    }
+  },
+  pinecone(ctx, m, x, y, t, state) {
+    const flat = state.player.x > m.x - 130;
+    m.flat = flat ? (m.flat ?? t) : m.flat;
+    const u = m.flat === undefined ? 0 : t - m.flat;
+    if (u > 0 && u < 0.5) {
+      ctx.fillStyle = "rgba(20, 14, 34, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(x - 200 + u * 800, y + 2, 90, 9, 0, 0, 7);
+      ctx.fill();
+    }
+    const done = u > 0.26;
+    box(ctx, INK, x - (done ? 12 : 6), y - (done ? 4 : 17), done ? 24 : 13, done ? 4 : 17);
+    box(ctx, "#9b6a3f", x - (done ? 11 : 5), y - (done ? 3 : 16), done ? 22 : 11, done ? 2 : 15);
+  },
+  shaft(ctx, m, x, y, t) {
+    box(ctx, "#241a1c", x, 0, m.w, VH);
+    for (const d of [6, m.w - 10]) box(ctx, "#6d5a4e", x + d, 0, 4, VH);
+    for (let i = 0; i < 12; i++) box(ctx, "#3b2c2a", x, wrap(i * 60 + y, 720) - 40, m.w, 6);
+  },
+  meeting(ctx, m, x, y) {
+    box(ctx, INK, x - 4, y - 4, 188, 92);
+    box(ctx, "#f3dfb4", x, y, 180, 84);
+    box(ctx, "#7a4322", x + 26, y + 54, 128, 8);
+    for (let i = 0; i < 5; i++) {
+      box(ctx, "#4b3f4c", x + 34 + i * 25, y + 26, 13, 28);
+      box(ctx, "#4b3f4c", x + 36 + i * 25, y + 14, 10, 11);
+    }
+    for (const d of [60, 120]) box(ctx, INK, x + d, y, 3, 84);
+  },
+};
+
+const inFront = {
+  reflection(ctx, m, x, y, t, state) {
+    // Only in the water. He shows the prettiest way across.
+    const p = state.player;
+    if (p.x < m.x - 60 || p.x > m.x + m.w + 60) return;
+    m.x2 = (m.x2 ?? p.x) + (Math.min(m.x + m.w - 30, p.x + 66) - (m.x2 ?? p.x)) * 0.06;
+    const px = m.x2 - (m.x - x);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, y, VW, VH - y);
+    ctx.clip();
+    ctx.translate(px, y + 6);
+    ctx.scale(1, -1);
+    drawCast(ctx, "timbit", Math.abs(p.vx) > 30 ? "walk" : "idle", t, 0, -22, { alpha: 0.8 });
+    ctx.restore();
+  },
+  rain(ctx, m, x, y, t) {
+    ctx.strokeStyle = "rgba(214, 230, 244, 0.42)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < 60; i++) {
+      const rx = wrap(i * 97 - t * 160 + x * 0.6, VW + 40) - 20;
+      const ry = wrap(i * 61 + t * (520 + (i % 5) * 40), VH);
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 3, ry + 11);
+    }
+    ctx.stroke();
+  },
+  box(ctx, m, x, y, t, state, art) {
+    const open = Boolean(state.boss?.passed || state.boss?.defeated) && Math.abs(state.player.x - m.x) < 220;
+    standArt(ctx, open ? art.spark_donut_open : art.spark_donut_closed, x, y, open ? 44 : 30);
+  },
+};
+
+const ON_FLOOR = new Set(["footprints", "bigprint", "pinecone", "pigeons", "gauge", "graffiti", "claws", "riverview"]);
+
+/** layer: "back" behind the floor, "ground" lying on it, "front" over everyone */
+export function drawMarks(ctx, art, state, cam, t, layer) {
+  const set = layer === "front" ? inFront : behind;
+  for (const m of state.level.marks || []) {
+    const draw = set[m.kind];
+    if (!draw || (layer !== "front" && ON_FLOOR.has(m.kind) !== (layer === "ground"))) continue;
+    const x = m.x - cam.x;
+    if (x > VW + 260 || x + (m.w || (m.n ? m.n * 52 : 260)) < -60) continue;
+    draw(ctx, m, m.kind === "rain" ? -cam.x : x, m.y - cam.y, t, state, art);
+  }
+}

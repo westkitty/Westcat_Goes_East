@@ -5,12 +5,13 @@
 export const STEP = 1 / 60;
 export const MAX_STEPS = 5;
 
-export function createGameLoop({ onUpdate, onRender, onPauseChange }) {
+export function createGameLoop({ onUpdate, onRender, onPauseChange, onIdle, shouldResume = () => true }) {
   let rafId = 0;
   let lastTime = 0;
   let accumulator = 0;
   let running = false;
   let paused = false;
+  let hiddenPause = false; // paused only because nobody could see it
 
   function tick(now) {
     if (!running) return;
@@ -21,12 +22,12 @@ export function createGameLoop({ onUpdate, onRender, onPauseChange }) {
     if (!paused) {
       accumulator += rawDt;
       let steps = 0;
-      while (accumulator >= STEP && steps < MAX_STEPS) {
+      while (!paused && accumulator >= STEP && steps < MAX_STEPS) {
         onUpdate(STEP);
         accumulator -= STEP;
         steps += 1;
       }
-    }
+    } else if (onIdle) onIdle();
 
     const alpha = paused ? 0 : accumulator / STEP;
     onRender(alpha);
@@ -36,6 +37,10 @@ export function createGameLoop({ onUpdate, onRender, onPauseChange }) {
   function handleVisibility() {
     if (document.hidden && !paused) {
       setPaused(true, "visibility");
+      hiddenPause = true;
+    } else if (!document.hidden && paused && hiddenPause) {
+      hiddenPause = false;
+      if (shouldResume()) setPaused(false, "visibility");
     }
   }
 
@@ -43,6 +48,7 @@ export function createGameLoop({ onUpdate, onRender, onPauseChange }) {
     if (paused === nextPaused) return;
     paused = nextPaused;
     if (!paused) {
+      hiddenPause = false;
       lastTime = 0;
       accumulator = 0;
     }

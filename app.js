@@ -2,14 +2,15 @@ import { loadAssetBundle, SKINS } from "./src/engine/assets.js";
 import { createAudioEngine } from "./src/engine/audio.js";
 import { createInputManager } from "./src/engine/input.js";
 import { createGameLoop } from "./src/engine/loop.js";
-import { aabbOverlap, PHYSICS, stepPlayerPhysics, updatePlatformStates } from "./src/engine/physics.js";
-import { renderBiomeBackground } from "./src/game/backgrounds.js";
+import { aabbOverlap, findLadder, PHYSICS, stepPlayerPhysics } from "./src/engine/physics.js";
 import {
   checkPlayerHitByLocalHazards,
   updateOtterBoss,
   updateSquirrelBoss,
 } from "./src/game/bosses.js";
-import { createCamera, triggerShake, updateCamera } from "./src/game/camera.js";
+import { bossBites, hitBoss, stepBossPass } from "./src/game/boss_pass.js";
+import { createCamera, getCameraOffset, snapCamera, triggerShake, updateCamera } from "./src/game/camera.js";
+import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./src/game/feel.js";
 import { updateCompanions } from "./src/game/companions.js";
 import {
   completeCutawayOnce,
@@ -24,7 +25,6 @@ import {
   createPlayer,
   spawnFloatingText,
   spawnParticles,
-  updateBoss,
   updateEnemies,
 } from "./src/game/entities.js";
 import {
@@ -33,6 +33,7 @@ import {
   createStingerState,
   renderStinger,
   stepStingerState,
+  STINGER_VIEWS,
 } from "./src/game/epilogue.js";
 import {
   attemptFairyRescue,
@@ -44,7 +45,18 @@ import {
   recordLegComplete,
   recordSectionVisit,
 } from "./src/game/journal.js";
-import { renderGame } from "./src/game/renderer.js";
+import { reactToWorld } from "./src/game/feedback.js";
+import { createFlight, drawFlight, stepFlight } from "./src/game/flight.js";
+import { isGoalOpen } from "./src/game/goal.js";
+import { placeCast } from "./src/game/placement.js";
+import { renderGame, renderPlace } from "./src/game/renderer.js";
+import {
+  renderSparkCreditsBackdrop,
+  renderSparkTrailMap,
+  SPARK_EXTRA_PREVIEW_IDS,
+  SPARK_SEARCH_SHORT_STILLS,
+} from "./src/game/spark_layers.js";
+import { createThrowScene, renderThrowScene, stepThrowScene } from "./src/game/throw_scene.js";
 import {
   createTitleState,
   renderTitleScreen,
@@ -52,7 +64,8 @@ import {
   stepTitleState,
   triggerGlassRipple,
 } from "./src/game/title.js";
-import { cloneLevel, getLevelById, LEVELS } from "./src/levels/index.js";
+import { assistWind, createWorld, hazardPhase, stepWorldAfter, stepWorldBefore } from "./src/game/world.js";
+import { abilitiesBefore, cloneLevel, LEVELS, recordContinueTarget, resolveContinueTarget } from "./src/levels/index.js";
 import {
   DEFAULT_CAMPAIGN,
   getStorageStatus,
@@ -77,14 +90,11 @@ const els = {
   score: document.getElementById("hud-score"),
   timer: document.getElementById("hud-timer"),
   buffs: document.getElementById("hud-buffs"),
-  bossWrap: document.getElementById("hud-boss-wrap"),
-  bossLabel: document.getElementById("hud-boss-label"),
-  bossTrail: document.getElementById("hud-boss-trail"),
-  bossFill: document.getElementById("hud-boss-fill"),
   stageBanner: document.getElementById("stage-banner"),
   saveNotice: document.getElementById("save-notice"),
   companionCue: document.getElementById("companion-cue"),
   touch: document.getElementById("touch-controls"),
+  touchUp: document.getElementById("tc-up"),
   title: document.getElementById("screen-title"),
   titleHints: document.getElementById("title-device-hints"),
   confirmNew: document.getElementById("screen-confirm-new"),
@@ -103,6 +113,7 @@ const els = {
   creditsNote: document.getElementById("credits-epilogue-note"),
   btnCreditsWaterfront: document.getElementById("btn-credits-waterfront"),
   pause: document.getElementById("screen-pause"),
+  pauseMap: document.getElementById("pause-trail-map"),
   pauseJournal: document.getElementById("pause-journal"),
   levelGrid: document.getElementById("level-grid"),
   skinsGrid: document.getElementById("skins-grid"),
@@ -113,10 +124,13 @@ const els = {
 
 let save = loadSave();
 let bundle = null;
-let mode = "title"; // "title" | "cutaway" | "playing" | "paused" | "stinger" | "credits"
+let mode = "title"; // "title" | "throw" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "credits"
 let titleState = createTitleState();
 let cutawayState = null;
 let stingerState = null;
+let throwScene = null; // the end of Climbing Trees
+let flight = null; // the Owl carries him from Tzouhalem to Prevost
+let skipHeld = 0;
 let practiceMode = false;
 let currentLevelIndex = 0;
 let currentSectionIndex = 0;
@@ -145,6 +159,7 @@ const inputManager = createInputManager({
 inputManager.bindTouchButton(document.getElementById("tc-left"), "left");
 inputManager.bindTouchButton(document.getElementById("tc-right"), "right");
 inputManager.bindTouchButton(document.getElementById("tc-down"), "down");
+inputManager.bindTouchButton(document.getElementById("tc-up"), "up");
 inputManager.bindTouchButton(document.getElementById("tc-jump"), "jump");
 inputManager.bindTouchButton(document.getElementById("tc-yowl"), "yowl");
 inputManager.bindTouchButton(document.getElementById("tc-dash"), "dash");
@@ -162,7 +177,7 @@ function updateTitleDeviceHints() {
 }
 
 function syncTouchControlsVisibility() {
-  if (mode !== "playing") {
+  if (mode !== "playing" && mode !== "throw") {
     els.touch.classList.add("hidden");
     return;
   }
@@ -225,17 +240,32 @@ function showCompanionCue(cue) {
     return;
   }
   const visual = cue.audioCueText ? `<span class="cue-visual">[Cue: ${cue.audioCueText}]</span>` : "";
-  els.companionCue.innerHTML = `<span class="cue-speaker">${cue.speaker}:</span>${cue.line}${visual}`;
+  const iconKey = cue.who === "timbit"
+    ? "spark_timbit_pink_icon"
+    : cue.who === "smudge"
+    ? "spark_smudge_hud_icon"
+    : cue.who === "bay"
+    ? "spark_hud_icons"
+    : null;
+  const iconPath = iconKey && bundle?.manifest?.assets?.[iconKey]?.path;
+  const portraitHtml = iconPath ? `<img src="./${iconPath}" alt="" class="cue-portrait" aria-hidden="true">` : "";
+  els.companionCue.innerHTML = `${portraitHtml}<span class="cue-speaker">${cue.speaker}:</span>${cue.line}${visual}`;
   els.companionCue.classList.remove("hidden");
 }
 
-function showStageBanner(text) {
+function showStageBanner(text, seconds = 2.2) {
   if (bannerTimeout) clearTimeout(bannerTimeout);
   els.stageBanner.textContent = text;
   els.stageBanner.classList.remove("hidden");
   bannerTimeout = window.setTimeout(() => {
     els.stageBanner.classList.add("hidden");
-  }, 2200);
+  }, seconds * 1000);
+}
+
+/** Hints belong to the room they were said in. */
+function hideStageBanner() {
+  if (bannerTimeout) clearTimeout(bannerTimeout);
+  els.stageBanner.classList.add("hidden");
 }
 
 function formatTime(sec) {
@@ -254,13 +284,25 @@ function syncCaptionStyling() {
   }
 }
 
+function syncHealthMeter(element, hp, maxHp) {
+  const max = String(maxHp);
+  const value = String(Math.max(0, Math.min(maxHp, hp)));
+  const maxChanged = element.getAttribute("aria-valuemax") !== max;
+  const valueChanged = element.getAttribute("aria-valuenow") !== value;
+  if (maxChanged) element.setAttribute("aria-valuemax", max);
+  if (valueChanged) element.setAttribute("aria-valuenow", value);
+  return maxChanged || valueChanged;
+}
+
 function syncHud() {
   if (!gameState) return;
-  const { player, level, score, coins, stageTimer, boss } = gameState;
-  els.hearts.innerHTML = Array.from(
-    { length: player.maxHp },
-    (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}"></span>`
-  ).join("");
+  const { player, level, score, coins, stageTimer } = gameState;
+  if (syncHealthMeter(els.hearts, player.hp, player.maxHp)) {
+    els.hearts.innerHTML = Array.from(
+      { length: player.maxHp },
+      (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}" aria-hidden="true"></span>`
+    ).join("");
+  }
   const bankedFairies = save.progress.fairies?.banked || 0;
   els.lives.textContent = `FAIRY ×${bankedFairies}`;
   els.level.textContent = `${level.name} · ${level.sectionName}`;
@@ -285,25 +327,17 @@ function syncHud() {
     buffHtml.push(`<span class="hud-buff">PRACTICE</span>`);
   }
   els.buffs.innerHTML = buffHtml.join("");
-
-  if (boss && boss.active && !boss.defeated) {
-    els.bossWrap.classList.remove("hidden");
-    if (els.bossLabel) els.bossLabel.textContent = boss.name || "Boss";
-    const ratio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
-    els.bossFill.style.transform = `scaleX(${ratio})`;
-    els.bossTrail.style.transform = `scaleX(${ratio})`;
-  } else {
-    els.bossWrap.classList.add("hidden");
-  }
 }
 
 function refreshTitleMenu() {
-  const valid = hasCommittedSave(save);
+  const target = resolveContinueTarget(save.progress);
+  const valid = hasCommittedSave(save) || Boolean(save.progress.campaign?.pendingEventId) ||
+    Boolean(target.checkpointId && target.checkpointId !== DEFAULT_CAMPAIGN.checkpointId);
   els.btnContinue.classList.toggle("hidden", !valid);
   els.btnNewGame.classList.toggle("hidden", !valid);
   els.btnPlay.classList.toggle("hidden", valid);
   if (valid) {
-    const lvl = getLevelById(save.progress.campaign?.levelId);
+    const lvl = LEVELS[target.levelIndex];
     els.btnContinue.textContent = `Continue (${lvl.name})`;
     els.btnContinue.focus();
   } else {
@@ -311,7 +345,16 @@ function refreshTitleMenu() {
   }
 }
 
-function startLevel(index, sectionIdx = 0, carry = null) {
+/** The gimmick gets you past every boss. Hitting them works too; this is only the nudge. */
+const BOSS_HINTS = {
+  otter: "Eggplant Otter · Let his own breath blow you across",
+  squirrel: "Maple Syrup Squirrel · Stand where you want it to crash",
+  owl: ["The Owl · Stand by something breakable. Then don't", "The Owl · Keep going east", "The Owl · Just walk past"],
+};
+const bossHint = (boss) => (boss.kind === "owl" ? BOSS_HINTS.owl[boss.round - 1] : BOSS_HINTS[boss.kind]);
+
+function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
+  throwScene = flight = null;
   currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
   const levelMeta = LEVELS[currentLevelIndex];
   currentSectionIndex = Math.max(0, Math.min(levelMeta.sections.length - 1, sectionIdx));
@@ -330,13 +373,31 @@ function startLevel(index, sectionIdx = 0, carry = null) {
     sectionRole: sec.role,
   };
 
-  const player = createPlayer(level.spawn, save.progress.abilities);
+  hideStageBanner();
+  placeCast(level);
+  const checkpoint = checkpointId ? level.checkpoints?.find((cp) => cp.id === checkpointId) : null;
+  const spawn = checkpoint ? { x: checkpoint.x, y: checkpoint.y } : level.spawn;
+  if (checkpoint) checkpoint.activated = true;
+  // Nobody should ever stand in front of a gap without the move it was built for.
+  const player = createPlayer(spawn, abilitiesBefore(currentLevelIndex, currentSectionIndex, save.progress.abilities));
+  for (const i of carry?.kept?.coins || []) if (level.coins[i]) level.coins[i].collected = true;
+  for (const i of carry?.kept?.pickups || []) if (level.pickups[i] && level.pickups[i].kind !== "heart") level.pickups[i].collected = true;
+  for (const i of carry?.kept?.met || []) if (level.companions[i]) level.companions[i].triggered = true;
+  if (carry?.kept?.revealed && level.resonator) {
+    level.resonator.activated = true;
+    for (const p of level.platforms) if (p.requiresReveal) p.revealed = true;
+  }
   player.hp = carry ? Math.min(player.maxHp, carry.hp) : player.maxHp;
 
   gameState = {
     level,
     player,
-    respawn: { ...level.spawn },
+    respawn: { ...spawn },
+    respawnId: checkpoint?.id ?? null,
+    world: createWorld(level),
+    bounces: new Map(),
+    bossSettled: false,
+    bossRewarded: Boolean(carry?.kept?.bossRewarded),
     camera: createCamera(VIEW_W, VIEW_H, level.width, level.height),
     enemies: (level.enemies || []).map((e) => ({ ...e, alive: true, hurtTimer: 0 })),
     boss: level.boss ? { ...level.boss } : null,
@@ -345,7 +406,6 @@ function startLevel(index, sectionIdx = 0, carry = null) {
     bossLances: [],
     bossClouds: [],
     syrupDrips: [],
-    windState: { active: false, dir: 1, force: 0 },
     particles: [],
     rings: [],
     afterimages: [],
@@ -357,17 +417,24 @@ function startLevel(index, sectionIdx = 0, carry = null) {
     stageTimer: carry ? carry.stageTimer : 0,
     hitstop: 0,
     afterimageTimer: 0,
-    revealed: false,
+    revealed: Boolean(carry?.kept?.revealed),
     companionFlags: {},
     companionCueTimer: 0,
-    lastSafePos: { ...level.spawn },
+    lastSafePos: { ...spawn },
     rescueAnim: null,
     fairyNoticeTimer: 0,
     scriptedTransition: false,
+    pendingAdvanceTimer: 0,
+    pendingAdvanceAction: null,
+    pendingBayCutawayId: null,
     saveRef: save,
     persistSaveFn: persistSave,
     settings: save.settings,
+    feel: createFeel(level, { reducedMotion: Boolean(save.settings.reducedMotion) }),
+    leaving: false,
   };
+  gameState.world.footing = { ...spawn };
+  snapCamera(gameState.camera, player);
 
   showCompanionCue(null);
   if (!practiceMode) {
@@ -377,8 +444,7 @@ function startLevel(index, sectionIdx = 0, carry = null) {
       level.sectionIndex,
       level.sectionName
     );
-    save.progress.resume = { levelIndex: currentLevelIndex, sectionIndex: currentSectionIndex };
-    save.progress.campaign.levelId = level.levelId;
+    recordContinueTarget(save.progress, currentLevelIndex, currentSectionIndex, checkpoint?.id ?? null);
     save.progress.campaign.finaleRound = level.finaleRound || save.progress.campaign.finaleRound;
     persistSave();
   }
@@ -389,7 +455,7 @@ function startLevel(index, sectionIdx = 0, carry = null) {
   syncTouchControlsVisibility();
 
   // Bosses in L3, L4, L6 use 08_Boss_Eyes_Above_the_Switchback_B.mp3
-  if (level.boss && level.boss.active) {
+  if (level.boss && level.boss.active && !level.quiet) {
     audio.setBgmTheme("boss", { saveOffset: false });
   } else {
     audio.setBgmTheme(level.bgm || "office", { resumeOffset: true });
@@ -397,7 +463,15 @@ function startLevel(index, sectionIdx = 0, carry = null) {
 
   loop.setPaused(false);
   syncHud();
-  showStageBanner(`${level.name} · ${level.sectionName}`);
+  if (carry?.kept) {
+    showStageBanner("Back to the last lantern");
+  } else if (currentSectionIndex === 0 && !checkpointId) {
+    showCard(gameState.feel, level.id, level.name.replace(/^\d+\.\s*/, ""), level.sectionName);
+  } else if (level.boss) {
+    showStageBanner(bossHint(level.boss), 4.5);
+  } else {
+    showStageBanner(level.sectionName);
+  }
 }
 
 function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) {
@@ -418,6 +492,7 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
 
   cutawayState = cs;
   mode = "cutaway";
+  hideStageBanner();
   skipFreshInputGuard = true;
   loop.setPaused(false);
   els.hud.classList.add("hidden");
@@ -534,125 +609,172 @@ function triggerResonatorReveal(state) {
   showStageBanner("The Ancient Astral Bridges Awaken!");
 }
 
-function damagePlayer(amount = 1) {
-  const { player, camera, particles } = gameState;
-  if (gameState.scriptedTransition || gameState.level.isEpilogue) return;
-  if (player.invulnTimer > 0) return;
-  if (player.shieldTimer > 0) {
-    player.shieldTimer = 0;
-    player.invulnTimer = 0.8;
-    spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#45e0d0", 12, 130);
-    audio.sfx.hurt();
-    return;
-  }
+const TROT = { moveX: 0.55, moveY: 0, crouch: false, jumpPressed: false, jumpHeld: false, dashPressed: false, yowlPressed: false };
+const safeNow = () => gameState.leaving || gameState.scriptedTransition || gameState.level.isEpilogue;
 
-  player.hp -= amount;
-  player.invulnTimer = 1.15;
-  player.vy = -220;
-  player.vx = -player.facing * 120;
+function hurtFeedback() {
+  const { player, camera, particles } = gameState;
   gameState.hitstop = 0.06;
   triggerShake(camera, 5, 0.2, save.settings.reducedMotion);
   inputManager.vibrate(35);
   audio.sfx.hurt();
   spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#ff4d6d", 10, 130);
-
-  if (player.hp <= 0) {
-    if (attemptFairyRescue(gameState, save, persistSave, showCompanionCue)) {
-      syncHud();
-      return;
-    }
-    // No Fairy banked: restart at latest valid checkpoint with full 9 HP (never finite-lives Game Over)
-    player.x = gameState.respawn.x;
-    player.y = gameState.respawn.y;
-    player.vx = 0;
-    player.vy = 0;
-    player.hp = player.maxHp;
-    player.invulnTimer = 1.6;
-    if (gameState.boss && gameState.boss.active && !gameState.boss.defeated) {
-      gameState.bossProjectiles.length = 0;
-      gameState.bossLances.length = 0;
-      gameState.bossClouds.length = 0;
-      gameState.syrupDrips.length = 0;
-      gameState.boss.state = gameState.boss.kind === "otter" ? "idle" : gameState.boss.kind === "squirrel" ? "sticky" : "hover";
-      gameState.boss.stateTimer = 1.2;
-    }
-    showStageBanner("Returned to Latest Checkpoint (9 HP)");
-  }
 }
 
+/** A shield takes the hit instead. */
+function shieldTakesIt() {
+  const { player, particles } = gameState;
+  if (player.shieldTimer <= 0) return false;
+  player.shieldTimer = 0;
+  player.invulnTimer = 1;
+  spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h * 0.5, "#45e0d0", 12, 130);
+  audio.sfx.hurt();
+  return true;
+}
+
+function damagePlayer(amount = 1) {
+  const { player } = gameState;
+  if (safeNow() || player.invulnTimer > 0 || shieldTakesIt()) return;
+  player.hp -= amount;
+  player.invulnTimer = save.settings.assistMode ? 2.4 : 1.15;
+  player.vy = -220;
+  player.vx = -player.facing * 120;
+  hurtFeedback();
+  if (player.hp <= 0) outOfHearts();
+}
+
+/** A Fairy if there is one; otherwise the place is put back as it was at the last lantern. */
+function outOfHearts() {
+  const state = gameState;
+  if (attemptFairyRescue(state, save, persistSave, showCompanionCue)) {
+    syncHud();
+    return;
+  }
+  backToLantern(state.player.maxHp);
+}
+
+/** Puts the place back as it was at the last lantern. What he has found stays found. */
+function backToLantern(hp) {
+  const state = gameState;
+  const taken = (list, key = "collected") => (list || []).flatMap((it, i) => (it[key] ? [i] : []));
+  const { level } = state;
+  startLevel(currentLevelIndex, currentSectionIndex, {
+    score: state.score,
+    coins: state.coins,
+    hp,
+    stageTimer: state.stageTimer,
+    kept: { coins: taken(level.coins), pickups: taken(level.pickups), met: taken(level.companions, "triggered"), revealed: state.revealed, bossRewarded: state.bossRewarded },
+  }, state.respawnId);
+}
+
+/** Hits did it. */
 function handleBossDefeated() {
-  const { level, boss, camera } = gameState;
-  boss.defeated = true;
+  gameState.boss.defeated = true;
+  settleBoss();
+}
+
+/** Got past or beaten: either one opens the way. Getting past pays better. */
+function settleBoss() {
+  const { level, boss, player, popups, rings } = gameState;
+  if (gameState.bossSettled) return;
+  gameState.bossSettled = true;
   gameState.bossProjectiles.length = 0;
   gameState.bossLances.length = 0;
   gameState.bossClouds.length = 0;
   gameState.syrupDrips.length = 0;
-  gameState.score += 1500;
+  const passed = Boolean(boss.passed);
+  if (!gameState.bossRewarded) {
+    gameState.bossRewarded = true;
+    gameState.score += passed ? 3000 : 1000;
+    if (passed) player.hp = Math.min(player.maxHp, player.hp + 3);
+    spawnFloatingText(popups, player.x + player.w / 2, player.y - 14, passed ? "RIGHT PAST! +3 HEARTS" : "+1000", passed ? "#ffd447" : "#fff3cf");
+  }
+  rings.push({ x: player.x + player.w / 2, y: player.y + 15, r: 8, speed: 320, life: 0.6, maxLife: 0.6, color: "#ffd447" });
+  audio.sfx.victory();
 
   if (!practiceMode) {
-    if (!save.progress.campaign.bossesCleared.includes(`${level.levelId}_${level.sectionIndex}`)) {
-      save.progress.campaign.bossesCleared.push(`${level.levelId}_${level.sectionIndex}`);
-    }
-    if (level.levelId === "owl_finale" && level.finaleRound === 1) {
-      save.progress.campaign.tzouhalemCamera = { x: camera.x, y: camera.y };
+    const key = `${level.levelId}_${level.sectionIndex}`;
+    if (!save.progress.campaign.bossesCleared.includes(key)) save.progress.campaign.bossesCleared.push(key);
+    if (level.finaleRound === 1) save.progress.campaign.tzouhalemCamera = { x: 0, y: 0 };
+    if (level.finaleRound === 3) {
+      save.progress.bossDefeated = true;
+      save.progress.unlockedLevel = 7;
     }
     persistSave();
   }
 
-  if (level.levelId === "owl_finale" && level.finaleRound === 2) {
-    // Mount Prevost clear -> authored gust + Timbit catch (no Fairy spend) -> Round 3 Estuary
+  if (level.finaleRound === 1) {
     gameState.scriptedTransition = true;
-    playCutaway("ev_prevost_gust", {
-      onComplete: () => {
-        startLevel(currentLevelIndex, 2, {
-          score: gameState.score,
-          coins: gameState.coins,
-          hp: gameState.player.hp,
-          stageTimer: gameState.stageTimer,
-        });
-      },
-    });
+    showStageBanner(passed ? "It missed. Enormously. So it picks you up." : "It has had enough. So it picks you up.", 3);
+    gameState.pendingAdvanceTimer = 1.5;
+    gameState.pendingAdvanceAction = "flight";
     return;
   }
-
-  if (level.levelId === "owl_finale" && level.finaleRound === 3) {
-    // Estuary box reveal -> drop pursuit music -> quiet nod -> Owl walkaway -> L6 Business insert -> Bay
+  if (level.finaleRound === 2) {
+    gameState.scriptedTransition = true;
+    gameState.pendingAdvanceTimer = passed ? 0.5 : 1.4;
+    gameState.pendingAdvanceAction = "gust";
+    return;
+  }
+  if (level.finaleRound === 3) {
     audio.setBgmTheme("silence", { saveOffset: false });
-    if (!practiceMode) {
-      save.progress.bossDefeated = true;
-      save.progress.unlockedLevel = 7;
-      persistSave();
-    }
-    showStageBanner("Timbit Discovers Timbits! The Owl chooses to walk away.");
-    setTimeout(() => {
-      if (mode === "playing") completeStage();
-    }, 1200);
     return;
   }
-
-  if (level.levelId === "owl_finale" && level.finaleRound === 1) {
-    showStageBanner("The Owl carries Smudge toward Mount Prevost!");
-    setTimeout(() => {
-      if (mode === "playing") completeSectionOrStage();
-    }, 900);
-    return;
-  }
-
-  // Otter (L3) or Squirrel (L4): restore exploration music offset and unlock exit
   audio.setBgmTheme(level.bgm, { resumeOffset: true });
-  showStageBanner(`${boss.name} Cleared! Head east to the exit.`);
+  showStageBanner(passed ? "Right past him. East!" : `${boss.name} needs a sit down. East!`);
+}
+
+const carryOn = () => ({ score: gameState.score, coins: gameState.coins, hp: gameState.player.hp, stageTimer: gameState.stageTimer });
+
+function startFlight() {
+  mode = "flight";
+  hideStageBanner();
+  skipHeld = 0;
+  flight = createFlight(Boolean(save.progress.campaign.graffitiTagged));
+  els.hud.classList.add("hidden");
+  els.touch.classList.add("hidden");
+  showCompanionCue(null);
+  audio.setBgmTheme("owl_approach", { saveOffset: false });
+  audio.sfx.gust();
+}
+
+function startGust() {
+  const carry = carryOn();
+  playCutaway("ev_prevost_gust", { onComplete: () => startLevel(currentLevelIndex, 2, carry) });
+}
+
+/** The crown lets go. Climbing Trees ends in the air. */
+function startThrowScene() {
+  mode = "throw";
+  hideStageBanner();
+  skipHeld = 0;
+  inputManager.clearAll();
+  throwScene = createThrowScene(Boolean(save.settings.reducedMotion));
+  els.hud.classList.add("hidden");
+  showCompanionCue(null);
+  audio.setBgmTheme("trees", { saveOffset: false });
+  syncTouchControlsVisibility();
+}
+
+/** Pause or Back, held for a moment, moves a scene along. A tap never does. */
+function heldToSkip(pad, dt) {
+  skipHeld = pad.cancel || pad.pause ? skipHeld + dt : 0;
+  return skipHeld > 0.6;
 }
 
 function completeSectionOrStage() {
   const levelMeta = LEVELS[currentLevelIndex];
   if (currentSectionIndex < levelMeta.sections.length - 1) {
-    audio.sfx.checkpoint();
     startLevel(currentLevelIndex, currentSectionIndex + 1, {
       score: gameState.score,
       coins: gameState.coins,
       hp: gameState.player.hp,
       stageTimer: gameState.stageTimer,
     });
+    return;
+  }
+  if (gameState.level.levelId === "trees") {
+    startThrowScene();
     return;
   }
   completeStage();
@@ -666,7 +788,7 @@ function completeStage() {
     save.progress.unlockedLevel = Math.max(save.progress.unlockedLevel, Math.min(LEVELS.length, level.id + 1));
     save.progress.totalCoins = (save.progress.totalCoins || 0) + coins;
     save.progress.journal = recordLegComplete(save.progress.journal, level.id);
-    save.progress.resume = { levelIndex: nextIndex, sectionIndex: 0 };
+    recordContinueTarget(save.progress, nextIndex, 0);
     const prev = save.progress.levels[level.id] || { stars: 0, bestScore: 0 };
     let stars = 1;
     if (stageTimer <= level.parTime) stars += 1;
@@ -683,6 +805,7 @@ function completeStage() {
   if (practiceMode) {
     mode = "title";
     practiceMode = false;
+    showCompanionCue(null);
     els.hud.classList.add("hidden");
     els.touch.classList.add("hidden");
     audio.setBgmTheme("office");
@@ -709,6 +832,7 @@ function completeStage() {
 
 function triggerStrandedStinger() {
   mode = "stinger";
+  hideStageBanner();
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
   showCompanionCue(null);
@@ -721,10 +845,11 @@ function finishStrandedStinger() {
   if (!practiceMode) {
     save.progress.campaign.stingerSeen = true;
     save.progress.campaign.creditsReached = true;
-    save.progress.resume = { levelIndex: LEVELS.length - 1, sectionIndex: 0 };
+    recordContinueTarget(save.progress, LEVELS.length - 1, 0);
     persistSave();
   }
   mode = "credits";
+  hideStageBanner();
   audio.setBgmTheme("bay", { saveOffset: false });
   els.creditsNote?.classList.remove("hidden");
   els.btnCreditsWaterfront?.classList.remove("hidden");
@@ -732,13 +857,41 @@ function finishStrandedStinger() {
   els.btnCreditsWaterfront?.focus();
 }
 
+/** A quiet word when somebody has been going round in circles. Never before, never twice in a row. */
+const NUDGES = {
+  office: "Some of this will move if you walk into it",
+  downtown: "Awnings bounce. Hold Jump for more",
+  river: "Some logs only leave once you are on them",
+  trees: "Pale limbs break. Where they land is the way",
+  trestle: "Too windy? Take a ladder down, out of it",
+};
+function stepNudge(state, input, dt) {
+  if (state.level.isEpilogue || state.leaving || state.scriptedTransition) return;
+  const { player } = state;
+  const spot = `${Math.floor(player.x / 96)},${Math.floor(player.y / 72)}`;
+  const n = (state.nudge ??= { seen: new Set(), idle: 0 });
+  if (!n.seen.has(spot)) {
+    n.seen.add(spot);
+    n.idle = 0;
+  }
+  if (input.moveX || !player.onGround) n.idle += dt;
+  if (n.idle < 22) return;
+  n.idle = -20;
+  const { boss } = state;
+  showStageBanner(boss && !boss.passed && !boss.defeated ? bossHint(boss) : NUDGES[state.level.levelId] || "East is that way", 4.5);
+}
+
+const canHit = (boss) => boss.active && !boss.defeated && !boss.passed && !boss.landed;
+
+/** After a soft fall the picture glides back rather than cutting, unless it is a long way. */
+function snapToPlayer(camera, player) {
+  if (Math.hypot(camera.x + 270 - player.x, camera.y + 200 - player.y) > 420) snapCamera(camera, player);
+}
+
 function updateGame(dt) {
   if (mode === "title") {
     stepTitleState(titleState, dt);
-    const pad = inputManager.poll();
-    if (pad.confirmPressed) {
-      document.activeElement?.click?.();
-    }
+    stepMenu();
     return;
   }
 
@@ -758,6 +911,25 @@ function updateGame(dt) {
     return;
   }
 
+  if (mode === "throw" && throwScene) {
+    const pad = inputManager.poll();
+    if (stepThrowScene(throwScene, pad, dt, audio, inputManager.vibrate) || heldToSkip(pad, dt)) {
+      gameState.coins += throwScene.state.coins;
+      gameState.score += throwScene.state.coins * 50;
+      throwScene = null;
+      completeStage();
+    }
+    return;
+  }
+
+  if (mode === "flight" && flight) {
+    if (stepFlight(flight, dt) || heldToSkip(inputManager.poll(), dt)) {
+      flight = null;
+      startLevel(currentLevelIndex, 1, carryOn());
+    }
+    return;
+  }
+
   if (mode === "stinger" && stingerState) {
     if (stepStingerState(stingerState, dt)) {
       finishStrandedStinger();
@@ -766,14 +938,7 @@ function updateGame(dt) {
   }
 
   if (mode !== "playing") {
-    const pad = inputManager.poll();
-    if (mode === "paused" && (pad.pausePressed || pad.cancelPressed)) {
-      mode = "playing";
-      showOverlay(null);
-      loop.setPaused(false);
-      audio.resumeAll();
-      syncTouchControlsVisibility();
-    }
+    stepMenu();
     return;
   }
 
@@ -789,7 +954,7 @@ function updateGame(dt) {
     bossLances,
     bossClouds,
     syrupDrips,
-    windState,
+    world,
     particles,
     rings,
     afterimages,
@@ -810,12 +975,24 @@ function updateGame(dt) {
     return;
   }
 
+  // The big moments get a breath of slow time.
+  if (state.slowmo > 0) {
+    state.slowmo -= dt;
+    dt *= 0.35;
+  }
+  if (state.punch) {
+    state.punch.t += dt;
+    if (state.punch.t > state.punch.length) state.punch = null;
+  }
+
   state.elapsed += dt;
   state.stageTimer += dt;
   player.animTime += dt;
   if (player.pounceTimer > 0) player.pounceTimer = Math.max(0, player.pounceTimer - dt);
 
-  const input = inputManager.poll();
+  // Leaving: Smudge trots on by himself while the curtain closes on him.
+  let input = inputManager.poll();
+  if (state.leaving) input = { ...input, ...TROT };
   state.input = input;
 
   if (input.pausePressed) {
@@ -823,30 +1000,37 @@ function updateGame(dt) {
     return;
   }
 
-  // Wind gusts (Trestle & Prevost)
-  if (level.wind) {
-    const w = level.wind;
-    const cycle = state.elapsed % w.interval;
-    windState.active = cycle < w.duration;
-    windState.dir = w.dir;
-    windState.force = windState.active ? w.dir * w.force : 0;
-  } else {
-    windState.active = false;
-    windState.force = 0;
+  if (state.pendingAdvanceTimer > 0 && state.pendingAdvanceAction) {
+    state.pendingAdvanceTimer = Math.max(0, state.pendingAdvanceTimer - dt);
+    if (state.pendingAdvanceTimer === 0) {
+      const action = state.pendingAdvanceAction;
+      state.pendingAdvanceAction = null;
+      if (action === "flight") startFlight();
+      else if (action === "gust") startGust();
+      return;
+    }
   }
 
-  updatePlatformStates(level.platforms, dt, state.elapsed);
+  // The place moves first, then the cat in it
+  const events = [];
+  const blowing = world.wind.force;
+  const airWind = stepWorldBefore(world, level, player, input, dt, state.elapsed, events);
+  if (world.wind.force && world.wind.force !== blowing) audio.sfx.gust();
   updateCompanions(state, dt, showCompanionCue);
   updateFairyEncounters(state, save, dt, persistSave, showCompanionCue);
 
   stepPlayerPhysics(player, input, level, dt, {
-    windForce: windState.force,
+    airWind: save.settings.assistMode ? assistWind(airWind) : airWind,
     onJump: (isDouble) => {
       audio.sfx.jump(isDouble);
-      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h, "#e2e8f0", 5, 70);
+      feelJump(state.feel, player, isDouble);
     },
-    onLand: () => {
-      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h, "#cbd5e1", 4, 55);
+    onLand: (force) => feelLand(state.feel, player, force, audio),
+    onSpring: (platform) => {
+      state.bounces.set(platform, state.elapsed);
+      feelJump(state.feel, player, true);
+      audio.sfx.spring((platform.spring - 400) / 200);
+      inputManager.vibrate(12);
     },
     onDash: () => {
       audio.sfx.dash();
@@ -855,13 +1039,39 @@ function updateGame(dt) {
     },
   });
 
-  if (player.onGround && Math.abs(player.vx) > 95) {
-    player.stepDustTimer -= dt;
-    if (player.stepDustTimer <= 0) {
-      player.stepDustTimer = 0.16;
-      spawnParticles(particles, player.x + player.w * 0.5, player.y + player.h, "#dfd2be", 2, 30);
-    }
+  const heartsBefore = player.hp;
+  stepWorldAfter(world, level, player, dt, state.elapsed, events);
+  stepBossPass(level, world, boss, player, bossClouds, dt, events);
+  if (safeNow() || (player.hp < heartsBefore && save.settings.assistMode && events.some((e) => e.type === "splash"))) {
+    player.hp = heartsBefore;
+  } else if (events.some((e) => e.type === "hurt")) {
+    if (player.shieldTimer > 0) {
+      player.hp = heartsBefore;
+      shieldTakesIt();
+    } else hurtFeedback();
   }
+  reactToWorld(state, events, audio, inputManager.vibrate);
+  if (events.some((e) => e.type === "splash")) {
+    snapToPlayer(camera, player);
+    spawnFloatingText(popups, player.x + player.w / 2, player.y - 6, "TRY AGAIN", "#fff3cf");
+    if (events.some((e) => e.type === "splash" && !e.dry)) state.wet = 2.4;
+  }
+  if (state.wet > 0) {
+    // Soaked. He would rather you didn't mention it.
+    const before = state.wet;
+    state.wet -= dt;
+    if (Math.floor(before * 9) !== Math.floor(state.wet * 9)) spawnParticles(particles, player.x + 4 + ((before * 97) % 20), player.y + 20, "#a7e4ff", 1, 26);
+  }
+  stepNudge(state, input, dt);
+  if (events.some((e) => e.type === "passed")) settleBoss();
+  if (player.hp <= 0) {
+    outOfHearts();
+    return;
+  }
+
+  els.touchUp?.classList.toggle("is-ready", Boolean(findLadder(player, level.ladders)));
+
+  stepFeel(state.feel, player, input, dt, audio);
 
   if (player.dashTimer > 0 || player.zoomiesTimer > 0) {
     state.afterimageTimer -= dt;
@@ -934,14 +1144,12 @@ function updateGame(dt) {
       }
     }
 
-    if (!remove && boss && boss.active && !boss.defeated && aabbOverlap(yw, boss)) {
-      boss.hp -= 1;
-      boss.hurtTimer = 0.18;
+    if (!remove && boss && canHit(boss) && aabbOverlap(yw, boss)) {
       remove = true;
       state.score += 100;
       spawnParticles(particles, yw.x + 8, yw.y + 8, "#45e0d0", 8, 100);
       audio.sfx.stomp(2);
-      if (boss.hp <= 0) handleBossDefeated();
+      if (hitBoss(boss, world)) handleBossDefeated();
     }
 
     if (remove) yowls.splice(i, 1);
@@ -958,56 +1166,39 @@ function updateGame(dt) {
         player.airJumpsLeft = player.abilities.doubleJump ? 1 : 0;
         player.stompCombo += 1;
         state.score += 100 * player.stompCombo;
+        state.hitstop = 0.05;
+        triggerShake(camera, 2, 0.12, save.settings.reducedMotion);
+        spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#fff3cf", 9, 130);
         audio.sfx.stomp(player.stompCombo);
       } else {
         damagePlayer(1);
       }
     }
   }
+  if (gameState !== state) return;
   if (player.onGround) player.stompCombo = 0;
 
-  // Bosses (Otter, Squirrel, or Crystalline Owl)
-  if (boss && !boss.defeated) {
-    if (boss.active) {
-      if (boss.kind === "otter") {
-        updateOtterBoss(boss, player, bossClouds, dt, state.elapsed);
-      } else if (boss.kind === "squirrel") {
-        updateSquirrelBoss(boss, player, syrupDrips, dt, state.elapsed);
-      } else {
-        updateBoss(boss, player, bossProjectiles, dt, state.elapsed, {
-          onPhaseChange: (phase) => {
-            audio.sfx.bossPhase();
-            triggerShake(camera, 5, 0.22, save.settings.reducedMotion);
-            showStageBanner(`Owl Phase ${phase}!`);
-          },
-          onSpawnLance: (targetX) => {
-            bossLances.push({
-              x: Math.max(boss.arenaMinX, Math.min(boss.arenaMaxX - 24, Math.round(targetX - 12))),
-              w: 24,
-              phase: "warn",
-              timer: 0.65,
-            });
-          },
-        });
-      }
-
-      if (aabbOverlap(player, boss)) {
-        const stomp = player.vy > 0 && player.prevY + player.h <= boss.y + 24;
-        if (stomp) {
-          player.vy = PHYSICS.BOUNCE_VEL;
-          boss.hp -= 1;
-          boss.hurtTimer = 0.2;
-          state.score += 200;
-          audio.sfx.stomp(3);
-          if (boss.hp <= 0) handleBossDefeated();
-        } else {
-          damagePlayer(1);
-        }
-      }
-      if (checkPlayerHitByLocalHazards(player, bossClouds, syrupDrips)) {
+  // Bosses. The Owl runs on world.owl; the other two have their own rhythm.
+  if (boss?.active && !boss.passed && !boss.defeated) {
+    if (boss.kind === "otter") updateOtterBoss(boss, player, bossClouds, dt, state.elapsed, { onCloudEmit: () => audio.sfx.gust() });
+    else if (boss.kind === "squirrel" && !boss.climb) updateSquirrelBoss(boss, player, syrupDrips, dt, state.elapsed);
+    if (world.owl && boss.hurtTimer > 0) boss.hurtTimer = Math.max(0, boss.hurtTimer - dt);
+    if (canHit(boss) && aabbOverlap(player, boss)) {
+      const stomp = player.vy > 0 && player.prevY + player.h <= boss.y + 24;
+      if (stomp) {
+        player.vy = PHYSICS.BOUNCE_VEL;
+        state.hitstop = 0.08;
+        triggerShake(camera, 4, 0.2, save.settings.reducedMotion);
+        state.score += 200;
+        audio.sfx.stomp(3);
+        if (hitBoss(boss, world)) handleBossDefeated();
+      } else if (bossBites(boss, world)) {
         damagePlayer(1);
       }
     }
+    // On the root raft his breath is a lift, not a hit.
+    if (player.standingPlatform?.id !== boss.sail && checkPlayerHitByLocalHazards(player, bossClouds, syrupDrips)) damagePlayer(1);
+    if (gameState !== state) return;
   }
 
   for (let i = bossProjectiles.length - 1; i >= 0; i--) {
@@ -1036,17 +1227,16 @@ function updateGame(dt) {
   }
 
   for (const h of level.hazards || []) {
-    if (aabbOverlap(player, h)) {
-      damagePlayer(1);
-    }
+    if (hazardPhase(h, state.elapsed).active && aabbOverlap(player, h)) damagePlayer(1);
   }
+  if (gameState !== state) return; // back at the lantern already
 
-  if (player.y > level.height + 32) {
-    if (attemptFairyRescue(state, save, persistSave, showCompanionCue)) {
-      syncHud();
-      return;
-    }
-    damagePlayer(player.hp);
+  // Soft falls catch every known miss; this is the net under the net.
+  if (player.y > level.height + 120) {
+    player.x = world.footing.x;
+    player.y = world.footing.y;
+    player.vx = player.vy = 0;
+    snapToPlayer(camera, player);
   }
 
   // Coins & Pickups
@@ -1055,6 +1245,7 @@ function updateGame(dt) {
       c.collected = true;
       state.coins += 1;
       state.score += 50;
+      collectFish(state.feel, c.x + 8 - camera.x, c.y + 8 - camera.y);
       audio.sfx.coin(state.coins % 6);
     }
   }
@@ -1087,12 +1278,16 @@ function updateGame(dt) {
     if (!cp.activated && aabbOverlap(player, { x: cp.x, y: cp.y - 16, w: 24, h: 48 })) {
       cp.activated = true;
       state.respawn = { x: cp.x, y: cp.y };
+      state.respawnId = cp.id ?? null;
       if (!practiceMode && cp.id) {
         save.progress.campaign.checkpointId = cp.id;
         persistSave();
       }
-      spawnFloatingText(popups, cp.x + 8, cp.y, "CHECKPOINT!", "#45e0d0");
-      audio.sfx.checkpoint();
+      // The lantern he starts beside lights quietly.
+      if (state.elapsed > 0.5) {
+        spawnFloatingText(popups, cp.x + 8, cp.y - 14, "CHECKPOINT!", "#45e0d0");
+        audio.sfx.checkpoint();
+      }
     }
   }
 
@@ -1104,22 +1299,32 @@ function updateGame(dt) {
   if (level.isEpilogue) {
     for (const npc of BAY_PRINCIPALS) {
       if (Math.abs(player.x + player.w * 0.5 - npc.x) <= 34) {
-        const seen = save.progress.campaign.bayPrincipalsSeen;
+        const seen = practiceMode
+          ? (state.practiceBaySeen ||= [])
+          : save.progress.campaign.bayPrincipalsSeen;
         const firstTime = !seen.includes(npc.id);
         if (firstTime) {
-          seen.push(npc.id);
-          persistSave();
           if (npc.triggersCutaway && !save.progress.campaign.completedEventIds.includes(npc.triggersCutaway)) {
+            if (state.pendingBayCutawayId === npc.id) return;
+            state.pendingBayCutawayId = npc.id;
             playCutaway(npc.triggersCutaway, {
               onComplete: () => {
+                state.pendingBayCutawayId = null;
+                if (!seen.includes(npc.id)) {
+                  seen.push(npc.id);
+                  if (!practiceMode) persistSave();
+                }
                 mode = "playing";
                 showOverlay(null);
                 els.hud.classList.remove("hidden");
+                state.lastBayNpcId = npc.id;
                 showCompanionCue({ who: "bay", speaker: npc.speaker, line: npc.line });
               },
             });
             return;
           }
+          seen.push(npc.id);
+          if (!practiceMode) persistSave();
         }
         if (state.lastBayNpcId !== npc.id) {
           state.lastBayNpcId = npc.id;
@@ -1127,19 +1332,27 @@ function updateGame(dt) {
         }
       }
     }
-    if (
-      !save.progress.campaign.stingerSeen &&
-      allBayPrincipalsSeen(save.progress.campaign.bayPrincipalsSeen) &&
-      level.goal &&
-      aabbOverlap(player, level.goal)
-    ) {
+    // The end is there every time he walks to it, not only the first.
+    const greeted = practiceMode ? state.practiceBaySeen : save.progress.campaign.bayPrincipalsSeen;
+    const atTheEnd = level.goal && aabbOverlap(player, level.goal);
+    if (atTheEnd && allBayPrincipalsSeen(greeted)) {
       triggerStrandedStinger();
       return;
+    }
+    if (atTheEnd && state.lastBayNpcId !== "gate") {
+      state.lastBayNpcId = "gate";
+      showCompanionCue({ who: "smudge", speaker: "Smudge", line: "(Somebody back there still wants to say hello.)" });
     }
   }
 
   // Goal
-  if (!level.isEpilogue && (!level.goal?.requiresBoss || boss?.defeated) && level.goal && aabbOverlap(player, level.goal)) {
+  // When the Owl is about to carry him off, it does, even if he is already at the sign.
+  if (!state.leaving && !state.scriptedTransition && !level.isEpilogue && isGoalOpen(level, boss) && aabbOverlap(player, level.goal)) {
+    state.leaving = true;
+    closeIris(state.feel);
+    audio.sfx.checkpoint();
+  }
+  if (state.leaving && irisDone(state.feel)) {
     completeSectionOrStage();
     return;
   }
@@ -1173,16 +1386,41 @@ function updateGame(dt) {
   syncHud();
 }
 
+const stingerPlaces = {};
+
 function render(alpha) {
   if (!bundle) return;
   if (mode === "title") {
-    renderTitleScreen(ctx, titleState, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H);
+    renderTitleScreen(ctx, titleState, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H, bundle, Boolean(save.settings.highContrast));
+  } else if (mode === "credits") {
+    renderSparkCreditsBackdrop(ctx, bundle, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H);
   } else if (mode === "cutaway" && cutawayState) {
     renderCutawayFallback(ctx, cutawayState, bundle, VIEW_W, VIEW_H);
   } else if (mode === "stinger" && stingerState) {
-    renderStinger(ctx, stingerState, bundle, VIEW_W, VIEW_H);
+    renderStinger(ctx, stingerState, bundle, VIEW_W, VIEW_H, (view, cast) => {
+      const { levelIndex, camX } = STINGER_VIEWS[view];
+      const lvl = LEVELS[levelIndex];
+      const place = (stingerPlaces[view] ||= placeCast({ ...cloneLevel(lvl.sections[0]), id: lvl.id }));
+      renderPlace(ctx, bundle, place, camX, stingerState.t, cast);
+    });
+  } else if (mode === "throw" && throwScene) {
+    renderThrowScene(ctx, bundle.images, throwScene, alpha);
+  } else if (mode === "flight" && flight) {
+    drawFlight(ctx, bundle, flight, Boolean(save.settings.reducedMotion));
   } else if (gameState) {
     renderGame(ctx, bundle, gameState, alpha);
+    const p = gameState.punch;
+    if (p) {
+      // Lean in towards whatever just happened, then ease back out. Zooms the finished picture, so nothing in it can split.
+      const cam = getCameraOffset(gameState.camera, alpha);
+      const zoom = 1 + p.amount * Math.sin(Math.PI * Math.min(1, p.t / p.length) ** 0.6);
+      const w = VIEW_W / zoom;
+      const h = VIEW_H / zoom;
+      const k = canvas.width / VIEW_W;
+      const fx = Math.max(0, Math.min(VIEW_W, p.x - cam.x)) / VIEW_W;
+      const fy = Math.max(0, Math.min(VIEW_H, p.y - cam.y)) / VIEW_H;
+      ctx.drawImage(canvas, (VIEW_W - w) * fx * k, (VIEW_H - h) * fy * k, w * k, h * k, 0, 0, VIEW_W, VIEW_H);
+    }
   }
 
   window.__GAME_STATUS__ = {
@@ -1201,6 +1439,9 @@ function render(alpha) {
 const loop = createGameLoop({
   onUpdate: updateGame,
   onRender: render,
+  onIdle: () => mode === "paused" && stepMenu(),
+  // Coming back to the title, a film or the ending carries on. Coming back to play waits at the pause menu.
+  shouldResume: () => mode !== "paused",
   onPauseChange: (paused, reason) => {
     if (paused && reason === "visibility") {
       audio.pauseAll();
@@ -1236,13 +1477,16 @@ function populateLevels() {
 
 function populateSkins() {
   els.skinsGrid.innerHTML = "";
-  Object.values(SKINS).forEach((skin) => {
+  Object.values(SKINS).forEach((skin, idx) => {
     const unlocked = isSkinUnlocked(skin.id, save.progress);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `card-tile${unlocked ? "" : " locked"}${save.settings.skin === skin.id ? " selected" : ""}`;
     btn.disabled = !unlocked;
-    btn.innerHTML = `<strong>${skin.name}</strong><br><small>${unlocked ? "Unlocked" : `Unlock: ${skin.unlock}`}</small>`;
+    const previewId = SPARK_EXTRA_PREVIEW_IDS[idx % SPARK_EXTRA_PREVIEW_IDS.length];
+    const previewPath = bundle?.manifest?.assets?.[previewId]?.path;
+    const previewHtml = previewPath ? `<span class="skin-preview-strip"><img src="./${previewPath}" alt="" class="skin-preview-img" aria-hidden="true"></span><br>` : "";
+    btn.innerHTML = `${previewHtml}<strong>${skin.name}</strong><br><small>${unlocked ? "Unlocked" : `Unlock: ${skin.unlock}`}</small>`;
     btn.addEventListener("click", () => {
       save.settings.skin = skin.id;
       persistSave();
@@ -1290,6 +1534,56 @@ function renderPauseJournal() {
     <div><strong>Next:</strong> ${vm.nextObjective}</div>
     <div><strong>Rescues:</strong> ${vm.fairySummary}</div>
   </div>`;
+  renderSparkTrailMap(els.pauseMap, bundle, vm);
+}
+
+function resumePlay() {
+  mode = "playing";
+  showOverlay(null);
+  loop.setPaused(false);
+  audio.resumeAll();
+  syncTouchControlsVisibility();
+}
+
+/** Every menu, with keys or a controller: move, choose, go back. */
+let menuDir = 0;
+let menuNext = 0;
+function stepMenu() {
+  const pad = inputManager.poll();
+  const menu = [...document.querySelectorAll(".overlay-screen:not(.hidden)")].find((el) => el !== els.cutaway);
+  if (!menu) return;
+  if (pad.pausePressed || pad.cancelPressed) {
+    if (menu === els.pause) resumePlay();
+    else if (menu === els.confirmNew) document.getElementById("btn-cancel-new")?.click();
+    else menu.querySelector(".btn-close")?.click();
+    return;
+  }
+  const items = [...menu.querySelectorAll("button, input, select")].filter((el) => !el.disabled && el.offsetParent);
+  const at = items.indexOf(document.activeElement);
+  if (pad.confirmPressed) {
+    if (at >= 0) items[at].click();
+    else items[0]?.focus();
+    return;
+  }
+  const side = Math.abs(pad.moveX) > 0.5 ? Math.sign(pad.moveX) : 0;
+  const dir = Math.abs(pad.moveY) > 0.5 ? Math.sign(pad.moveY) : side;
+  const now = performance.now();
+  if (!dir) menuDir = 0;
+  else if (dir !== menuDir || now > menuNext) {
+    menuNext = now + (dir !== menuDir ? 380 : 130);
+    menuDir = dir;
+    const slider = at >= 0 && items[at].type === "range" && dir === side && !(Math.abs(pad.moveY) > 0.5);
+    if (slider) {
+      if (pad.inputMode !== "gamepad") return; // the browser already moves it for arrow keys
+      items[at][dir > 0 ? "stepUp" : "stepDown"](5);
+      items[at].dispatchEvent(new Event("input", { bubbles: true }));
+      items[at].dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (items.length) {
+      const next = items[at < 0 ? 0 : (at + dir + items.length) % items.length];
+      next.focus();
+      next.scrollIntoView({ block: "nearest" });
+    }
+  }
 }
 
 function openPauseMenu() {
@@ -1316,13 +1610,17 @@ function playNextSearchShortClip() {
     practiceOnly: true,
     onComplete: () => playNextSearchShortClip(),
   });
+  const clipIdx = 10 - searchShortQueue.length - 1;
+  const stillId = SPARK_SEARCH_SHORT_STILLS[clipIdx] || "spark_biz_081";
   cs.def = {
     ...cs.def,
     src,
+    stills: [{ start: 0, end: 4.0, imgId: stillId }],
     captions: [{ start: 0, end: 4, speaker: "Search Short", text: `Business Business Search Party (${10 - searchShortQueue.length}/10)` }],
   };
   cutawayState = cs;
   mode = "cutaway";
+  hideStageBanner();
   showOverlay(els.cutaway);
   const v = els.cutawayVideo;
   if (v && !cs.fallbackMode) {
@@ -1371,18 +1669,14 @@ function bindUI() {
   els.btnContinue.addEventListener("click", () => {
     audio.unlock();
     practiceMode = false;
-    const camp = save.progress.campaign || {};
-    if (camp.pendingEventId) {
-      playCutaway(camp.pendingEventId, {
-        onComplete: () => {
-          const res = save.progress.resume || { levelIndex: 0, sectionIndex: 0 };
-          startLevel(res.levelIndex, res.sectionIndex);
-        },
-      });
+    const { levelIndex, sectionIndex, checkpointId } = resolveContinueTarget(save.progress);
+    const resume = () => startLevel(levelIndex, sectionIndex, null, checkpointId);
+    const pendingEvent = save.progress.campaign?.pendingEventId;
+    if (pendingEvent) {
+      playCutaway(pendingEvent, { onComplete: resume });
       return;
     }
-    const res = save.progress.resume || { levelIndex: 0, sectionIndex: 0 };
-    startLevel(res.levelIndex, res.sectionIndex);
+    resume();
   });
 
   document.getElementById("btn-extras").addEventListener("click", () => {
@@ -1470,11 +1764,11 @@ function bindUI() {
     e.currentTarget?.blur?.();
     if (mode === "playing") openPauseMenu();
   });
-  document.getElementById("btn-resume").addEventListener("click", () => {
-    mode = "playing";
+  document.getElementById("btn-resume").addEventListener("click", resumePlay);
+  document.getElementById("btn-lantern").addEventListener("click", () => {
     showOverlay(null);
     loop.setPaused(false);
-    audio.resumeAll();
+    backToLantern(gameState.player.hp);
   });
   document.getElementById("btn-restart").addEventListener("click", () => startLevel(currentLevelIndex, currentSectionIndex));
   document.getElementById("btn-pause-options").addEventListener("click", () => {
@@ -1484,6 +1778,7 @@ function bindUI() {
   document.getElementById("btn-quit-title").addEventListener("click", () => {
     mode = "title";
     practiceMode = false;
+    loop.setPaused(false);
     audio.setBgmTheme("office");
     els.hud.classList.add("hidden");
     els.touch.classList.add("hidden");
@@ -1563,18 +1858,8 @@ function bindUI() {
       }
       return;
     }
-    if (e.code === "Escape" && activeDialog) {
-      e.preventDefault();
-      if (activeDialog === els.pause) {
-        mode = "playing";
-        showOverlay(null);
-        loop.setPaused(false);
-        audio.resumeAll();
-      } else if (activeDialog === els.confirmNew) {
-        document.getElementById("btn-cancel-new")?.click();
-      } else {
-        activeDialog.querySelector(".btn-close")?.click();
-      }
+    if (e.code === "Escape" && activeDialog && activeDialog !== els.cutaway) {
+      e.preventDefault(); // stepMenu does the closing, once per press
       return;
     }
     if (mode === "cutaway" && cutawayState && !skipFreshInputGuard) {

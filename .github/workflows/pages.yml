@@ -26,6 +26,13 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Validate repository
         run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run gameplay regression tests
+        run: node --test tests/test_*.mjs
+      - name: Verify registered assets
+        run: python3 tools/build_manifest.py --verify
       - name: Stage public files
         run: |
           mkdir -p dist-pages

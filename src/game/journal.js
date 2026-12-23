@@ -46,7 +46,16 @@ export function recordLegComplete(journal, levelId) {
 
 export function getNextObjective(level, section) {
   if (!level || !section) return "Continue east across the Cowichan Valley.";
-  if (section.boss) return "Parry crystal shards with Yowl-Wave and defeat the Crystalline Owl.";
+  if (section.boss?.kind === "otter") {
+    return "Get past the Eggplant Otter: stand on the root raft while he puffs, and his own cloud blows you across. (Pouncing on him works too.)";
+  }
+  if (section.boss?.kind === "squirrel") {
+    return "Get past the Maple Syrup Squirrel: it charges where you stand, so let it break the pale limbs, and mind the syrup drips. (Pouncing on it works too.)";
+  }
+  if (section.boss?.kind === "owl") {
+    return ["The Crystalline Owl dives where you stand. Stand by something breakable, then don't. (Pouncing on it while it's dazed works too.)", "Keep going east. The Crystalline Owl cannot stop you.", "Just walk past the Crystalline Owl."][(section.boss.round || 1) - 1];
+  }
+  if (section.boss) return "Get past the boss to continue.";
   if (section.resonator && !section.resonator.activated) {
     return "Awaken the Ancient Resonator with Yowl-Wave (X) to materialize the Astral Bridges.";
   }
@@ -61,6 +70,10 @@ export function getNextObjective(level, section) {
 export function buildJournalViewModel(levels, journal, currentLevelIndex = 0, currentSectionIndex = 0, fairies = null) {
   const j = normalizeJournal(journal);
   const foundSet = new Set(fairies?.foundIds || []);
+  const activeFairyIds = new Set(levels.flatMap((lvl) =>
+    lvl.sections.map((section) => section.fairy?.id).filter(Boolean)
+  ));
+  const foundActive = [...activeFairyIds].filter((id) => foundSet.has(id)).length;
   const curLevel = levels[currentLevelIndex] || levels[0];
   const curSection = curLevel?.sections?.[currentSectionIndex] || curLevel?.sections?.[0];
 
@@ -87,7 +100,7 @@ export function buildJournalViewModel(levels, journal, currentLevelIndex = 0, cu
     currentPlace: curLevel && curSection ? `${curLevel.id}-${curSection.index} · ${curSection.name}` : "Duncan, BC",
     lastLandmark: j.lastLandmark || (curSection ? curSection.name : "Charles Hoey Park"),
     nextObjective: getNextObjective(curLevel, curSection),
-    fairySummary: `Fairies: ${foundSet.size}/5 found · ${fairies?.banked || 0} banked`,
+    fairySummary: `Fairies: ${foundActive}/${activeFairyIds.size} found · ${fairies?.banked || 0} banked`,
     legs,
   };
 }

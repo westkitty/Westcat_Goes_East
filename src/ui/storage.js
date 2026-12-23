@@ -78,7 +78,7 @@ function mergeCampaign(rawCampaign, parsedProgress) {
 
   return {
     levelId: typeof c.levelId === "string" ? c.levelId : inferredLevelId,
-    checkpointId: typeof c.checkpointId === "string" ? c.checkpointId : `cp_${inferredLevelId}_start`,
+    checkpointId: c.checkpointId === null || typeof c.checkpointId === "string" ? c.checkpointId : `cp_${inferredLevelId}_start`,
     finaleRound: clampInt(c.finaleRound, 1, 3, 1),
     pendingEventId: typeof c.pendingEventId === "string" ? c.pendingEventId : null,
     completedEventIds: normalizeStringArray(c.completedEventIds),

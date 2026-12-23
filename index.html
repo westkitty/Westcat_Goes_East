@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <title>West Cat Goes East</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -19,7 +20,7 @@
       <!-- Live HUD (9 HP, Fairy Rescue Bank, Location, Fish) -->
       <header id="hud" class="hud hidden" aria-label="Game status">
         <div class="hud-group">
-          <div id="hud-hearts" class="hud-hearts" aria-label="Health (9 max)"></div>
+          <div id="hud-hearts" class="hud-hearts" role="meter" aria-label="Health" aria-valuemin="0"></div>
           <span id="hud-lives" class="hud-pill" title="Banked Fairy Rescues">FAIRY ×0</span>
           <span id="hud-level" class="hud-pill">1-1 · Business Business</span>
           <div id="hud-buffs" class="hud-buffs"></div>
@@ -31,17 +32,6 @@
           <button id="btn-pause" type="button" class="hud-btn" aria-label="Pause game">⏸</button>
         </div>
       </header>
-
-      <!-- Boss Health Bar -->
-      <div id="hud-boss-wrap" class="hud-boss hidden" aria-label="Boss health">
-        <span id="hud-boss-label" class="boss-label">Crystalline Owl</span>
-        <div class="boss-bar-track">
-          <div id="hud-boss-trail" class="boss-bar-trail"></div>
-          <div id="hud-boss-fill" class="boss-bar-fill"></div>
-          <span class="boss-tick" style="left:33.3%"></span>
-          <span class="boss-tick" style="left:66.6%"></span>
-        </div>
-      </div>
 
       <!-- Bespoke Boardroom Title Screen (Canvas renders the boardroom & stepped wordmark) -->
       <section id="screen-title" class="overlay-screen title-screen v6-title" aria-label="Title screen">
@@ -162,7 +152,7 @@
               <input id="opt-autorun" type="checkbox">
             </label>
             <label class="opt-row">
-              <span>Assist Mode</span>
+              <span>Assist Mode <small>(falls cost nothing, softer wind)</small></span>
               <input id="opt-assist" type="checkbox">
             </label>
             <label class="opt-row">
@@ -247,9 +237,11 @@
       <section id="screen-pause" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Pause menu">
         <div class="modal-card pause-card">
           <h2>Paused</h2>
+          <canvas id="pause-trail-map" class="pause-trail-map" width="320" height="180" aria-label="Cowichan Valley Trail Map"></canvas>
           <div id="pause-journal" class="pause-journal" aria-label="Duncan Trail Journal"></div>
           <div class="menu-actions">
             <button id="btn-resume" type="button" class="btn btn-primary">Resume</button>
+            <button id="btn-lantern" type="button" class="btn btn-secondary">Back to Last Lantern</button>
             <button id="btn-restart" type="button" class="btn btn-secondary">Restart Stage</button>
             <button id="btn-pause-options" type="button" class="btn btn-secondary">Settings</button>
             <button id="btn-quit-title" type="button" class="btn btn-ghost">Return to Title</button>
@@ -261,7 +253,10 @@
       <nav id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
         <div class="touch-cluster">
           <button id="tc-left" type="button" class="tc-btn" aria-label="Move left">◀</button>
-          <button id="tc-down" type="button" class="tc-btn" aria-label="Crouch or slide">▼</button>
+          <div class="tc-stack">
+            <button id="tc-up" type="button" class="tc-btn tc-up" aria-label="Climb up">▲</button>
+            <button id="tc-down" type="button" class="tc-btn" aria-label="Crouch, slide or climb down">▼</button>
+          </div>
           <button id="tc-right" type="button" class="tc-btn" aria-label="Move right">▶</button>
         </div>
         <div class="touch-cluster">

@@ -73,13 +73,8 @@ export function createInputManager(options = {}) {
       tb.activePointers.clear();
       tb.el.classList.remove("is-pressed");
     }
-    prevJump = false;
-    prevYowl = false;
-    prevDash = false;
-    prevPause = false;
-    prevConfirm = false;
-    prevCancel = false;
-    prevHold = false;
+    // Whatever is still held down has to be let go before it counts again.
+    prevJump = prevYowl = prevDash = prevPause = prevConfirm = prevCancel = prevHold = true;
   }
 
   function onKeyDown(e) {
@@ -268,6 +263,9 @@ export function createInputManager(options = {}) {
       confirmPressed: confirmHeld && !prevConfirm,
       cancelPressed: cancelHeld && !prevCancel,
       holdPressed: holdHeld && !prevHold,
+      confirm: confirmHeld,
+      pause: pauseHeld,
+      cancel: cancelHeld,
       padConnected,
       isPlayStation: isPlayStationController(activePad),
       inputMode,

@@ -9,6 +9,9 @@
  *   patterns legible so Smudge causes the outcome.
  */
 
+import { drawCast } from "./cast.js";
+import { FLOAT, footY, standX, surfaceUnder } from "./placement.js";
+
 export const COMPANION_PROFILES = {
   dexter: {
     name: "Dexter",
@@ -34,12 +37,7 @@ export const COMPANION_PROFILES = {
 
 export function updateCompanions(state, dt, onCue = null) {
   const { level, player } = state;
-  if (!state.companionFlags) state.companionFlags = {  owl_npc: {
-    name: "Crystalline Owl",
-    role: "Unappointed observer",
-    color: "#45e0d0",
-  },
-};
+  if (!state.companionFlags) state.companionFlags = {};
   if (state.companionCueTimer > 0) {
     state.companionCueTimer = Math.max(0, state.companionCueTimer - dt);
     if (state.companionCueTimer <= 0 && onCue) onCue(null);
@@ -47,8 +45,8 @@ export function updateCompanions(state, dt, onCue = null) {
 
   for (const c of level.companions || []) {
     if (c.triggered) continue;
-    const dx = Math.abs(player.x + player.w * 0.5 - c.x);
-    const dy = Math.abs(player.y + player.h * 0.5 - c.y);
+    const dx = Math.abs(player.x + player.w * 0.5 - standX(c));
+    const dy = Math.abs(player.y + player.h - footY(c));
     if (dx <= (c.radius || 76) && dy <= 96) {
       c.triggered = true;
       if (c.who === "dexter" && c.effect) {
@@ -75,109 +73,106 @@ export function updateCompanions(state, dt, onCue = null) {
   }
 }
 
-function drawDexterSprite(ctx, sx, sy) {
-  // Tricolor floppy-eared hound (black coat, cream ruff/belly/paws, tan brow dots)
-  ctx.fillStyle = "#1a1d26";
-  ctx.fillRect(sx - 8, sy - 14, 16, 12);
-  ctx.fillRect(sx - 6, sy - 21, 12, 9);
-  // Long floppy ears
-  ctx.fillStyle = "#11131a";
-  ctx.fillRect(sx - 9, sy - 20, 4, 11);
-  ctx.fillRect(sx + 5, sy - 20, 4, 11);
-  // Cream ruff & paws
-  ctx.fillStyle = "#f2e4c9";
-  ctx.fillRect(sx - 4, sy - 13, 8, 9);
-  ctx.fillRect(sx - 6, sy - 3, 4, 3);
-  ctx.fillRect(sx + 2, sy - 3, 4, 3);
-  // Warm tan brow spots & muzzle
-  ctx.fillStyle = "#d99a5b";
-  ctx.fillRect(sx - 4, sy - 19, 2, 2);
-  ctx.fillRect(sx + 2, sy - 19, 2, 2);
-  ctx.fillRect(sx - 2, sy - 16, 4, 2);
-  // Collar
-  ctx.fillStyle = "#c94c4c";
-  ctx.fillRect(sx - 5, sy - 12, 10, 2);
+/** What each friend does while waiting, on noticing Smudge, and afterwards. */
+const ACTS = {
+  dexter: { wait: "idle", greet: "bark", after: "idle", rest: "lie_down" },
+  ember: { wait: "idle_groom", greet: "puff_hiss", after: "idle", rest: "sleep" },
+};
+
+/** A dark line where the paws meet the floor. It is what makes someone look stood there. */
+export function contactShadow(ctx, x, y, w = 34) {
+  ctx.fillStyle = "rgba(12, 10, 24, 0.42)";
+  ctx.fillRect(Math.round(x - w / 2), Math.round(y - 1), w, 3);
+  ctx.fillRect(Math.round(x - w / 2 + 4), Math.round(y + 2), w - 8, 1);
 }
 
-function drawEmberSprite(ctx, sx, sy, elapsed) {
-  // Alert calico cat (black, orange, white patches + bright blue eyes + twitching tail)
-  const tailWag = Math.round(Math.sin(elapsed * 5) * 1.5);
-  ctx.fillStyle = "#1b1d26";
-  ctx.fillRect(sx - 7, sy - 13, 14, 11);
-  ctx.fillRect(sx - 5, sy - 20, 10, 8);
-  // Sharp ears
-  ctx.fillRect(sx - 5, sy - 23, 3, 3);
-  ctx.fillRect(sx + 2, sy - 23, 3, 3);
-  // Calico orange & white patches
-  ctx.fillStyle = "#e87e24";
-  ctx.fillRect(sx - 7, sy - 12, 5, 6);
-  ctx.fillRect(sx + 1, sy - 19, 4, 4);
-  ctx.fillStyle = "#f7f5f0";
-  ctx.fillRect(sx - 3, sy - 12, 6, 9);
-  ctx.fillRect(sx - 5, sy - 3, 3, 3);
-  ctx.fillRect(sx + 2, sy - 3, 3, 3);
-  // Yellow eyes (Ember canon)
-  ctx.fillStyle = "#facc15";
-  ctx.fillRect(sx - 3, sy - 18, 2, 2);
-  ctx.fillRect(sx + 1, sy - 18, 2, 2);
-  // Curved tail
-  ctx.fillStyle = "#1b1d26";
-  ctx.fillRect(sx - 10, sy - 16 + tailWag, 3, 9);
-  ctx.fillStyle = "#e87e24";
-  ctx.fillRect(sx - 10, sy - 11 + tailWag, 3, 3);
+function drawFriend(ctx, c, state, camX, camY) {
+  const { player, elapsed } = state;
+  const act = ACTS[c.who];
+  const wx = standX(c);
+  const sx = Math.round(wx - camX);
+  const sy = Math.round(footY(c) - camY);
+  const away = Math.abs(player.x - wx);
+  if (c.triggered && c.metAt === undefined) c.metAt = elapsed;
+  const met = c.triggered ? elapsed - c.metAt : -1;
+  const greeting = met >= 0 && met < 0.9;
+  const clip = c.rest && !greeting ? c.rest : met < 0 ? act.wait : greeting ? act.greet : away > 260 ? act.rest : act.after;
+  // Grooming plays once, then he looks up again.
+  const loop = greeting ? met : clip === "idle_groom" ? (elapsed * 0.6) % 2.6 : clip === "lie_down" ? (c.rest ? 1.6 : Math.min(1.6, (away - 260) / 60)) : elapsed;
+  contactShadow(ctx, sx, sy);
+  drawCast(ctx, c.who, clip, loop, sx, sy, { flip: player.x < wx });
 }
 
-function drawTimbitSprite(ctx, sx, sy, elapsed) {
-  // Subjective translucent shimmer silhouette matching Timbit-character-model-sheet-01.png
-  // (floating round-bellied pink creature, long snout, upturned tail; never solid/physical)
-  const pulse = 0.36 + 0.22 * Math.sin(elapsed * 4.2);
-  const bob = Math.round(Math.sin(elapsed * 3.1) * 2.5);
-  ctx.save();
-  ctx.globalAlpha = pulse;
-  // Upturned prehensile tail
-  ctx.fillStyle = "#d97c9b";
-  ctx.fillRect(sx - 10, sy - 10 + bob, 4, 4);
-  ctx.fillRect(sx - 12, sy - 16 + bob, 3, 7);
-  ctx.fillStyle = "#f5a7bd";
-  ctx.fillRect(sx - 11, sy - 18 + bob, 3, 3);
-  // Round floating body + shaded belly
-  ctx.fillStyle = "#f5a7bd";
-  ctx.fillRect(sx - 6, sy - 17 + bob, 12, 12);
-  ctx.fillStyle = "#d97c9b";
-  ctx.fillRect(sx - 4, sy - 11 + bob, 8, 5);
-  // Head, small ear-bumps, and long snout
-  ctx.fillStyle = "#f5a7bd";
-  ctx.fillRect(sx - 5, sy - 24 + bob, 10, 7);
-  ctx.fillRect(sx - 5, sy - 26 + bob, 2, 2);
-  ctx.fillRect(sx + 3, sy - 26 + bob, 2, 2);
-  ctx.fillRect(sx + 3, sy - 22 + bob, 5, 4); // Long snout
-  // Sly eyes
-  ctx.fillStyle = "#7ef5e8";
-  ctx.fillRect(sx - 2, sy - 22 + bob, 2, 2);
-  ctx.fillRect(sx + 2, sy - 22 + bob, 2, 2);
-  ctx.restore();
+/** Timbit floats where only Smudge looks, then keeps him company for the rest of the section. */
+function drawTimbit(ctx, c, state, camX, camY) {
+  const { player, elapsed, level } = state;
+  const spot = (c.float ??= { x: c.x, y: footY(c), vx: 0, clock: elapsed });
+  const dt = Math.min(0.05, Math.max(0, elapsed - spot.clock));
+  spot.clock = elapsed;
+  const stays = c.holds || c.stand === "air" || c.stand === "hang";
+  if (c.triggered && c.metAt === undefined) c.metAt = elapsed;
+  const following = c.triggered && !stays;
+  if (following) {
+    const side = player.facing > 0 ? -1 : 1;
+    const gx = player.x + player.w / 2 + side * 54;
+    const under = surfaceUnder(level, gx, player.y + player.h - 6);
+    const gy = under && under.y - player.y < 90 ? under.y - FLOAT : player.y + player.h - 30;
+    const pull = 1 - Math.exp(-dt * 3.4);
+    const before = spot.x;
+    spot.x += (gx - spot.x) * pull;
+    spot.y += (gy - spot.y) * pull;
+    if (dt) spot.vx = (spot.x - before) / dt;
+  }
+  const met = c.triggered ? elapsed - c.metAt : -1;
+  const speed = Math.abs(spot.vx);
+  const clip = met < 0 ? "hover_hint" : met < 1 ? "victory" : speed > 130 ? "dash" : speed > 40 ? "run" : Math.floor(elapsed / 4) % 3 === 2 ? "idle_fidget" : "idle";
+  const flip = speed > 25 ? spot.vx < 0 : player.x < spot.x;
+  const x = spot.x - camX;
+  const hangs = c.stand === "hang";
+  const y = spot.y - camY + (hangs ? 0 : Math.sin(elapsed * 2.6) * 4);
+  if (x < -60 || x > 700) return;
+  drawCast(ctx, "timbit", clip, clip === "victory" ? met : elapsed, x, y, { flip: hangs ? !flip : flip, alpha: 0.94, rotation: hangs ? Math.PI + Math.sin(elapsed * 1.7) * 0.09 : 0 });
+  const d = flip ? -1 : 1;
+  const px = (color, a, b, w, h) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x + a), Math.round(y + b), w, h);
+  };
+  if (c.holds === "can") {
+    px("#1c1626", d * 17 - 4, -34, 9, 15);
+    px("#ff4fa0", d * 17 - 3, -30, 7, 10);
+    px("#d3dde0", d * 17 - 2, -33, 5, 3);
+  } else if (c.holds === "box") {
+    px("#1c1626", d * 20 - 12, -30, 24, 15);
+    px("#ffb0d4", d * 20 - 11, -29, 22, 13);
+    px("#ffffff", d * 20 - 11, -29, 22, 3);
+  }
+  for (let i = 0; i < 4; i++) {
+    const t = (elapsed * 0.7 + i * 0.27) % 1;
+    ctx.globalAlpha = (1 - t) * 0.9;
+    const s = i % 2 ? 2 : 3;
+    px("#ffd9ea", Math.sin(i * 2.4 + elapsed) * 20 - d * t * 10, 8 + t * 22, s, s);
+  }
+  ctx.globalAlpha = 1;
 }
 
-export function drawCompanions(ctx, state, camX, camY) {
+export function drawCompanions(ctx, state, camX, camY, images = {}) {
   const { level, elapsed, companionFlags = {} } = state;
 
   for (const c of level.companions || []) {
-    const sx = Math.round(c.x - camX);
-    const sy = Math.round(c.y - camY);
-    if (sx < -48 || sx > 688) continue;
+    const sx = Math.round(standX(c) - camX);
+    if (c.who !== "timbit" && (sx < -48 || sx > 688)) continue;
 
-    if (c.who === "dexter") {
-      drawDexterSprite(ctx, sx, sy);
-    } else if (c.who === "ember") {
-      drawEmberSprite(ctx, sx, sy, elapsed);
-    } else if (c.who === "timbit") {
-      drawTimbitSprite(ctx, sx, sy, elapsed);
+    if (c.who === "timbit") {
+      drawTimbit(ctx, c, state, camX, camY);
+    } else if (ACTS[c.who]) {
+      drawFriend(ctx, c, state, camX, camY);
     } else if (c.who === "owl_npc") {
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(sx - 10, sy - 28, 20, 26);
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(sx - 6, sy - 22, 4, 4);
-      ctx.fillRect(sx + 2, sy - 22, 4, 4);
+      // Back turned, as if he hadn't asked. The feet are at 63,126 in the painting.
+      const owl = images.spark_owl_walkaway;
+      const breath = Math.round(Math.sin(elapsed * 1.6));
+      const sy = Math.round(footY(c) - camY);
+      contactShadow(ctx, sx, sy, 46);
+      if (owl) ctx.drawImage(owl, sx - 63, sy - 126 - breath, 128, 128 + breath);
     }
   }
 

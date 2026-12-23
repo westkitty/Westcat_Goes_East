@@ -291,6 +291,55 @@ export function createAudioEngine(getSettings) {
       jump(isDouble = false) {
         playTone(isDouble ? 440 : 330, 0.13, "square", 0.09, isDouble ? 820 : 640);
       },
+      land(force = 0.4) {
+        playTone(150 - force * 60, 0.05 + force * 0.09, "sine", 0.05 + force * 0.12, 48);
+        playNoise(0.03 + force * 0.05, 0.012 + force * 0.03, 500);
+      },
+      step(n = 0) {
+        playNoise(0.025, 0.012, n % 2 ? 2600 : 2000);
+      },
+      skid() {
+        playNoise(0.09, 0.025, 1500);
+      },
+      creak(amount = 0.5) {
+        playTone(95 + amount * 70, 0.2, "sawtooth", 0.035 + amount * 0.03, 70 + amount * 90);
+      },
+      whoosh(force = 1) {
+        playNoise(0.1, 0.07 * force, 400);
+        playTone(160, 0.55, "triangle", 0.12 * force, 900);
+      },
+      spring(power = 0.5) {
+        playTone(150 + power * 60, 0.24, "triangle", 0.14, 620 + power * 260);
+        playNoise(0.05, 0.03, 700);
+      },
+      splash() {
+        playNoise(0.28, 0.09, 900);
+        playTone(300, 0.22, "sine", 0.08, 90);
+      },
+      clink(n = 0) {
+        playTone(1650 + (n % 5) * 170, 0.05, "triangle", 0.045);
+        playTone(2300 + (n % 3) * 210, 0.09, "sine", 0.03);
+      },
+      thud(force = 0.6) {
+        playTone(110, 0.16 + force * 0.1, "sine", 0.1 + force * 0.1, 38);
+        playNoise(0.07, 0.03 + force * 0.04, 420);
+      },
+      smash() {
+        playTone(140, 0.38, "sawtooth", 0.14, 34);
+        playNoise(0.34, 0.12, 700);
+        playNoise(0.12, 0.06, 2600);
+      },
+      warn() {
+        playTone(740, 0.07, "square", 0.06);
+        setTimeout(() => playTone(740, 0.07, "square", 0.06), 110);
+      },
+      gust() {
+        playNoise(0.7, 0.045, 600);
+        playTone(120, 0.7, "sine", 0.05, 210);
+      },
+      purr() {
+        for (let i = 0; i < 5; i++) setTimeout(() => playTone(48, 0.05, "triangle", 0.06), i * 62);
+      },
       dash() {
         playTone(580, 0.11, "sawtooth", 0.1, 180);
         playNoise(0.08, 0.04, 1500);

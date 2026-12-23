@@ -1,0 +1,100 @@
+{
+ "cellWidth": 64,
+ "cellHeight": 64,
+ "anchor": [
+  32,
+  44
+ ],
+ "clips": {
+  "hidden_hover": {
+   "row": 0,
+   "frames": 8,
+   "fps": 10,
+   "loop": true
+  },
+  "found": {
+   "row": 1,
+   "frames": 6,
+   "fps": 12,
+   "loop": false
+  },
+  "rescue_catch": {
+   "row": 2,
+   "frames": 12,
+   "fps": 12,
+   "loop": false
+  },
+  "idle": {
+   "row": 3,
+   "frames": 8,
+   "fps": 10,
+   "loop": true
+  },
+  "run": {
+   "row": 4,
+   "frames": 8,
+   "fps": 12,
+   "loop": true
+  },
+  "jump": {
+   "row": 5,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "fall": {
+   "row": 6,
+   "frames": 4,
+   "fps": 10,
+   "loop": true
+  },
+  "dash": {
+   "row": 7,
+   "frames": 6,
+   "fps": 16,
+   "loop": true
+  },
+  "wand_cast": {
+   "row": 8,
+   "frames": 6,
+   "fps": 12,
+   "loop": false
+  },
+  "hurt": {
+   "row": 9,
+   "frames": 4,
+   "fps": 12,
+   "loop": false
+  },
+  "victory": {
+   "row": 10,
+   "frames": 8,
+   "fps": 8,
+   "loop": false
+  },
+  "sit_branch": {
+   "row": 11,
+   "frames": 6,
+   "fps": 6,
+   "loop": true
+  },
+  "think": {
+   "row": 12,
+   "frames": 6,
+   "fps": 6,
+   "loop": true
+  },
+  "defeat": {
+   "row": 13,
+   "frames": 6,
+   "fps": 8,
+   "loop": false
+  },
+  "emotes": {
+   "row": 14,
+   "frames": 5,
+   "fps": 6,
+   "loop": false
+  }
+ }
+}
