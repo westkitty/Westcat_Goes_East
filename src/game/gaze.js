@@ -2,9 +2,13 @@
  * What Smudge is looking at while he stands about. The nearest interesting thing wins:
  * something that might hurt him, then somebody, then a prize, then a fish. Looks only.
  */
+import { secretHint } from "./secrets.js";
+import { peekAt, PLACES } from "./strays.js";
+
 const SEES = 190;
 
-export function whereToLook({ level, player, boss, world }) {
+export function whereToLook(state) {
+  const { level, player, boss, world } = state;
   const cx = player.x + player.w / 2;
   const cy = player.y + player.h / 2;
   let best = null;
@@ -20,6 +24,12 @@ export function whereToLook({ level, player, boss, world }) {
   if (level.fairy && !level.fairy.found) see("prize", level.fairy.x, level.fairy.y, 40, 260);
   for (const p of level.pickups || []) if (!p.collected) see("prize", p.x + 8, p.y + 8, 40);
   for (const c of level.coins || []) if (!c.collected) see("fish", c.x, c.y, 0, 120);
+  const secret = secretHint(state);
+  if (secret) see("prize", secret.x, secret.y - 12, 70, 230);
+  // Two empty places. He looks round at them once, and carries on.
+  if (level.key === "bay" && state.feel?.still > 0.7 && state.feel.still < 2.4) see("somebody", PLACES[1][0], cy, 200, 170);
+  const friend = peekAt(state);
+  if (friend) see("somebody", friend.x, friend.y, 260, 400);
   if (world?.wind?.force && best?.kind !== "threat") return null;
   return best;
 }

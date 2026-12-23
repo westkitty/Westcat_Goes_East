@@ -8,6 +8,7 @@
 import { drawCoworker } from "../lab/draw.js";
 import { isPlatformSolid } from "../engine/physics.js";
 import { box, hash } from "./pieces.js";
+import { drawSheet, loopCell } from "./sheets.js";
 
 const INK = "#1c1626";
 const MEMO = "Memo · Business Business Inc.";
@@ -29,6 +30,7 @@ const MEMOS = {
   office2: [["Break room", 470, "To all staff: Smudge has left the meeting. He knocked over a glass and looked right at us."]],
   office3: [["The elevator", 690, "Nobody let the cat out. If the cat is out, go and get the cat.", 600]],
   duncan1: [["The station", 420, "Wanted for a meeting: one cat. Cream, blue eyes, won't come when called. Meeting moved to 1:00."]],
+  duncan3: [["End of the line", 160, "He has been seen on a train, on a roof, and in a tree. Meeting moved to after lunch."]],
   duncan4: [["The bus", 250, "Take the Number 7. He is a cat. He can't outrun a bus."]],
   river1: [["The marsh", 700, "Shortcut: follow the river. How wet can it be?"]],
   river5: [["Log jam", 130, "The map is wet. Meeting moved to 2:00. Follow the paw prints."]],
@@ -37,11 +39,20 @@ const MEMOS = {
   trestle1: [["The whole bridge", 330, "Reminder: hold the agenda with BOTH hands."]],
   trestle4: [["The paper gale", 330, "Page 3 of 9. If found, please return to the four people chasing it."]],
   owl1: [["Ridge trail", 300, "To the owl: we would also like to know where he's going.", 900]],
+  owl2: [["Give it back", 90, "Meeting moved to whenever he gets here."]],
   owl3: [["Set down", 300, "Shareholders' meeting moved to tomorrow. Everybody sit down for a minute."]],
 };
 
 /** [room, x, act, how far below the ground line they stand, what he makes of it] */
 const SIGHTINGS = {
+  office3: [["The quarterly reports", 520, "run", 0, "(Four people, running in office shoes. They've only just noticed the chair is empty.)"]],
+  duncan3: [["The long block", 420, "chairs", 0, "(They've borrowed five office chairs. There are four of them. The fifth chair is for him.)"]],
+  duncan4: [["The bus", 1330, "cart", 0, "(They missed the bus. They found a shopping cart.)"]],
+  river4: [["Two lanes", 700, "swan", 2, "(It was the only boat left.)"]],
+  trees4: [["Everything you broke", 60, "climb", -132, "(Still climbing. They've used up the neckties.)"]],
+  trestle1: [["The deck and the timbers", 1160, "handcar", -30, "(One of them is pumping. Three of them are managing.)"]],
+  owl1: [["Ridge trail", 420, "donkey", 720, "(The donkey is in charge now. It's going better.)"]],
+  bay: [["Paper boat", 200, "door", 2, "(They came in on a door. One shoe, no ties, a frog in the briefcase. They're only a day late.)"]],
   duncan1: [["Station Street", 760, "run", 0, "(Four people in office clothes, back by the station. They've noticed he's gone.)"]],
   duncan5: [["*", 900, "map", 0, "(The four of them again. They have a map. It's of somewhere else.)"]],
   river2: [["The fork", 420, "logs", 2, "(The four of them, on one log. They want him back for the meeting.)"]],
@@ -152,6 +163,12 @@ export function drawMemos(ctx, level, cam, t, calm) {
 
 const CREW = ["elder", "colleague", "junior", "presenter"];
 
+/** What they are travelling in: [row of the sheet, where each of the four sits, how high, how fast it goes]. */
+const RIDES = {
+  chairs: [0, [-48, -24, 0, 24], -17, 15], cart: [1, [-24, -2, 8, 22], -15, 22], swan: [2, [-22, -8, 6, -34], -13, 8],
+  handcar: [3, [-22, 22, -8, 8], -16, 26], donkey: [4, [-38, -56, -74, 44], 0, 7], door: [5, [-24, -8, 8, 24], -9, 6],
+};
+
 function crewAt(s, i, t) {
   const phase = t + i * 0.37;
   const base = { id: CREW[i], face: 1, dx: i * 26, dy: 0, pose: "stand" };
@@ -192,6 +209,32 @@ export function drawSightings(ctx, bundle, level, cam, t, vw, calm) {
         box(ctx, INK, rx - 3, y + 34 - k * 22, 6, 22);
         box(ctx, ["#c4553d", "#3d5a8c", "#e2a83a", "#4c8a5a"][(i + k) % 4], rx - 2, y + 35 - k * 22, 4, 19);
       }
+    }
+    const ride = RIDES[s.act];
+    if (ride) {
+      const [row, seats, up, pace] = ride;
+      const go = x - 40 + Math.min(190, time * pace);
+      const jog = calm ? 0 : Math.round(Math.abs(Math.sin(time * 7)) * (s.act === "swan" || s.act === "door" ? 1 : 2));
+      if (s.act === "handcar") {
+        box(ctx, "#8b939b", x - 140, y, 420, 6);
+        for (let i = 0; i < 9; i++) box(ctx, "#8b939b", x - 134 + i * 48, y + 6, 5, 90);
+      }
+      const crew = (from, to) => {
+        for (let i = from; i < to; i++) {
+          ctx.save();
+          ctx.translate(go + seats[i], y + up - jog + (s.act === "handcar" && i < 2 && !calm ? Math.round(Math.sin(time * 5 + i * Math.PI) * 4) : 0));
+          ctx.scale(0.55, 0.55);
+          drawCoworker(ctx, bundle, { id: CREW[i], face: 1, pose: s.act === "donkey" ? "walk" : s.act === "cart" && i === 0 ? "walk" : "stand", x: 0, y: 0 }, calm ? 0 : time + i * 0.3);
+          ctx.restore();
+        }
+      };
+      crew(0, 4);
+      drawSheet(ctx, "ss_terrible_transport", loopCell(row * 4, 4, calm ? 0 : 7, time), go, y + 1 - jog);
+      if (s.act === "swan" || s.act === "door") {
+        ctx.fillStyle = "rgba(222, 240, 246, 0.75)";
+        for (let i = 0; i < 5; i++) ctx.fillRect(go - 48 + i * 22, y + ((i + Math.floor(time * 3)) % 2), 13, 2);
+      }
+      continue;
     }
     const size = s.act === "run" || s.act === "map" ? 0.72 : 0.6;
     ctx.save();

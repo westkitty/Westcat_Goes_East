@@ -7,7 +7,7 @@ const COLORS = { ARRIVED: "#5a6b8c", PROMPT: "#2f7f96", "WELL FED": "#b9652a", N
 const COUNT = 0.9;
 const GAP = 0.42;
 
-export const createResults = (levelId, name, sum, { calm = false, fairy = false, fairyHere = true } = {}) => ({ levelId, name, sum, calm, fairy, fairyHere, t: calm ? 9 : 0, landed: 0, leaving: 0, stamps: ["ARRIVED", ...sum.stamps] });
+export const createResults = (levelId, name, sum, { calm = false, fairy = false, fairyHere = true, secrets = 0, clue = "" } = {}) => ({ levelId, name, sum, calm, fairy, fairyHere, secrets, clue, t: calm ? 9 : 0, landed: 0, leaving: 0, stamps: ["ARRIVED", ...sum.stamps] });
 
 /** True once he has finished with it. A press first finishes the counting, then turns the page. */
 export function stepResults(r, dt, pressed, audio) {
@@ -32,6 +32,53 @@ export function stepResults(r, dt, pressed, audio) {
   return false;
 }
 
+/** Their map: [where they think he is, what they've written on it, what is really there]. Always sure, always wrong. */
+const THEIR_MAP = {
+  office: ["HE IS IN HERE", "(cupboard)", "NOT east"], downtown: ["DUBLIN?", "ask a bus", "rain (ends soon)"], river: ["BRIDGE", "definitely a bridge", "dry bit"],
+  trees: ["TREE", "same tree", "TREE again"], trestle: ["FLAT", "very safe", "lunch"], owl_finale: ["NO OWLS", "resting place", "taxi?"],
+};
+function drawTheirMap(ctx, r, x, y, text) {
+  const [big, small, other] = THEIR_MAP[r.levelId];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(0.07);
+  ctx.fillStyle = "rgba(16, 14, 28, 0.45)";
+  ctx.fillRect(-73, -95, 156, 204);
+  ctx.fillStyle = INK;
+  ctx.fillRect(-81, -105, 162, 210);
+  ctx.fillStyle = "#e8dcb8";
+  ctx.fillRect(-78, -102, 156, 204);
+  ctx.fillStyle = "#d3c49a"; // folded, wrongly, more than once
+  for (const d of [-26, 26]) ctx.fillRect(d, -102, 2, 204);
+  ctx.fillRect(-78, 6, 156, 2);
+  const pen = (color, width, pts) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    pts.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
+    ctx.stroke();
+  };
+  // Round, back, round again, and off the edge.
+  const n = r.levelId.length;
+  const way = Array.from({ length: 34 }, (_, i) => [Math.sin(i * (0.5 + n * 0.03)) * (22 + i) * 0.9, 44 - i * 3 + Math.cos(i * 0.9 + n) * 16]);
+  const shown = r.calm ? way.length : Math.max(2, Math.min(way.length, Math.floor(r.t * 22)));
+  pen("#3d5a8c", 2, way.slice(0, shown));
+  pen("#d8453c", 3, [[-50, -70], [-34, -54]]);
+  pen("#d8453c", 3, [[-34, -70], [-50, -54]]);
+  if (r.t > 1) {
+    ctx.strokeStyle = "#d8453c";
+    ctx.beginPath();
+    ctx.ellipse(12, -62, 52, 17, -0.06, 0, 6.6);
+    ctx.stroke();
+  }
+  text(big, 12, -57, big.length > 9 ? 11 : 15, "#d8453c", "center", "900");
+  text(small, 12, -34, 10, "#3d5a8c", "center");
+  text(other, -20, 66, 11, "#3d5a8c", "center");
+  text("EAST →", 34, 92, 11, INK, "center");
+  pen(INK, 2, [[12, 89], [58, 87]]);
+  ctx.restore();
+}
+
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`;
 
 export function drawResults(ctx, r, vw, vh) {
@@ -48,7 +95,9 @@ export function drawResults(ctx, r, vw, vh) {
     ctx.fillText(t, x, y);
   };
   ctx.save();
-  ctx.translate(vw / 2 + away * 520, vh / 2 + (1 - u) * 300);
+  // Somebody else's idea of where he is, left on the table beside it.
+  if (THEIR_MAP[r.levelId]) drawTheirMap(ctx, r, vw / 2 + 226 + away * 560, vh / 2 - 6 + (1 - u) * 340, text);
+  ctx.translate(vw / 2 - 78 + away * 520, vh / 2 + (1 - u) * 300);
   ctx.rotate(-0.012 + away * 0.3);
   const w = 452;
   const h = 268;
@@ -70,16 +119,18 @@ export function drawResults(ctx, r, vw, vh) {
     ["TIME", sum.whole ? clock(sum.time * k) : "came in halfway", sum.faster ? "NEW BEST" : sum.best !== null ? `best ${clock(sum.best)}` : ""],
     ["FISH", `${Math.round(sum.fish * k)} of ${sum.fishThere}`, ""],
     ...(r.fairyHere ? [["FAIRY", r.fairy ? "found him" : "still in there", ""]] : []),
-    ["SECRET", sum.secret ? "found it" : sum.record.secret ? "found before" : "still in there", ""],
+    ["SECRETS", `${Math.round(r.secrets * k)} of 3`, ""],
   ];
   rows.forEach(([a, b, c], i) => {
     const y = -h / 2 + 76 + i * 25;
     text(a, -w / 2 + 20, y, 13, "#8a7a64");
-    text(b, -w / 2 + 92, y, 16);
+    text(b, -w / 2 + 104, y, 16);
     if (c) text(c, w / 2 - 20, y, 12, sum.faster ? "#c22f4b" : "#8a7a64", "right");
     ctx.fillStyle = "#e6d9bb";
     ctx.fillRect(-w / 2 + 20, y + 7, w - 40, 1);
   });
+
+  if (r.clue) text(`Missed: ${r.clue}`, -w / 2 + 20, -h / 2 + 72 + rows.length * 25, 11, "#8a3f7a");
 
   for (let i = 0; i < r.landed; i++) {
     const word = r.stamps[i];

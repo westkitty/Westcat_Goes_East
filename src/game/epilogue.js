@@ -11,6 +11,7 @@
 import { drawCast } from "./cast.js";
 import { contactShadow } from "./companions.js";
 import { FLOAT } from "./placement.js";
+import { picture } from "./sheets.js";
 
 export const BAY_PRINCIPALS = [
   {
@@ -97,7 +98,7 @@ export function createStingerState(tzouhalemCamera = null) {
   return {
     active: true,
     t: 0,
-    phase: "waterfront_quiet", // "waterfront_quiet" (0..2.2s) -> "fade" (2.2..3.0s) -> "tzouhalem" (3.0..5.8s) -> "done"
+    phase: "waterfront_quiet", // "waterfront_quiet" (0..2.2s) -> "fade" (2.2..3.0s) -> the lookout, "night" (3.0..5.0s) -> "tzouhalem" (snow, until he presses) -> "done"
     tzouhalemCamera: tzouhalemCamera || { x: 180, y: 0 },
     finished: false,
   };
@@ -107,11 +108,13 @@ export function stepStingerState(stinger, dt) {
   if (!stinger || stinger.finished) return true;
   stinger.t += dt;
   // They have said it. They will go on standing there until he presses something.
-  stinger.waiting = stinger.t >= 4.4 && !stinger.turned;
+  stinger.waiting = stinger.t >= 7.6 && !stinger.turned;
   if (stinger.t < 2.2) {
     stinger.phase = "waterfront_quiet";
   } else if (stinger.t < 3.0) {
     stinger.phase = "fade";
+  } else if (stinger.t < 5) {
+    stinger.phase = "night";
   } else if (!stinger.turned) {
     stinger.phase = "tzouhalem";
   } else {
@@ -120,6 +123,36 @@ export function stepStingerState(stinger, dt) {
     return true;
   }
   return false;
+}
+
+const LOOKOUT = { dusk: "ss_lookout_dusk", night: "ss_left_night", snow: "ss_left_snow" };
+/** The same ledge three times: evening, night, and some weeks later. They have not moved. */
+export function drawLookout(ctx, when, t, place = null) {
+  const img = picture(LOOKOUT[when]);
+  if (img) ctx.drawImage(img, 0, 0, 640, 360);
+  const friends = (cam) => {
+    for (const [who, x, dy] of [["dexter", 318, 0], ["ember", 386, -3]]) {
+      const [px, y] = img ? [x, 270 + dy] : [x - 180 - cam.x, 304];
+      contactShadow(ctx, px, y);
+      drawCast(ctx, who, when === "night" && who === "ember" ? "sleep" : "idle", t, px, y, {});
+      if (when !== "snow") continue;
+      // It has been settling on them for some time.
+      ctx.fillStyle = "#f4f8fc";
+      for (const [dx, up, dw] of who === "dexter" ? [[-13, 21, 17], [5, 30, 12]] : [[-17, 32, 10], [3, 34, 13]]) ctx.fillRect(Math.round(px + dx), Math.round(y - up), dw, 3);
+    }
+  };
+  if (img) friends({ x: 0 });
+  else place?.("tzouhalem", friends);
+  if (when === "night" && img) {
+    ctx.fillStyle = "rgba(20, 26, 70, 0.3)";
+    ctx.fillRect(270, 205, 170, 70);
+  }
+  if (when !== "snow") return;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+  for (let i = 0; i < 60; i++) {
+    const s = 12 + (i % 5) * 7;
+    ctx.fillRect(Math.round((i * 97 + Math.sin(t * 0.7 + i) * 12 + 640) % 640), Math.round((i * 53 + t * s) % 360), i % 3 ? 2 : 1, i % 3 ? 2 : 1);
+  }
 }
 
 export function renderStinger(ctx, stinger, bundle, vw = 640, vh = 360, place = null) {
@@ -141,15 +174,10 @@ export function renderStinger(ctx, stinger, bundle, vw = 640, vh = 360, place = 
     return;
   }
 
-  // The lookout on Mount Tzouhalem. ONLY Dexter and yellow-eyed Ember, where they said they'd be.
-  place?.("tzouhalem", (cam) => {
-    for (const [who, x] of [["dexter", 136], ["ember", 208]]) {
-      contactShadow(ctx, x - cam.x, 304);
-      drawCast(ctx, who, "idle", t, x - cam.x, 304, {});
-    }
-  });
+  // The lookout on Mount Tzouhalem. ONLY Dexter and yellow-eyed Ember, where they said they'd be. Night, then snow.
+  drawLookout(ctx, stinger.phase === "night" ? "night" : "snow", t, place);
 
-  if (t >= 3.4) {
+  if (t >= 6.6) {
     ctx.fillStyle = "rgba(8, 12, 24, 0.9)";
     ctx.fillRect(140, 150, 360, 40);
     ctx.strokeStyle = "#fde047";

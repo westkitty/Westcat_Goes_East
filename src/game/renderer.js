@@ -7,6 +7,7 @@
  * - 4th-plane foreground silhouette framing (1.22x parallax)
  */
 
+import { drawPeek, drawPosters, drawStrays } from "./strays.js";
 import { drawYarn } from "./yarn.js";
 import { drawPostcard } from "./postcard.js";
 import { drawLitter, drawWild, drawWindows } from "./wildlife.js";
@@ -359,6 +360,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     drawWild(ctx, state, cam, elapsed, vw, "#9db4bc");
     drawTraffic(ctx, state, cam, elapsed, vw);
   }
+  drawPosters(ctx, state, cam, vw);
   soften(ctx, softness(state), vw, vh);
 
   const art = bundle.images;
@@ -409,6 +411,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.fillRect(sx + 3, sy + 6, 8, 1);
   }
 
+  drawStrays(ctx, state, cam, elapsed, vw);
   drawMemos(ctx, level, cam, elapsed, Boolean(settings.reducedMotion));
 
   // 6. Checkpoints & Torii Goal Shrine
@@ -749,6 +752,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   // 15. Title card, flying fish and the curtain
   if (feel) drawFeelOverlay(ctx, feel, { x: px + player.w * 0.5, y: py + player.h * 0.5 }, vw, vh);
+  if (!settings.reducedMotion) drawPeek(ctx, state, vw, elapsed);
   drawPostcard(ctx, state, vw, vh);
 }
 

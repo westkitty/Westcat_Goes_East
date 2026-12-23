@@ -5,7 +5,7 @@ import { startPostcard, stepPostcard } from "./src/game/postcard.js";
 import { stepLamps } from "./src/game/day.js";
 import { answerYowl } from "./src/game/answers.js";
 import { stepStreet } from "./src/game/street_life.js";
-import { createAntics, stepAntics, TOUCHES } from "./src/game/antics.js";
+import { createAntics, stepAntics, TOUCHES, drawWorn } from "./src/game/antics.js";
 import { padLight } from "./src/engine/pad_light.js";
 import { keepTime } from "./src/game/sway.js";
 import { rememberEvents } from "./src/game/deeds.js";
@@ -77,12 +77,14 @@ import {
   SPARK_EXTRA_PREVIEW_IDS,
   SPARK_SEARCH_SHORT_STILLS,
 } from "./src/game/spark_layers.js";
-import { drawPolaroidCard, stillEventFor } from "./src/game/level_stills.js";
+import { drawLookoutCard, drawPolaroidCard, stillEventFor, toldBy } from "./src/game/level_stills.js";
 import { CURTAIN_NOISE } from "./src/game/curtains.js";
 import { arrive, closeness, drawEntrance, leanIn, metKey, readyForEntrance, startEntrance, stepArrival, stepEntrance } from "./src/game/staging.js";
 import { ghostAt, loadRecords, newRun, openTrail, settleRun, traceRun, writeRecords } from "./src/game/records.js";
 import { createResults, drawResults, stepResults } from "./src/game/results.js";
-import { secretHint, stepSecret } from "./src/game/secrets.js";
+import { secretHint, SECRETS, secretMissed, secretsFound, stepSecret } from "./src/game/secrets.js";
+import { attachStrays, minutesNow, previously, stepStrays } from "./src/game/strays.js";
+import { keep } from "./src/game/collection.js";
 import { boredNoise } from "./src/game/title_life.js";
 import { drawTrailMap } from "./src/game/trail_map.js";
 import { createPace } from "./src/engine/pace.js";
@@ -309,6 +311,7 @@ function showSaveNotice(msg) {
 
 function persistSave() {
   if (practiceMode) return { ok: true, reason: "practice_isolated", message: "" };
+  if (save.progress?.campaign?.left) save.progress.campaign.left["last:visit"] = minutesNow();
   const res = writeSave(save, { practiceMode });
   if (!res.ok && res.message) {
     showSaveNotice(res.message);
@@ -516,6 +519,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   hideStageBanner();
   placeCast(level);
   attachStory(level);
+  attachStrays(level, save.progress.campaign);
   const checkpoint = checkpointId ? level.checkpoints?.find((cp) => cp.id === checkpointId) : null;
   const spawn = checkpoint ? { x: checkpoint.x, y: checkpoint.y } : level.spawn;
   if (checkpoint) checkpoint.activated = true;
@@ -689,7 +693,10 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
     onComplete,
   });
   // Passing pictures are never written down, or Continue would come back to one.
-  if (cs?.def.passing) cs.practiceOnly = true;
+  if (cs?.def.passing) {
+    cs.practiceOnly = true;
+    cs.def = toldBy(cs.def, save.progress?.campaign?.left);
+  }
   if (!cs) {
     if (typeof onComplete === "function") onComplete({ skipped: false, eventId });
     return;
@@ -1173,6 +1180,8 @@ function completeStage() {
   results = createResults(level.levelId, plainName(level), sum, {
     calm: Boolean(save.settings.reducedMotion),
     fairyHere: Boolean(theirs),
+    secrets: secretsHere().length,
+    clue: secretMissed(level.levelId, { secrets: secretsHere() })?.clue || "",
     fairy: Boolean(save.progress.fairies?.foundIds?.includes(theirs)),
   });
   mode = "results";
@@ -1188,7 +1197,10 @@ function finishStage() {
   const nextIndex = Math.min(LEVELS.length - 1, currentLevelIndex + 1);
 
   // After every level, however it ended: one picture of the people who are looking for him.
-  const picture = (then) => playCutaway(stillEventFor(level.levelId), { onComplete: then });
+  // After the mountain there is a second one, of the two who said they'd wait.
+  const picture = (then) => playCutaway(stillEventFor(level.levelId), {
+    onComplete: level.levelId === "owl_finale" ? () => playCutaway("still_lookout", { onComplete: then }) : then,
+  });
 
   if (practiceMode) {
     picture(() => {
@@ -1752,12 +1764,20 @@ function updateGame(dt) {
   stepNudge(state, input, dt);
   traceRun(run, level.key, dt, { x: player.x + player.w / 2, y: player.y + player.h, facing: player.facing, clip: state.feel.mood.clip });
   state.runClock = run.clock[level.key];
+  stepStrays(state, dt, showCompanionCue, {
+    sfx: audio.sfx,
+    campaign: practiceMode ? null : save.progress.campaign,
+    keep: (id) => (save.progress.campaign.left[id] = "yes"),
+  });
   const joke = stepSecret(state, input, dt);
   if (joke) {
     run.secret = true;
-    if (joke.how === "touch") audio.sfx.uiPick();
+    run.secrets = [...(run.secrets || []), joke.id];
+    if (!practiceMode && keep(save, "secrets", joke.id)) persistSave();
+    audio.sfx[joke.sound]?.(joke.sound === "voice" ? "bay" : 1);
+    addFx(state, "star", joke.x, joke.y - 26, { scale: 0.8 });
     audio.sfx.bellRing();
-    showCompanionCue({ who: "secret", speaker: "Found something", line: joke.line });
+    showCompanionCue({ who: "secret", speaker: `Secret ${secretsHere().length} of 3`, line: joke.line });
     state.companionCueTimer = 5;
     playtest.note("secret", level.key, player.x);
   }
@@ -2159,6 +2179,14 @@ const stingerPlace = (view) => {
   return (stingerPlaces[view] ||= placeCast({ ...cloneLevel(lvl.sections[0]), id: lvl.id }));
 };
 /** The rail at the Bay with nobody on it, for the photograph. */
+/** Whoever he is by now: his own coat, his hat, and whatever is still stuck to him. */
+const inThePhoto = (x, feet) => {
+  const skin = save.settings.skin === "classic" ? undefined : save.settings.skin;
+  drawCast(ctx, "smudge", "sit", 0.2, x, feet, { skin });
+  const a = gameState?.antics;
+  if (!a) return;
+  drawWorn(ctx, { ...gameState, world: null }, "sit", 0.2, x, feet, {});
+};
 const photoPlace = () => renderPlace(ctx, bundle, stingerPlace("waterfront"), STINGER_VIEWS.waterfront.camX, 0, () => {});
 
 function render(alpha) {
@@ -2175,7 +2203,8 @@ function render(alpha) {
   } else if (mode === "credits") {
     renderSparkCreditsBackdrop(ctx, bundle, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H);
   } else if (mode === "cutaway" && cutawayState) {
-    if (cutawayState.def.polaroid) drawPolaroidCard(ctx, bundle, cutawayState.t, cutawayState.reducedMotion, photoPlace);
+    if (cutawayState.def.polaroid) drawPolaroidCard(ctx, bundle, cutawayState.t, cutawayState.reducedMotion, photoPlace, inThePhoto);
+    else if (cutawayState.def.lookout) drawLookoutCard(ctx, cutawayState.t);
     else renderCutawayFallback(ctx, cutawayState, bundle, VIEW_W, VIEW_H);
   } else if (mode === "stinger" && stingerState) {
     renderStinger(ctx, stingerState, bundle, VIEW_W, VIEW_H, (view, cast) => {
@@ -2412,6 +2441,13 @@ function journeySoFar() {
   return [`You are in ${plainName(LEVELS[levelIndex])}.`, fish ? `${fish} fish.` : "", fairies ? `${fairies} ${fairies === 1 ? "Fairy" : "Fairies"} found.` : ""].filter(Boolean).join(" ");
 }
 
+/** Which of the three here he has, counting this visit. */
+const secretsHere = () => {
+  const { levelId } = LEVELS[currentLevelIndex];
+  const had = secretsFound(levelId, save.progress.collection).map((s) => s.id);
+  return [...new Set([...had, ...(run?.secrets || [])])];
+};
+
 function pauseFish() {
   const lvl = LEVELS[currentLevelIndex];
   const here = gameState.level.coins.filter((c) => c.collected).length;
@@ -2433,6 +2469,7 @@ function renderPauseJournal() {
     <div><strong>Next:</strong> ${vm.nextObjective}</div>
     <div><strong>Fairies:</strong> ${vm.fairySummary}</div>
     <div><strong>Fish:</strong> ${pauseFish()}</div>
+    <div><strong>Secrets:</strong> ${secretsHere().length} of ${SECRETS[LEVELS[currentLevelIndex].levelId].length}</div>
   </div>`;
   mapModel = vm;
   drawPauseMap();
@@ -2601,7 +2638,13 @@ function bindUI() {
     audio.unlock();
     practiceMode = false;
     const { levelIndex, sectionIndex, checkpointId } = resolveContinueTarget(save.progress);
-    const resume = () => startLevel(levelIndex, sectionIndex, null, checkpointId);
+    const recap = previously(LEVELS[levelIndex].levelId, save.progress.campaign?.left);
+    const resume = () => {
+      startLevel(levelIndex, sectionIndex, null, checkpointId);
+      if (!recap) return;
+      showCompanionCue({ who: "smudge", speaker: "Previously, on Smudge", line: recap });
+      gameState.companionCueTimer = 6;
+    };
     const pendingEvent = save.progress.campaign?.pendingEventId;
     if (pendingEvent) {
       // Left in the middle of a film: the film, then its picture, then on.

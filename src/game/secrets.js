@@ -1,116 +1,126 @@
 /**
- * One small thing in each place that has nothing to do with getting east. No arrow points at
- * them. `how`: "sit" keeps still on it, "yowl" shouts near it, "touch" can't leave it alone.
+ * Three small things in each place that have nothing to do with getting east. No arrow points at
+ * them, but they glint now and then, and he looks round when he is near one.
+ * `how`: "sit" keeps still on it, "yowl" shouts near it, "touch" can't leave it alone.
  */
+import { box } from "./pieces.js";
+import { drawSheet } from "./sheets.js";
+import { sway } from "./sway.js";
+
 const INK = "#1c1626";
+const A = "ss_secrets_first";
+const B = "ss_secrets_second";
+const C = "ss_secrets_third";
+/** Each has four pictures in its row: as you find it, and three steps of what happens. */
 export const SECRETS = {
-  office: { key: "office1", x: 1500, y: 136, how: "sit", art: "laptop", line: "kkkkkkkkkkkkjjjjjj;;;;;; REPLY ALL." },
-  downtown: { key: "duncan5", x: 1342, y: 208, how: "sit", art: "box", line: "Free box. At home he has a bed that cost ninety dollars." },
-  river: { key: "river1", x: 1236, y: 306, how: "yowl", art: "duck", line: "The duck will be taking this up with its manager." },
-  trees: { key: "trees3", x: 170, y: 868, how: "yowl", art: "hole", line: "Somebody in the tree says: \"Occupied.\"" },
-  trestle: { key: "trestle1", x: 1750, y: 304, how: "touch", art: "button", line: "It said not to. That was the whole reason." },
-  owl_finale: { key: "owl1", x: 780, y: 490, how: "sit", art: "book", line: "\"How to Catch a Cat. Chapter One: Is It a Cat?\" Somebody has underlined a lot of it." },
-  epilogue: { key: "bay", x: 5075, y: 208, how: "sit", art: "smore", line: "And that's how you get the name." },
+  office: [
+    { id: "laptop", key: "office1", x: 1500, y: 136, how: "sit", sheet: A, row: 0, sound: "paper", clue: "A laptop, up high, still warm.", line: "kkkkkkkkkkkkjjjjjj;;;;;; REPLY ALL." },
+    { id: "cooler", key: "office2", x: 1342, y: 304, how: "yowl", sheet: B, row: 0, sound: "splash", clue: "The water cooler might answer a yowl.", line: "There is a fish in the water cooler. It has been there longer than most of the staff." },
+    { id: "copier", key: "office3", x: 2430, y: 784, how: "touch", sheet: C, row: 0, sound: "shutter", clue: "By the way out, something makes copies.", line: "Forty copies of one cat. Both sides." },
+  ],
+  downtown: [
+    { id: "box", key: "duncan5", x: 1342, y: 208, how: "sit", sheet: A, row: 1, sound: "paper", front: true, clue: "There's a free box on a roof.", line: "Free box. At home he has a bed that cost ninety dollars." },
+    { id: "meter", key: "duncan2", x: 1412, y: 304, how: "touch", sheet: B, row: 1, sound: "clink", clue: "A parking meter by the café looks sad.", line: "First time all day anybody's been nice to it." },
+    { id: "mailbox", key: "duncan3", x: 1062, y: 1124, how: "yowl", sheet: C, row: 1, sound: "peep", clue: "Shout at the green box in the plaza.", line: "A pigeon. It lives there. It would like its post." },
+  ],
+  river: [
+    { id: "duck", key: "river1", x: 1236, y: 306, how: "yowl", sheet: A, row: 2, sound: "peep", bob: true, clue: "A yellow duck near the first ride. Be loud.", line: "The duck will be taking this up with its manager. It is the manager." },
+    { id: "frog", key: "river3", x: 984, y: 304, how: "sit", sheet: B, row: 2, sound: "squelch", clue: "Sit with the frog on the rail bed.", line: "That's not one frog. That's a choir." },
+    { id: "bottle", key: "river4", x: 8300, y: 124, how: "touch", sheet: C, row: 2, sound: "spring", clue: "A bottle above the foam, on the boards.", line: "There was a letter in it. The letter became a boat. It had somewhere to be." },
+  ],
+  trees: [
+    { id: "hole", key: "trees3", x: 170, y: 868, how: "yowl", sheet: A, row: 3, sound: "voice", lift: -26, clue: "Halfway down the hollow trunk, somebody's in.", line: "Somebody in the tree says: \"Occupied.\"" },
+    { id: "mushroom", key: "trees2", x: 3130, y: 304, how: "sit", sheet: B, row: 3, sound: "hum", clue: "It's dry in the rain hollow. Sit a minute.", line: "It was only shy." },
+    { id: "cone", key: "trees4", x: 1860, y: 832, how: "yowl", sheet: C, row: 3, sound: "creak", clue: "Knock loudly on the top pantry shelf.", line: "Somebody lives in there. The rent is seeds." },
+  ],
+  trestle: [
+    { id: "button", key: "trestle1", x: 1750, y: 304, how: "touch", sheet: A, row: 4, sound: "uiPick", sign: true, clue: "There's a button. The sign says not to.", line: "It said not to. That was the whole reason." },
+    { id: "lantern", key: "trestle3", x: 1950, y: 192, how: "sit", sheet: B, row: 4, sound: "hum", clue: "An old lantern on the second pier. Wait by it.", line: "Every moth on the bridge has been waiting for this." },
+    { id: "spikes", key: "trestle2", x: 3600, y: 1024, how: "touch", sheet: C, row: 4, sound: "clang", clue: "Climb all the way down through the timbers.", line: "Safety first. Safety also last." },
+  ],
+  owl_finale: [
+    { id: "book", key: "owl1", x: 780, y: 490, how: "sit", sheet: A, row: 5, sound: "paper", clue: "The owl left its book on the climb.", line: "\"How to Catch a Cat. Chapter One: Is It a Cat?\" Somebody has underlined a lot of it." },
+    { id: "goat", key: "owl1", x: 960, y: 670, how: "yowl", sheet: C, row: 5, sound: "voice", clue: "Wake the goat on the way up.", line: "The goat is wearing one of their ties. It won't say how." },
+    { id: "rocks", key: "owl2", x: 2870, y: 724, how: "sit", sheet: B, row: 5, sound: "thud", clue: "Past the scree, sit with some rocks.", line: "That's not a pile of rocks. It's been very patient about it." },
+  ],
+  epilogue: [
+    { id: "smore", key: "bay", x: 5075, y: 208, how: "sit", sheet: A, row: 6, sound: "flourish", clue: "Somebody's toasting something past the pier.", line: "And that's how you get the name." },
+    { id: "crab", key: "bay", x: 2420, y: 304, how: "touch", sheet: B, row: 6, sound: "shutter", clue: "There's a crab at the market with a camera.", line: "It says it does weddings." },
+    { id: "trap", key: "bay", x: 3290, y: 304, how: "yowl", sheet: C, row: 6, sound: "peep", clue: "Shout into the crab trap by the paper boat.", line: "It wasn't a trap. It was a doughnut shop." },
+  ],
 };
+export const ALL_SECRETS = Object.entries(SECRETS).flatMap(([levelId, list]) => list.map((s) => ({ ...s, levelId })));
+export const secretsFound = (levelId, collection) => (SECRETS[levelId] || []).filter((s) => collection?.secrets?.includes(s.id));
+export const secretMissed = (levelId, collection) => (SECRETS[levelId] || []).find((s) => !collection?.secrets?.includes(s.id)) || null;
 const STILL_FOR = 1.1;
 
-export const secretIn = (level) => {
-  const s = SECRETS[level.levelId];
-  return s && s.key === level.key ? s : null;
-};
+const mine = (state) => (state.secrets ??= (SECRETS[state.level.levelId] || []).filter((s) => s.key === state.level.key).map((s) => ({ ...s, wait: 0, found: false, t: 0, old: Boolean(state.saveRef?.progress?.collection?.secrets?.includes(s.id)) })));
 
-/** Where to nudge the camera, while it is still a secret. */
-export const secretHint = (state) => {
-  const s = secretIn(state.level);
-  return s && !state.secret?.found ? s : null;
-};
+/** The nearest one he hasn't found, for his eyes and for the camera. */
+export function secretHint(state) {
+  let best = null;
+  for (const s of mine(state)) {
+    const d = Math.hypot(s.x - state.player.x, s.y - state.player.y);
+    if (!s.found && !s.old && (!best || d < best.d)) best = { x: s.x, y: s.y, d };
+  }
+  return best;
+}
 
 /** Returns the secret on the step it is found, and null on every other. */
 export function stepSecret(state, input, dt) {
-  const s = secretIn(state.level);
-  if (!s) return null;
-  const mine = (state.secret ??= { wait: 0, found: false, t: 0 });
-  if (mine.found) {
-    mine.t += dt;
-    return null;
-  }
   const { player } = state;
-  const dx = player.x + player.w / 2 - s.x;
-  const dy = player.y + player.h - s.y;
-  let got = false;
-  if (s.how === "yowl") got = Boolean(input.yowlPressed) && Math.abs(dx) < 130 && Math.abs(dy) < 120;
-  else if (Math.abs(dx) < 24 && Math.abs(dy) < 6 && player.onGround) {
-    mine.wait = s.how === "touch" ? STILL_FOR : Math.abs(player.vx) < 12 ? mine.wait + dt : 0;
-    got = mine.wait >= STILL_FOR;
-  } else mine.wait = 0;
-  if (!got) return null;
-  mine.found = true;
-  return s;
+  let news = null;
+  for (const s of mine(state)) {
+    if (s.found) {
+      s.t += dt;
+      continue;
+    }
+    const dx = player.x + player.w / 2 - s.x;
+    const dy = player.y + player.h - s.y;
+    let got = false;
+    if (s.how === "yowl") got = Boolean(input.yowlPressed) && Math.abs(dx) < 130 && Math.abs(dy) < 120;
+    else if (Math.abs(dx) < 26 && Math.abs(dy) < 6 && player.onGround) {
+      s.wait = s.how === "touch" ? STILL_FOR : Math.abs(player.vx) < 12 ? s.wait + dt : 0;
+      got = s.wait >= STILL_FOR;
+    } else s.wait = 0;
+    if (!got || news) continue;
+    s.found = true;
+    news = s;
+  }
+  return news;
 }
 
-const DRAW = {
-  laptop(b, g, found, t) {
-    b(INK, -20, -5, 40, 6); b("#9aa6b8", -19, -4, 38, 3); b("#5d6a80", -15, -4, 30, 1);
-    b(INK, 13, -28, 5, 25); b("#aab7c8", 14, -27, 3, 22); // the lid, side on
-    if (!found) return;
-    const n = Math.min(6, Math.floor(t * 8));
-    for (let i = 0; i < n; i++) { const up = ((t * 26 + i * 9) % 54); g.globalAlpha = 1 - up / 54; b("#fbf3df", -14 + i * 6 + Math.sin(up * 0.2 + i) * 3, -34 - up, 9, 7); b("#c8563f", -13 + i * 6 + Math.sin(up * 0.2 + i) * 3, -33 - up, 4, 2); }
-  },
-  box(b, g, found) {
-    b(INK, -25, -21, 50, 22); b("#b9854f", -23, -19, 46, 18); b("#d6a468", -23, -19, 46, 3); b("#8d6136", -23, -4, 46, 3); b("#e8d3a4", -4, -19, 8, 18);
-    b(INK, -33, -23, 10, 4); b(INK, 23, -23, 10, 4); b("#d6a468", -32, -22, 8, 2); b("#d6a468", 24, -22, 8, 2);
-    g.fillStyle = INK; g.font = "bold 8px monospace"; g.textAlign = "center";
-    b("#fbf3df", -21, -14, 42, 10); g.fillText(found ? "TAKEN" : "FREE", 0, -6);
-  },
-  duck(b, g, found, t, calm) {
-    const bob = calm ? 0 : Math.round(Math.sin(t * 2.2) * 2);
-    const hop = found && t < 0.5 && !calm ? -Math.round(Math.sin(t * 6.28) * 16) : 0;
-    const y = bob + hop - 4;
-    b(INK, -13, y - 11, 25, 13); b(INK, 2, y - 22, 14, 14); b("#ffd447", -11, y - 9, 21, 9); b("#ffd447", 4, y - 20, 10, 11); b("#f0a92e", -11, y - 2, 21, 2); b("#ffe894", -7, y - 8, 9, 3);
-    b(INK, 13, y - 16, 8, 5); b("#ff8a3c", 14, y - 15, 6, 3); b(INK, 9, y - 17, 2, 3);
-    if (found && t < 3) { b("#fff", 24, y - 34, 3, 9); b("#fff", 24, y - 23, 3, 3); }
-  },
-  hole(b, g, found, t, calm) {
-    g.fillStyle = "#2b160d"; g.beginPath(); g.ellipse(0, 0, 22, 28, 0, 0, 7); g.fill();
-    g.fillStyle = "#120a0a"; g.beginPath(); g.ellipse(1, 2, 17, 23, 0, 0, 7); g.fill();
-    const shut = !calm && t % 3.4 > 3.2;
-    for (const x of found ? [-9, 5] : [-7, 5]) b("#ffd447", x, shut ? 1 : -3, found ? 7 : 5, shut ? 2 : found ? 9 : 5), shut || b("#120a0a", x + 2, -1, 2, 4);
-    if (found) { b(INK, -21, 12, 42, 13); b("#fbf3df", -19, 14, 38, 9); g.fillStyle = INK; g.font = "bold 7px monospace"; g.textAlign = "center"; g.fillText("OCCUPIED", 0, 21); }
-  },
-  button(b, g, found, t) {
-    b(INK, -12, -8, 24, 9); b("#5a6472", -10, -6, 20, 6); b("#7f8b9b", -10, -6, 20, 2);
-    b(INK, -8, found ? -10 : -14, 16, found ? 3 : 7); b("#d9415d", -6, found ? -9 : -12, 12, found ? 2 : 5); if (!found) b("#ff8b9b", -5, -12, 6, 2);
-    b(INK, 52, -34, 3, 35); b(INK, 32, -52, 44, 20); b("#fbf3df", 34, -50, 40, 16);
-    g.fillStyle = "#a3213c"; g.font = "bold 7px monospace"; g.textAlign = "center"; g.fillText(found ? "OH," : "DO NOT", 54, -43); g.fillText(found ? "SMUDGE." : "PUSH", 54, -36);
-    if (found && t < 2.6) for (let i = 0; i < 14; i++) { g.globalAlpha = Math.max(0, 1 - t / 2.6); b(["#ffd447", "#45e0d0", "#ff8fc0", "#fbf3df"][i % 4], (i - 7) * 6 + Math.sin(t * 5 + i) * 4, -20 - Math.sin(Math.min(1, t) * 1.9) * (40 + (i % 5) * 9) + t * t * 14, 4, 4); }
-  },
-  book(b, g, found) {
-    b(INK, -20, -7, 40, 8); b("#2f4f7a", -18, -2, 36, 2); b("#fbf3df", -18, -6, 17, 4); b("#efe3c4", 1, -6, 17, 4); b(INK, -1, -7, 2, 7);
-    b("#c8563f", -14, -5, 9, 1); b("#8a8272", 4, -5, 10, 1);
-    const y = found ? -9 : -8; // reading glasses, for a very large face
-    b("#45e0d0", 22, y, 8, 8); b("#45e0d0", 33, y, 8, 8); b("#0f2740", 24, y + 2, 4, 4); b("#0f2740", 35, y + 2, 4, 4); b("#45e0d0", 30, y + 3, 3, 2);
-  },
-  smore(b, g, found, t, calm) {
-    b(INK, -15, -11, 30, 12); b("#4a4f5c", -13, -9, 26, 9); b("#6b7280", -13, -9, 26, 2);
-    for (let i = 0; i < 5; i++) { const h = calm ? 5 : 4 + Math.round(3 * Math.abs(Math.sin(t * 9 + i * 1.7))); b("#ff8a3c", -11 + i * 5, -10 - h, 3, h); b("#ffd447", -10 + i * 5, -10 - h / 2, 1, h / 2); }
-    b("#8a5a33", 20, -30, 2, 31); b("#8a5a33", 0, -30, 22, 2); // the stick
-    b(INK, -7, -36, 13, 12); b(found ? "#e9c48e" : "#fffaf0", -5, -34, 9, 8);
-    if (!found) return;
-    const y = -58 + (calm ? 0 : Math.round(Math.sin(t * 3) * 2));
-    b(INK, -14, y - 1, 28, 18); b("#c98a45", -12, y + 1, 24, 4); b("#fffaf0", -13, y + 5, 26, 4); b("#4b2814", -12, y + 9, 24, 2); b("#c98a45", -12, y + 11, 24, 4);
-  },
-};
 /** `front` is the second pass, after the cat: only the box, so he is properly in it. */
 export function drawSecret(ctx, state, cam, vw, front) {
-  const s = secretIn(state.level);
-  if (!s) return;
-  const x = Math.round(s.x - cam.x);
-  if (x < -80 || x > vw + 80) return;
-  if (front !== (s.art === "box")) return;
-  const mine = state.secret;
-  ctx.save();
-  ctx.translate(x, Math.round(s.y - cam.y));
-  const b = (color, bx, by, w, h) => { ctx.fillStyle = color; ctx.fillRect(Math.round(bx), Math.round(by), Math.round(w), Math.round(h)); };
-  DRAW[s.art](b, ctx, Boolean(mine?.found), mine?.found ? mine.t : state.elapsed, Boolean(state.settings?.reducedMotion));
-  ctx.restore();
+  const calm = Boolean(state.settings?.reducedMotion);
+  for (const s of mine(state)) {
+    const x = Math.round(s.x - cam.x);
+    if (x < -90 || x > vw + 90 || front !== Boolean(s.front)) continue;
+    const y = Math.round(s.y - cam.y) - (s.lift || 0);
+    const cell = !s.found ? 0 : s.t < 0.5 ? 1 : s.t < 1.15 ? 2 : 3;
+    // A little jump at each step of it, then it stays as it ended.
+    const since = !s.found ? 9 : cell === 1 ? s.t : cell === 2 ? s.t - 0.5 : s.t - 1.15;
+    const hop = calm || since > 0.22 ? 0 : Math.round(Math.sin((since / 0.22) * Math.PI) * 5);
+    const bob = s.bob && !calm ? Math.round(sway(s.x * 0.01) * 2) : 0;
+    if (s.sign) {
+      box(ctx, INK, x + 52, y - 34, 3, 35);
+      box(ctx, INK, x + 32, y - 52, 44, 20);
+      box(ctx, "#fbf3df", x + 34, y - 50, 40, 16);
+      ctx.fillStyle = "#a3213c";
+      ctx.font = "bold 7px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(s.found ? "OH," : "DO NOT", x + 54, y - 43);
+      ctx.fillText(s.found ? "SMUDGE." : "PUSH", x + 54, y - 36);
+    }
+    drawSheet(ctx, s.sheet, s.row * 4 + cell, x, y + 1 - hop + bob);
+    if (s.found || s.old) continue;
+    // Every few seconds it catches the light.
+    const g = (state.elapsed + s.x * 0.37) % 3.4;
+    if (g > 0.6 && !calm) continue;
+    const r = calm ? 3 : Math.round(Math.sin((g / 0.6) * Math.PI) * 6);
+    const [gx, gy] = [x + 13, y - 30 + bob];
+    box(ctx, "#ffffff", gx - r, gy, r * 2 + 1, 1);
+    box(ctx, "#ffffff", gx, gy - r, 1, r * 2 + 1);
+    if (r > 2) box(ctx, "#fff0a0", gx - 1, gy - 1, 3, 3);
+  }
 }

@@ -6,7 +6,7 @@ import { CURTAIN_NAMES, CURTAIN_NOISE } from "../src/game/curtains.js";
 import { NOISES } from "../src/engine/foley.js";
 import { CLIPS, ghostAt, loadRecords, newRun, openTrail, packTrail, settleRun, traceRun, writeRecords } from "../src/game/records.js";
 import { createResults, stepResults } from "../src/game/results.js";
-import { SECRETS, stepSecret } from "../src/game/secrets.js";
+import { ALL_SECRETS, secretHint, secretMissed, SECRETS, stepSecret } from "../src/game/secrets.js";
 import { ENTRANCE, readyForEntrance, startEntrance, stepEntrance } from "../src/game/staging.js";
 import { BORED_AFTER, boredNoise, boredom, HOME } from "../src/game/title_life.js";
 import { trailPoint } from "../src/game/trail_map.js";
@@ -25,20 +25,22 @@ test("every level has its own way of closing, and a noise for it that exists", (
   }
 });
 
-test("there is one secret per level, on something he can stand on or shout at", () => {
+test("there are three secrets per place, each on something he can stand on or shout at", () => {
   assert.deepEqual(Object.keys(SECRETS).sort(), LEVELS.map((l) => l.levelId).sort());
-  for (const l of LEVELS) {
-    const s = SECRETS[l.levelId];
-    const sec = l.sections.find((x) => x.key === s.key);
+  assert.equal(new Set(ALL_SECRETS.map((s) => s.id)).size, 21);
+  for (const s of ALL_SECRETS) {
+    const sec = LEVELS.find((l) => l.levelId === s.levelId).sections.find((x) => x.key === s.key);
     assert.ok(sec, s.key);
-    if (s.how === "yowl") continue;
-    assert.ok(sec.platforms.some((p) => p.y === s.y && s.x >= p.x && s.x <= p.x + p.w), `${s.key} has nothing under it`);
+    assert.equal(typeof NOISES[s.sound], "function", `${s.id} ${s.sound}`);
+    assert.ok(s.clue.length <= 50, `${s.id} clue is too long for the card`);
+    if (["duck", "hole"].includes(s.id)) continue; // one floats, one is in a wall
+    assert.ok(sec.platforms.some((p) => p.y === s.y && s.x >= p.x && s.x <= p.x + p.w), `${s.id} has nothing under it`);
   }
 });
 
-test("a secret wants him still, or loud, and is found once", () => {
+test("a secret wants him still, or loud, and is found once a visit", () => {
   const level = { ...cloneLevel(LEVELS[0].sections[0]), levelId: "office" };
-  const s = SECRETS.office;
+  const s = SECRETS.office[0];
   const player = { x: s.x - 14, y: s.y - 30, w: 28, h: 30, vx: 0, onGround: true };
   const state = { level, player };
   let found = 0;
@@ -46,6 +48,11 @@ test("a secret wants him still, or loud, and is found once", () => {
   assert.equal(found, 1);
   const running = { level, player: { ...player, vx: 100 } };
   for (let i = 0; i < 200; i++) assert.equal(stepSecret(running, {}, 1 / 60), null);
+  // One he already has still works, but nothing points at it any more.
+  const again = { level, player, saveRef: { progress: { collection: { secrets: [s.id] } } } };
+  assert.equal(secretHint(again), null);
+  assert.equal(secretMissed("office", { secrets: ["laptop", "copier"] }).id, "cooler");
+  assert.equal(secretMissed("office", { secrets: ["laptop", "copier", "cooler"] }), null);
 });
 
 test("a run can be written down, packed, and played back", () => {

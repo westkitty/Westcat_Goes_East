@@ -5,6 +5,8 @@
  */
 import { drawCast } from "./cast.js";
 import { contactShadow } from "./companions.js";
+import { drawLookout } from "./epilogue.js";
+import { brokenLimbs, messMade } from "./left_behind.js";
 
 export const STILL_SECONDS = 3.6;
 /** Long enough to have been seen, whatever is pressed. */
@@ -34,7 +36,21 @@ export const LEVEL_STILLS = {
 };
 
 export const stillEventFor = (levelId) => LEVEL_STILLS[levelId]?.id ?? null;
-export const STILL_EVENTS = Object.fromEntries(Object.values(LEVEL_STILLS).map((e) => [e.id, e]));
+/** The other two he left behind. It comes after the mountain, and nobody but us sees it. */
+export const LOOKOUT_STILL = {
+  ...still("lookout", null, "Ember", ""), lookout: "dusk", duration: 5.4, stills: [],
+  captions: [{ start: 0.6, end: 3, speaker: "Ember", text: "\"He'll be right back.\"" }, { start: 3.2, end: 5.4, speaker: "Dexter", text: "\"He won't.\"" }],
+};
+export const STILL_EVENTS = Object.fromEntries([...Object.values(LEVEL_STILLS), LOOKOUT_STILL].map((e) => [e.id, e]));
+export const drawLookoutCard = (ctx, t) => drawLookout(ctx, "dusk", t);
+
+/** The same picture, told by somebody who knows what he did on the way. */
+export function toldBy(def, left) {
+  const mess = messMade(left);
+  const limbs = brokenLimbs(left);
+  const text = { still_office: mess >= 8 && `The meeting can't start without Smudge. Smudge has left, over ${mess} things that used to be on desks.`, still_trees: limbs >= 2 && `They went to look for Smudge up a tree. He'd broken ${limbs} of the branches they needed.` }[def.id];
+  return text ? { ...def, captions: def.captions.map((c) => ({ ...c, text })) } : def;
+}
 
 const PAPER = "#f7f1e3";
 const INK = "#1c1626";
@@ -44,7 +60,7 @@ const INK = "#1c1626";
  * exactly the size of a friend nobody else can see.
  * `t` runs from the click: the picture comes up out of the grey.
  */
-export function drawPolaroid(ctx, bundle, t, { cx = 320, cy = 150, scale = 1, tilt = -0.045, calm = false, place = null } = {}) {
+export function drawPolaroid(ctx, bundle, t, { cx = 320, cy = 150, scale = 1, tilt = -0.045, calm = false, place = null, him = null } = {}) {
   const W = 236;
   const H = 158;
   const up = calm ? 1 : Math.min(1, t / 0.28);
@@ -79,7 +95,8 @@ export function drawPolaroid(ctx, bundle, t, { cx = 320, cy = 150, scale = 1, ti
     ctx.fillRect(0, feet, W, H);
   }
   contactShadow(ctx, 76, feet);
-  drawCast(ctx, "smudge", "sit", 0.2, 76, feet, {});
+  if (him) him(76, feet);
+  else drawCast(ctx, "smudge", "sit", 0.2, 76, feet, {});
   const box = bundle?.images?.spark_donut_closed;
   if (box) ctx.drawImage(box, 106, feet - 26, 36, 26);
   // …and here, nobody.
@@ -97,13 +114,13 @@ export function drawPolaroid(ctx, bundle, t, { cx = 320, cy = 150, scale = 1, ti
 }
 
 /** Behind the photograph: the table it was put down on. */
-export function drawPolaroidCard(ctx, bundle, t, calm, place) {
+export function drawPolaroidCard(ctx, bundle, t, calm, place, him = null) {
   ctx.fillStyle = "#2b2035";
   ctx.fillRect(0, 0, 640, 360);
   for (let y = 0; y < 360; y += 30) {
     ctx.fillStyle = y % 60 ? "#332640" : "#2f233a";
     ctx.fillRect(0, y, 640, 29);
   }
-  drawPolaroid(ctx, bundle, t, { cx: 320, cy: 200, scale: 1.18, calm, place });
+  drawPolaroid(ctx, bundle, t, { cx: 320, cy: 200, scale: 1.18, calm, place, him });
 }
 
