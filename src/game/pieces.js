@@ -241,7 +241,7 @@ function plaster(ctx, art, p, x, y) {
   ctx.beginPath();
   ctx.rect(x, y, p.w, p.h);
   ctx.clip();
-  for (let dy = Math.max(0, Math.floor(-y / 32) * 32); dy < p.h && y + dy < 400; dy += 32) for (let dx = Math.max(0, Math.floor(-x / 32) * 32); dx < p.w && x + dx < 700; dx += 32) {
+  for (let dy = Math.max(0, Math.floor(-y / 32) * 32); dy < p.h && y + dy < 1120; dy += 32) for (let dx = Math.max(0, Math.floor(-x / 32) * 32); dx < p.w && x + dx < 700; dx += 32) {
     ctx.drawImage(p.h - dy <= 64 ? panel : paper, x + dx, y + dy);
   }
   ctx.fillStyle = "rgba(52, 40, 58, 0.5)";
@@ -397,7 +397,7 @@ function vent(ctx, p, x, y) {
   for (let i = 0; i < 3; i++) box(ctx, "#4c585f", x + 9, y + 14 + i * 5, p.w - 18, 2);
 }
 
-function bus(ctx, p, x, y, bounce, t) {
+export function drawBus(ctx, p, x, y, bounce, t) {
   const sag = Math.sin(Math.min(1, bounce) * Math.PI) * 6;
   const by = y + sag;
   const h = p.h - 6 - sag;
@@ -785,7 +785,7 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
   const bounce = last === undefined ? 1 : (state.elapsed - last) / 0.3;
   if (drawRoomPiece(ctx, art, state, p, x, y + (p.oneWay && !p.glide ? platformDip(feel, p) : 0), t)) return true;
   if (p.look === "juniper") return juniper(ctx, p, x, y, bounce), true;
-  if (p.look === "bus") return bus(ctx, p, x, y, bounce, t), true;
+  if (p.look === "bus") return drawBus(ctx, p, x, y, bounce, t), true;
   if (p.look === "awning") return awning(ctx, p, x, y, bounce, level), true;
   if (p.look === "sail") return sail(ctx, p, x, y, t), true;
   if (p.look === "jam") return jam(ctx, p, x, y, t), true;

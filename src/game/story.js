@@ -1,0 +1,220 @@
+/**
+ * The story, told while he is walking. Three things, none of which ever stops him:
+ *   memos      pages from Business Business Inc., left along the way
+ *   sightings  the four coworkers themselves, a long way back, still coming
+ *   voices     somebody says something as he goes by
+ * Words and places only. Nothing here is solid, scored or needed.
+ */
+import { drawCoworker } from "../lab/draw.js";
+import { isPlatformSolid } from "../engine/physics.js";
+import { box, hash } from "./pieces.js";
+
+const INK = "#1c1626";
+const MEMO = "Memo · Business Business Inc.";
+
+/** Why he is here. One line under the name of each level. */
+export const WHY = {
+  office: "The shareholders' meeting is long. The door is open.",
+  downtown: "Smudge is out. East looks nice.",
+  river: "They've noticed he's gone. He's noticed the river.",
+  trees: "The way east goes up. Something big is watching.",
+  trestle: "The old railway goes east. So does he.",
+  owl_finale: "Somebody wants to know where he's going.",
+  epilogue: "This is far enough east.",
+};
+
+/** [room, x, words, look for the floor below this height] */
+const MEMOS = {
+  office1: [["The table", 604, "Shareholders' meeting, item 1: Smudge. We cannot start without item 1. Has anybody got item 1?"]],
+  office2: [["Break room", 470, "To all staff: Smudge has left the meeting. He knocked over a glass and looked right at us."]],
+  office3: [["The elevator", 690, "Nobody let the cat out. If the cat is out, go and get the cat.", 600]],
+  duncan1: [["The station", 420, "Wanted for a meeting: one cat. Cream, blue eyes, won't come when called. Meeting moved to 1:00."]],
+  duncan4: [["The bus", 250, "Take the Number 7. He is a cat. He can't outrun a bus."]],
+  river1: [["The marsh", 700, "Shortcut: follow the river. How wet can it be?"]],
+  river5: [["Log jam", 130, "The map is wet. Meeting moved to 2:00. Follow the paw prints."]],
+  trees1: [["The cedar", 470, "He went UP. Meeting moved to 3:00. Bring other shoes.", 900]],
+  trees4: [["*", 330, "Do not touch the syrup. Do not touch anybody who has touched the syrup.", 900]],
+  trestle1: [["The whole bridge", 330, "Reminder: hold the agenda with BOTH hands."]],
+  trestle4: [["The paper gale", 330, "Page 3 of 9. If found, please return to the four people chasing it."]],
+  owl1: [["Ridge trail", 300, "To the owl: we would also like to know where he's going.", 900]],
+  owl3: [["Set down", 300, "Shareholders' meeting moved to tomorrow. Everybody sit down for a minute."]],
+};
+
+/** [room, x, act, how far below the ground line they stand, what he makes of it] */
+const SIGHTINGS = {
+  duncan1: [["Station Street", 760, "run", 0, "(Four people in office clothes, back by the station. They've noticed he's gone.)"]],
+  duncan5: [["*", 900, "map", 0, "(The four of them again. They have a map. It's of somewhere else.)"]],
+  river2: [["The fork", 420, "logs", 2, "(The four of them, on one log. They want him back for the meeting.)"]],
+  river5: [["A big breath", 420, "logs", 2, "(Still coming. Wetter.)"]],
+  trees2: [["On purpose", 330, "climb", -132, "(They've started up the tree. In those shoes.)"]],
+  trestle2: [["*", 700, "wind", -30, "(They're on the bridge now. So is their paperwork.)"]],
+  trestle4: [["The paper gale", 900, "wind", -30, "(There goes the rest of the agenda.)"]],
+  owl2: [["Loose rock", 420, "map", 0, "(Four small people at the bottom of the mountain, looking up.)"]],
+};
+
+/** [room, x, who, speaker, words] */
+const VOICES = {
+  office1: [["The spill", 300, "smudge", "Smudge", "(They want him for the shareholders' meeting. He has been to one. He's going east.)"]],
+  duncan1: [["The station", 110, "smudge", "Smudge", "(Outside. Nobody is saying \"quarterly\". Keep going.)"]],
+  river6: [["The otter", 330, "smudge", "Smudge", "(An otter, in red swimming briefs, waving an eggplant. He's in the way. Not for long.)"]],
+  owl1: [
+    ["Stand here", 40, "owl_npc", "The Owl", "\"I watch this valley. Nobody crosses it without telling me where they're going.\""],
+    ["The old perches", 120, "owl_npc", "The Owl", "\"It is not a hard question. WHERE are you GOING?\" (Smudge looks at a beetle.)"],
+  ],
+  owl2: [
+    ["Loose rock", 90, "owl_npc", "The Owl", "\"You left a meeting. You broke my trees. And you still won't say WHERE!\""],
+    ["Wingbeats", 60, "owl_npc", "The Owl", "\"Everybody is going SOMEWHERE!\""],
+  ],
+  owl3: [
+    ["One last try", 40, "owl_npc", "The Owl", "\"Please. I only want to know.\""],
+    ["Walk past", 40, "smudge", "Smudge", "(East. He was going east.)"],
+  ],
+};
+
+const roomOf = (level, name) => (name === "*" ? level.rooms?.[0] : level.rooms?.find((r) => r.name === name));
+
+/** The top of the first thing he could stand on, looking down from `from`. */
+function floorAt(level, x, from = 0) {
+  const tops = level.platforms.filter((p) => isPlatformSolid(p) && !p.push && !p.glide && !p.kind && !p.sink && !p.spring && x > p.x + 6 && x < p.x + p.w - 6 && p.y > from).map((p) => p.y);
+  return tops.length ? Math.min(...tops) : null;
+}
+
+/** Puts the words where they belong in a fresh copy of a level. */
+export function attachStory(level) {
+  const { key } = level;
+  level.memos = (MEMOS[key] || []).flatMap(([name, dx, text, from]) => {
+    const room = roomOf(level, name);
+    const y = room && floorAt(level, room.x + dx, from);
+    return y == null ? [] : [{ x: room.x + dx, y, text }];
+  });
+  level.sightings = (SIGHTINGS[key] || []).flatMap(([name, dx, act, up, line]) => {
+    const room = roomOf(level, name);
+    return room ? [{ x: room.x + dx, y: level.ground + up, act, line }] : [];
+  });
+  level.voices = (VOICES[key] || []).flatMap(([name, dx, who, speaker, line]) => {
+    const room = roomOf(level, name);
+    return room ? [{ x: room.x + dx, who, speaker, line }] : [];
+  });
+  return level;
+}
+
+export const storyFor = (key) => ({ memos: MEMOS[key] || [], sightings: SIGHTINGS[key] || [], voices: VOICES[key] || [] });
+
+/** One voice at a time; whoever is talking is allowed to finish. */
+export function stepStory(state, dt, say) {
+  const { level, player } = state;
+  const busy = state.companionCueTimer > 0;
+  const speak = (it, cue, seconds) => {
+    it.told = true;
+    state.companionCueTimer = seconds;
+    say(cue);
+  };
+  for (const s of level.sightings || []) {
+    if (player.x > s.x - 330 && player.x < s.x + 640) s.t = (s.t || 0) + dt;
+  }
+  if (busy) return;
+  const mid = player.x + player.w / 2;
+  for (const m of level.memos || []) {
+    if (!m.told && Math.abs(mid - m.x) < 40 && Math.abs(player.y + player.h - m.y) < 60) return void speak(m, { who: "memo", speaker: MEMO, line: m.text }, 5.2);
+  }
+  for (const v of level.voices || []) {
+    if (!v.told && player.x >= v.x && player.x < v.x + 420) return void speak(v, { who: v.who, speaker: v.speaker, line: v.line }, 4.8);
+  }
+  for (const s of level.sightings || []) {
+    if (!s.told && s.t > 0.6 && player.x > s.x - 200) return void speak(s, { who: "smudge", speaker: "Way back there", line: s.line }, 4.6);
+  }
+}
+
+/* ---------- Pictures ---------- */
+
+export function drawMemos(ctx, level, cam, t, calm) {
+  for (const m of level.memos || []) {
+    const x = Math.round(m.x - cam.x);
+    const y = Math.round(m.y - cam.y);
+    if (x < -40 || x > 2000) continue;
+    const flap = calm ? 0 : Math.round(Math.sin(t * 3 + m.x) * 1.4);
+    box(ctx, INK, x - 2, y - 30, 4, 30);
+    box(ctx, "#8a5a34", x - 1, y - 29, 2, 29);
+    box(ctx, INK, x - 11, y - 38, 22, 25);
+    box(ctx, "#fbf3df", x - 10, y - 37, 20, 23 + (flap > 0 ? 1 : 0));
+    box(ctx, "#3d5a8c", x - 8, y - 35, 16, 3);
+    for (const d of [30, 27, 24]) box(ctx, "#a59c8c", x - 8, y - d, d === 24 ? 8 : 15, 1);
+    // A paw print where a signature should be
+    box(ctx, "#d9628a", x + 3, y - 21, 5, 4);
+    for (const d of [2, 5, 8]) box(ctx, "#d9628a", x + d, y - 23, 2, 1);
+    box(ctx, "#d8453c", x - 1, y - 39, 3, 3);
+    if (!m.told && !calm) {
+      const k = (t * 0.8 + m.x) % 2;
+      if (k < 0.5) box(ctx, "#ffffff", x - 9 + Math.round(k * 34), y - 36, 2, 20);
+    }
+  }
+}
+
+const CREW = ["elder", "colleague", "junior", "presenter"];
+
+function crewAt(s, i, t) {
+  const phase = t + i * 0.37;
+  const base = { id: CREW[i], face: 1, dx: i * 26, dy: 0, pose: "stand" };
+  if (s.act === "run") {
+    const stumble = i === 2 && t % 5 > 3.6 && t % 5 < 4.2;
+    return { ...base, dx: base.dx + Math.min(150, t * 17), pose: stumble ? "fall" : "walk" };
+  }
+  if (s.act === "map") return { ...base, face: [1, -1, 1, -1][i] * (Math.sin(phase * 0.9) > 0 ? 1 : -1) };
+  if (s.act === "logs") return { ...base, dy: Math.sin(t * 1.8 + i * 0.5) * 2, pose: i === 2 && t % 4 > 2.6 ? "fall" : "stand", face: i === 3 ? 1 : -1 };
+  if (s.act === "climb") return { ...base, dy: -Math.abs(((t * 9 + i * 17) % 40) - 8) * (i % 2 ? 0.5 : 0.9), pose: "climb" };
+  return { ...base, dx: base.dx - Math.sin(t * 1.3 + i) * 5, pose: Math.sin(t * 1.1 + i) > 0.55 ? "fall" : "walk" };
+}
+
+/** Behind everything he can touch. They are small because they are far. */
+export function drawSightings(ctx, bundle, level, cam, t, vw, calm) {
+  for (const s of level.sightings || []) {
+    // Further off, so they slip by more slowly than the ground he is on.
+    const x = Math.round(s.x - cam.x - (cam.x + 320 - s.x) * -0.35 - 60);
+    const y = Math.round(s.y - cam.y);
+    if (x < -260 || x > vw + 60) continue;
+    const time = calm ? 1 : s.t || 0;
+    if (s.act === "logs") {
+      const bob = Math.round(Math.sin(time * 1.8) * 2);
+      box(ctx, INK, x - 18, y - 2 + bob, 122, 11);
+      box(ctx, "#8d7357", x - 16, y - 1 + bob, 118, 8);
+      box(ctx, "#b79a74", x - 16, y - 1 + bob, 118, 2);
+      ctx.fillStyle = "rgba(222, 240, 246, 0.75)";
+      for (let i = 0; i < 6; i++) ctx.fillRect(x - 22 + i * 24, y + 9 + ((i + Math.floor(time * 3)) % 2), 14, 2);
+    } else if (s.act === "wind") {
+      // The other rail of the bridge, a long way back
+      box(ctx, "#8b939b", x - 40, y, 210, 7);
+      for (let i = 0; i < 5; i++) box(ctx, "#8b939b", x - 34 + i * 46, y + 7, 5, 90);
+      box(ctx, "#8b939b", x - 40, y - 18, 210, 2);
+    } else if (s.act === "climb") {
+      // Four neckties, knotted end to end, and whatever it is tied to up there.
+      for (let i = 0; i < 4; i++) for (let k = 0; k * 22 < y + 60; k++) {
+        const rx = x + i * 26 + Math.sin(time * 1.4 + i + k * 0.3) * 2;
+        box(ctx, INK, rx - 3, y + 34 - k * 22, 6, 22);
+        box(ctx, ["#c4553d", "#3d5a8c", "#e2a83a", "#4c8a5a"][(i + k) % 4], rx - 2, y + 35 - k * 22, 4, 19);
+      }
+    }
+    const size = s.act === "run" || s.act === "map" ? 0.72 : 0.6;
+    ctx.save();
+    ctx.globalAlpha *= 0.92;
+    for (let i = 0; i < 4; i++) {
+      const a = crewAt(s, i, time);
+      ctx.save();
+      ctx.translate(x + a.dx, y + a.dy);
+      ctx.scale(size, size);
+      drawCoworker(ctx, bundle, { id: a.id, face: a.face, pose: a.pose, x: 0, y: 0 }, calm ? 0 : time + i * 0.3);
+      ctx.restore();
+    }
+    ctx.restore();
+    if (s.act === "map") {
+      box(ctx, INK, x + 20, y - 21, 16, 11);
+      box(ctx, "#fbf3df", x + 21, y - 20, 14, 9);
+      box(ctx, "#d8453c", x + 25, y - 17, 5, 1);
+    }
+    if (s.act === "wind") {
+      for (let i = 0; i < 7; i++) {
+        const u = (time * 0.5 + hash(i * 31)) % 1;
+        box(ctx, "#fbf3df", x + 40 + u * 230, y - 26 - u * 40 + Math.sin(time * 5 + i * 2) * 7, 6, 4);
+      }
+    }
+  }
+}

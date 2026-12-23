@@ -135,6 +135,12 @@ export function updateEnemies(enemies, world, dt, elapsed) {
     e.animTime = (e.animTime || 0) + dt;
     if (e.hurtTimer > 0) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
 
+    if (e.startled > 0) {
+      e.startled -= dt;
+      if (e.kind === "snail") continue; // in the shell until it is over
+      if (e.kind === "frog" && !e.rides && e.onGround) e.jumpTimer = 0;
+    }
+
     if (e.kind === "snail") {
       e.x += (e.vx || -38) * dt;
       if (e.x <= e.minX) {

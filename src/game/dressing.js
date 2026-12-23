@@ -8,6 +8,7 @@ import { wallInReach } from "./gimmicks.js";
 import { box, hash, poly, standArt } from "./pieces.js";
 import { backPieces, drawLowBar, frontPieces } from "./set_pieces.js";
 import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
+import { viewWonders, wonderBack, wonderFront } from "./wonder_art.js";
 import { hazardPhase } from "./world.js";
 
 const INK = "#1c1626";
@@ -15,7 +16,7 @@ const PAPER = "#fbf3df";
 /** How much world the picture shows. Bigger only while the camera has backed away. */
 let VW = 640;
 let VH = 360;
-export const viewDressing = (w, h) => ((VW = w), (VH = h), viewRooms(w, h));
+export const viewDressing = (w, h) => ((VW = w), (VH = h), viewRooms(w, h), viewWonders(w, h));
 const wrap = (v, m) => ((v % m) + m) % m;
 const line = (ctx, color, width, ...pts) => {
   ctx.strokeStyle = color;
@@ -420,7 +421,7 @@ export function drawOwl(ctx, bundle, state, cam, t) {
   ctx.translate(Math.round(ox), Math.round(oy + (pose === 0 ? beat : 0)));
   if (o.state === "dive") ctx.rotate(0.5);
   if (pose === 3) ctx.rotate(Math.sin(t * 6) * 0.2);
-  bundle.drawAtlasFrame(ctx, "boss_owl", pose, -46, -46, 92, 92, { flipX: true, flash: boss.hurtTimer > 0 });
+  bundle.drawAtlasFrame(ctx, "boss_owl", pose, -46, -46, 92, 92, { flipX: !o.ahead, flash: boss.hurtTimer > 0 });
   ctx.restore();
   if (pose === 3) for (let i = 0; i < 4; i++) box(ctx, "#ffd447", ox + Math.cos(t * 5 + i * 1.57) * 26, oy - 42 + Math.sin(t * 5 + i * 1.57) * 6, 4, 4);
   if (pose === 1) for (let i = 1; i < 5; i++) box(ctx, "rgba(214, 246, 255, 0.6)", ox - 34 - i * 17, oy - 8 + (i % 3) * 7, 14, 2);
@@ -467,6 +468,16 @@ const behind = {
     const u = Math.min(1, Math.max(0, (since - 1.2) / 2.2));
     const img = art.spark_duncan_get_smudged;
     if (!img || u <= 0) return;
+    // The wall lights up as it goes on, and stays a little lit.
+    const calm = Boolean(state.settings?.reducedMotion);
+    const lit = u < 1 ? u : 0.62 + (calm ? 0 : Math.sin(t * 1.6) * 0.1) + Math.max(0, 1 - (since - 3.4) / 1.4) * 0.38;
+    const glow = ctx.createRadialGradient(x + 125 * u, y + 32, 10, x + 125 * u, y + 32, 190);
+    glow.addColorStop(0, `rgba(255, 79, 160, ${0.5 * lit})`);
+    glow.addColorStop(1, "rgba(255, 79, 160, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - 80, y - 160, 420, 390);
+    // and it finds the wet ground
+    for (let i = 0; i < 9; i++) box(ctx, `rgba(255, 110, 180, ${0.34 * lit})`, x + 8 + i * 27 * u, y + 156 + (i % 3) * 3, 20, 2);
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y - 40, 250 * u, 140);
@@ -474,6 +485,14 @@ const behind = {
     ctx.drawImage(img, Math.round(x), Math.round(y - 30));
     ctx.restore();
     if (u < 1) for (let i = 0; i < 9; i++) box(ctx, i % 2 ? "#ff4fa0" : "#ffb0d4", x + 250 * u + Math.sin(i * 5 + t * 30) * 16, y + 24 + Math.cos(i * 3 + t * 24) * 32, 4, 4);
+    // Too much paint. It runs.
+    for (let i = 0; i < 11; i++) {
+      const at = 14 + i * 21 + hash(i) * 9;
+      const run = Math.min(1, Math.max(0, (since - 1.6 - (at / 250) * 2.2) / 2.6)) * (12 + hash(i * 7) * 34);
+      if (run < 1) continue;
+      box(ctx, "#ff4fa0", x + at, y + 64, 3, run);
+      box(ctx, "#ffb0d4", x + at, y + 62 + run, 3, 4);
+    }
   },
   windows(ctx, m, x, y, t) {
     const floor = y + m.h;
@@ -521,7 +540,8 @@ const behind = {
     for (let i = 0; i < 4; i++) box(ctx, INK, x - 150 + i * 34, y - 50 + i * 1.6 + (Math.sin(t * 2 + i * 9) > 0.9 ? -2 : 0), 6, 5);
   },
   pigeons(ctx, m, x, y, t, state) {
-    const near = Math.abs(state.player.x - m.x) < 110;
+    // Him, a yowl, or an awning going off underneath: any of those will do it.
+    const near = Math.abs(state.player.x - m.x) < (m.brave ?? 110) || (state.yowls || []).some((w) => Math.abs(w.x - m.x) < 60) || [...(state.bounces || [])].some(([p, at]) => state.elapsed - at < 0.4 && Math.abs(p.x + p.w / 2 - m.x) < 130);
     m.flown = near ? (m.flown ?? t) : m.flown;
     const u = m.flown === undefined ? 0 : t - m.flown;
     if (u > 3) return;
@@ -694,6 +714,7 @@ const behind = {
   },
   ...backPieces,
   ...roomBack,
+  ...wonderBack,
   meeting(ctx, m, x, y) {
     box(ctx, INK, x - 4, y - 4, 188, 92);
     box(ctx, "#f3dfb4", x, y, 180, 84);
@@ -709,6 +730,7 @@ const behind = {
 const inFront = {
   ...frontPieces,
   ...roomFront,
+  ...wonderFront,
   reflection(ctx, m, x, y, t, state) {
     // Only in the water. He shows the prettiest way across.
     const p = state.player;

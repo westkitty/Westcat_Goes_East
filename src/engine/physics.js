@@ -175,6 +175,9 @@ export function isPlatformSolid(p) {
   return true;
 }
 
+/** Would standing on this carry him off? */
+const drags = (p) => Boolean(p && (p.dx || p.dy || p.vx || p.roll || p.sink || p.glide || p.kind === "drifting" || p.kind === "moving"));
+
 /** Clipping the lip of a ledge pops the player up onto it instead of bonking. */
 function catchesLedge(player, p, world, wasOnGround) {
   if (wasOnGround || p.slick || player.climbing || (player.vy < -60 && player.dashTimer <= 0)) return false;
@@ -183,6 +186,8 @@ function catchesLedge(player, p, world, wasOnGround) {
   const raised = { x: player.x, y: p.y - player.h, w: player.w, h: player.h };
   return !world.platforms.some((q) => q !== p && !q.oneWay && isPlatformSolid(q) && aabbOverlap(raised, q));
 }
+
+const besideWall = (p) => Boolean(p.wallKeep) && !p.onGround && Math.abs(p.x - p.wallKeep.x) <= 3;
 
 export function stepPlayerPhysics(player, input, world, dt, events = {}) {
   player.prevX = player.x;
@@ -352,10 +357,12 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
         player.scaleX = 0.82;
         player.scaleY = 1.22;
         if (events.onJump) events.onJump(false);
-      } else if (player.wallDir !== 0) {
+      } else if (player.wallDir !== 0 || besideWall(player)) {
+        const wall = player.wallDir || player.wallKeep.dir;
         player.vy = PHYSICS.WALL_JUMP_VY;
-        player.vx = -player.wallDir * PHYSICS.WALL_JUMP_VX;
-        player.facing = -player.wallDir;
+        player.vx = -wall * PHYSICS.WALL_JUMP_VX;
+        player.facing = -wall;
+        player.wallKeep = null;
         player.wallDir = 0;
         player.jumpBuffer = 0;
         player.scaleX = 0.82;
@@ -404,6 +411,10 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
     }
   }
 
+  // Let go of a wall a moment early and he can still kick off it, while he is within three pixels.
+  if (player.wallDir !== 0) player.wallKeep = { dir: player.wallDir, x: player.x };
+  else if (player.onGround) player.wallKeep = null;
+
   if (player.wallDir !== 0 && player.vy > PHYSICS.WALL_SLIDE_SPEED) {
     player.vy = PHYSICS.WALL_SLIDE_SPEED;
   }
@@ -447,6 +458,13 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
         }
       }
     }
+  }
+
+  // Something is sliding past level with the bank he is on: the bank has him, not the log.
+  if (player.onGround && drags(player.standingPlatform)) {
+    const mid = player.x + player.w * 0.5;
+    const still = world.platforms.find((q) => q !== player.standingPlatform && !drags(q) && isPlatformSolid(q) && !passesLadder(q) && Math.abs(q.y - player.standingPlatform.y) <= 1 && mid > q.x && mid < q.x + q.w);
+    if (still) player.standingPlatform = still;
   }
 
   if (player.onGround && player.standingPlatform?.spring) {

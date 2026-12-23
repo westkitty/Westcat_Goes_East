@@ -6,7 +6,10 @@
  *   respects reduced motion, requires fresh input for Skip, and provides timed-still fallback.
  */
 
+import { STILL_EVENTS } from "./level_stills.js";
+
 export const CUTAWAY_EVENTS = {
+  ...STILL_EVENTS,
   ev_start_film: {
     id: "ev_start_film",
     kind: "video",
@@ -197,6 +200,13 @@ export function createCutawayState(eventId, options = {}) {
 export function stepCutawayState(cs, dt, videoEl = null) {
   if (!cs || cs.finished) return true;
   if (!cs.fallbackMode && videoEl && !videoEl.paused && Number.isFinite(videoEl.currentTime)) {
+    // A film that has stopped arriving counts as a film that won't play.
+    cs.stuck = videoEl.currentTime === cs.t ? (cs.stuck || 0) + dt : 0;
+    if (cs.stuck > 3) {
+      cs.fallbackMode = true;
+      cs.videoFailed = true;
+      return false;
+    }
     cs.t = videoEl.currentTime;
     if (videoEl.ended || cs.t >= cs.def.duration - 0.04) {
       cs.finished = true;
@@ -213,7 +223,7 @@ export function stepCutawayState(cs, dt, videoEl = null) {
 }
 
 export function skipCutaway(cs) {
-  if (!cs || cs.finished) return false;
+  if (!cs || cs.finished || cs.t < (cs.def.hold || 0)) return false;
   cs.skipped = true;
   cs.finished = true;
   cs.t = cs.def.duration;
@@ -250,9 +260,11 @@ export function renderCutawayFallback(ctx, cs, bundle, vw = 640, vh = 360) {
   ctx.fillStyle = "#0f172a";
   ctx.fillRect(0, 0, vw, vh);
   if (img) {
-    ctx.drawImage(img, 0, 0, vw, vh);
+    // Pictures made at this size are shown at this size, pixel for pixel.
+    if (img.width === vw && Math.abs(img.height - vh) <= 6) ctx.drawImage(img, 0, Math.round((vh - img.height) / 2));
+    else ctx.drawImage(img, 0, 0, vw, vh);
   }
-  if (!cs.reducedMotion) {
+  if (!cs.reducedMotion && !cs.def.crisp) {
     const strip = bundle?.images?.spark_tail_strip;
     const mask = bundle?.images?.spark_tail_mask;
     const alpha = Math.max(0, 0.28 * (1 - Math.min(1, cs.t / 0.6)));

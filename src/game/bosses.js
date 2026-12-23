@@ -141,7 +141,7 @@ const POSES = {
 // How tall the animal itself is in each picture, so it never grows or shrinks between poses.
 const HEIGHT = { otter: { any: 70 }, squirrel: { any: 70, peel: 58, rush: 62 } };
 
-function drawAnimal(ctx, img, x, feetY, height, o) {
+export function drawAnimal(ctx, img, x, feetY, height, o) {
   const cut = trim(img);
   const k = height / cut.h;
   ctx.save();
@@ -227,7 +227,30 @@ export function drawLocalBoss(ctx, bundle, boss, clouds, syrupDrips, camX, camY,
     if (art) drawPainting(ctx, art, c.x + c.w / 2 - camX, c.y + c.h + 16 - camY, 52 * grow, { flip: c.vx < 0, sy: 1 + Math.sin(elapsed * 9 + c.y) * 0.05 });
   }
 
+  // He breathes in for a good while first, and it is not subtle.
+  if (boss.kind === "otter" && boss.state === "inhale" && !done) {
+    const u = 1 - boss.stateTimer / 0.85;
+    const dir = boss.facing;
+    for (let i = 0; i < 7; i++) {
+      const k = (u * 1.6 + i / 7) % 1;
+      const far = (1 - k) * 110 + 26;
+      const lx = cx + dir * far;
+      const ly = feet - 46 + (i - 3) * 11 * (1 - k);
+      ctx.fillStyle = `rgba(214, 246, 255, ${0.25 + k * 0.6})`;
+      ctx.fillRect(Math.round(lx), Math.round(ly), 12, 2);
+    }
+  }
+
   for (const d of syrupDrips) {
+    // A ring where it is going to land.
+    if (d.landsAt < 1e5 && d.y < d.landsAt) {
+      const near = Math.max(0, Math.min(1, 1 - (d.landsAt - d.y) / 160));
+      const half = 16 - near * 8;
+      ctx.fillStyle = "#1c1626";
+      ctx.fillRect(Math.round(d.x + d.w / 2 - half - 1 - camX), Math.round(d.landsAt - camY) - 4, Math.round(half * 2 + 2), 4);
+      ctx.fillStyle = "#ffb63d";
+      ctx.fillRect(Math.round(d.x + d.w / 2 - half - camX), Math.round(d.landsAt - camY) - 3, Math.round(half * 2), 2);
+    }
     const x = Math.round(d.x - camX);
     const y = Math.round(d.y - camY);
     ctx.fillStyle = "#7c3a06";

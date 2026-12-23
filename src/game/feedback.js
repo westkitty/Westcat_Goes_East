@@ -35,6 +35,7 @@ export function reactToWorld(state, events, audio, vibrate) {
       case "lock": sfx.warn(); break;
       case "burst":
         sfx.smash();
+        if (e.look === "reports") moment(e, 0.16, 0.05), (state.hitstop = Math.max(state.hitstop, 0.05));
         shake(5, 0.22);
         vibrate(20);
         for (const d of [-30, 0, 30]) spray({ x: e.x, y: e.y + d }, e.look === "papers" ? PAPER : WOOD, 12, 190);
@@ -60,6 +61,30 @@ export function reactToWorld(state, events, audio, vibrate) {
         moment(e, 0.9, 0.12);
         for (let i = 0; i < 7; i++) spray({ x: e.x + 40, y: 60 + i * 34 }, i % 2 ? "#a0a9b5" : "#6d7484", 14, 300);
         break;
+      case "fling":
+        moment(e, 0.55, 0.1);
+        sfx.spring(1);
+        sfx.whoosh(1.2);
+        shake(6, 0.3);
+        vibrate(60);
+        spray(e, PAPER, 26, 260);
+        ring(e, "#ffd447", 240);
+        break;
+      case "parry":
+        // Three frames of nothing at all, and then it goes back.
+        state.hitstop = Math.max(state.hitstop, 0.045);
+        sfx.parry();
+        vibrate(20);
+        ring(e, "#45e0d0", 260);
+        ring(e, "#ffd86b", 170);
+        spray(e, "#d9fff9", 14, 190);
+        spawnFloatingText(popups, e.x, e.y - 12, "RIGHT BACK AT YOU", "#ffd86b");
+        break;
+      case "crystalThrow": sfx.whoosh(0.5); break;
+      case "crystalBreak": sfx.clink(3); spray(e, "#8ff0e8", 8, 100); break;
+      case "crystalHome": moment(e, 0.25, 0.05); sfx.stomp(3); spray(e, "#ffd86b", 16, 200); break;
+      case "startle": spawnFloatingText(popups, e.x, e.y - 6, "!", "#fff3cf"); break;
+      case "ripple": ring(e, "rgba(214, 246, 255, 0.8)", 60); break;
       case "featherWarn": sfx.warn(); break;
       case "feather": sfx.thud(0.3); sfx.clink(3); spray(e, "#c9f1ff", 9, 120); break;
       case "splash":

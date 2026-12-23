@@ -5,6 +5,7 @@
 import { aabbOverlap, updatePlatformStates } from "../engine/physics.js";
 import { createOwl, stepLogs, stepOwl, stepPushables, windAt } from "./gimmicks.js";
 import { stepRoomsAfter, stepRoomsBefore, tellNeighbours } from "./room_rules.js";
+import { stepWonders, stepWondersAfter } from "./wonders.js";
 import { applySoftFall, trackFooting } from "./soft_fall.js";
 
 const byId = (level, id) => level.platforms.find((p) => p.id === id);
@@ -12,7 +13,7 @@ const overX = (player, p) => player.x + player.w > p.x + 2 && player.x < p.x + p
 
 export function createWorld(level) {
   return {
-    footing: { ...level.spawn },
+    footing: { ...level.spawn, home: { ...level.spawn } },
     pushing: null,
     wind: { force: 0, next: 0, sheltered: false, steady: true },
     lifted: false,
@@ -211,6 +212,7 @@ export function stepWorldBefore(world, level, player, input, dt, elapsed, events
   stepNeeds(level, player, events);
   stepGliders(level, player, dt, events);
   stepRoomsBefore(level, world, player, dt, elapsed, events);
+  stepWonders(level, world, player, input, dt, events);
   stepRisers(level, player, dt, events);
   world.pushing = stepPushables(level, player, input, dt, events);
   world.wind = windAt(level, player, elapsed);
@@ -227,6 +229,10 @@ export function stepWorldBefore(world, level, player, input, dt, elapsed, events
   const zone = level.windZones.find((z) => player.x >= z.from && player.x < z.to);
   if (zone?.shove && player.onGround && !(level.shelters || []).some((s) => player.x + player.w > s.x && player.x < s.x + s.w)) {
     const dx = Math.sign(force) * zone.shove * dt;
+    // It can push him along. It can't push him off: sitting still is never how he falls.
+    const mid = player.x + player.w / 2 + dx;
+    const feet = player.y + player.h;
+    if (!input.moveX && !level.platforms.some((p) => !p.hidden && Math.abs(p.y - feet) < 6 && mid > p.x + 6 && mid < p.x + p.w - 6)) return force;
     const blocked = level.platforms.some((p) => !p.oneWay && !p.hidden && aabbOverlap({ ...player, x: player.x + dx, y: player.y - 2 }, p));
     if (!blocked) player.x += dx;
   }
@@ -240,11 +246,13 @@ export function stepWorldAfter(world, level, player, dt, elapsed, events) {
     if (e.type !== "smash") continue;
     for (const p of level.platforms) if (p.brokenBy === e.wall.wall && p.state === "cracked") Object.assign(p, { state: "cracking", timer: 0.05 });
   }
+  stepWondersAfter(level, world, player, dt, events);
   stepFeathers(level, world, player, dt, events);
   stepRoomsAfter(level, world, player, dt, events);
   stepLoose(level, player, dt, events);
-  trackFooting(player, world.footing);
-  const hit = applySoftFall(player, level.softFalls, world.footing);
+  trackFooting(player, world.footing, level);
+  if (world.footing.grace > 0) world.footing.grace -= dt;
+  const hit = applySoftFall(player, level.softFalls, world.footing, level);
   if (hit) events.push({ type: "splash", dry: hit.dry, cost: hit.cost ?? 1 });
 }
 

@@ -81,6 +81,11 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
     audio?.sfx.skid();
   }
   feel.lastFacing = p.facing;
+  if (p.dropTimer > 0 && !feel.dropping) {
+    for (const d of [-1, 1]) puff(feel, p.x + p.w / 2 + d * 10, feet, d * 46, -14, 4, 0.3);
+    audio?.sfx.whoosh(0.35);
+  }
+  feel.dropping = p.dropTimer > 0;
 
   if (p.wallDir !== 0 && p.vy > 40 && Math.random() < dt * 22) puff(feel, p.x + (p.wallDir > 0 ? p.w : 0), p.y + 8, -p.wallDir * 18, -20, 3, 0.26);
 
@@ -158,8 +163,8 @@ export function closeIris(feel) {
 }
 export const irisDone = (feel) => feel.iris.t >= 1;
 
-export function showCard(feel, number, title, place, note = "") {
-  feel.card = { number, title, place, note, t: 0, seconds: note ? 3.8 : 3 };
+export function showCard(feel, number, title, place, note = "", why = "") {
+  feel.card = { number, title, place, note, why, t: 0, seconds: why ? 4.8 : note ? 3.8 : 3 };
 }
 
 export function drawPuffs(ctx, feel, cam) {
@@ -214,7 +219,8 @@ function drawCard(ctx, card, vh, reducedMotion) {
   ctx.fillStyle = "#ffd447";
   ctx.fillRect(x, y + 12, Math.round(182 * inT), 3);
   text("bold 13px ui-monospace, Menlo, Consolas, monospace", card.place, x, y + 34, "#fff3cf");
-  if (card.note) text("bold 11px ui-monospace, Menlo, Consolas, monospace", card.note, x, y + 54, "#ffd447");
+  if (card.why) text("bold 13px ui-monospace, Menlo, Consolas, monospace", card.why, x, y + 58, "#bff4ea");
+  if (card.note) text("bold 11px ui-monospace, Menlo, Consolas, monospace", card.note, x, y + (card.why ? 78 : 54), "#ffd447");
   ctx.restore();
 }
 

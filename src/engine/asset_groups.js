@@ -3,6 +3,8 @@
  * Group n holds what level n adds; the later levels also use what came before.
  */
 const RULES = [
+  // The picture after a level comes with that level. Three are only in Extras, which can wait.
+  [2, /^spark_biz_084$/], [3, /^spark_biz_085$/], [4, /^spark_biz_087$/], [5, /^spark_biz_088$/], [6, /^spark_biz_089$/], [7, /^spark_biz_(08[136]|090)$/],
   [2, /^(spark_duncan_|spark_title_win|spark_h2_duncan|bg_duncan)/],
   [3, /^(bg_river|spark_river_|spark_otter_)/],
   [4, /^(bg_trees|spark_cedar_|spark_squirrel_|spark_syrup)/],

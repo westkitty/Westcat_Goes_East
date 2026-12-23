@@ -19,6 +19,8 @@ export function createAudioEngine(getSettings) {
 
   let currentTrackId = "none";
   let currentSource = null;
+  let currentFade = null;
+  let wind = 1;
   let currentStartTime = 0;
   let currentStartOffset = 0;
   let fallbackAudio = null;
@@ -72,7 +74,7 @@ export function createAudioEngine(getSettings) {
     masterGain.gain.setTargetAtTime(master, now, 0.03);
     musicGain.gain.setTargetAtTime(mVol, now, 0.06);
     sfxGain.gain.setTargetAtTime(sVol, now, 0.02);
-    bedGain.gain.setTargetAtTime(sVol * (hushes ? 0.04 : ducked ? 0.6 : 1), now, 0.12);
+    bedGain.gain.setTargetAtTime(sVol * wind * (hushes ? 0.04 : ducked ? 0.6 : 1), now, 0.12);
     musicGain.gain.setTargetAtTime(mVol, now, hushes || softness < 1 ? 0.25 : 0.06);
     if (fallbackAudio) {
       fallbackAudio.volume = master * mVol;
@@ -105,8 +107,11 @@ export function createAudioEngine(getSettings) {
     if (currentSource) {
       try {
         currentSource.onended = null;
-        currentSource.stop();
-        currentSource.disconnect();
+        // Out over a quarter of a second, under whatever comes in.
+        const [src, fade] = [currentSource, currentFade];
+        fade.gain.cancelScheduledValues(ctx.currentTime);
+        fade.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+        src.stop(ctx.currentTime + 0.4);
       } catch {
         // Already stopped
       }
@@ -161,7 +166,12 @@ export function createAudioEngine(getSettings) {
     src.loopEnd = Math.min(buffer.duration, track.loopEnd);
     const safeOffset = Math.max(src.loopStart, Math.min(offset, src.loopEnd - 0.1));
 
-    src.connect(musicGain);
+    const fade = c.createGain();
+    fade.gain.setValueAtTime(0.0001, c.currentTime);
+    fade.gain.linearRampToValueAtTime(1, c.currentTime + 0.25);
+    src.connect(fade);
+    fade.connect(musicGain);
+    currentFade = fade;
     src.start(0, safeOffset);
     currentSource = src;
     currentStartTime = c.currentTime;
@@ -296,6 +306,13 @@ export function createAudioEngine(getSettings) {
       softness = next;
       syncVolume();
     },
+    /** The place gets louder as it blows harder. */
+    setWind(amount = 1) {
+      const next = Math.round(amount * 10) / 10;
+      if (next === wind) return;
+      wind = next;
+      syncVolume();
+    },
     /** What the place itself sounds like. Null for nothing. */
     setBed(name) {
       if (name === bedName) return;
@@ -421,8 +438,35 @@ export function createAudioEngine(getSettings) {
           setTimeout(() => playTone(f, 0.55, "triangle", 0.11), idx * 70);
         });
       },
+      /** The Number 7. Two notes, the second one lower, further off when it is further off. */
+      horn(away = 0) {
+        const v = 0.075 * (1 - Math.min(1, away) * 0.6);
+        for (const [f, at] of [[392, 0], [311.13, 260]]) setTimeout(() => {
+          playTone(f, 0.24, "sawtooth", v);
+          playTone(f * 1.26, 0.24, "triangle", v);
+        }, at);
+      },
+      spray() {
+        playNoise(0.42, 0.05, 5200);
+      },
+      /** A 1912 station clock with one good bell in it. */
+      bell() {
+        for (const [f, d, v] of [[587.33, 1.8, 0.075], [1181, 1.2, 0.035], [1760, 0.7, 0.022], [2790, 0.35, 0.012]]) playTone(f, d, "sine", v);
+      },
+      /** Five long notes, one for each ring in the sky. */
+      swell() {
+        [130.81, 196, 261.63, 392, 523.25].forEach((f, i) => setTimeout(() => {
+          playTone(f, 2.6, "triangle", 0.075);
+          playTone(f * 2.003, 2.2, "sine", 0.035);
+        }, 180 + i * 340));
+      },
+      shutter() {
+        playNoise(0.03, 0.09, 2400);
+        setTimeout(() => playNoise(0.05, 0.06, 1500), 70);
+      },
       parry() {
         playTone(1174.66, 0.08, "square", 0.09, 1760);
+        playTone(2349, 0.4, "sine", 0.04);
       },
     },
     destroy() {

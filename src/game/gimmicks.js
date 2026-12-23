@@ -147,6 +147,9 @@ export function stepOwl(level, owl, player, dt, events = []) {
     (z) => player.x >= z.from && player.x < z.to && (!z.wall || level.platforms.some((w) => w.wall === z.wall && !w.hidden))
   );
   const hover = { x: player.x + player.w / 2 - OWL.hoverX, y: Math.max(24, player.y + 15 - OWL.hoverY) };
+  // Somewhere he can be answered back, it comes round in front and down to eye level.
+  owl.ahead = Boolean(level.crystals && player.x > level.crystals.from - 160 && player.x < level.crystals.to);
+  if (owl.ahead) Object.assign(hover, { x: player.x + 250, y: Math.max(60, (level.ground ?? 304) - 104) });
   const ease = (k) => {
     owl.x += (hover.x - owl.x) * Math.min(1, dt * k);
     owl.y += (hover.y - owl.y) * Math.min(1, dt * k);

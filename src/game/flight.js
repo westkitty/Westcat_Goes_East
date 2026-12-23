@@ -3,11 +3,14 @@
  * An honest cut: it is a flight, not a map. Nothing here can be failed.
  */
 import { drawCast } from "./cast.js";
+import { drawAnimal } from "./bosses.js";
 import { isDown, limbState, messMade, trestlePath } from "./left_behind.js";
+import { drawCoworker } from "../lab/draw.js";
 import { box, poly } from "./pieces.js";
 
 export const FLIGHT_SECONDS = 15;
 const INK = "#1c1626";
+const CREW = ["elder", "colleague", "junior", "presenter"];
 const PLACES = [
   { at: 1.6, sky: "spark_kinsol_mid_v2", base: 326, name: "trestle" },
   { at: 4.9, sky: "spark_cedar_bg_mid", base: 348, name: "cedar" },
@@ -33,19 +36,29 @@ export function createFlight(campaign = {}) {
 }
 export const stepFlight = (f, dt) => (f.t += dt) >= FLIGHT_SECONDS;
 
-function yourMark(ctx, name, x, y, t, f) {
+function yourMark(ctx, name, x, y, t, f, bundle, clear) {
+  const { images } = bundle;
+  // A warm light on whatever he did there, coming up as it comes by.
+  const cy = y - { trestle: 78, cedar: 100, river: 40, duncan: 66 }[name];
+  const glow = ctx.createRadialGradient(x + 40, cy, 8, x + 40, cy, 170);
+  glow.addColorStop(0, `rgba(255, 236, 178, ${0.62 * clear})`);
+  glow.addColorStop(1, "rgba(255, 236, 178, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - 140, cy - 180, 360, 360);
   if (name === "trestle") {
     // Four tiny people, still coming, by whichever floor he took.
     const low = f.trestle === "low";
     const top = y - (low ? 62 : 137);
     const x0 = x - (low ? 66 : 0);
-    if (low) box(ctx, INK, x0 - 8, top + 10, 70, 5), box(ctx, "#9a6c47", x0 - 7, top + 11, 68, 3);
-    ["#46546b", "#8a5a34", "#5a6b52", "#7b4b57"].forEach((c, i) => {
-      const hop = Math.abs(Math.sin(t * 9 + i)) * 2;
-      box(ctx, INK, x0 + i * 13 - 1, top - 1 - hop, 7, 12);
-      box(ctx, "#eec39a", x0 + i * 13, top - hop, 5, 4);
-      box(ctx, c, x0 + i * 13, top + 4 - hop, 5, 6);
-    });
+    box(ctx, INK, x0 - 56, top + 10, 150, 6);
+    box(ctx, "#c08a5c", x0 - 55, top + 11, 148, 4);
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.translate(x0 - 34 + i * 34, top + 11);
+      ctx.scale(0.8, 0.8);
+      drawCoworker(ctx, { images }, { id: CREW[i], x: 0, y: 0, pose: "walk", face: 1 }, t + i * 0.13);
+      ctx.restore();
+    }
   } else if (name === "cedar") {
     box(ctx, INK, x, y - 190, 34, 200);
     box(ctx, "#6e4b36", x + 2, y - 190, 30, 200);
@@ -69,24 +82,30 @@ function yourMark(ctx, name, x, y, t, f) {
       ctx.restore();
     });
   } else if (name === "river") {
-    box(ctx, "#2f7f96", x - 260, y - 8, 620, 30);
-    for (let i = 0; i < 14; i++) box(ctx, "#cdeff5", x - 250 + ((i * 47 + t * 40) % 600), y - 4 + (i % 4) * 5, 16, 1);
+    const water = ctx.createLinearGradient(x - 330, 0, x + 430, 0);
+    for (const [at, o] of [[0, 0], [0.22, 1], [0.78, 1], [1, 0]]) water.addColorStop(at, `rgba(47, 127, 150, ${o})`);
+    ctx.fillStyle = water;
+    ctx.fillRect(x - 330, y - 8, 760, 34);
+    for (let i = 0; i < 14; i++) box(ctx, "#cdeff5", x - 170 + ((i * 47 + t * 40) % 440), y - 4 + (i % 4) * 5, 16, 1);
     box(ctx, INK, x - 40, y - 12, 118, 11);
     box(ctx, "#cf9f66", x - 39, y - 11, 116, 9);
     if (f.otter) {
       // Someone in red briefs. He waves at friends. Anyone who bonked him gets a pointed look, from sitting down.
       const sat = f.otter === "beaten" ? 9 : 0;
-      const ox = x + 126;
-      const oy = y - 36 + sat;
-      box(ctx, INK, ox - 1, oy - 1, 22, 32 - sat);
-      box(ctx, "#8a5a34", ox, oy, 20, 30 - sat);
-      box(ctx, "#d6a873", ox + 6, oy + 7, 9, 8);
-      box(ctx, INK, ox + 5, oy + 4, 2, 2);
-      box(ctx, INK, ox + 13, oy + 4, 2, 2);
-      box(ctx, "#d9303c", ox, oy + 18, 20, 7);
-      box(ctx, "#8a5a34", ox + 20, oy + (sat ? 14 : 2 + Math.sin(t * 8) * 5), 9, 5);
+      const ox = x + 110;
+      const oy = y - 66;
+      const art = sat ? images.spark_otter_recovery || images.spark_otter_anim : images.spark_otter_anim;
+      if (art) drawAnimal(ctx, art, ox + 10, y - 2 - (sat ? 0 : Math.abs(Math.sin(t * 5)) * 5), 74, { flip: false, sx: 1, sy: 1 });
       if (sat) for (let i = 0; i < 3; i++) box(ctx, "#ffd447", ox + 9 + Math.cos(t * 4 + i * 2.1) * 16, oy - 6 + Math.sin(t * 4 + i * 2.1) * 4, 4, 4);
     }
+  } else if (f.graffiti && images.spark_duncan_get_smudged) {
+    // The real one, still wet.
+    const img = images.spark_duncan_get_smudged;
+    box(ctx, INK, x - 62, y - 128, 212, 122);
+    box(ctx, "#8a4a3f", x - 60, y - 126, 208, 118);
+    for (let r = 0; r < 13; r++) for (let i = 0; i < 14; i++) box(ctx, r % 2 ? "#9a5a4a" : "#7d4038", x - 59 + i * 15, y - 125 + r * 9, 13, 7);
+    const w = 196;
+    ctx.drawImage(img, Math.round(x - 54), Math.round(y - 67 - ((img.height / img.width) * w) / 2), w, (img.height / img.width) * w);
   } else if (f.graffiti) {
     box(ctx, INK, x - 30, y - 66, 126, 58);
     box(ctx, "#ff4fa0", x - 28, y - 64, 122, 54);
@@ -152,7 +171,6 @@ export function drawFlight(ctx, bundle, f, reducedMotion) {
     const w = 700;
     const h = Math.min(230, (img.height / img.width) * w);
     ctx.drawImage(softPlace(p.name, img, w, h), Math.round(x), p.base - h + 26);
-    if (x > -520 && x < 420) yourMark(ctx, p.name, x + 330, p.base, t, f);
   }
   const g = ctx.createLinearGradient(0, 210, 0, 360);
   g.addColorStop(0, "rgba(214, 230, 236, 0)");
@@ -167,6 +185,11 @@ export function drawFlight(ctx, bundle, f, reducedMotion) {
       ctx.ellipse(cx + dx, 40 + ((i * 53) % 270) + dy, r, r * 0.45, 0, 0, 7);
       ctx.fill();
     }
+  }
+  // What he did goes in front of the haze, so nobody can miss it.
+  for (const p of PLACES) {
+    const x = 640 - (t - p.at + 1.6) * SPAN + 90;
+    if (x > -560 && x < 420) yourMark(ctx, p.name, Math.round(x + 330), p.base, t, f, bundle, Math.min(1, Math.max(0, (420 - x) / 200)));
   }
   const bob = reducedMotion ? 0 : Math.sin(t * 2.4) * 9;
   const ox = 262 + Math.sin(t * 0.7) * 24;

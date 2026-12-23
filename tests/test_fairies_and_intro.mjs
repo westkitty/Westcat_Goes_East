@@ -7,38 +7,13 @@ import {
   FAIRY_IDS,
   stepRescueAnimation,
 } from "../src/game/fairies.js";
-import {
-  createOpeningState,
-  getActiveOpeningBeat,
-  HUMAN_DIALOGUE_VERBATIM,
-  OPENING_BEATS,
-  skipOpening,
-  stepOpening,
-  toggleOpeningHold,
-} from "../src/game/opening.js";
+import { CUTAWAY_EVENTS } from "../src/game/cutaways.js";
 import { createSaveManager, STORAGE_KEY } from "../src/ui/storage.js";
 
-test("Business Business opening contains exact verbatim human dialogue across caption beats", () => {
-  const spoken = OPENING_BEATS.filter((b) => b.speaker === "Human")
-    .map((b) => b.caption)
-    .join(" ");
-  assert.equal(spoken, HUMAN_DIALOGUE_VERBATIM);
-});
-
-test("opening Play, Skip, Hold, and repeated-step handoff converge cleanly", () => {
-  const intro = createOpeningState({ replayOnly: false, reducedMotion: true });
-  assert.equal(intro.reducedMotion, true);
-  assert.equal(toggleOpeningHold(intro), true);
-  assert.equal(stepOpening(intro, 5.0).done, false);
-  assert.equal(intro.t, 0);
-
-  assert.equal(toggleOpeningHold(intro), false);
-  assert.equal(stepOpening(intro, 10.0).done, false);
-  assert.equal(getActiveOpeningBeat(intro.t).speaker, "Human");
-
-  assert.equal(skipOpening(intro), true);
-  assert.equal(intro.finished, true);
-  assert.equal(skipOpening(intro), false);
+test("the opening film carries the human's words exactly", () => {
+  const film = Object.values(CUTAWAY_EVENTS).find((c) => (c.captions || []).some((l) => l.text.startsWith("Smudge, this isn't")));
+  const spoken = film.captions.filter((l) => l.speaker === "Human").map((l) => l.text).join(" ");
+  assert.equal(spoken, "Smudge, this isn't really appropriate. We have the shareholders' meeting. This isn't really the time to go on an adventure, even if you're bored.");
 });
 
 test("fairy encounters bank all 6 numbered-level encounters without cap, never farm on revisit, and preserve legacy credits", () => {

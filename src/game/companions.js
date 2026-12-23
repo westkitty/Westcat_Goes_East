@@ -48,7 +48,17 @@ export function updateCompanions(state, dt, onCue = null) {
       stepRace(c, level, player, dt);
       continue;
     }
-    if (c.triggered) continue;
+    if (c.triggered) {
+      // Stand by them and press Up, and they'll say it again.
+      const up = (state.input?.moveY || 0) < -0.5;
+      const beside = Math.abs(player.x + player.w * 0.5 - standX(c)) < 44 && Math.abs(player.y + player.h - footY(c)) < 60;
+      if (up && !c.askedLast && beside && player.onGround && c.line && !(state.companionCueTimer > 0) && onCue) {
+        state.companionCueTimer = c.duration || 4.8;
+        onCue({ who: c.who, speaker: c.speaker || COMPANION_PROFILES[c.who]?.name || c.who, line: c.line, audioCueText: "" });
+      }
+      c.askedLast = up;
+      continue;
+    }
     const dx = Math.abs(player.x + player.w * 0.5 - standX(c));
     const dy = Math.abs(player.y + player.h - footY(c));
     if (dx <= (c.radius || 76) && dy <= (c.reach || 96)) {
@@ -68,7 +78,7 @@ export function updateCompanions(state, dt, onCue = null) {
       if (onCue) {
         onCue({
           who: c.who,
-          speaker: COMPANION_PROFILES[c.who]?.name || c.who,
+          speaker: c.speaker || COMPANION_PROFILES[c.who]?.name || c.who,
           line: c.line,
           audioCueText: c.audioCueText || "",
         });
@@ -193,7 +203,7 @@ function drawTimbit(ctx, c, state, camX, camY) {
   const x = spot.x - camX;
   const hangs = c.stand === "hang";
   const y = spot.y - camY + (hangs ? 0 : Math.sin(elapsed * 2.6) * 4);
-  if (x < -60 || x > 700) return;
+  if (x < -60 || x > 1980) return;
   drawCast(ctx, "timbit", clip, clip === "victory" ? met : elapsed, x, y, { flip: hangs ? !flip : flip, alpha: 0.94, rotation: hangs ? Math.PI + Math.sin(elapsed * 1.7) * 0.09 : 0 });
   const d = flip ? -1 : 1;
   const px = (color, a, b, w, h) => {

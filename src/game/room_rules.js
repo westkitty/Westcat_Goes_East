@@ -69,6 +69,11 @@ export function stepRoomsBefore(level, world, player, dt, elapsed, events) {
         events.push({ type: "burst", x: p.x + p.w / 2, y: p.y + p.h / 2, look: p.look });
       }
     }
+    if (p.partOf) {
+      const whole = byId(level, p.partOf);
+      p.hidden = Boolean(whole.push.state && whole.push.state !== "rest");
+      if (!p.hidden) moveTo(p, whole.x + whole.w, p.y);
+    }
     if (p.tidy) tidyUp(p, player, dt, events);
     if (p.blown) {
       const was = breathSoon(p.blown, elapsed - dt);

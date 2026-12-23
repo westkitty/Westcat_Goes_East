@@ -4,6 +4,7 @@ import { section } from "./kit.js";
 export const BAY_SECTIONS = [
   section({ index: 1, key: "bay", name: "Cowichan Bay", role: "Everybody loves Smudge", scene: "bay", bgOverride: "bg_bay", exit: "shore", goal: { x: 5832, w: 40 } }, [
     ["The gate", 640, (r) => {
+      r.mark("parade", 640, 304, { w: 5000 });
       r.floor(0, 2560);
       r.cp("cp_bay_start", 64);
       r.s.totems.push({ x: 200, y: 224, w: 36, h: 80, label: "Cowichan Estuary Nature Centre" });
@@ -34,6 +35,7 @@ export const BAY_SECTIONS = [
       r.gap(96, 448, 0, "still");
       r.glide("paperboat", "paperboat", 104, 296, 104, [[432, 296]], 58, { glide: { wait: 0.6 } });
       r.arc(200, 480, 246, 12, 6);
+      r.mark("flotilla", 96, 296, { w: 448 });
     }],
     // Over the top on the pier, or sit down and let the boat take him round.
     ["Once around the harbour", 1440, (r) => {
@@ -45,6 +47,7 @@ export const BAY_SECTIONS = [
       r.ledge(192, 152, 1040, { look: "boardwalk" });
       r.bench(700, 56, 152);
       r.glide("fishboat", "fishboat", 168, 292, 124, [[1132, 292], [168, 292]], 38, { glide: { wait: 1.2, stop: 3, loop: true } });
+      r.mark("flotilla", 160, 296, { w: 1104 });
       r.mark("gullfollow", 0, 0, { by: "fishboat" });
       r.fish([400, 122], [560, 122], [900, 122], [1060, 122]);
     }],

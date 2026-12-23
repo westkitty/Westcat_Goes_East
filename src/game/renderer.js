@@ -7,13 +7,15 @@
  * - 4th-plane foreground silhouette framing (1.22x parallax)
  */
 
+import { drawCrystals } from "./wonder_art.js";
+import { drawMemos, drawSightings } from "./story.js";
 import { isGoalOpen } from "./goal.js";
 import { isPlatformSolid } from "../engine/physics.js";
 import { renderBiomeBackground, renderBiomeFront } from "./backgrounds.js";
 import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip } from "./feel.js";
 import { drawGround, drawLedge, isGreen } from "./ground.js";
 import { drawLocalBoss } from "./bosses.js";
-import { getCameraOffset, wideCorner } from "./camera.js";
+import { getCameraOffset, wideCorner, looksUp } from "./camera.js";
 import { drawCast, hasCast } from "./cast.js";
 import { contactShadow, drawCompanions } from "./companions.js";
 import { drawFlags, drawHazards, drawLoose, drawMarks, drawOwl, drawPaper, drawProps, drawWater, drawWind, owlTarget, viewDressing } from "./dressing.js";
@@ -153,13 +155,17 @@ function drawPlatformProps(ctx, p, px, py, elapsed, player) {
   }
 }
 
+/** How much world the picture shows right now. */
+let seenW = 640;
+let seenH = 360;
+
 function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
   const { elapsed, player, feel, level } = state;
   const revealed = Boolean(state.revealed);
   const between = (now, before) => (before === undefined ? now : before + (now - before) * alpha);
   const px = Math.round((p.recycled ? p.x : between(p.x, p.prevX)) - camX);
   let py = Math.round(between(p.y, p.recycled ? undefined : p.prevY) - camY);
-  if (px > 720 || px + p.w < -80 || py > 420) return;
+  if (px > seenW + 80 || px + p.w < -80 || py > seenH + 60) return;
   if (p.requiresReveal && !p.revealed) {
     // Faint dormant astral outline until the Resonator is awakened
     ctx.save();
@@ -169,7 +175,7 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
     ctx.restore();
     return;
   }
-  if (drawPiece(ctx, bundle.images, state, p, px, py, elapsed, 360, p === target)) return;
+  if (drawPiece(ctx, bundle.images, state, p, px, py, elapsed, seenH, p === target)) return;
   if (!isPlatformSolid(p)) return;
   if (p.oneWay) py += platformDip(feel, p);
   const shakeX = p.kind === "collapsing" && p.state === "shaking" ? Math.round(Math.sin(elapsed * 55) * 2) : 0;
@@ -241,6 +247,8 @@ let preparedFor = null;
 /** Same picture, more of it, when the camera has backed away. */
 export function renderGame(ctx, bundle, state, alpha) {
   const z = state.view || 1;
+  seenW = 640 * z;
+  seenH = 360 * z;
   if (z < 1.01) return paintGame(ctx, bundle, state, alpha, 1);
   const { imageSmoothingEnabled } = ctx;
   viewDressing(640 * z, 360 * z);
@@ -254,6 +262,8 @@ export function renderGame(ctx, bundle, state, alpha) {
     ctx.restore();
     ctx.imageSmoothingEnabled = imageSmoothingEnabled;
     viewDressing(640, 360);
+    seenW = 640;
+    seenH = 360;
     viewPieces(640, 360);
   }
 }
@@ -285,13 +295,20 @@ function paintGame(ctx, bundle, state, alpha, z) {
   const cam = z > 1 ? wideCorner(near, player, level, z) : near;
 
   // 1. The painted scene
-  renderBiomeBackground(ctx, bundle, level, cam, elapsed, vw, vh, {
-    lift: level.lift ?? Math.max(0, level.height - vh),
+  // Backing away over flat land, the far hills stay the size they were: far hills do.
+  const whole = z > 1 && looksUp(level);
+  if (whole) {
+    ctx.save();
+    ctx.scale(z, z);
+  }
+  renderBiomeBackground(ctx, bundle, level, whole ? { x: cam.x, y: camera.y } : cam, elapsed, whole ? 640 : vw, whole ? 360 : vh, {
+    lift: level.lift ?? Math.max(0, level.height - (whole ? 360 : vh)),
     highContrast: settings.highContrast,
     reducedMotion: settings.reducedMotion,
     lowQuality,
     revealed: Boolean(state.revealed),
   });
+  if (whole) ctx.restore();
 
   const art = bundle.images;
   const scene = sceneIdFor(level, Boolean(state.revealed));
@@ -303,6 +320,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
   const tile = (kind, x, y, size) => drawTile(ctx, bundle, { heart: TILE.HEART, zoomies: TILE.ZOOMIES, shield: TILE.SHIELD }[kind] ?? TILE.HEART, x, y, size, size);
   // 2. The room itself: what is behind, then what stands on the floor
+  drawSightings(ctx, bundle, level, cam, elapsed, vw, Boolean(settings.reducedMotion));
   drawMarks(ctx, art, state, cam, elapsed, "back");
   drawProps(ctx, art, state, cam, elapsed, false);
   const target = owlTarget(state);
@@ -330,6 +348,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.fillRect(sx + 3, sy + 3, 10, 1);
     ctx.fillRect(sx + 3, sy + 6, 8, 1);
   }
+
+  drawMemos(ctx, level, cam, elapsed, Boolean(settings.reducedMotion));
 
   // 6. Checkpoints & Torii Goal Shrine
   for (const cp of level.checkpoints || []) {
@@ -488,6 +508,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     }
   }
 
+  drawCrystals(ctx, state, cam, elapsed);
   renderSparkOwlProjectiles(ctx, bundle, bossProjectiles, bossLances, cam.x, cam.y);
   renderSparkOverlayHudProps(ctx, bundle, state, cam.x, cam.y);
 

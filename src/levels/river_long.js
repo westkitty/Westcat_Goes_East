@@ -179,6 +179,11 @@ export const RIVER_SECTIONS = [
       r.gap(96, 640, 0, "still");
       const stones = [168, 300, 396, 548, 660];
       stones.forEach((x) => r.ledge(x, 308, 60, { look: "sunk" }));
+      // The old log flume, up out of the way. Nobody has used it since the mill. The view is free.
+      r.ledge(24, 240, 64, { look: "boardwalk" });
+      r.ledge(112, 176, 72, { look: "boardwalk" });
+      r.ledge(200, 124, 1000, { look: "boardwalk" });
+      r.fish([420, 94], [560, 94], [700, 94], [900, 94], [1040, 94]);
       r.mark("foamgarden", 96, 310, { w: 640, stones: stones.map((x) => r.x + x + 30) });
       r.arc(200, 690, 262, 12, 7);
     }],
@@ -186,7 +191,9 @@ export const RIVER_SECTIONS = [
       r.floor(608, 288);
       r.gap(96, 512, 0, "still");
       r.bob("rider", 288, 300, 112, 92, 0.75);
-      r.log("sinker", 176, 306, 72, { sink: { delay: 0.6, speed: 30, depth: 50 } });
+      Object.assign(r.s.platforms.at(-1), { id: "eddyA" });
+      r.log("sinker", 176, 306, 72, { id: "eddyB", sink: { delay: 0.6, speed: 30, depth: 50 } });
+      r.commuter(["eddyA", "eddyB"], 2.4);
       r.mark("agenda", 500, 308);
       r.cast("timbit", 560, 262, "(He is standing on a log that is sinking. He is completely calm.)", { stand: "air" });
       r.arc(240, 460, 250, 14, 6);
@@ -203,7 +210,7 @@ export const RIVER_SECTIONS = [
       r.sign(52, "Don't stop.");
     }],
   ]),
-  section({ index: 5, key: "river5", name: "The Log Jam", role: "Find the one", scene: "river", exit: "trail", wet: true }, [
+  section({ index: 5, key: "river5", name: "The Log Jam", role: "Find the one", scene: "river", pullBacks: [{ from: 560, full: 760, hold: 1180, to: 1420, most: 1.5, up: true }], exit: "trail", wet: true }, [
     ["Log jam", 1600, (r) => {
       r.floor(0, 352);
       r.cp("cp_river_jam", 48);
@@ -216,7 +223,8 @@ export const RIVER_SECTIONS = [
       r.floor(1344, 256);
       r.arc(850, 1300, 220, 26, 8);
       r.fish([690, 186], [720, 186]);
-      r.sign(300, "One of these is holding up the rest.");
+      r.mark("surge", 352, 304, { w: 992 });
+      r.sign(300, "One of these is holding up the rest. (Or yowl at it.)");
     }],
     // Somewhere upstream, something breathes out. An empty raft goes past like a leaf.
     ["A big breath", 1088, (r) => {
@@ -230,7 +238,7 @@ export const RIVER_SECTIONS = [
       r.sign(90, "Wait for it to come back.");
     }],
   ]),
-  section({ index: 6, key: "river6", name: "Koksilah Crossing", role: "The Eggplant Otter", scene: "river", exit: "trail", wet: true,
+  section({ index: 6, key: "river6", name: "Koksilah Crossing", role: "The Eggplant Otter", scene: "river", pullBacks: [{ from: 1030, full: 1260, hold: 1560, to: 1840, most: 1.7, up: true }], exit: "trail", wet: true,
     boss: { kind: "otter", name: "Eggplant Otter", x: 720, y: 256, w: 40, h: 48, hp: 6, maxHp: 6, active: true, defeated: false, state: "idle", stateTimer: 1, pose: "idle", facing: -1, hurtTimer: 0, arenaMinX: 440, arenaMaxX: 860, sail: "sail", passX: 1816 },
     goal: { requiresBoss: true } }, [
     ["The otter", 1800, (r) => {
@@ -245,6 +253,7 @@ export const RIVER_SECTIONS = [
       r.gap(1008, 792, 1, "river");
       r.glide("sail", "sail", 1012, 300, 112, [[1684, 300]], 230, { glide: { when: "breath", wait: 0.1 } });
       r.log("rider", 1360, 306, 90, { noFooting: true });
+      r.mark("sailrun", 1008, 300, { w: 900 });
       r.arc(1180, 1640, 236, 30, 9);
       r.sign(330, "Big breath. Go over. Or bonk him, if you must.");
       r.sign(960, "Sit behind the roots. Let him blow.");

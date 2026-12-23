@@ -4,6 +4,7 @@
  * and practice/replay write isolation.
  */
 
+import { cleanBinds } from "./keybinds.js";
 import { createEmptyFairies, normalizeFairies } from "../game/fairies.js";
 import { normalizeLeft } from "../game/left_behind.js";
 import { createEmptyJournal, normalizeJournal } from "../game/journal.js";
@@ -46,6 +47,7 @@ export const DEFAULT_SAVE = {
     captionBg: true,
     skin: "classic",
     keybinds: {},
+    touchControls: "auto",
   },
   progress: {
     unlockedLevel: 1,
@@ -102,7 +104,8 @@ function mergeSettings(raw) {
   const { assistMode, ...rest } = raw && typeof raw === "object" ? raw : {};
   const s = { ...DEFAULT_SAVE.settings, ...(assistMode ? { freeFalls: true, softWind: true, longSafety: true } : {}), ...rest };
   s.gameSpeed = [1, 0.85, 0.7].includes(Number(s.gameSpeed)) ? Number(s.gameSpeed) : 1;
-  s.keybinds = s.keybinds && typeof s.keybinds === "object" ? { ...s.keybinds } : {};
+  s.keybinds = cleanBinds(s.keybinds);
+  s.touchControls = ["auto", "always", "off"].includes(s.touchControls) ? s.touchControls : "auto";
   return s;
 }
 
@@ -333,7 +336,24 @@ export function createSaveManager(storageProvider = null) {
     return { ...lastStatus };
   }
 
-  return { loadSave, writeSave, getStorageStatus };
+  /** Only when asked. The unreadable save is copied aside first, never thrown away. */
+  function resetCorrupt() {
+    const storage = getStorage();
+    if (!storage || lastStatus.reason !== "corrupt") return getStorageStatus();
+    try {
+      const raw = storage.getItem(STORAGE_KEY);
+      if (raw) storage.setItem(`${STORAGE_KEY}_unreadable`, raw);
+      storage.removeItem(STORAGE_KEY);
+      loadedRev = 0;
+      loadedUpdatedAt = 0;
+      lastStatus = { ok: true, reason: "ok", message: "" };
+    } catch {
+      lastStatus = { ok: false, reason: "corrupt", message: "Couldn't set the old save aside. It has been left alone." };
+    }
+    return getStorageStatus();
+  }
+
+  return { loadSave, writeSave, getStorageStatus, resetCorrupt };
 }
 
 const defaultManager = createSaveManager();
@@ -344,6 +364,10 @@ export function loadSave() {
 
 export function writeSave(save, options = {}) {
   return defaultManager.writeSave(save, options);
+}
+
+export function resetCorrupt() {
+  return defaultManager.resetCorrupt();
 }
 
 export function getStorageStatus() {

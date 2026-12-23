@@ -4,6 +4,8 @@
  * Blur-safe key/touch clearing, dual-rumble haptics, and edge-triggered actions.
  */
 
+import { keysFor } from "../ui/keybinds.js";
+
 export function applyRadialDeadzone(x, y, deadzone = 0.25) {
   const mag = Math.hypot(x, y);
   if (mag <= deadzone) return { x: 0, y: 0 };
@@ -170,7 +172,7 @@ export function createInputManager(options = {}) {
         // Ignore unsupported rumble actuator errors
       }
     }
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function" && navigator.userActivation?.hasBeenActive !== false) {
       try {
         navigator.vibrate(ms);
       } catch {
@@ -184,21 +186,16 @@ export function createInputManager(options = {}) {
     let moveX = 0;
     let moveY = 0;
 
-    if (keys.has("ArrowLeft") || keys.has("KeyA") || touchState.left) moveX -= 1;
-    if (keys.has("ArrowRight") || keys.has("KeyD") || touchState.right) moveX += 1;
-    if (keys.has("ArrowUp") || keys.has("KeyW") || touchState.up) moveY -= 1;
-    if (keys.has("ArrowDown") || keys.has("KeyS") || touchState.down) moveY += 1;
+    const held = (action) => keysFor(s.keybinds, action).some((code) => keys.has(code));
+    if (held("left") || touchState.left) moveX -= 1;
+    if (held("right") || touchState.right) moveX += 1;
+    if (held("up") || touchState.up) moveY -= 1;
+    if (held("down") || touchState.down) moveY += 1;
 
-    let jumpHeld =
-      keys.has("Space") ||
-      keys.has("ArrowUp") ||
-      keys.has("KeyW") ||
-      keys.has("KeyZ") ||
-      touchState.jump;
-    let yowlHeld = keys.has("KeyX") || keys.has("KeyJ") || keys.has("Enter") || touchState.yowl;
-    let dashHeld =
-      keys.has("ShiftLeft") || keys.has("ShiftRight") || keys.has("KeyK") || keys.has("KeyC") || touchState.dash;
-    let pauseHeld = keys.has("Escape") || keys.has("KeyP");
+    let jumpHeld = held("jump") || touchState.jump;
+    let yowlHeld = held("yowl") || touchState.yowl;
+    let dashHeld = held("dash") || touchState.dash;
+    let pauseHeld = keys.has("Escape") || held("pause");
     let confirmHeld = false;
     let cancelHeld = false;
     let holdHeld = false;
@@ -269,6 +266,9 @@ export function createInputManager(options = {}) {
       padConnected,
       isPlayStation: isPlayStationController(activePad),
       inputMode,
+      // In a menu the arrows are always arrows, whatever he has done to the keys for playing.
+      navX: moveX || (keys.has("ArrowRight") ? 1 : 0) - (keys.has("ArrowLeft") ? 1 : 0),
+      navY: moveY || (keys.has("ArrowDown") ? 1 : 0) - (keys.has("ArrowUp") ? 1 : 0),
     };
 
     prevJump = jumpHeld;

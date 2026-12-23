@@ -2,6 +2,7 @@
  * How the rooms that have their own rule look. Finished art where there is any,
  * plain drawn shapes where there is not. No rules here.
  */
+import { reportsTower } from "./wonder_art.js";
 import { drawCast } from "./cast.js";
 import { box, hash, poly, standArt } from "./pieces.js";
 import { breathSoon, TIDY } from "./room_rules.js";
@@ -191,6 +192,7 @@ export function drawRoomPiece(ctx, art, state, p, x, y, t) {
         box(ctx, INK, x + d - 3, y + 10, 6, 10);
       }
       return true;
+    case "reports": return reportsTower(ctx, p, x, y), true;
     case "papers":
       for (let i = 0; i < p.h / 6; i++) {
         const o = Math.round(Math.sin(i * 2.3 + p.x) * 3);

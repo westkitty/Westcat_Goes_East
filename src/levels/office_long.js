@@ -41,6 +41,9 @@ export const OFFICE_SECTIONS = [
       r.ledge(72, 136, 40, { look: "wood" });
       r.ledge(184, 88, 296, { look: "wood" });
       r.block(560, 112, 96, 192, { look: "cabinet", slick: true });
+      // The way back up for anyone who drops down behind the box: two open drawers.
+      r.ledge(496, 262, 64, { look: "drawer" });
+      r.ledge(496, 220, 64, { look: "drawer" });
       r.arc(500, 560, 130, 26, 4);
       r.fish([88, 106], [240, 58], [330, 58], [420, 58]);
     }],
@@ -48,7 +51,7 @@ export const OFFICE_SECTIONS = [
       r.gap(80, 464, 0, "spill");
       r.glide("chair1", "chair", 88, 282, 60, [[250, 282]], 120);
       r.glide("chair2", "chair", 322, 282, 60, [[478, 282]], 120);
-      r.cast("ember", 0, 0, "The floor is wet. The chairs have wheels. Do keep up.", { on: "chair2" });
+      r.cast("ember", 0, 0, "Walking out of the meeting? Fine. I'm coming. Take a chair. They have wheels.", { on: "chair2", speaker: "Ember, office calico", duration: 5.4 });
       r.arc(120, 500, 226, 26, 7);
       r.sign(30, "Hop on a chair. It goes by itself.");
     }],
@@ -87,7 +90,7 @@ export const OFFICE_SECTIONS = [
       r.loose("plate", 256, 190, 234, 278, 322, 364);
       r.prop("spark_office_cooler", 84, { h: 60 });
       r.prop("spark_office_agenda", 456, { h: 34 });
-      r.cast("dexter", 428, 296, "Nobody needs those cups knocked over. I'm only saying.", { rest: true });
+      r.cast("dexter", 428, 296, "I can't see a thing and I know you did that. I'm coming too. Somebody has to listen out.", { rest: true, speaker: "Dexter, office hound", duration: 5.4 });
       r.arc(130, 370, 208, 20, 6);
     }],
     ["One paw", 896, (r) => {
@@ -112,6 +115,8 @@ export const OFFICE_SECTIONS = [
       r.push("cup", "cup", 140, 242, 18, 14, { edge: 206, to: [232, 290], small: true }, { tidy: {} });
       r.block(312, 256, 136, 48, { look: "desk", slick: true });
       r.push("bookcase", "bookcase", 352, 184, 56, 72, { edge: 424, to: [456, 232] });
+      // An open drawer round the back, so nobody is ever shut in behind it.
+      r.ledge(408, 220, 20, { look: "drawer", partOf: "bookcase" });
       r.block(528, 176, 128, 128, { look: "cabinet", slick: true });
       r.mark("tidyhand", 0, 0);
       r.fish([480, 196], [570, 146], [610, 146]);
@@ -120,7 +125,7 @@ export const OFFICE_SECTIONS = [
   section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office_hall", height: 840, ground: 784, exit: "daylight", goalNeeds: true }, [
     ["The elevator", 1280, (r) => {
       r.floor(0, 480, 304);
-      r.floor(0, 1920, 784);
+      r.floor(0, 2880, 784);
       r.cp("cp_office_hall", 40, 304);
       r.prop("spark_office_props", 180, { h: 60, y: 304 });
       r.prop("spark_office_chair", 330, { h: 58, y: 304 });
@@ -147,13 +152,26 @@ export const OFFICE_SECTIONS = [
       r.block(920, 688, 112, 96, { look: "cabinet", slick: true });
       r.fish([780, 700], [860, 700], [970, 650]);
     }],
+    // Sit down. Everything the accounts department has ever written is in the way.
+    ["The quarterly reports", 960, (r) => {
+      r.cp("cp_office_reports", 16);
+      r.mark("avalanche", 0, 784, { w: 960, by: "chair4" });
+      r.glide("chair4", "chair", 76, 762, 60, [[800, 762]], 240, { glide: { wait: 0.35, gather: 260 } });
+      [[250, 108], [376, 120], [490, 132], [596, 144], [694, 156]].forEach(([x, h], i) => {
+        r.brittle("reports", "chair4", x, 784 - h, 44, h);
+        r.loose(["mug", "laptop", "mug", "plate", "mug"][i], 784 - h, x + 16);
+        r.s.loose.at(-1).chain = "chair4";
+      });
+      r.s.catapult = { by: "chair4", vx: 310, vy: -470, to: r.x + 1130 };
+      r.arc(850, 1090, 700, 60, 9);
+      r.sign(60, "Hold on.");
+    }],
     ["The door", 640, (r) => {
-      r.glide("chair3", "chair", 0, 762, 60, [[150, 762]], 130);
       r.loose("paper", 784, 230, 300, 370);
-      r.cast("timbit", 560, 780, "(Only Smudge can see him. He's pointing at the sunshine.)");
+      r.cast("timbit", 560, 780, "(Nobody else can see him. He points at the sunshine. East.)", { speaker: "Timbit, Smudge's imaginary friend", duration: 5.4 });
       r.push("doorstop", "stop", 430, 772, 16, 12, { edge: 470, to: [474, 772] });
       r.arc(220, 420, 730, 20, 5);
     }],
   ]),
 ];
-OFFICE_SECTIONS[2].goal = { x: 1280 + 540, y: 724, w: 32, h: 60, look: "daylight", needs: "doorstop" };
+OFFICE_SECTIONS[2].goal = { x: 2240 + 540, y: 724, w: 32, h: 60, look: "daylight", needs: "doorstop" };

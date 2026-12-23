@@ -76,7 +76,10 @@ export function updateCamera(camera, target, dt) {
  * Places where the camera backs away: { from, full, hold, to, most, below }. It widens
  * between `from` and `full`, stays, and comes back between `hold` and `to`.
  */
+export const SWELL = 4.4;
 export function wantedView(level, player) {
+  // The Resonator: one slow breath out and back in.
+  if (level.swellT < SWELL) return 1 + 0.55 * Math.sin((level.swellT / SWELL) * Math.PI);
   for (const v of level.pullBacks || []) {
     if (player.x < v.from || player.x > v.to || (v.above && player.y > v.above)) continue;
     const u = Math.min(1, (player.x - v.from) / (v.full - v.from), (v.to - player.x) / Math.max(1, v.to - v.hold));
@@ -86,11 +89,15 @@ export function wantedView(level, player) {
   return 1;
 }
 
+export const looksUp = (level) => level.swellT < SWELL + 2 || Boolean(level.pullBacks?.some((v) => v.up));
+
 /** The wide picture's corner: he stays where he was on screen, unless that shows past the edge of the world. */
 export function wideCorner(cam, player, level, z, viewW = 640, viewH = 360) {
   const px = player.x + player.w / 2;
   const py = player.y + player.h;
   const x = clamp(px - (px - cam.x) * z, 0, Math.max(0, level.width - viewW * z));
+  // On flat land there is nothing to see under the ground: all of it goes to the sky.
+  if (looksUp(level)) return { x: Math.round(x), y: Math.round(cam.y + viewH * (1 - z)) };
   const deep = level.pullBacks?.some((v) => v.deep);
   const top = py - (py - cam.y) * (deep ? 1 + (z - 1) * 0.45 : z);
   return { x: Math.round(x), y: Math.round(deep ? top : clamp(top, 0, Math.max(0, level.height - viewH * z))) };

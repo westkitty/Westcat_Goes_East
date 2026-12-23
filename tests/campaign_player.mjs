@@ -10,7 +10,7 @@ import { atGoal, isGoalOpen } from "../src/game/goal.js";
 import { assistWind, createWorld, hazardHits, stepWorldAfter, stepWorldBefore } from "../src/game/world.js";
 
 const DT = 1 / 60;
-const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazards", "enemies", "softFalls", "windZones", "shelterBelowY", "shelters", "updrafts", "owlZones", "owlRest", "pickups", "rain", "aimFeathers"];
+const KEEP = ["width", "height", "spawn", "goal", "platforms", "ladders", "hazards", "enemies", "softFalls", "windZones", "shelterBelowY", "shelters", "updrafts", "owlZones", "owlRest", "pickups", "rain", "aimFeathers", "catapult", "crystals", "ground"];
 
 export function start(section, abilities = {}, from = null, assist = false) {
   const level = {};
@@ -20,7 +20,7 @@ export function start(section, abilities = {}, from = null, assist = false) {
   sim.player = createPlayer(from || section.spawn, abilities);
   sim.world = createWorld(sim.level);
   Object.assign(sim, { elapsed: 0, misses: 0, hits: 0, assist, done: false, dead: false });
-  if (from) sim.world.footing = { ...from };
+  if (from) sim.world.footing = { ...from, home: { ...from } };
   return sim;
 }
 
@@ -72,7 +72,7 @@ export function step(sim, input) {
 const none = { moveX: 0, moveY: 0, crouch: false, jumpPressed: false, jumpHeld: false, jumpReleased: false, dashPressed: false };
 
 /** A move is a direction plus what to do with Jump and Dash; it ends on the ground. */
-function perform(sim, move, trace) {
+export function perform(sim, move, trace) {
   const p = sim.player;
   const n = move.frames || 14;
   let second = false;
@@ -135,20 +135,22 @@ function distance(sim, route) {
 }
 
 /** Returns { done, seconds, misses, hits, best } for a section. */
-export function solve(section, { abilities = {}, from = null, budget = 14000, wantPath = false, assist = false, late = 0, change = null } = {}) {
+export function solve(section, { abilities = {}, from = null, budget = 14000, wantPath = false, assist = false, late = 0, change = null, sim = null } = {}) {
   // `late`: he stands there that many frames before every move. `change`: things already done to the level.
   const goal = [section.goal.x + 16, section.goal.y + 58];
   const route = [...(section.route || []), goal];
-  const first = start(section, abilities, from, assist);
+  const first = sim ? structuredClone(sim) : start(section, abilities, from, assist);
   change?.(first.level);
   // From a lantern halfway along, start with the nearest waypoint, not the first.
   first.leg = 0;
+  if (sim) from = { x: sim.player.x, y: sim.player.y };
   if (from) for (let i = 1; i < route.length; i++) {
     const far = (w) => Math.abs(w[0] - from.x - 14) + Math.abs(w[1] - from.y - 30) * 1.4;
     if (far(route[i]) < far(route[first.leg])) first.leg = i;
     if (i === route.length - 1 && far(route[first.leg]) > 700) first.leg = i;
   }
   for (let i = 0; i < 20; i++) step(first, none);
+  if (first.done) return { done: true, seconds: first.elapsed, misses: first.misses, hits: first.hits, tries: 0, sim: first, path: null };
   first.cost = distance(first, route);
   const open = [{ sim: first, score: first.cost, path: null }];
   const seen = new Set([key(first)]);

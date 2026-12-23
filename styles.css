@@ -1115,3 +1115,163 @@ h2 {
   color: var(--gold);
   font-size: 0.85rem;
 }
+
+/* ---------- Second pass: smaller, quieter, and nothing cut off ---------- */
+.hud {
+  transition: opacity 0.35s;
+}
+.hud.is-quiet {
+  opacity: 0.42;
+}
+.hud-hearts,
+.hud-pill,
+.hud-buff {
+  background: rgba(11, 16, 32, 0.66);
+}
+
+#screen-levels .modal-card {
+  max-height: min(88vh, 96%);
+  padding: 8px 12px;
+}
+#screen-levels .modal-head {
+  margin-bottom: 8px;
+}
+#screen-levels .card-tile {
+  padding: 9px 10px;
+}
+
+.journey-so-far {
+  margin: 0 0 12px;
+  color: var(--gold);
+}
+.journey-so-far:empty {
+  display: none;
+}
+
+.keys-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+}
+.key-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: rgba(30, 41, 59, 0.72);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.key-row kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: pre-wrap;
+  text-align: right;
+}
+.key-row:focus-visible {
+  outline: 3px solid #fef08a;
+  outline-offset: 2px;
+}
+.key-row.is-listening {
+  border-color: var(--gold);
+  background: rgba(245, 197, 66, 0.16);
+}
+
+@media (max-width: 520px) {
+  .title-hints {
+    border-radius: 6px;
+    font-size: 0.66rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+@media (min-width: 900px) {
+  #screen-levels .modal-card {
+    max-width: 980px;
+  }
+  #screen-levels .level-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* A phone held upright: hearts above the picture, words and buttons below it, nothing on top of him. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .hud {
+    top: auto;
+    bottom: calc(100% + 8px);
+    transition: none;
+  }
+  .hud.is-quiet {
+    opacity: 1;
+  }
+  .hud-group {
+    flex-wrap: nowrap;
+  }
+  #hud-level {
+    display: none;
+  }
+  .companion-cue {
+    top: calc(100% + 10px);
+    bottom: auto;
+    width: 94%;
+    max-width: none;
+    background: rgba(11, 16, 32, 0.9);
+    font-size: 0.86rem;
+  }
+  .touch-controls {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(26px, env(safe-area-inset-bottom));
+  }
+  .tc-btn {
+    width: 62px;
+    height: 62px;
+    opacity: 1;
+    background: rgba(30, 41, 59, 0.9);
+  }
+  .touch-cluster:last-child {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: end;
+    align-items: end;
+  }
+  #tc-jump {
+    grid-column: 2;
+    width: 78px;
+    height: 78px;
+  }
+  .overlay-screen:not(.v6-title):not(.cutaway-screen) {
+    position: fixed;
+    padding: 10px;
+  }
+  .stage-frame:has(.overlay-screen:not(.v6-title):not(.cutaway-screen):not(.hidden)) .hud {
+    visibility: hidden;
+  }
+  .modal-card {
+    max-height: 94%;
+  }
+  .options-list {
+    gap: 8px;
+  }
+}
+
+.hud-pill {
+  white-space: nowrap;
+}
+
+/* Sideways phone: what people say goes between the thumbs. */
+@media (orientation: landscape) {
+  .stage-frame:has(.touch-controls:not(.hidden)) .companion-cue {
+    width: 36%;
+  }
+}

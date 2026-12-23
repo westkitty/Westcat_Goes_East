@@ -8,7 +8,7 @@
  */
 
 import { drawCast } from "./cast.js";
-import { isSteady } from "./soft_fall.js";
+import { isSteady, safeFooting } from "./soft_fall.js";
 
 export const FAIRY_IDS = [
   "fairy_business_business",
@@ -120,7 +120,9 @@ export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = nu
   save.progress.fairies = fairies;
   if (fairies.banked <= 0) return false;
 
-  const dest = isValidSafeAnchor(state.lastSafePos, state.level)
+  const dest = state.world?.footing
+    ? safeFooting(state.world.footing, state.level, state.world.footing.landed === false)
+    : isValidSafeAnchor(state.lastSafePos, state.level)
     ? { ...state.lastSafePos }
     : isValidSafeAnchor(state.respawn, state.level)
     ? { ...state.respawn }
@@ -194,6 +196,7 @@ export function stepRescueAnimation(state, dt) {
     state.player.y = anim.toY;
     state.player.invulnTimer = 2.0;
     anim.active = false;
+    if (state.world?.footing) state.world.footing.landed = false;
   }
   return true;
 }

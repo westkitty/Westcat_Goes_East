@@ -17,6 +17,7 @@ export const TRESTLE_SECTIONS = [
       r.fish([300, 162], [420, 162], [540, 162], [660, 162], [780, 162], [900, 162], [1020, 162]);
       r.flag(640);
       r.mark("giants", 0, 0, { w: 1280 });
+      r.mark("bridgecrew", 0, D, { w: 1280 });
     }],
     ["The whole bridge", 960, (r) => {
       deck(r, 0, 960);
@@ -264,6 +265,9 @@ export const TRESTLE_SECTIONS = [
       r.mark("paper", 0, 0, { w: 2240 });
       r.wind(120, 2240, 95);
       r.s.enemies.push(...[620, 1040, 1300].map((x) => ({ kind: "bat", x: r.x + x, y: 140, baseY: 140, w: 28, h: 24, vx: -80, minX: r.x + x - 130, maxX: r.x + x + 130, blown: true, paper: true })));
+      // Under every gap, a draught full of memos. It isn't a net, but it does for one.
+      [[388, 152], [804, 168], [1236, 184]].forEach(([x, w]) => r.updraft(x, 110, w, 150, 200));
+      r.mark("memosurf", 0, 0, { w: 2240 });
       r.updraft(1650, 40, 300, 240, 300);
       hatch(r, 260, 640, 1100, 1500, 2080);
       r.arc(384, 544, 140, 34, 6);
@@ -286,6 +290,7 @@ export const TRESTLE_SECTIONS = [
       r.block(760, 272, 32, 32, { id: "owlpost", look: "stump", slick: true });
       r.cast("owl_npc", 0, 0, "\"Where, precisely, are you going?\" (Smudge watches a leaf.)", { on: "owlpost" });
       r.mark("leaf", 660, 180);
+      r.mark("swell", 0, 0, { w: 1120 });
       r.sign(260, "Something old. You could touch it. (Yowl)");
     }],
   ]),

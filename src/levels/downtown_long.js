@@ -237,7 +237,7 @@ export const DOWNTOWN_SECTIONS = [
       r.mark("footprints", 1080, 302, { n: 6 });
     }],
   ]),
-  section({ index: 5, key: "duncan5", name: "Rooftops", role: "All of it, fast", scene: "downtown", height: 480, headroom: 200, exit: "street" }, [
+  section({ index: 5, key: "duncan5", name: "Rooftops", role: "All of it, fast", scene: "downtown", pullBacks: [{ from: 3310, full: 3520, hold: 4260, to: 4560, most: 1.6 }], height: 480, headroom: 200, exit: "street" }, [
     // It rained all night into this one. The first bounce only empties it.
     ["Full of rain", 704, (r) => {
       r.floor(0, 704);
@@ -295,6 +295,20 @@ export const DOWNTOWN_SECTIONS = [
       r.arc(1010, 1150, 200, 16, 5);
       r.bench(64);
       r.mark("rain", 0, 0);
+    }],
+    // Six of them, all full, and the Number 7 underneath with four people running beside it.
+    ["Every awning on the street", 1408, (r) => {
+      r.floor(0, 1408);
+      r.cp("cp_duncan_awnings", 24);
+      r.mark("symphony", 0, 424, { w: 1408 });
+      r.bench(88);
+      for (const x of [250, 624, 996]) r.mark("pigeons", x, 424, { brave: 40 });
+      for (let i = 0; i < 6; i++) {
+        const x = 144 + i * 186;
+        r.awning(x, 328, 2, 116);
+        Object.assign(r.s.platforms.at(-1), { look: "wetawning", spring: 520, holds: { wet: 520, dry: 560 } });
+        r.arc(x + 88, x + 158, 190, 14, 4);
+      }
     }],
   ]),
   section({ index: 6, key: "duncan6", name: "A Quiet Alley", role: "Get smudged", scene: "downtown", exit: "street" }, [

@@ -47,11 +47,24 @@
         </div>
       </section>
 
+      <!-- A save that can't be read -->
+      <section id="screen-corrupt" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Saved journey can't be read">
+        <div class="modal-card compact">
+          <h2>This saved journey can't be read</h2>
+          <p class="results-summary">You can play without saving, or set the old one aside and start a fresh one. The old one is kept either way.</p>
+          <div class="menu-actions">
+            <button id="btn-corrupt-leave" type="button" class="btn btn-primary">Play without saving</button>
+            <button id="btn-corrupt-reset" type="button" class="btn btn-secondary">Start a fresh save</button>
+          </div>
+        </div>
+      </section>
+
       <!-- New Game Confirmation (Cancel focused by default) -->
       <section id="screen-confirm-new" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Confirm new game">
         <div class="modal-card compact">
           <h2>Start again from the beginning?</h2>
           <p class="results-summary">This replaces the journey you are on now.</p>
+          <p id="confirm-journey" class="journey-so-far"></p>
           <div class="menu-actions">
             <button id="btn-cancel-new" type="button" class="btn btn-primary">Keep my journey</button>
             <button id="btn-confirm-new" type="button" class="btn btn-secondary">Start again</button>
@@ -151,6 +164,18 @@
               <span>Always run</span>
               <input id="opt-autorun" type="checkbox">
             </label>
+            <label class="opt-row">
+              <span>Buttons on the screen</span>
+              <select id="opt-touch">
+                <option value="auto" selected>When I touch it</option>
+                <option value="always">Always</option>
+                <option value="off">Never</option>
+              </select>
+            </label>
+            <div class="opt-row">
+              <span>Keyboard</span>
+              <button id="btn-keys" type="button" class="btn btn-secondary">Choose keys</button>
+            </div>
             <p class="opt-group">Play it your way. Nothing below is held against you.</p>
             <label class="opt-row">
               <span>Falls are free</span>
@@ -196,6 +221,21 @@
         </div>
       </section>
 
+      <!-- Keys -->
+      <section id="screen-keys" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Choose keys">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2>Keys</h2>
+            <button id="btn-keys-back" type="button" class="btn btn-ghost">Back</button>
+          </div>
+          <p id="keys-note" class="results-summary" role="status" aria-live="polite">Pick one, then press the key you want.</p>
+          <div id="keys-list" class="keys-list"></div>
+          <div class="menu-actions" style="margin-top:12px;">
+            <button id="btn-keys-reset" type="button" class="btn btn-secondary">Put them all back</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Tutorial Overlay -->
       <section id="screen-tutorial" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="How to play">
         <div class="modal-card">
@@ -227,25 +267,12 @@
               <p><strong>West Cat Goes East</strong></p>
               <p>Created by Andrew Dolby — Stinky Weasel Productions</p>
               <p>Round II Soundtrack by Andrew Dolby</p>
+              <p id="credits-knocked" class="hidden"></p>
               <p id="credits-epilogue-note" class="hidden">Cowichan Bay is yours now. Come back whenever you like.</p>
             </div>
           </div>
           <div class="menu-actions" style="margin-top:12px;">
             <button id="btn-credits-waterfront" type="button" class="btn btn-primary hidden">Return to Cowichan Bay</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Legacy Intro Overlay (kept for compatibility) -->
-      <section id="screen-intro" class="intro-overlay hidden" aria-label="Business Business opening">
-        <div class="intro-bar">
-          <div class="intro-copy">
-            <span id="intro-scene-tag" class="intro-tag">BUSINESS BUSINESS</span>
-            <p id="intro-caption" class="intro-caption"></p>
-          </div>
-          <div class="intro-actions">
-            <button id="btn-intro-hold" type="button" class="btn btn-secondary">Hold</button>
-            <button id="btn-intro-skip" type="button" class="btn btn-primary">Skip</button>
           </div>
         </div>
       </section>

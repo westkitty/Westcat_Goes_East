@@ -100,7 +100,7 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
 const TAILED = new Set(["run", "walk", "dash", "jump", "fall", "push", "wall_jump"]);
 
 const IDLE_TURNS = [
-  [2.2, "idle"], [3.6, "idle_groom"], [5.2, "sit"],
+  [2.2, "idle"], [3.6, "idle_groom"], [5.2, "sit"], [6, "sit"], [7, "idle_stretch"],
 ];
 
 /** Picks what Smudge's body should be doing. `mood` is the little memory kept in feel. */

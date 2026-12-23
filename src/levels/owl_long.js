@@ -6,13 +6,13 @@ const DEEP = 720; // Tzouhalem starts two screens further down the hill
 const owl = (round, extra = {}) => ({ kind: "owl", round, name: "Crystalline Owl", x: -80, y: 40, w: 56, h: 56, hp: 3, maxHp: 3, phase: round, active: true, defeated: false, state: "hover", stateTimer: 1, pose: "idle", facing: 1, hurtTimer: 0, baseY: 100, arenaMinX: 0, arenaMaxX: 9999, cycle: 0, ...extra });
 
 export const OWL_SECTIONS = [
-  section({ index: 1, key: "owl1", name: "Mount Tzouhalem", role: "Make it miss", scene: "tzouhalem", bgOverride: "bg_tzouhalem", finaleRound: 1, exit: "ridge", boss: owl(1), height: 360 + DEEP, ground: 304, goal: { requiresBoss: true }, spawn: { x: 48, y: 274 + DEEP }, views: [{ x: 1280, w: 5000, maxY: 0 }],
+  section({ index: 1, key: "owl1", name: "Mount Tzouhalem", role: "Make it miss", scene: "tzouhalem", bgOverride: "bg_tzouhalem", finaleRound: 1, exit: "ridge", pullBacks: [{ from: 5080, full: 5260, hold: 5780, to: 5960, most: 1.6, up: true }], boss: owl(1), height: 360 + DEEP, ground: 304, goal: { requiresBoss: true }, spawn: { x: 48, y: 274 + DEEP }, views: [{ x: 1280, w: 5000, maxY: 0 }],
     route: [[560, 1024], [760, 970], [1000, 910], [1150, 850], [980, 790], [800, 730], [980, 670], [1150, 610], [980, 550], [800, 490], [980, 430], [1120, 370], [1240, 300], [3300, 304], [4800, 304], [4860, 88]] }, [
     ["Ridge trail", 640, (r) => {
       const y = 304 + DEEP;
       r.floor(0, 1280, y);
       r.cp("cp_finale_tzouhalem", 48, y);
-      r.cast("dexter", 136, y - 8, "\"We'll hold the lookout. You go and be looked at.\"");
+      r.cast("dexter", 136, y - 8, "\"We'll wait right here at the lookout. You go and be looked at.\"");
       r.cast("ember", 208, y - 8, "\"Don't get carried away. Literally.\"");
       r.mark("bigprint", 380, y);
       r.mark("pinecone", 520, y);
@@ -29,6 +29,7 @@ export const OWL_SECTIONS = [
       [[120, 970], [330, 790], [150, 490]].forEach(([x, py]) => r.prop("perch", x, { h: 50, draw: "perch", y: py }));
       r.cp("cp_finale_climb", 480, 610);
       r.mark("view", 200, 430);
+      r.mark("owlshadow", -640, 0, { w: 1500 });
     }],
     ["Stand here", 640, (r) => {
       r.floor(0, 5000);
@@ -89,7 +90,7 @@ export const OWL_SECTIONS = [
       r.pickup("heart", 60, 274);
     }],
   ]),
-  section({ index: 2, key: "owl2", name: "Mount Prevost", role: "Everything at once", scene: "prevost", bgOverride: "bg_prevost", finaleRound: 2, sectionClearEventId: "ev_prevost_gust", exit: "storm", boss: owl(2, { passX: 6416 }), goal: { requiresBoss: true } }, [
+  section({ index: 2, key: "owl2", name: "Mount Prevost", role: "Everything at once", scene: "prevost", bgOverride: "bg_prevost", finaleRound: 2, sectionClearEventId: "ev_prevost_gust", exit: "storm", boss: owl(2, { passX: 7056 }), goal: { requiresBoss: true } }, [
     ["Loose rock", 800, (r) => {
       r.floor(0, 960);
       r.cp("cp_finale_prevost", 48);
@@ -168,6 +169,15 @@ export const OWL_SECTIONS = [
       });
       r.mark("dark", 0, 0, { w: 880 });
     }],
+    // It has started throwing them at his face. They're light. He's loud.
+    ["Give it back", 640, (r) => {
+      r.floor(0, 640);
+      r.cp("cp_finale_crystals", 24);
+      r.s.crystals = { from: r.x + 60, to: r.x + 560 };
+      r.sign(70, "Jump it. Or yowl, and give it back. (X)");
+      r.pickup("heart", 580, 274);
+      r.fish([260, 270], [300, 270], [340, 270]);
+    }],
     ["Wingbeats", 780, (r) => {
       r.floor(0, 780);
       r.wind(20, 640, -80, { cycle: { blow: 1.5, calm: 1.7 }, oneWay: true, shove: 200, wings: true });
@@ -184,6 +194,7 @@ export const OWL_SECTIONS = [
       r.floor(0, 3200);
       r.cp("cp_finale_estuary", 64);
       r.mark("birds", 520, 304);
+      r.mark("tidelight", 0, 304, { w: 3200 });
       r.prop("spark_es_driftwood", 380, { draw: "driftwood", h: 26 });
     }],
     ["One last try", 800, (r) => {

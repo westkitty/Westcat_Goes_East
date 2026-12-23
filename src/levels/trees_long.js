@@ -275,3 +275,5 @@ export const TREES_SECTIONS = [
     }],
   ]),
 ];
+// Every limb he brings down lets some light in.
+for (const s of TREES_SECTIONS) s.marks.push({ kind: "sunshafts", x: 0, y: 0, w: s.width });
