@@ -90,7 +90,7 @@ export const OFFICE_SECTIONS = [
       r.loose("plate", 256, 190, 234, 278, 322, 364);
       r.prop("spark_office_cooler", 84, { h: 60 });
       r.prop("spark_office_agenda", 456, { h: 34 });
-      r.cast("dexter", 428, 296, "I can't see a thing and I know you did that. I'm coming too. Somebody has to listen out.", { rest: true, speaker: "Dexter, office hound", duration: 5.4 });
+      r.cast("dexter", 428, 296, "I know that was you. I'm coming too. Somebody has to be responsible.", { rest: true, speaker: "Dexter, office hound", duration: 5.4 });
       r.arc(130, 370, 208, 20, 6);
     }],
     ["One paw", 896, (r) => {

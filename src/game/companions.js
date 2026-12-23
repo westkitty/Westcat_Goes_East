@@ -1,6 +1,6 @@
 /**
  * Consequential Companion System (Smudge remains the sole controllable character).
- * - Dexter: Tricolor floppy-eared blind hound; terse, always right, unimpressed;
+ * - Dexter: Tricolor floppy-eared hound; terse, always right, unimpressed;
  *   provides visual/text equivalents for audio/timing cues and tactical sightlines.
  * - Ember: Calico; cutting, demanding, challenges weak plans and highlights
  *   tougher-but-fair alternate high routes; unsettled by fleeting Timbit glimpses.
@@ -15,7 +15,7 @@ import { FLOAT, footY, standX, surfaceUnder } from "./placement.js";
 export const COMPANION_PROFILES = {
   dexter: {
     name: "Dexter",
-    role: "Blind tricolor hound — terse, always right",
+    role: "Tricolor hound — terse, always right",
     color: "#f2d29b",
   },
   ember: {
