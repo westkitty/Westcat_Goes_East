@@ -93,7 +93,7 @@ function drawSignal(ctx, level, state, p, x, base, art) {
   if (!lane) return;
   const { active, soon } = hazardPhase(lane, state.elapsed);
   const y = base - p.h + 9;
-  if (active || (soon && Math.floor(state.elapsed * 8) % 2)) {
+  if (active || (soon && Math.floor(state.elapsed * 5) % 2)) {
     box(ctx, "#ff5a48", x - 6, y + 2, 12, 11);
     box(ctx, "#ffd1c8", x - 4, y + 4, 8, 3);
   } else if (!soon) {
@@ -135,7 +135,7 @@ export function drawHazards(ctx, art, state, cam, t) {
       for (let i = 0; i < 5; i++) box(ctx, "#f4f1e6", x + 6 + i * 25, base + 1, 15, 9);
       if (soon) {
         // Headlights up the street before anything arrives.
-        ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 22);
+        ctx.globalAlpha = 0.5 + 0.4 * Math.sin(t * 14);
         for (const d of [0.27, 0.73]) for (const e of [-9, 5]) box(ctx, "#fff2a8", x + h.w * d + e, base - 26, 5, 5);
         ctx.globalAlpha = 1;
       }

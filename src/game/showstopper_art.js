@@ -2,6 +2,7 @@
  * The ten showstoppers, drawn. Each reads its rules from `level.shows` and never changes them.
  * Nothing flashes. With Less motion, the same things happen with fewer pieces.
  */
+import { named } from "./lettering.js";
 import { rockArt } from "./rock.js";
 import { drawBark } from "./bark.js";
 import { box, hash, poly } from "./pieces.js";
@@ -143,7 +144,7 @@ function cabooseFront(ctx, m, x, y, t, state) {
     box(ctx, ["#2f6f73", "#a3423c", "#3d5a8c", "#7b4b8c", "#8a5a34", "#c4553d"][i % 6], -23, 42, 46, b.h);
     box(ctx, "rgba(255, 255, 255, 0.25)", -23, 42, 46, 3);
     ctx.fillStyle = "#fff3cf";
-    ctx.font = "900 13px ui-monospace, Menlo, monospace";
+    ctx.font = named(12);
     ctx.textAlign = "center";
     ctx.fillText(NAMES[i % 6], 0, 42 + b.h / 2 + 5);
     ctx.restore();

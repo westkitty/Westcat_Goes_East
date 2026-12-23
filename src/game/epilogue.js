@@ -8,6 +8,7 @@
  *   silence -> "Dude, what the fuck?" -> hard cut to Credits.
  */
 
+import { spoken } from "./lettering.js";
 import { drawCast } from "./cast.js";
 import { contactShadow } from "./companions.js";
 import { FLOAT } from "./placement.js";
@@ -183,7 +184,7 @@ export function renderStinger(ctx, stinger, bundle, vw = 640, vh = 360, place = 
     ctx.strokeStyle = "#fde047";
     ctx.strokeRect(140.5, 150.5, 359, 39);
     ctx.fillStyle = "#fde047";
-    ctx.font = "bold 12px monospace";
+    ctx.font = spoken(12);
     ctx.textAlign = "center";
     ctx.fillText(`Dexter & Ember: "${STRANDED_FINAL_LINE}"`, vw * 0.5, 175);
   }

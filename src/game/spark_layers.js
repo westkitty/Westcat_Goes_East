@@ -6,7 +6,7 @@
 
 import { inked } from "./ink.js";
 import { drawCast, hasCast } from "./cast.js";
-import { boredom, drawMuralOutside, drawOutNote, drawSouvenirs, drawTitleSky, HOME, PANES } from "./title_life.js";
+import { boredom, COVER_FOR, drawCover, drawMuralOutside, drawOutNote, drawSouvenirs, drawTitleSky, drawTitleWindow, HOME, PANES } from "./title_life.js";
 
 function drawImg(ctx, img, dx, dy, dw, dh, alpha = 1) {
   if (!img) return false;
@@ -37,11 +37,15 @@ export function renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, h
   const t = reducedMotion ? 0 : titleState?.t || 0;
   const go = titleState?.transitioning ? Math.min(1, titleState.transitionT / titleState.transitionDuration) : 0;
 
+  const wordmark = highContrast || reducedMotion ? imgs.spark_wordmark_alt : imgs.spark_wordmark_primary;
+  const cover = titleState?.cover;
+  if (cover !== undefined && cover < COVER_FOR - 0.5 && drawCover(ctx, wordmark, cover, reducedMotion, vw, vh)) return true;
+
   // The boardroom, waiting.
   drawImg(ctx, imgs.spark_title_bg, 0, 0, vw, vh);
 
   const far = titleState?.far || 1;
-  if (!highContrast) drawTitleSky(ctx, far);
+  if (!highContrast && !drawTitleWindow(ctx, titleState?.place, far, t, reducedMotion)) drawTitleSky(ctx, far);
   if (titleState?.have?.mural) drawMuralOutside(ctx, titleState.have.gold);
 
   // Something pink drifts past the window now and then. Nobody at the table would notice.
@@ -84,7 +88,6 @@ export function renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, h
   if (!highContrast) drawSouvenirs(ctx, titleState?.have, t);
 
   // The name arrives once, with a bump, and points the way he is going.
-  const wordmark = highContrast || reducedMotion ? imgs.spark_wordmark_alt : imgs.spark_wordmark_primary;
   if (wordmark && go < 1) {
     const u = reducedMotion ? 1 : Math.min(1, (titleState?.t || 0) / 0.55);
     const over = 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2;
@@ -113,6 +116,14 @@ export function renderSparkTitleLayers(ctx, bundle, titleState, reducedMotion, h
   }
   drawCast(ctx, "smudge", act.clip, act.t, sx, sy, { scaleX: 3, scaleY: 3, flip: batting || Boolean(bit?.act?.flip) });
   if (strolling) glass(); // he goes round the back of it. This time.
+
+  // The box opens on to the boardroom.
+  if (cover !== undefined && cover < COVER_FOR) {
+    ctx.save();
+    ctx.globalAlpha = (COVER_FOR - cover) / 0.5;
+    drawCover(ctx, wordmark, cover, reducedMotion, vw, vh);
+    ctx.restore();
+  }
 
   return true;
 }
@@ -169,20 +180,6 @@ export function renderSparkCreditsBackdrop(ctx, bundle, reducedMotion = false, v
   drawImg(ctx, m, 0, 0, vw, vh, 0.92);
   drawImg(ctx, f, 0, 0, vw, vh, 0.96);
 }
-
-export const SPARK_EXTRA_PREVIEW_IDS = [
-  "spark_h2_smudge_pose1",
-  "spark_h2_smudge_pose2",
-  "spark_h2_smudge_pose3",
-  "spark_h2_smudge_sheet",
-  "spark_ui_icons",
-  "spark_ability_icons",
-  "spark_nine_hp_ui",
-  "spark_timbit_pink_icon",
-  "spark_hud_icons",
-  "spark_smudge_hud_icon",
-  "spark_timbit_portrait",
-];
 
 export const SPARK_SEARCH_SHORT_STILLS = [
   "spark_biz_081",

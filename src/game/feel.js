@@ -3,6 +3,7 @@
  * to the counter, grass that bows, naps, title cards and the round "iris" curtain.
  * Shared by the campaign and the test rooms. Draws nothing the rules depend on.
  */
+import { named, spoken } from "./lettering.js";
 import { newMood, stepMood } from "./cast.js";
 import { drawCurtain } from "./curtains.js";
 import { headFor } from "./gaze.js";
@@ -270,14 +271,14 @@ function drawCard(ctx, card, vh, reducedMotion) {
     ctx.fillStyle = color;
     ctx.fillText(value, tx, ty);
   };
-  text("900 28px ui-monospace, Menlo, Consolas, monospace", card.title, x, y, "#fff3cf");
+  text(named(36), card.title, x, y, "#fff3cf");
   ctx.fillStyle = "#1a1730";
   ctx.fillRect(x - 2, y + 10, Math.round(182 * inT) + 4, 7);
   ctx.fillStyle = "#ffd447";
   ctx.fillRect(x, y + 12, Math.round(182 * inT), 3);
-  text("bold 13px ui-monospace, Menlo, Consolas, monospace", card.place, x, y + 34, "#fff3cf");
-  if (card.why) text("bold 13px ui-monospace, Menlo, Consolas, monospace", card.why, x, y + 58, "#bff4ea");
-  if (card.note) text("bold 11px ui-monospace, Menlo, Consolas, monospace", card.note, x, y + (card.why ? 78 : 54), "#ffd447");
+  text(named(12), card.place, x, y + 34, "#fff3cf");
+  if (card.why) text(spoken(13), card.why, x, y + 58, "#bff4ea");
+  if (card.note) text(spoken(11), card.note, x, y + (card.why ? 78 : 54), "#ffd447");
   ctx.restore();
 }
 

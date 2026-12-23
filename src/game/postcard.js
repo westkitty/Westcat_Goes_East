@@ -2,6 +2,7 @@
  * Arriving somewhere. A postcard of the place, then the picture opens and the camera comes
  * slowly back across it to him. Any press skips the lot. The clock does not run.
  */
+import { named } from "./lettering.js";
 import { picture } from "./sheets.js";
 import { VIEWS } from "./views.js";
 
@@ -68,7 +69,7 @@ export function drawPostcard(ctx, state, vw, vh) {
   const k = h / img.height;
   ctx.drawImage(img, cut / 2 / k, 0, w / k, img.height, -w / 2, -h / 2, w, h);
   const words = GREETINGS[state.level.levelId] || "";
-  ctx.font = "900 25px ui-monospace, Menlo, Consolas, monospace";
+  ctx.font = named(24);
   ctx.textAlign = "center";
   const y = -h / 2 + 42;
   ctx.fillStyle = "#1c1626";

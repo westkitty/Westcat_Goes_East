@@ -1,10 +1,10 @@
 /** The card at the end of a level, laid on whatever came down over it. Numbers count, then stamps land. */
+import { named, spoken } from "./lettering.js";
 import { MEDAL_CELL } from "./rewards.js";
 import { drawSheet } from "./sheets.js";
 import { drawCurtain } from "./curtains.js";
 
 const INK = "#1c1626";
-const FONT = "ui-monospace, Menlo, Consolas, monospace";
 const COLORS = { ARRIVED: "#5a6b8c", PROMPT: "#2f7f96", "WELL FED": "#b9652a", NOSY: "#8a3f7a", LEGENDARY: "#c22f4b" };
 /** Which rubber stamp. The last three are for whoever he got past. */
 const STAMPS = { ARRIVED: 0, PROMPT: 1, "WELL FED": 2, NOSY: 3, LEGENDARY: 4 };
@@ -94,7 +94,7 @@ export function drawResults(ctx, r, vw, vh) {
   const u = r.calm ? 1 : 1 - (1 - Math.min(1, r.t / 0.35)) ** 3;
   const away = r.calm ? 0 : Math.min(1, r.leaving / 0.28) ** 2;
   const text = (t, x, y, size, color = INK, align = "left", weight = "bold") => {
-    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.font = String(weight) === "900" ? named(size > 16 ? 24 : 12) : spoken(size, weight);
     ctx.textAlign = align;
     ctx.fillStyle = color;
     ctx.fillText(t, x, y);

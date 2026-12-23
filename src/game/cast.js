@@ -4,6 +4,7 @@
  * when it loads so nobody gets lost against a painting.
  */
 
+import { recolour } from "../engine/tint.js";
 import { edgeOf, lightNow } from "./light.js";
 import { prepareSmudge, SMUDGE_CLIPS } from "./smudge_sheet.js";
 
@@ -36,8 +37,7 @@ function inked(img, filter = null) {
       }
     }
   }
-  if (filter) o.filter = filter;
-  o.drawImage(img, 0, 0);
+  o.drawImage(filter ? recolour(img, filter) : img, 0, 0);
   return out;
 }
 

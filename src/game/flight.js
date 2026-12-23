@@ -2,6 +2,7 @@
  * Carried off. From the Owl's claws the whole journey goes by underneath, as he left it.
  * An honest cut: it is a flight, not a map. Nothing here can be failed.
  */
+import { named } from "./lettering.js";
 import { drawCast } from "./cast.js";
 import { drawSheet } from "./sheets.js";
 import { isDown, limbState, messMade, trestlePath } from "./left_behind.js";
@@ -117,7 +118,7 @@ function yourMark(ctx, name, x, y, t, f, bundle, clear) {
     box(ctx, "#ff4fa0", x - 28, y - 64, 122, 54);
     box(ctx, "#ffb0d4", x - 28, y - 64, 122, 5);
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 17px ui-monospace, Menlo, monospace";
+    ctx.font = named(24);
     ctx.textAlign = "center";
     ctx.fillText("GET", x + 33, y - 42);
     ctx.fillText("SMUDGED", x + 33, y - 22);

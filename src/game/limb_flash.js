@@ -3,6 +3,7 @@
  * as he left them. Four seconds, one joke, hard cut. The timeline is in lab/flash.js; this
  * plays it in the real room.
  */
+import { spoken } from "./lettering.js";
 import { FLASH_LINE, FLASH_SECONDS, flashAt } from "../lab/flash.js";
 import { drawCoworker } from "../lab/draw.js";
 import { box } from "./pieces.js";
@@ -41,7 +42,7 @@ export function drawLimbFlash(ctx, bundle, flash, makePlace, calm) {
     for (const a of frame.actors) drawCoworker(ctx, bundle, { ...a, x: a.x + dx - cam.x, y: a.y + dy }, t);
   });
   ctx.restore();
-  ctx.font = "bold 14px ui-monospace, Menlo, Consolas, monospace";
+  ctx.font = spoken(14);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const w = Math.ceil(ctx.measureText(FLASH_LINE).width) + 24;

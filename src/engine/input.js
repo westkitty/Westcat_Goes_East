@@ -15,6 +15,7 @@ export function applyRadialDeadzone(x, y, deadzone = 0.25) {
   return { x: nx, y: ny };
 }
 
+/** "playstation" or "xbox": which pictures belong on the buttons. Anything unfamiliar is laid out like an Xbox pad. */
 export function isPlayStationController(pad) {
   const id = String(pad?.id || "").toLowerCase();
   return (
@@ -61,6 +62,9 @@ export function createInputManager(options = {}) {
   let prevConfirm = false;
   let prevCancel = false;
   let prevHold = false;
+  let prevPhoto = false;
+  let prevEnter = false;
+  let sony = false;
   let padConnected = false;
   let activePad = null;
   let touchpad = false; // browsers leave the DualShock 4's big button out; the Mac app passes it on
@@ -94,7 +98,7 @@ export function createInputManager(options = {}) {
       tb.el.classList.remove("is-pressed");
     }
     // Whatever is still held down has to be let go before it counts again.
-    prevJump = prevYowl = prevDash = prevPause = prevConfirm = prevCancel = prevHold = true;
+    prevJump = prevYowl = prevDash = prevPause = prevConfirm = prevCancel = prevHold = prevPhoto = prevEnter = true;
   }
 
   function onKeyDown(e) {
@@ -266,6 +270,7 @@ export function createInputManager(options = {}) {
     let confirmHeld = false;
     let cancelHeld = false;
     let holdHeld = false;
+    let photoHeld = keys.has("KeyF") && !Object.values(s.keybinds || {}).includes("KeyF");
 
     padConnected = false;
     activePad = null;
@@ -274,6 +279,7 @@ export function createInputManager(options = {}) {
       if (!pad || pad.connected === false) continue;
       padConnected = true;
       activePad = pad;
+      sony = isPlayStationController(pad);
 
       const stick = applyRadialDeadzone(pad.axes[0] || 0, pad.axes[1] || 0, 0.25);
       const b = pad.buttons || [];
@@ -307,6 +313,7 @@ export function createInputManager(options = {}) {
         dashHeld = true;
         padActive = true;
       }
+      if (pressed(10)) { photoHeld = true; padActive = true; }
       if (pressed(8)) { holdHeld = true; pauseHeld = true; padActive = true; }
       if (pressed(9) || pressed(17)) { pauseHeld = true; padActive = true; }
 
@@ -337,6 +344,8 @@ export function createInputManager(options = {}) {
       confirmPressed: confirmHeld && !prevConfirm,
       cancelPressed: cancelHeld && !prevCancel,
       holdPressed: holdHeld && !prevHold,
+      photoPressed: photoHeld && !prevPhoto,
+      enterPressed: keys.has("Enter") && !prevEnter, // whatever else he has Enter doing
       confirm: confirmHeld,
       pause: pauseHeld,
       cancel: cancelHeld,
@@ -355,6 +364,8 @@ export function createInputManager(options = {}) {
     prevConfirm = confirmHeld;
     prevCancel = cancelHeld;
     prevHold = holdHeld;
+    prevPhoto = photoHeld;
+    prevEnter = keys.has("Enter");
 
     return state;
   }
@@ -366,6 +377,7 @@ export function createInputManager(options = {}) {
     rumble,
     clearAll,
     getInputMode: () => inputMode,
+    isPlayStation: () => sony,
     isPadConnected: () => padConnected,
     destroy() {
       window.removeEventListener("keydown", onKeyDown);

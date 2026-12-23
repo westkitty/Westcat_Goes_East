@@ -136,8 +136,8 @@ test("the title waits before it gets bored, and he ends up back where he sits", 
 });
 
 test("the trail on the map goes through every place", () => {
-  assert.deepEqual(trailPoint(0), [38, 128]);
-  assert.deepEqual(trailPoint(6), [292, 110]);
+  assert.deepEqual(trailPoint(0), [68, 172]);
+  assert.deepEqual(trailPoint(6), [575, 195]);
 });
 
 test("the pictures get plainer only when they are slow for a while, and only once", () => {

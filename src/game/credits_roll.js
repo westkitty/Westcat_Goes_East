@@ -2,6 +2,7 @@
  * Everybody he met, one after another, doing the thing they do. Nobody bows. Then what he did.
  * It rolls once, before the ordinary credits, and any press moves it along.
  */
+import { named, spoken } from "./lettering.js";
 import { drawCast } from "./cast.js";
 import { fishTotal, messMade } from "./left_behind.js";
 import { box } from "./pieces.js";
@@ -50,7 +51,7 @@ export function stepRoll(roll, dt) {
 export function drawRoll(ctx, roll, vw, vh) {
   const y = vh - 26;
   const words = (s, x, ay, size, color, weight = "bold") => {
-    ctx.font = `${weight} ${size}px ui-monospace, Menlo, Consolas, monospace`;
+    ctx.font = weight === "900" ? named(size > 16 ? 24 : 12) : spoken(size, weight);
     ctx.textAlign = "center";
     ctx.lineJoin = "round";
     ctx.lineWidth = 4;

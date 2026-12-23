@@ -17,7 +17,7 @@ cp -R "${root}/src" "${root}/assets" "${app}/Contents/Resources/game/"
 
 swiftc -O "${here}/main.swift" -o "${app}/Contents/MacOS/WestCat"
 swiftc "${here}/icon.swift" -o "${work}/icon"
-"${work}/icon" "${root}/assets/bg/bg_bay.png" "${root}/assets/ui/westcat_portrait.png" "${work}/icon.png"
+"${work}/icon" "${root}/assets/showstoppers/cover_background.png" "${root}/assets/ui/westcat_portrait.png" "${work}/icon.png"
 for s in 16 32 128 256 512; do
   sips -z "${s}" "${s}" "${work}/icon.png" --out "${work}/icon.iconset/icon_${s}x${s}.png" >/dev/null
   sips -z "$((s * 2))" "$((s * 2))" "${work}/icon.png" --out "${work}/icon.iconset/icon_${s}x${s}@2x.png" >/dev/null

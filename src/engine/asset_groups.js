@@ -4,7 +4,7 @@
  */
 const RULES = [
   [3, /^ss_(otter_|home_otter|boss_clues|nameplates)/], [4, /^ss_(squirrel_|home_squirrel|owl_from_below$|owl_ground$)/], [5, /^ss_owl_/], [6, /^ss_(home_owl|eclipse_sky)$/],
-  [3, /^ss_(duckling|postcard_3|view_3)$/], [2, /^ss_(postcard_2|view_2|sky_[24]|windows)$/], [4, /^ss_(postcard_4|view_4)$/], [5, /^ss_(postcard_5|view_5)$/], [6, /^ss_(view_6|sky_5)$/], [7, /^ss_(postcard_7|view_7|lookout_dusk|left_night|left_snow)$/],
+  [3, /^ss_(duckling|postcard_3|view_3)$/], [2, /^ss_(postcard_2|view_2|sky_[24]|windows)$/], [4, /^ss_(postcard_4|view_4)$/], [5, /^ss_(postcard_5|view_5)$/], [6, /^ss_(view_6|sky_5)$/], [7, /^ss_(postcard_7|view_7|lookout_(dusk|night|snow)|left_night|left_snow)$/],
   [2, /^ss_(caboose|street_)/], [3, /^ss_(salmon_leap|river_falls)$/], [4, /^ss_(cedar_tap|syrup_flood)$/], [5, /^ss_fog_train$/], [7, /^ss_(bay_night|sea_glow|whale_breach|sky_1)$/],
   // The picture after a level comes with that level. Three are only in Extras, which can wait.
   [2, /^spark_biz_084$/], [3, /^spark_biz_085$/], [4, /^spark_biz_087$/], [5, /^spark_biz_088$/], [6, /^spark_biz_089$/], [7, /^spark_biz_(08[136]|090)$/],
@@ -22,6 +22,9 @@ export const groupOf = (id) => RULES.find(([, re]) => re.test(id))?.[0] ?? 1;
 
 /** Pictures the game owns but never draws. They stay on disk and are not downloaded. */
 export const NOT_DRAWN = new Set([
+  // The first map, and the first little cats and badges, all since painted again
+  "spark_world_map", "spark_map_landmarks", "spark_map_marker", "spark_nine_hp_ui", "spark_ability_icons", "spark_ui_icons",
+  "spark_timbit_portrait", "spark_h2_smudge_pose1", "spark_h2_smudge_pose2", "spark_h2_smudge_pose3", "spark_h2_smudge_sheet",
   "westcat_portrait", "cast_atlas", "spark_bay_bg_mid",
   "bg_title", "bg_meadow", "bg_bamboo", "bg_obsidian", "title_hero", "otter_boss", "squirrel_boss", "bg_duncan", "bg_trestle", "spark_pr_catch_plate",
   "spark_cedar_near", "spark_cedar_flex_branch", "spark_cedar_break_branch", "spark_syrup_fx", "spark_owl_gust", "spark_timbit_trail",
@@ -41,11 +44,9 @@ export const NOT_DRAWN = new Set([
   // Cut from the December delivery. Each one leaves this list when something draws it.
   "spark_otter_cheek", "spark_otter_cloud_diss", "spark_otter_recovery", "spark_squirrel_sticky", "spark_squirrel_tail", "spark_otter_anim",
   "spark_squirrel_anim", "spark_otter_cloud_proj",
-  "ss_cover_background", "ss_cover_background_tall",
-  "ss_lookout_night", "ss_lookout_snow",
+  "ss_cover_background_tall", // behind the picture on a tall phone, by its address
   "ss_postcard_1",
   "ss_postcard_6",
-  "ss_sky_3", "ss_sky_6",
-  "ss_sky_7", "ss_sky_8",
-  "ss_valley_map",
+  // Round the edge of the screen, by their addresses
+  "ss_sky_3", "ss_sky_6", "ss_sky_7", "ss_sky_8",
 ]);

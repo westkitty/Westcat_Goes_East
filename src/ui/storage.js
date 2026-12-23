@@ -14,6 +14,10 @@ import { normalizeDeeds } from "../game/deeds.js";
 
 export const STORAGE_KEY = "westcat_goes_east_save_v1";
 export const LEGACY_BACKUP_KEY = "westcat_goes_east_save_v1_backup";
+/** Three journeys. The first is the save he already had, in the place it has always been. */
+export const SLOTS = 3;
+export const SLOT_KEY = "westcat_goes_east_slot";
+export const slotKey = (n) => (n > 1 ? `${STORAGE_KEY}_slot${n}` : STORAGE_KEY);
 
 export const DEFAULT_CAMPAIGN = {
   levelId: "office",
@@ -57,6 +61,12 @@ export const DEFAULT_SAVE = {
     lateNight: false, // loud and quiet brought closer together
     ghost: true, // his best run, faintly, alongside
     playtest: false,
+    brightness: 100, // of the picture, in hundredths
+    easyRead: false, // plain lettering everywhere
+    pictureSize: "fill", // or "exact": every pixel of the game a whole number of the screen's
+    touchSize: 1,
+    touchPlaces: {}, // where he has dragged the buttons to, in hundredths of the screen
+    setUp: false, // has been asked the four questions
   },
   progress: {
     unlockedLevel: 1,
@@ -119,7 +129,24 @@ function mergeSettings(raw) {
   s.keybinds = cleanBinds(s.keybinds);
   s.touchControls = ["auto", "always", "off"].includes(s.touchControls) ? s.touchControls : "auto";
   s.detail = ["auto", "full", "light"].includes(s.detail) ? s.detail : "auto";
+  s.brightness = clampInt(s.brightness, 70, 140, 100);
+  s.easyRead = Boolean(s.easyRead);
+  s.pictureSize = s.pictureSize === "exact" ? "exact" : "fill";
+  s.touchSize = [0.8, 1, 1.25, 1.5].includes(Number(s.touchSize)) ? Number(s.touchSize) : 1;
+  s.touchPlaces = cleanPlaces(s.touchPlaces);
+  s.setUp = Boolean(s.setUp);
   return s;
+}
+
+const MOVABLE = ["pad", "dash", "yowl", "jump"];
+/** Only the real buttons, and never anywhere they couldn't be reached. */
+export function cleanPlaces(raw) {
+  const out = {};
+  for (const id of MOVABLE) {
+    const p = raw && typeof raw === "object" ? raw[id] : null;
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) out[id] = { x: Math.max(0, Math.min(100, p.x)), y: Math.max(0, Math.min(100, p.y)) };
+  }
+  return out;
 }
 
 function mergeSaveData(parsed) {
@@ -202,6 +229,48 @@ export function createSaveManager(storageProvider = null) {
   let loadedRev = 0;
   let loadedUpdatedAt = 0;
   let lastStatus = { ok: true, reason: "ok", message: "" };
+  let slot = 0; // which journey; found out the first time anybody asks
+
+  function getSlot() {
+    if (slot) return slot;
+    try {
+      slot = clampInt(getStorage()?.getItem(SLOT_KEY), 1, SLOTS, 1);
+    } catch {
+      slot = 1;
+    }
+    return slot;
+  }
+  const hereKey = () => slotKey(getSlot());
+
+  /** Turns to another journey. Before the first ever turn, the one save there was is copied aside. */
+  function useSlot(n) {
+    const storage = getStorage();
+    const next = clampInt(n, 1, SLOTS, 1);
+    try {
+      const only = storage?.getItem(STORAGE_KEY);
+      if (only && !storage.getItem(`${STORAGE_KEY}_before_slots`)) storage.setItem(`${STORAGE_KEY}_before_slots`, only);
+      storage?.setItem(SLOT_KEY, String(next));
+    } catch {
+      return { ok: false, message: "This browser won't keep more than one journey." };
+    }
+    slot = next;
+    return { ok: true, message: "" };
+  }
+
+  /** What is in each, without opening any of them. */
+  function peekSlots() {
+    return Array.from({ length: SLOTS }, (_, i) => {
+      const n = i + 1;
+      let res = { empty: true };
+      try {
+        res = parseRawSave(getStorage()?.getItem(slotKey(n)));
+      } catch {
+        // Can't look: as good as empty
+      }
+      const saved = res.parsed ? mergeSaveData(res.parsed) : null;
+      return { n, here: n === getSlot(), corrupt: Boolean(res.corrupt), empty: !res.corrupt && !hasCommittedSave(saved), save: saved, at: Number(res.parsed?._meta?.updatedAt) || 0 };
+    });
+  }
 
   function getStorage() {
     if (storageProvider) return storageProvider;
@@ -225,7 +294,7 @@ export function createSaveManager(storageProvider = null) {
 
     let raw = null;
     try {
-      raw = storage.getItem(STORAGE_KEY);
+      raw = storage.getItem(hereKey());
     } catch {
       lastStatus = {
         ok: false,
@@ -290,7 +359,7 @@ export function createSaveManager(storageProvider = null) {
 
     // Re-read current storage before writing so we never clobber corrupt bytes or a newer tab
     try {
-      const currentRaw = storage.getItem(STORAGE_KEY);
+      const currentRaw = storage.getItem(hereKey());
       const current = parseRawSave(currentRaw);
       if (current.corrupt) {
         lastStatus = {
@@ -331,7 +400,7 @@ export function createSaveManager(storageProvider = null) {
     };
 
     try {
-      storage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      storage.setItem(hereKey(), JSON.stringify(payload));
       loadedRev = nextRev;
       loadedUpdatedAt = nextUpdatedAt;
       lastStatus = { ok: true, reason: "ok", message: "" };
@@ -355,9 +424,9 @@ export function createSaveManager(storageProvider = null) {
     const storage = getStorage();
     if (!storage || lastStatus.reason !== "corrupt") return getStorageStatus();
     try {
-      const raw = storage.getItem(STORAGE_KEY);
-      if (raw) storage.setItem(`${STORAGE_KEY}_unreadable`, raw);
-      storage.removeItem(STORAGE_KEY);
+      const raw = storage.getItem(hereKey());
+      if (raw) storage.setItem(`${hereKey()}_unreadable`, raw);
+      storage.removeItem(hereKey());
       loadedRev = 0;
       loadedUpdatedAt = 0;
       lastStatus = { ok: true, reason: "ok", message: "" };
@@ -367,7 +436,7 @@ export function createSaveManager(storageProvider = null) {
     return getStorageStatus();
   }
 
-  return { loadSave, writeSave, getStorageStatus, resetCorrupt };
+  return { loadSave, writeSave, getStorageStatus, resetCorrupt, getSlot, useSlot, peekSlots };
 }
 
 const defaultManager = createSaveManager();
@@ -383,6 +452,9 @@ export function writeSave(save, options = {}) {
 export function resetCorrupt() {
   return defaultManager.resetCorrupt();
 }
+
+export const useSlot = (n) => defaultManager.useSlot(n);
+export const peekSlots = () => defaultManager.peekSlots();
 
 export function getStorageStatus() {
   return defaultManager.getStorageStatus();

@@ -12,7 +12,7 @@ const bare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/
 /** Shared names a file calls on without importing them or having its own. */
 export function missing(source) {
   const s = bare(source);
-  return [...exported].filter((n) => new RegExp(`(^|[^.\\w$])${n}\\s*[(\\[.]`, "m").test(s)
+  return [...exported].filter((n) => new RegExp(`(^|[^.\\w$])${n}\\s*(?:[(\\[]|\\.\\w)`, "m").test(s)
     && !new RegExp(`import[^;]*\\b${n}\\b[^;]*from|(const|let|function|class|var)\\s+\\{?[^=;\\n]*\\b${n}\\b|\\(.*\\b${n}\\b.*\\)\\s*(=>|\\{)|\\b${n}\\s*=>|\\b${n}\\(.*\\)\\s*\\{`).test(s));
 }
 

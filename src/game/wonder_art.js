@@ -3,6 +3,7 @@
  * little. Nothing flashes: light swells and fades. With Less motion, the picture is calmer
  * but says the same thing.
  */
+import { named } from "./lettering.js";
 import { drawOwlShadow } from "./owl_shadow.js";
 import { drawHeron } from "./ink.js";
 import { drawCoworker } from "../lab/draw.js";
@@ -164,7 +165,7 @@ function shopRow(w, h) {
     box(g, INK, x + 8, y, 170, 22);
     box(g, ["#2f6f73", "#a3423c", "#3d5a8c", "#5b4a7c"][i % 4], x + 10, y + 2, 166, 18);
     g.fillStyle = "#fff3cf";
-    g.font = "900 14px ui-monospace, Menlo, monospace";
+    g.font = named(12);
     g.textAlign = "center";
     g.fillText(names[i % names.length], x + 93, y + 16);
     box(g, INK, x + 10, y + 26, 120, 72);

@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <title>West Cat Goes East</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" href="./assets/ui/icon_64.png">
+  <link rel="preload" href="./assets/font/smudge.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -16,6 +17,7 @@
       <video id="title-clip" class="title-clip hidden" muted playsinline preload="none" aria-hidden="true"></video>
       <button id="press-on" type="button" class="press-on hidden"><span id="press-on-key" class="press-key" aria-hidden="true">✕</span><span id="press-on-word">Next</span></button>
       <div id="sticker-note" class="sticker-note hidden" role="status"><canvas width="144" height="84" aria-hidden="true"></canvas><span></span></div>
+      <canvas id="saved-paw" class="saved-paw hidden" width="32" height="32" aria-hidden="true"></canvas>
       <div id="song-chip" class="song-chip hidden" aria-live="off"></div>
       <div id="save-notice" class="save-notice hidden" role="status" aria-live="polite"></div>
       <!-- Everything anybody says goes along the top. The floor belongs to the cat. -->
@@ -47,6 +49,7 @@
             <button id="btn-continue" type="button" class="btn btn-primary hidden">Continue</button>
             <button id="btn-play" type="button" class="btn btn-primary">Start</button>
             <button id="btn-new-game" type="button" class="btn btn-secondary hidden">New Game</button>
+            <button id="btn-slots" type="button" class="btn btn-secondary">Journeys</button>
             <button id="btn-options" type="button" class="btn btn-secondary">Settings</button>
             <button id="btn-extras" type="button" class="btn btn-ghost">Extras</button>
           </div>
@@ -76,12 +79,65 @@
             <button id="btn-cancel-new" type="button" class="btn btn-primary">Keep my journey</button>
             <button id="btn-confirm-new" type="button" class="btn btn-secondary">Start again</button>
           </div>
+          <div id="empty-journey" class="hidden">
+            <p class="results-summary">Or leave this one where it is and start another beside it.</p>
+            <div class="menu-actions"><button id="btn-empty-journey" type="button" class="btn btn-secondary">Use an empty journey</button></div>
+          </div>
           <div id="second-journey" class="hidden">
             <p class="results-summary">Or go round again with everything you've earned. The secrets have moved. The bosses have been practising.</p>
             <div class="menu-actions"><button id="btn-second-journey" type="button" class="btn btn-secondary">Second journey</button></div>
           </div>
         </div>
       </section>
+
+      <!-- Three journeys, each with a picture of where he has got to -->
+      <section id="screen-slots" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Journeys">
+        <div class="modal-card">
+          <div class="modal-head">
+            <h2>Journeys</h2>
+            <button type="button" class="btn btn-ghost btn-close" data-close="screen-slots">Back</button>
+          </div>
+          <div id="slot-list" class="slot-list"></div>
+        </div>
+      </section>
+
+      <!-- The first time only: four questions, all of which are also in Settings -->
+      <section id="screen-setup" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Before we start">
+        <div class="modal-card setup-card">
+          <h2>Before we start</h2>
+          <canvas id="setup-look" class="setup-look" width="640" height="150" aria-hidden="true"></canvas>
+          <div class="options-list">
+            <label class="opt-row"><span>Brightness: until you can just see the cat on the left</span>
+              <span class="opt-range-wrap"><input id="set-bright" type="range" min="70" max="140" step="5" value="100"><output id="set-bright-val" for="set-bright">100%</output></span></label>
+            <label class="opt-row"><span>Sound</span>
+              <span class="opt-range-wrap"><input id="set-volume" type="range" min="0" max="100" step="5" value="65"><output id="set-volume-val" for="set-volume">65%</output></span></label>
+            <label class="opt-row"><span id="set-words">The size of the words</span>
+              <select id="set-captions"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
+            <label class="opt-row"><span>Less shaking and flying about</span><input id="set-motion" type="checkbox"></label>
+          </div>
+          <div class="menu-actions"><button id="btn-setup-done" type="button" class="btn btn-primary">That's fine</button></div>
+        </div>
+      </section>
+
+      <!-- Moving the touch buttons -->
+      <section id="screen-buttons" class="overlay-screen buttons-screen hidden" role="dialog" aria-modal="true" aria-label="Move the buttons">
+        <div class="modal-card compact buttons-card">
+          <p class="results-summary">Drag them where your thumbs are.</p>
+          <div class="menu-actions">
+            <select id="opt-touch-size" aria-label="Size"><option value="0.8">Small</option><option value="1" selected>Medium</option><option value="1.25">Large</option><option value="1.5">Huge</option></select>
+            <button id="btn-buttons-reset" type="button" class="btn btn-secondary">Put them back</button>
+            <button id="btn-buttons-done" type="button" class="btn btn-primary btn-close" data-close="screen-buttons">Done</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Photograph: along the top, out of the picture that gets kept -->
+      <div id="photo-bar" class="photo-bar hidden" role="toolbar" aria-label="Photograph">
+        <button id="photo-take" type="button" class="btn btn-primary"></button>
+        <button id="photo-frame" type="button" class="btn btn-secondary"></button>
+        <button id="photo-closer" type="button" class="btn btn-secondary"></button>
+        <button id="photo-leave" type="button" class="btn btn-ghost"></button>
+      </div>
 
       <!-- Extras (Practice, Replay Opening, Search Short, Skins, How to Play, Credits) -->
       <section id="screen-extras" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Extras">
@@ -154,6 +210,7 @@
             <h2>Visit a Place</h2>
             <button type="button" class="btn btn-ghost btn-close" data-close="screen-levels">Back</button>
           </div>
+          <canvas id="levels-map" class="levels-map" width="640" height="210" aria-hidden="true"></canvas>
           <div id="level-grid" class="level-grid"></div>
         </div>
       </section>
@@ -218,6 +275,10 @@
               </select>
             </label>
             <div class="opt-row">
+              <span>Where the screen buttons are</span>
+              <button id="btn-buttons" type="button" class="btn btn-secondary">Move them</button>
+            </div>
+            <div class="opt-row">
               <span>Keyboard</span>
               <button id="btn-keys" type="button" class="btn btn-secondary">Choose keys</button>
             </div>
@@ -241,6 +302,21 @@
                 <option value="0.85">A little slower</option>
                 <option value="0.7">Slower</option>
               </select>
+            </label>
+            <label class="opt-row">
+              <span>Brightness</span>
+              <span class="opt-range-wrap"><input id="opt-bright" type="range" min="70" max="140" step="5" value="100"><output id="opt-bright-val" for="opt-bright">100%</output></span>
+            </label>
+            <label class="opt-row">
+              <span>Picture size</span>
+              <select id="opt-picture">
+                <option value="fill" selected>As big as it goes</option>
+                <option value="exact">Exact pixels, more border</option>
+              </select>
+            </label>
+            <label class="opt-row">
+              <span>Plain, easy-to-read lettering</span>
+              <input id="opt-easy-read" type="checkbox">
             </label>
             <label class="opt-row">
               <span>High contrast</span>
@@ -332,14 +408,7 @@
             <h2>How to Play</h2>
             <button type="button" class="btn btn-ghost btn-close" data-close="screen-tutorial">Got It</button>
           </div>
-          <ul class="tutorial-list">
-            <li><strong>Move / Climb:</strong> Arrow Keys, WASD, or Left D-Pad</li>
-            <li><strong>Jump / Double Jump:</strong> Space, W, Up, Z, or Jump Button</li>
-            <li><strong>Crouch / Slide:</strong> Down or S while running</li>
-            <li><strong>Yowl:</strong> X, J, Enter, or the Yowl button</li>
-            <li><strong>Air Dash (found in Duncan):</strong> Shift, K, C, or Dash Button</li>
-            <li><strong>Controller:</strong> Left stick or D-pad to move and climb, Cross (✕) jump and choose, Square or Circle yowl (Circle is also Back), R1, R2, L1, L2 or △ dash, flick the right stick to dash that way, Options, Share or a click of the touchpad to pause</li>
-          </ul>
+          <div id="how-to-play" class="how-to-play"></div>
         </div>
       </section>
 
@@ -371,7 +440,7 @@
         <div class="modal-card pause-card">
                     <div class="pause-story">
             <h2>Paused</h2>
-            <canvas id="pause-trail-map" class="pause-trail-map" width="320" height="180" aria-label="Cowichan Valley trail map"></canvas>
+            <canvas id="pause-trail-map" class="pause-trail-map" width="640" height="300" aria-label="Cowichan Valley trail map"></canvas>
             <div id="pause-journal" class="pause-journal" aria-label="Trail journal"></div>
           </div>
           <div class="menu-actions">
@@ -379,6 +448,7 @@
             <button id="btn-lantern" type="button" class="btn btn-secondary">Back to Last Lantern</button>
             <button id="btn-carry" type="button" class="btn btn-secondary hidden">Carry Me Past This</button>
             <button id="btn-restart" type="button" class="btn btn-secondary">Start This Part Again</button>
+            <button id="btn-photo" type="button" class="btn btn-secondary">Take a Picture</button>
             <button id="btn-pause-options" type="button" class="btn btn-secondary">Settings</button>
             <button id="btn-quit-title" type="button" class="btn btn-ghost">Return to Title</button>
           </div>
@@ -386,7 +456,7 @@
       </section>
 
       <!-- Loading, and what to do if it doesn't -->
-      <section id="screen-loading" class="overlay-screen" role="status" aria-live="polite" aria-label="Loading">
+      <section id="screen-loading" class="overlay-screen loading-screen" role="status" aria-live="polite" aria-label="Loading">
         <div class="modal-card compact">
           <h2 id="loading-title">On the way…</h2>
           <p id="loading-note" class="results-summary hidden">Some of the pictures didn't arrive. Check your connection, then try again.</p>
@@ -398,7 +468,7 @@
 
       <!-- Touch Controls (>= 56px targets) -->
       <nav id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
-        <div class="touch-cluster">
+        <div class="touch-cluster" id="tc-pad">
           <button id="tc-left" type="button" class="tc-btn" aria-label="Move left">◀</button>
           <div class="tc-stack">
             <button id="tc-up" type="button" class="tc-btn tc-up" aria-label="Climb up">▲</button>

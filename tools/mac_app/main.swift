@@ -14,7 +14,7 @@ final class FileServer {
     private let queue = DispatchQueue(label: "files", attributes: .concurrent)
     private let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
                          "json": "application/json", "png": "image/png", "jpg": "image/jpeg", "webp": "image/webp", "svg": "image/svg+xml",
-                         "mp4": "video/mp4", "mp3": "audio/mpeg", "wav": "audio/wav", "woff2": "font/woff2"]
+                         "mp4": "video/mp4", "mp3": "audio/mpeg", "wav": "audio/wav", "ttf": "font/ttf", "woff2": "font/woff2"]
 
     func start(_ done: @escaping (Bool) -> Void) {
         let options = NWParameters.tcp
@@ -97,7 +97,7 @@ final class GameWindow: NSWindow {
     override func cancelOperation(_ sender: Any?) {}
 }
 
-final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
     let server = FileServer()
     var window: GameWindow!
     var web: WKWebView!
@@ -176,6 +176,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
 
     /// The window only ever shows the game; any outside link opens in the normal browser.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if action.shouldPerformDownload { return decisionHandler(.download) }
         guard let url = action.request.url, url.scheme?.hasPrefix("http") == true, url.host != "127.0.0.1" else { return decisionHandler(.allow) }
         if action.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
         decisionHandler(.cancel)
@@ -190,6 +191,19 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Cancel")
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+
+    /// "Save a copy" in the album: he says where it goes.
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = suggestedFilename
+        panel.beginSheetModal(for: window) { answer in
+            guard answer == .OK, let to = panel.url else { return completionHandler(nil) }
+            // The panel has already asked about replacing; a download can't write over a file itself.
+            if FileManager.default.fileExists(atPath: to.path) { try? FileManager.default.trashItem(at: to, resultingItemURL: nil) }
+            completionHandler(to)
+        }
     }
 
     private func buildMenu() {

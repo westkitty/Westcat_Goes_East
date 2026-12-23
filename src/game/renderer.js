@@ -7,6 +7,8 @@
  * - 4th-plane foreground silhouette framing (1.22x parallax)
  */
 
+import { drawButton, pieces } from "../ui/hands.js";
+import { named } from "./lettering.js";
 import { drawShop } from "./toys.js";
 import { drawPeek, drawPosters, drawStrays } from "./strays.js";
 import { drawYarn } from "./yarn.js";
@@ -702,11 +704,11 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.restore();
   }
 
-  for (const pop of popups) {
+  for (const pop of state.photo ? [] : popups) {
     const t = Math.max(0, pop.life / pop.maxLife);
     ctx.save();
     ctx.globalAlpha = t;
-    ctx.font = "bold 10px monospace";
+    ctx.font = named(12);
     ctx.textAlign = "center";
     ctx.fillStyle = "#17141d";
     ctx.fillText(pop.text, Math.round(pop.x - cam.x) + 1, Math.round(pop.y - cam.y) + 1);
@@ -732,29 +734,42 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   if (!state.entrance) drawHead(ctx, state, px + player.w * 0.5, py + player.h - (feel?.mood.clip === "sleep" || feel?.mood.clip === "loaf" ? 20 : 52), elapsed);
   // 14. Tutorial Sign Tooltips (above player & foreground)
-  for (const s of state.entrance || state.antics?.dream ? [] : level.signs || []) {
+  for (const s of state.entrance || state.photo || state.antics?.dream ? [] : level.signs || []) {
     if (Math.abs(player.x - s.x) >= 75 || s.y - cam.y > vh - 24 || s.y - cam.y < -10) continue;
     const sx = Math.round(s.x - cam.x);
     const sy = Math.round(s.y - cam.y);
     ctx.save();
-    ctx.font = "bold 9px monospace";
-    const tw = ctx.measureText(s.text).width + 12;
+    ctx.font = named(12);
+    const said = pieces(s.text);
+    const wide = (q) => (q.action ? 0 : ctx.measureText(q.text).width);
+    let tw = 12;
+    ctx.globalAlpha = 0; // once to see how wide it is
+    for (const q of said) tw += q.action ? drawButton(ctx, q.action, 0, 0) + 4 : wide(q);
+    ctx.globalAlpha = 1;
     const bx = Math.max(4, Math.min(vw - tw - 4, Math.round(sx + 8 - tw * 0.5)));
     const by = Math.max(28, sy - 54);
     ctx.fillStyle = "rgba(12, 18, 34, 0.94)";
-    ctx.fillRect(bx, by, Math.round(tw), 16);
+    ctx.fillRect(bx, by, Math.round(tw), 20);
     ctx.strokeStyle = "#45e0d0";
     ctx.lineWidth = 1;
-    ctx.strokeRect(bx + 0.5, by + 0.5, Math.round(tw) - 1, 15);
-    ctx.fillStyle = "#f8fafc";
-    ctx.textAlign = "left";
-    ctx.fillText(s.text, bx + 6, by + 11);
+    ctx.strokeRect(bx + 0.5, by + 0.5, Math.round(tw) - 1, 19);
+    let at = bx + 6;
+    for (const q of said) {
+      if (q.action) at += drawButton(ctx, q.action, at, by + 3) + 4;
+      else {
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "left";
+        ctx.font = named(12);
+        ctx.fillText(q.text, Math.round(at), by + 14);
+        at += wide(q);
+      }
+    }
     ctx.restore();
   }
 
   // 15. Title card, flying fish and the curtain
-  if (feel) drawFeelOverlay(ctx, feel, { x: px + player.w * 0.5, y: py + player.h * 0.5 }, vw, vh);
-  if (!settings.reducedMotion) drawPeek(ctx, state, vw, elapsed);
+  if (feel && !state.photo) drawFeelOverlay(ctx, feel, { x: px + player.w * 0.5, y: py + player.h * 0.5 }, vw, vh);
+  if (!settings.reducedMotion && !state.photo) drawPeek(ctx, state, vw, elapsed);
   drawPostcard(ctx, state, vw, vh);
 }
 

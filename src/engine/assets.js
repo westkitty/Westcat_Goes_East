@@ -3,6 +3,7 @@
  * and integer-snapped sprite atlas renderer.
  */
 
+import { recolour } from "./tint.js";
 import { loadCast } from "../game/cast.js";
 import { loadSheets } from "../game/sheets.js";
 import { groupOf, LAST_GROUP, NOT_DRAWN } from "./asset_groups.js";
@@ -60,8 +61,7 @@ function bakeSkinCanvas(baseImg, filterStr) {
   ig.fillStyle = "#1c1626";
   ig.fillRect(0, 0, c.width, c.height);
   for (const [ox, oy] of [[-1.4, 0], [1.4, 0], [0, -1.4], [0, 1.4]]) g.drawImage(ink, ox, oy);
-  if (filterStr) g.filter = filterStr;
-  g.drawImage(baseImg, 0, 0);
+  g.drawImage(filterStr ? recolour(baseImg, filterStr) : baseImg, 0, 0);
   return c;
 }
 

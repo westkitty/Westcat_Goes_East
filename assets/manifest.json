@@ -197,6 +197,18 @@
       "columns": 1,
       "rows": 8
     },
+    "font_smudge": {
+      "path": "assets/font/smudge.ttf",
+      "kind": "font",
+      "bytes": 11824,
+      "sha256": "b634a3eef732b5619b086af47b5624819b0e6f8610290b526a75c6e1a6aa8850"
+    },
+    "icon_page": {
+      "path": "assets/ui/icon_64.png",
+      "kind": "page_picture",
+      "bytes": 8338,
+      "sha256": "863aed45aede23a8eeb75fa05bcbf8147fefbc98b5c9764829f36bc07161da72"
+    },
     "bg_title": {
       "path": "assets/bg/bg_title.png",
       "kind": "background",

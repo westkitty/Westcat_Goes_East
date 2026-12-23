@@ -1,4 +1,5 @@
 /** The Throw, as the campaign plays it. The rules live in lab/throw_sim.js and can't be failed. */
+import { spoken } from "./lettering.js";
 import { closeIris, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./feel.js";
 import { drawFeelOverlay } from "./feel.js";
 import { createEye, drawThrow, stepEye, THROW_END } from "../lab/throw_draw.js";
@@ -95,7 +96,7 @@ export function stepThrowScene(scene, pad, dt, audio, vibrate) {
 export function renderThrowScene(ctx, images, scene, alpha) {
   drawThrow(ctx, images, scene, alpha);
   if (scene.hint) {
-    ctx.font = "bold 12px ui-monospace, Menlo, Consolas, monospace";
+    ctx.font = spoken(12);
     ctx.textAlign = "center";
     const w = ctx.measureText(scene.hint).width + 22;
     ctx.fillStyle = "#1c1626";

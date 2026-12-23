@@ -1,34 +1,75 @@
-/** The map on the pause screen: a trail that has been walked, a cat walking it, and weather where there is some. */
-const PINS = [[38, 128], [88, 118], [138, 108], [182, 90], [224, 78], [262, 62], [292, 110]];
+/**
+ * The whole valley, painted, with the way he has come marked on it and a cat walking along.
+ * The pause screen, Visit a Place and the wait between places all use this one map (640x360).
+ */
+import { drawCast } from "./cast.js";
+import { drawSheet, picture } from "./sheets.js";
+
+export const PINS = [[68, 172], [180, 193], [172, 256], [290, 196], [405, 203], [500, 130], [575, 195]];
+const BENDS = [
+  [[92, 165], [112, 170], [130, 184], [150, 192]],
+  [[180, 220], [176, 240]],
+  [[206, 270], [236, 246], [262, 210]],
+  [[320, 190], [342, 194], [372, 202]],
+  [[432, 202], [470, 191], [489, 183], [484, 160]],
+  [[506, 160], [500, 186], [518, 209], [542, 223], [560, 208]],
+];
+const LEGS = BENDS.map((bend, i) => [PINS[i], ...bend, PINS[i + 1]]);
 const INK = "#1c1626";
-const BENDS = [[62, 134], [112, 104], [162, 110], [204, 72], [244, 78], [292, 74]];
+const long = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 /** Where along the trail: 0 is the office, 6 is the Bay. */
 export function trailPoint(u) {
   const i = Math.max(0, Math.min(5, Math.floor(u)));
-  const v = Math.max(0, Math.min(1, u - i));
-  const [a, m, b] = [PINS[i], BENDS[i], PINS[i + 1]];
-  const at = (k) => (1 - v) ** 2 * a[k] + 2 * v * (1 - v) * m[k] + v * v * b[k];
-  return [at(0), at(1)];
+  const leg = LEGS[i];
+  const whole = leg.reduce((n, p, k) => (k ? n + long(leg[k - 1], p) : 0), 0);
+  let left = Math.max(0, Math.min(1, u - i)) * whole;
+  for (let k = 1; k < leg.length; k++) {
+    const d = long(leg[k - 1], leg[k]);
+    if (left <= d || k === leg.length - 1) {
+      const v = Math.min(1, left / d);
+      return [leg[k - 1][0] + (leg[k][0] - leg[k - 1][0]) * v, leg[k - 1][1] + (leg[k][1] - leg[k - 1][1]) * v];
+    }
+    left -= d;
+  }
+  return [...leg[leg.length - 1]];
+}
+
+const dots = [];
+for (let u = 0; u <= 6.001; u += 1 / 14) dots.push([u, ...trailPoint(u)]);
+
+function drawGround(ctx, w, h) {
+  const map = picture("ss_valley_map");
+  if (map) ctx.drawImage(map, 0, 0, 640, 360);
+  else {
+    ctx.fillStyle = "#24402f";
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+function drawTrail(ctx, walkedTo) {
+  for (const [u, x, y] of dots) {
+    ctx.fillStyle = INK;
+    ctx.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6);
+    ctx.fillStyle = u <= walkedTo + 0.01 ? "#ffd447" : "rgba(251, 243, 223, 0.6)";
+    ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+  }
+}
+/** A cat of about the right size for a map: he always is. */
+function drawWalker(ctx, x, y, t, moving, flip, calm) {
+  ctx.fillStyle = "rgba(16, 14, 28, 0.45)";
+  ctx.fillRect(Math.round(x) - 13, Math.round(y) - 1, 26, 4);
+  drawCast(ctx, "smudge", moving && !calm ? "run" : "sit", calm ? 9 : t, x, y + 2, { scaleX: 1, scaleY: 1, flip });
 }
 
 export function drawTrailMap(canvas, bundle, vm, part = 0, t = 9, calm = false) {
   if (!canvas || !bundle?.images) return;
   const ctx = canvas.getContext("2d");
-  const imgs = bundle.images;
-  const { width: w, height: h } = canvas;
   ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, w, h);
-  if (imgs.spark_world_map) ctx.drawImage(imgs.spark_world_map, 0, 0, w, h);
-  else {
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(0, 0, w, h);
-  }
-  if (imgs.spark_map_landmarks) {
-    ctx.globalAlpha = 0.25;
-    ctx.drawImage(imgs.spark_map_landmarks, 0, 0, w, h);
-    ctx.globalAlpha = 1;
-  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // A canvas shorter than the map shows the middle of it, where the trail is.
+  ctx.translate(0, Math.round((canvas.height - 360) * 0.42));
+  drawGround(ctx, canvas.width, 360);
   const legs = vm?.legs || [];
   const here = Math.max(0, legs.findIndex((l) => l.status === "here"));
   const target = Math.min(6, here + (here < 6 ? part * 0.8 : 0));
@@ -36,32 +77,47 @@ export function drawTrailMap(canvas, bundle, vm, part = 0, t = 9, calm = false) 
   const start = Math.max(0, target - 1);
   const e = calm ? 1 : Math.min(1, t / 1.3);
   const now = start + (target - start) * e * e * (3 - 2 * e);
-  for (let i = 0; i <= 96; i++) {
-    const u = i / 16;
-    const [x, y] = trailPoint(u);
-    const walked = u <= now + 0.01;
-    ctx.fillStyle = INK;
-    ctx.fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
-    ctx.fillStyle = walked ? "#ffd447" : "rgba(251, 243, 223, 0.55)";
-    ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
-  }
+  drawTrail(ctx, now);
   PINS.forEach(([x, y], i) => {
     const status = legs[i]?.status || "undiscovered";
     const reached = i <= now + 0.02;
-    const pop = !calm && status === "here" ? 1 + Math.round(Math.sin(t * 4)) * 0.5 : 0;
-    const r = 5 + pop;
-    ctx.fillStyle = INK;
-    ctx.fillRect(x - r - 1, y - r - 1, r * 2 + 2, r * 2 + 2);
-    ctx.fillStyle = status === "here" ? "#45e0d0" : status === "done" || (reached && status !== "undiscovered") ? "#ffd447" : "#6d7688";
-    ctx.fillRect(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2);
+    const been = status === "done" || status === "here" || (reached && status !== "undiscovered");
+    const hop = !calm && status === "here" ? Math.round(Math.abs(Math.sin(t * 4)) * 2) : 0;
+    // A paw where he has been, an empty ring where he hasn't: told apart without the colours.
+    if (!been || !drawSheet(ctx, "ss_ui_pieces", 3, x, y + 11 - hop, { scale: 0.5 })) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(x - 8, y - 8, 16, 16);
+      ctx.fillStyle = "#8b93a5";
+      ctx.fillRect(x - 6, y - 6, 12, 12);
+      ctx.fillStyle = INK;
+      ctx.fillRect(x - 3, y - 3, 6, 6);
+    }
     if (legs[i]?.fairyFound) {
+      ctx.fillStyle = INK;
+      ctx.fillRect(x + 8, y - 15, 10, 10);
       ctx.fillStyle = "#ff8fc0";
-      ctx.fillRect(x + 4, y - 8, 4, 4);
+      ctx.fillRect(x + 10, y - 13, 6, 6);
       ctx.fillStyle = "#fff";
-      ctx.fillRect(x + 5, y - 7, 2, 2);
+      ctx.fillRect(x + 12, y - 11, 2, 2);
     }
   });
   const [x, y] = trailPoint(now);
-  const step = calm || e >= 1 ? 0 : Math.floor(t * 9) % 2;
-  if (imgs.spark_map_marker) ctx.drawImage(imgs.spark_map_marker, Math.round(x) - 13, Math.round(y) - 27 - step * 2 - (calm || e < 1 ? 0 : Math.floor(t * 1.5) % 2), 26, 26);
+  const [px] = trailPoint(Math.max(0, now - 0.05));
+  drawWalker(ctx, x, y - 10, t, e < 1, px > x, calm);
+}
+
+/** The wait between places: him, trotting from the last one to the next, for as long as it takes. */
+export function drawJourney(ctx, from, to, t, calm = false) {
+  drawGround(ctx, 640, 360);
+  ctx.fillStyle = "rgba(16, 14, 28, 0.25)";
+  ctx.fillRect(0, 0, 640, 360);
+  const a = Math.max(0, Math.min(6, from));
+  const b = Math.max(0, Math.min(6, to));
+  const u = calm ? 1 : 1 - 1 / (1 + t * 0.7); // always nearly there, never arriving before the pictures do
+  const now = a + (b - a) * u;
+  drawTrail(ctx, Math.max(a, now));
+  PINS.forEach(([x, y], i) => drawSheet(ctx, "ss_ui_pieces", 3, x, y + 11, { scale: i === b ? 0.7 : 0.5, alpha: i <= Math.max(a, b) ? 1 : 0.45 }));
+  const [x, y] = trailPoint(now);
+  const [px] = trailPoint(Math.max(0, now - 0.05 * Math.sign(b - a || 1)));
+  drawWalker(ctx, x, y - 10, t, true, px > x, calm);
 }

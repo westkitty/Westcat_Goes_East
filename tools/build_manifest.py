@@ -41,6 +41,8 @@ ASSET_SPECS = {
         "columns": 1,
         "rows": 8,
     },
+    "font_smudge": {"path": "assets/font/smudge.ttf", "kind": "font"},
+    "icon_page": {"path": "assets/ui/icon_64.png", "kind": "page_picture"},
     "bg_title": {"path": "assets/bg/bg_title.png", "kind": "background"},
     "bg_meadow": {"path": "assets/bg/bg_meadow.png", "kind": "background"},
     "bg_bamboo": {"path": "assets/bg/bg_bamboo.png", "kind": "background"},

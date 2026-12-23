@@ -471,7 +471,7 @@ export function drawWorn(ctx, state, clip, t, x, y, o) {
 /** Above everybody: what is going on in there. */
 export function drawHead(ctx, state, x, top, t) {
   const a = state.antics;
-  if (!a) return;
+  if (!a || state.photo) return; // nobody else can see them, so neither can the camera
   const calm = state.settings.reducedMotion;
   if (a.dream) {
     const u = a.dream.pop ? 1 + a.dream.pop : ease(Math.min(1, a.dream.t / 0.8));

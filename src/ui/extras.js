@@ -2,6 +2,7 @@
  * Everything he has to show for it. One screen, several pages. Looking changes nothing; the
  * only thing written here is that he has read the Making Of.
  */
+import { shape } from "../engine/tint.js";
 import { loadAlbum, dropPhoto } from "../game/album.js";
 import { MAKING_OF } from "./making_of.js";
 import { CUTAWAY_EVENTS } from "../game/cutaways.js";
@@ -28,17 +29,15 @@ function pic(w, h, draw, className = "shelf-pic") {
   draw(g);
   return c;
 }
-const sheetPic = (id, cell, w, h, o = {}) => pic(w, h, (g) => {
-  if (o.dark) g.filter = "brightness(0) opacity(0.45)";
-  drawSheet(g, id, cell, w / 2, h - (o.up || 2), { scale: o.scale || 1 });
-});
+/** The same picture, or only the shape of it when he hasn't got it yet. */
+const maybe = (g, w, h, dark, draw) => (dark ? g.drawImage(shape(w, h, draw), 0, 0) : draw(g));
+const sheetPic = (id, cell, w, h, o = {}) => pic(w, h, (g) => maybe(g, w, h, o.dark, (q) => drawSheet(q, id, cell, w / 2, h - (o.up || 2), { scale: o.scale || 1 })));
 const card = (picture_, name, line, extra = {}) => el(extra.click ? "button" : "div", { className: `shelf-card${extra.dark ? " is-dark" : ""}`, ...(extra.click && { type: "button", onclick: extra.click }) }, picture_, el("strong", { textContent: name }), line && el("small", { textContent: line }));
 const grid = (list, className = "") => el("div", { className: `shelf-grid ${className}` }, ...list);
-const toyPic = (t, ok) => pic(96, 72, (g) => {
-  if (!ok) g.filter = "brightness(0) opacity(0.4)";
-  g.scale(2, 2);
-  drawToy(g, t.id, 26, 34, 0);
-});
+const toyPic = (t, ok) => pic(96, 72, (g) => maybe(g, 96, 72, !ok, (q) => {
+  q.scale(2, 2);
+  drawToy(q, t.id, 26, 34, 0);
+}));
 const heading = (t) => el("h3", { textContent: t });
 const say = (t) => el("p", { className: "results-summary", textContent: t });
 const SONGS = ["office", "agenda", "downtown", "footprints", "river", "currents", "trees", "sap", "trestle", "two_floors", "owl_approach", "unappointed", "boss", "office_hours", "bay", "everybody"];
@@ -133,8 +132,7 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
           g.beginPath();
           g.rect(26, 26, 100, 100);
           g.clip();
-          if (!ok) g.filter = "brightness(0) opacity(0.4)";
-          drawSheet(g, p.sheet, p.cell, 76, 128, { scale: p.id === "owl" ? 0.9 : 1.25 });
+          maybe(g, 152, 152, !ok, (q) => drawSheet(q, p.sheet, p.cell, 76, 128, { scale: p.id === "owl" ? 0.9 : 1.25 }));
         }), ok ? p.name : "An empty frame", ok ? p.line : "", { dark: !ok }); })),
         heading("Close-ups"),
         grid(faces.map(([id, who]) => { const img = picture(id); const ok = img && hasPortrait(PORTRAITS.find((p) => p.id === who), save); return ok ? card(pic(320, 180, (g) => g.drawImage(img, 0, 0, 320, 180)), "", "") : null; }).filter(Boolean)),

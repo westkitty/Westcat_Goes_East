@@ -1,3 +1,9 @@
+import { picture } from "./src/game/sheets.js";
+import { loadLettering } from "./src/game/lettering.js";
+import { addPhoto } from "./src/game/album.js";
+import { closer, CLOSER, createPhoto, drawFrame, FRAMES, look, nextFrame, stepPhoto } from "./src/game/photo.js";
+import { handsFor, pieces, sayButton, setHands, withButtons, buttonImg } from "./src/ui/hands.js";
+import { applyLook, beginLine, confirmFace, drawSetup, fitStage, hintLine, howToPlay, moveButtons, paintOutside, placeButtons, slotCards } from "./src/ui/comfort.js";
 import { drawCast } from "./src/game/cast.js";
 import { createExtras } from "./src/ui/extras.js";
 import { drawSheet } from "./src/game/sheets.js";
@@ -80,7 +86,6 @@ import { placeCast } from "./src/game/placement.js";
 import { renderGame, renderPlace } from "./src/game/renderer.js";
 import {
   renderSparkCreditsBackdrop,
-  SPARK_EXTRA_PREVIEW_IDS,
   SPARK_SEARCH_SHORT_STILLS,
 } from "./src/game/spark_layers.js";
 import { drawLookoutCard, drawPolaroidCard, stillEventFor, toldBy } from "./src/game/level_stills.js";
@@ -91,8 +96,8 @@ import { createResults, drawResults, stepResults } from "./src/game/results.js";
 import { secretHint, SECRETS, secretMissed, secretsFound, stepSecret } from "./src/game/secrets.js";
 import { attachStrays, minutesNow, previously, stepStrays } from "./src/game/strays.js";
 import { fishLeft, keep, keepMedal } from "./src/game/collection.js";
-import { boredNoise } from "./src/game/title_life.js";
-import { drawTrailMap } from "./src/game/trail_map.js";
+import { boredNoise, COVER_FOR } from "./src/game/title_life.js";
+import { drawJourney, drawTrailMap } from "./src/game/trail_map.js";
 import { createPace } from "./src/engine/pace.js";
 import { createChecks } from "./src/ui/checks.js";
 import { bindMenuSounds } from "./src/ui/menu_feel.js";
@@ -121,7 +126,9 @@ import {
   hasCommittedSave,
   isSkinUnlocked,
   loadSave,
+  peekSlots,
   resetCorrupt,
+  useSlot,
   writeSave,
 } from "./src/ui/storage.js";
 
@@ -152,6 +159,11 @@ const els = {
   shelf: document.getElementById("screen-shelf"),
   stickerNote: document.getElementById("sticker-note"),
   titleClip: document.getElementById("title-clip"),
+  slots: document.getElementById("screen-slots"),
+  setup: document.getElementById("screen-setup"),
+  buttons: document.getElementById("screen-buttons"),
+  photoBar: document.getElementById("photo-bar"),
+  savedPaw: document.getElementById("saved-paw"),
   cutaway: document.getElementById("screen-cutaway"),
   cutawayVideo: document.getElementById("cutaway-video"),
   cutawaySpeaker: document.getElementById("cutaway-speaker"),
@@ -212,6 +224,8 @@ let mapOpen = 0; // how long the pause map has been up
 const pace = createPace();
 let practiceMode = false;
 let visit = null; // somewhere he went from Extras, and which page to put him back on
+let journey = null; // the wait between places: from, to, how long so far
+let photo = null; // looking through the camera
 let roll = null; // everybody he met, going past
 let currentLevelIndex = 0;
 let currentSectionIndex = 0;
@@ -228,6 +242,7 @@ const inputManager = createInputManager({
   onAnyInput: () => {
     audio.unlock();
     stopTitleClip();
+    titleState.poked = true;
     if (mode === "title") titleState.t0 = titleState.t;
     updateTitleDeviceHints();
   },
@@ -254,17 +269,19 @@ inputManager.bindTouchButton(document.getElementById("tc-yowl"), "yowl");
 inputManager.bindTouchButton(document.getElementById("tc-dash"), "dash");
 
 function updateTitleDeviceHints() {
-  const how = { gamepad: "Press Cross (✕) to begin", touch: "Tap to begin" };
-  if (els.openingHint) els.openingHint.textContent = how[inputManager.getInputMode()] || "Click or press a key to begin";
-  if (!els.titleHints) return;
-  const m = inputManager.getInputMode();
-  if (m === "gamepad") {
-    els.titleHints.textContent = "D-Pad / Stick: Navigate • Cross (✕): Confirm • Circle (○): Back";
-  } else if (m === "touch") {
-    els.titleHints.textContent = "Tap any control to select";
-  } else {
-    els.titleHints.textContent = "Arrows / WASD: Move • Enter / Space: Confirm • Esc: Back";
-  }
+  if (els.openingHint) els.openingHint.textContent = beginLine();
+  if (els.titleHints) els.titleHints.innerHTML = hintLine();
+}
+/** Whatever he picks up, every button picture on the screen changes to match. */
+let handsShown = false;
+function syncHands() {
+  if (!setHands(handsFor(inputManager.getInputMode(), inputManager.isPlayStation()), save.settings.keybinds) && handsShown) return;
+  handsShown = true;
+  updateTitleDeviceHints();
+  pressShown = "";
+  if (bannerSaid) els.stageBanner.innerHTML = withButtons(bannerSaid);
+  document.getElementById("how-to-play").innerHTML = howToPlay(save.settings.keybinds);
+  if (photo) labelPhoto();
 }
 
 function syncTouchControlsVisibility() {
@@ -278,6 +295,7 @@ function syncTouchControlsVisibility() {
 }
 
 function resizeCanvas() {
+  fitStage(save.settings);
   canvas.width = VIEW_W;
   canvas.height = VIEW_H;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -293,6 +311,9 @@ function showOverlay(targetEl) {
     els.confirmNew,
     els.extras,
     els.shelf,
+    els.slots,
+    els.setup,
+    els.buttons,
     els.stamp,
     els.opening,
     els.cutaway,
@@ -318,6 +339,7 @@ function showSaveNotice(msg) {
   if (saveNoticeTimeout) clearTimeout(saveNoticeTimeout);
   els.saveNotice.textContent = msg;
   els.saveNotice.classList.remove("hidden");
+  els.saveNotice.classList.remove("is-good");
   saveNoticeTimeout = window.setTimeout(() => {
     els.saveNotice.classList.add("hidden");
   }, 5500);
@@ -331,7 +353,21 @@ function persistSave() {
   if (!res.ok && res.message) {
     showSaveNotice(res.message);
   }
+  else if (res.ok) showSavedPaw();
   return res;
+}
+/** One small paw, for a second, so he knows it is safe to stop. */
+let pawAt = -9e9;
+function showSavedPaw() {
+  const now = performance.now();
+  if (mode !== "playing" || now - pawAt < 6000 || !els.savedPaw || !bundle) return;
+  pawAt = now;
+  const g = els.savedPaw.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, 32, 32);
+  drawSheet(g, "ss_ui_pieces", 3, 16, 31, { scale: 0.62 });
+  els.savedPaw.classList.remove("hidden");
+  setTimeout(() => els.savedPaw.classList.add("hidden"), 1500);
 }
 
 function showCompanionCue(cue) {
@@ -353,19 +389,22 @@ function showCompanionCue(cue) {
     : null;
   const iconPath = iconKey && bundle?.manifest?.assets?.[iconKey]?.path;
   const portraitHtml = iconPath ? `<img src="./${iconPath}" alt="" class="cue-portrait" aria-hidden="true">` : "";
-  els.companionCue.innerHTML = `${portraitHtml}<span class="cue-speaker">${cue.speaker}:</span>${cue.line}${visual}`;
+  els.companionCue.innerHTML = `${portraitHtml}<span class="cue-speaker">${cue.speaker}:</span>${pieces(cue.line).length > 1 ? withButtons(cue.line) : cue.line}${visual}`;
   els.companionCue.classList.remove("hidden");
   if (cue.who === "secret") audio.quiet();
   else if (cue.who !== "memo") audio.say(cue.who === "bay" || (cue.who === "smudge" && cue.speaker !== "Smudge") ? "somebody" : cue.who, cue.line);
   else audio.sfx.paper();
 }
 
+let bannerSaid = "";
 function showStageBanner(text, seconds = 2.2) {
   if (bannerTimeout) clearTimeout(bannerTimeout);
-  els.stageBanner.textContent = text;
+  bannerSaid = text;
+  els.stageBanner.innerHTML = withButtons(text);
   els.stageBanner.classList.remove("hidden");
   bannerTimeout = window.setTimeout(() => {
     els.stageBanner.classList.add("hidden");
+    bannerSaid = "";
   }, seconds * 1000);
 }
 
@@ -383,6 +422,7 @@ function formatTime(sec) {
 }
 
 function syncCaptionStyling() {
+  applyLook(save.settings);
   document.body.classList.toggle("calm", Boolean(save.settings.reducedMotion));
   if (!els.cutaway) return;
   els.cutaway.classList.remove("caption-small", "caption-medium", "caption-large", "caption-no-bg");
@@ -444,6 +484,9 @@ function refreshTitleMenu() {
   const target = resolveContinueTarget(save.progress);
   const valid = hasCommittedSave(save) || Boolean(save.progress.campaign?.pendingEventId) ||
     Boolean(target.checkpointId && target.checkpointId !== DEFAULT_CAMPAIGN.checkpointId);
+  const reached = LEVELS[valid ? target.levelIndex : 0];
+  titleState.place = { n: LEVELS.indexOf(reached) + 1, key: reached.sections[target.sectionIndex || 0]?.key, part: 0.5 };
+  paintOutside(0);
   els.btnContinue.classList.toggle("hidden", !valid);
   els.btnNewGame.classList.toggle("hidden", !valid);
   els.btnPlay.classList.toggle("hidden", valid);
@@ -475,6 +518,7 @@ const bossHint = (boss) => (boss.kind === "owl" ? BOSS_HINTS.owl[boss.round - 1]
 /** Pictures come level by level. If this one's aren't here yet, say so, fetch them, then carry on. */
 function whenReady(index, carryOnWith) {
   if (bundle.ready(index + 1)) return true;
+  journey = { from: gameState && gameState.level.levelId !== LEVELS[index].levelId ? currentLevelIndex : Math.max(0, index - 1), to: index, t: 0 };
   mode = "loading";
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
@@ -486,7 +530,8 @@ function whenReady(index, carryOnWith) {
 
 async function waitFor(fetchIt, then) {
   const failed = (yes) => {
-    els.loadingTitle.textContent = yes ? "Couldn't get there" : "On the way…";
+    els.loading.classList.toggle("is-stuck", yes);
+    els.loadingTitle.textContent = yes ? "Couldn't get there" : journey ? `On the way to ${plainName(LEVELS[journey.to])}` : "On the way…";
     els.loadingNote.classList.toggle("hidden", !yes);
     els.btnLoadRetry.classList.toggle("hidden", !yes);
   };
@@ -511,6 +556,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   if (!whenReady(Math.max(0, Math.min(LEVELS.length - 1, index)), () => startLevel(index, sectionIdx, carry, checkpointId))) return;
   throwScene = flight = limbFlash = null;
   currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
+  paintOutside(currentLevelIndex + 1);
   const levelMeta = LEVELS[currentLevelIndex];
   currentSectionIndex = Math.max(0, Math.min(levelMeta.sections.length - 1, sectionIdx));
   const sec = cloneLevel(visit?.section || levelMeta.sections[currentSectionIndex]);
@@ -846,6 +892,8 @@ function leaveOpeningCard() {
 /** Nothing saved is touched until the card has been clicked past. */
 const beginAgain = (journey = 1) => {
   audio.unlock();
+  // Four questions, once, before the first journey anybody starts here.
+  if (!save.settings.setUp && !hasCommittedSave(save)) return openSetup(() => beginAgain(journey));
   startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => showOpeningCard(() => startNewCampaignRun(journey)));
 };
 
@@ -1448,7 +1496,8 @@ function showPress(what) {
   els.pressOn.classList.toggle("hidden", !what);
   if (!what) return;
   els.pressOn.classList.toggle("is-hint", what === "hold");
-  els.pressKey.textContent = { gamepad: "✕", touch: "●" }[how] || "↵";
+  if (how === "touch") els.pressKey.textContent = "●";
+  else els.pressKey.innerHTML = confirmFace();
   els.pressWord.textContent = { hold: "Hold to skip", skip: "Skip" }[what] || "Next";
 }
 els.pressOn.addEventListener("click", () => { scenePress = true; sceneFresh = true; });
@@ -1511,6 +1560,7 @@ function leaveStamp(broken = false) {
   const { then, calm } = stamp;
   stamp = { t: 0, then, calm };
   inputManager.clearAll();
+  titleState.cover = 0;
   if (broken || calm) return then();
   mode = "tvoff";
   showOverlay(null);
@@ -1534,9 +1584,32 @@ function stepStamp(dt) {
 }
 
 const TITLE_NOISE = { paw: () => audio.sfx.clink(1), floor: () => audio.sfx.thud(0.35), back: () => audio.sfx.thud(0.2) };
+/** The front of the box, for a few seconds or until he has seen enough of it. True while it is up. */
+function stepCover(dt) {
+  if (!(titleState.cover < COVER_FOR)) return false;
+  const opens = COVER_FOR - 0.5;
+  const before = titleState.cover;
+  if (before === 0) titleState.poked = false;
+  titleState.cover += dt;
+  const pad = inputManager.poll();
+  if (before > 0.4 && before < opens && (titleState.poked || pad.jumpPressed || pad.confirmPressed || pad.pausePressed || pad.cancelPressed)) titleState.cover = opens;
+  if (!els.corrupt.classList.contains("hidden")) titleState.cover = COVER_FOR;
+  els.title.classList.toggle("is-cover", titleState.cover < opens);
+  if (before < opens && titleState.cover >= opens) {
+    titleState.t = titleState.t0 = 0;
+    inputManager.clearAll();
+    refreshTitleMenu();
+  }
+  return titleState.cover < opens;
+}
 function updateGame(dt) {
+  syncHands();
   stepStickerNote(dt);
+  if (mode === "loading" && journey) journey.t += dt;
+  if (mode === "title" && stepCover(dt)) return;
   if (mode === "title") {
+    if (!els.setup.classList.contains("hidden")) drawSetup(document.getElementById("setup-look"), picture, save.settings.brightness, titleState.t, Boolean(save.settings.reducedMotion));
+    if (!els.levels.classList.contains("hidden")) drawLevelsMap(dt);
     const before = titleState.t - (titleState.t0 || 0);
     stepTitleState(titleState, dt);
     titleState.have ??= onShow(save);
@@ -1756,6 +1829,10 @@ function updateGame(dt) {
 
   if (input.pausePressed) {
     openPauseMenu();
+    return;
+  }
+  if (input.photoPressed && !state.leaving) {
+    openPhoto("playing");
     return;
   }
   if (input.dashPressed && input.dashDir && player.abilities.airDash && !state.leaving) player.facing = input.dashDir;
@@ -2149,12 +2226,12 @@ function updateGame(dt) {
       } else if (pk.kind === "airDash") {
         player.abilities.airDash = true;
         if (!practiceMode) save.progress.abilities.airDash = true;
-        showStageBanner(input.inputMode === "gamepad" ? "Air Dash! R1 or △ in mid-air, or flick the right stick" : pk.label || "Air Dash Unlocked!");
+        showStageBanner("Air Dash! In mid-air, press Dash", 4);
       } else if (pk.kind === "doubleJump") {
         player.abilities.doubleJump = true;
         player.airJumpsLeft = 1;
         if (!practiceMode) save.progress.abilities.doubleJump = true;
-        showStageBanner(input.inputMode === "gamepad" ? "Double Jump! Cross (✕) again in mid-air" : pk.label || "Double Jump Unlocked!");
+        showStageBanner("Double Jump! In mid-air, press Jump", 4);
       }
       persistSave();
       audio.sfx.powerup();
@@ -2308,7 +2385,11 @@ const photoPlace = () => renderPlace(ctx, bundle, stingerPlace("waterfront"), ST
 function render(alpha) {
   if (!bundle) return;
   keepTime(audio.beat(), { calm: Boolean(save.settings.reducedMotion) });
-  if (mode === "title") {
+  if (mode === "loading" && journey && picture("ss_valley_map")) {
+    drawJourney(ctx, journey.from, journey.to, journey.t, Boolean(save.settings.reducedMotion));
+  } else if (mode === "photo" && photo) {
+    renderPhoto();
+  } else if (mode === "title") {
     renderTitleScreen(ctx, titleState, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H, bundle, Boolean(save.settings.highContrast));
   } else if (mode === "stamp") {
     ctx.fillStyle = "#000";
@@ -2379,6 +2460,8 @@ const loop = createGameLoop({
   onUpdate: updateGame,
   onRender: render,
   onIdle: () => {
+    syncHands();
+    if (mode === "photo") return photoStep(1 / 60);
     if (mode !== "paused") return;
     stepMenu();
     if (els.pause.classList.contains("hidden")) return;
@@ -2386,7 +2469,7 @@ const loop = createGameLoop({
     drawPauseMap();
   },
   // Coming back to the title, a film or the ending carries on. Coming back to play waits at the pause menu.
-  shouldResume: () => mode !== "paused",
+  shouldResume: () => mode !== "paused" && mode !== "photo",
   onPauseChange: (paused, reason) => {
     if (paused && reason === "visibility") {
       audio.pauseAll();
@@ -2406,6 +2489,151 @@ const loop = createGameLoop({
     }
   },
 });
+
+/* ---------- Photographs ---------- */
+function openPhoto(from) {
+  photo = { ...createPhoto(gameState.camera), from };
+  mode = "photo";
+  loop.setPaused(true);
+  inputManager.clearAll();
+  showOverlay(null);
+  document.body.classList.add("taking-photo");
+  els.photoBar.classList.remove("hidden");
+  labelPhoto();
+}
+function leavePhoto() {
+  const { from } = photo;
+  photo = null;
+  document.body.classList.remove("taking-photo");
+  els.photoBar.classList.add("hidden");
+  inputManager.clearAll();
+  if (from === "paused") {
+    mode = "paused";
+    showOverlay(els.pause);
+    document.getElementById("btn-photo").focus();
+  } else resumePlay();
+}
+function labelPhoto() {
+  const put = (id, action, words) => { document.getElementById(id).innerHTML = `${inputManager.getInputMode() === "touch" ? "" : buttonImg(action)} ${words}`; };
+  put("photo-take", "confirm", "Keep this");
+  put("photo-frame", "dash", FRAMES[photo.frame]);
+  put("photo-closer", "yowl", photo.zoom ? `${CLOSER[photo.zoom]}× closer` : "Closer");
+  put("photo-leave", "back", "Back");
+}
+function photoStep(dt) {
+  const pad = inputManager.poll();
+  const act = stepPhoto(photo, pad, gameState.level, dt) || (pad.photoPressed && photo.t > 0.2 ? "take" : null);
+  if (act) photoDo(act);
+}
+function photoDo(act) {
+  if (act === "leave") return leavePhoto();
+  if (act === "frame") nextFrame(photo);
+  else if (act === "closer") closer(photo, gameState.level);
+  else if (act === "take" && photo.flash <= 0) {
+    renderPhoto();
+    const kept = addPhoto({ at: Date.now(), place: plainName(LEVELS[currentLevelIndex]), data: canvas.toDataURL("image/jpeg", 0.88) });
+    audio.sfx.shutter();
+    photo.flash = 1;
+    showSaveNotice(kept.ok ? "Kept. It's in Extras, in the album." : "No room left for it on this device.");
+    els.saveNotice.classList.toggle("is-good", kept.ok);
+  }
+  if (act !== "take") audio.sfx.uiTick();
+  labelPhoto();
+}
+/** The same picture as ever, from where he is looking, without the words. */
+function renderPhoto() {
+  const cam = gameState.camera;
+  const was = { x: cam.x, y: cam.y, prevX: cam.prevX, prevY: cam.prevY, shakeTime: cam.shakeTime };
+  cam.x = cam.prevX = Math.round(Math.max(0, Math.min(Math.max(0, gameState.level.width - VIEW_W), photo.x)));
+  cam.y = cam.prevY = Math.round(photo.y);
+  cam.shakeTime = 0;
+  gameState.photo = true;
+  try {
+    renderGame(ctx, bundle, gameState, 0);
+  } finally {
+    Object.assign(cam, was);
+    gameState.photo = false;
+  }
+  const z = CLOSER[photo.zoom];
+  if (z > 1) {
+    const w = VIEW_W / z;
+    const h = VIEW_H / z;
+    const sx = Math.max(0, Math.min(VIEW_W - w, (VIEW_W - w) / 2 + photo.x - Math.max(0, Math.min(gameState.level.width - VIEW_W, photo.x))));
+    ctx.drawImage(canvas, sx, (VIEW_H - h) / 2, w, h, 0, 0, VIEW_W, VIEW_H);
+  }
+  drawFrame(ctx, photo.frame, plainName(LEVELS[currentLevelIndex]), VIEW_W, VIEW_H);
+  if (photo.flash > 0) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${(photo.flash * (save.settings.reducedMotion ? 0.3 : 0.85)).toFixed(2)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+}
+
+/* ---------- Journeys, and the first four questions ---------- */
+function openSlots() {
+  const list = document.getElementById("slot-list");
+  if (hasCommittedSave(save)) persistSave();
+  list.replaceChildren(...slotCards(peekSlots(), {
+    nameOf: (s) => plainName(LEVELS[resolveContinueTarget(s.progress).levelIndex]),
+    placeOf: (s) => resolveContinueTarget(s.progress).levelIndex + 1,
+    choose: (s) => {
+      if (s.here) return leaveTo(els.title, "btn-continue");
+      turnTo(s);
+    },
+  }));
+  showOverlay(els.slots);
+  (list.querySelector(".is-here:not(:disabled)") || list.querySelector("button:not(:disabled)"))?.focus();
+}
+function leaveTo(screen, focusId) {
+  showOverlay(screen);
+  const el = document.getElementById(focusId);
+  (el?.offsetParent ? el : els.btnPlay).focus();
+}
+function turnTo(s) {
+  if (hasCommittedSave(save)) persistSave();
+  const mine = save.settings;
+  const turned = useSlot(s.n);
+  if (!turned.ok) return showSaveNotice(turned.message);
+  save = loadSave();
+  // A fresh journey starts with the comforts he already chose, and the ordinary coat.
+  if (!s.save) save.settings = { ...structuredClone(mine), skin: "classic" };
+  syncCaptionStyling();
+  fitStage(save.settings);
+  placeButtons(save.settings);
+  audio.syncVolume();
+  titleState.t0 = titleState.t;
+  openTitle(getStorageStatus().reason === "corrupt");
+}
+
+let setupThen = null;
+function openSetup(then) {
+  setupThen = then;
+  const s = save.settings;
+  document.getElementById("set-bright").value = s.brightness;
+  document.getElementById("set-bright-val").textContent = `${s.brightness}%`;
+  document.getElementById("set-volume").value = Math.round(s.volume * 100);
+  document.getElementById("set-volume-val").textContent = `${Math.round(s.volume * 100)}%`;
+  document.getElementById("set-captions").value = s.captionSize;
+  document.getElementById("set-motion").checked = s.reducedMotion;
+  showOverlay(els.setup);
+  document.getElementById("btn-setup-done").focus();
+}
+const setBrightness = (value, ...outputs) => {
+  save.settings.brightness = Math.round(Number(value));
+  for (const id of outputs) document.getElementById(id).textContent = `${save.settings.brightness}%`;
+  applyLook(save.settings);
+};
+
+/** The map over Visit a Place: he trots to whichever one is being looked at. */
+let levelsLook = null;
+function drawLevelsMap(dt) {
+  if (!levelsLook) return;
+  levelsLook.t += dt;
+  drawTrailMap(document.getElementById("levels-map"), bundle, levelsLook.vm, 0, levelsLook.t, Boolean(save.settings.reducedMotion));
+}
+function lookAtLevel(idx) {
+  if (levelsLook?.idx === idx) return;
+  levelsLook = { idx, t: 0, vm: buildJournalViewModel(LEVELS, save.progress.journal, idx, 0, save.progress.fairies) };
+}
 
 /** Left alone for a minute, the title remembers something he has done. Any touch and it is the title again. */
 const CLIP_AFTER = 60;
@@ -2446,6 +2674,7 @@ function stepStickerNote(dt) {
     if (stickerUp <= 0) els.stickerNote.classList.add("hidden");
     return;
   }
+  if (mode === "title" && titleState.cover < COVER_FOR) return;
   stickerRest -= dt;
   if (stickerRest > 0 || practiceMode || !["playing", "title"].includes(mode) || !bundle?.images.ss_stickers || (mode === "title" ? els.title.classList.contains("hidden") : gameState?.postcard || gameState?.entrance)) return;
   stickerRest = 1.5;
@@ -2533,6 +2762,8 @@ function visitThrow(levelIndex) {
 }
 
 function populateLevels() {
+  levelsLook = null;
+  lookAtLevel(resolveContinueTarget(save.progress).levelIndex);
   els.levelGrid.innerHTML = "";
   LEVELS.forEach((lvl, idx) => {
     // Every level can be visited; its parts open up once he has been to them.
@@ -2546,6 +2777,7 @@ function populateLevels() {
     };
     const card = document.createElement("div");
     card.className = "place-card";
+    for (const when of ["focusin", "pointerenter"]) card.addEventListener(when, () => lookAtLevel(idx));
     card.appendChild(visit(0, `<strong>${lvl.name}</strong>`, "card-tile"));
     const parts = document.createElement("div");
     parts.className = "place-parts";
@@ -2576,16 +2808,16 @@ function populateLevels() {
 
 function populateSkins() {
   els.skinsGrid.innerHTML = "";
-  Object.values(SKINS).forEach((skin, idx) => {
+  Object.values(SKINS).forEach((skin) => {
     const unlocked = isSkinUnlocked(skin.id, save.progress);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `card-tile${unlocked ? "" : " locked"}${save.settings.skin === skin.id ? " selected" : ""}`;
     btn.disabled = !unlocked;
-    const previewId = SPARK_EXTRA_PREVIEW_IDS[idx % SPARK_EXTRA_PREVIEW_IDS.length];
-    const previewPath = bundle?.manifest?.assets?.[previewId]?.path;
-    const previewHtml = previewPath ? `<span class="skin-preview-strip"><img src="./${previewPath}" alt="" class="skin-preview-img" aria-hidden="true"></span><br>` : "";
-    btn.innerHTML = `${previewHtml}<strong>${skin.name}</strong><br><small>${unlocked ? "Unlocked" : `Unlock: ${skin.unlock}`}</small>`;
+    btn.innerHTML = `<canvas class="coat-pic" width="120" height="76" aria-hidden="true"></canvas><strong>${skin.name}</strong><br><small>${unlocked ? (save.settings.skin === skin.id ? "Wearing it" : "Unlocked") : `Unlock: ${skin.unlock}`}</small>`;
+    const g = btn.querySelector("canvas").getContext("2d");
+    g.imageSmoothingEnabled = false;
+    drawCast(g, "smudge", "idle", 1, 60, 74, { scaleX: 1.5, scaleY: 1.5, skin: skin.id });
     btn.addEventListener("click", () => {
       save.settings.skin = skin.id;
       persistSave();
@@ -2625,6 +2857,11 @@ function syncOptionControls() {
   document.getElementById("opt-playtest").checked = Boolean(s.playtest);
   document.getElementById("opt-detail").value = s.detail || "auto";
   document.getElementById("opt-touch").value = s.touchControls || "auto";
+  document.getElementById("opt-touch-size").value = String(s.touchSize);
+  document.getElementById("opt-bright").value = s.brightness;
+  document.getElementById("opt-bright-val").textContent = `${s.brightness}%`;
+  document.getElementById("opt-picture").value = s.pictureSize;
+  document.getElementById("opt-easy-read").checked = s.easyRead;
 }
 
 let listeningFor = null;
@@ -2858,6 +3095,7 @@ function bindUI() {
   els.btnNewGame.addEventListener("click", () => {
     lastModalReturnFocusId = "btn-new-game";
     document.getElementById("confirm-journey").textContent = journeySoFar();
+    document.getElementById("empty-journey").classList.toggle("hidden", !peekSlots().some((s) => s.empty && !s.here));
     document.getElementById("second-journey").classList.toggle("hidden", !finished(save));
     showOverlay(els.confirmNew);
     document.getElementById("btn-cancel-new")?.focus();
@@ -2898,6 +3136,76 @@ function bindUI() {
     if (e.target.id?.startsWith("btn-")) extrasFocus = e.target.id;
   });
   document.getElementById("shelf-buttons").append(...extras.buttons(openShelf));
+  document.getElementById("btn-slots").addEventListener("click", () => {
+    lastModalReturnFocusId = "btn-slots";
+    openSlots();
+  });
+  document.getElementById("btn-empty-journey").addEventListener("click", () => {
+    const free = peekSlots().find((s) => s.empty && !s.here);
+    if (!free) return;
+    turnTo(free);
+    beginAgain(1);
+  });
+  document.getElementById("set-bright").addEventListener("input", (e) => setBrightness(e.target.value, "set-bright-val"));
+  document.getElementById("set-volume").addEventListener("input", (e) => {
+    save.settings.volume = Number(e.target.value) / 100;
+    document.getElementById("set-volume-val").textContent = `${e.target.value}%`;
+    audio.syncVolume();
+  });
+  document.getElementById("set-captions").addEventListener("change", (e) => {
+    save.settings.captionSize = e.target.value;
+    syncCaptionStyling();
+  });
+  document.getElementById("set-motion").addEventListener("change", (e) => {
+    save.settings.reducedMotion = e.target.checked;
+    syncCaptionStyling();
+  });
+  document.getElementById("btn-setup-done").addEventListener("click", () => {
+    save.settings.setUp = true;
+    persistSave();
+    showOverlay(els.title);
+    setupThen?.();
+  });
+  document.getElementById("opt-bright").addEventListener("input", (e) => {
+    setBrightness(e.target.value, "opt-bright-val");
+    persistSave();
+  });
+  document.getElementById("opt-picture").addEventListener("change", (e) => {
+    save.settings.pictureSize = e.target.value;
+    fitStage(save.settings);
+    persistSave();
+  });
+  let stopMoving = null;
+  document.getElementById("btn-buttons").addEventListener("click", () => {
+    showOverlay(els.buttons);
+    stopMoving?.();
+    stopMoving = moveButtons(save.settings, persistSave);
+    document.getElementById("btn-buttons-done").focus();
+  });
+  document.getElementById("opt-touch-size").addEventListener("change", (e) => {
+    save.settings.touchSize = Number(e.target.value) || 1;
+    placeButtons(save.settings);
+    persistSave();
+  });
+  document.getElementById("btn-buttons-reset").addEventListener("click", () => {
+    save.settings.touchPlaces = {};
+    save.settings.touchSize = 1;
+    document.getElementById("opt-touch-size").value = "1";
+    placeButtons(save.settings);
+    persistSave();
+  });
+  document.getElementById("btn-photo").addEventListener("click", () => openPhoto("paused"));
+  for (const [id, act] of [["photo-take", "take"], ["photo-frame", "frame"], ["photo-closer", "closer"], ["photo-leave", "leave"]]) {
+    document.getElementById(id).addEventListener("click", (e) => {
+      e.currentTarget.blur(); // so Enter means the picture, not the button
+      if (photo) photoDo(act);
+    });
+  }
+  canvas.addEventListener("pointermove", (e) => {
+    if (!photo || !e.buttons) return;
+    const k = VIEW_W / canvas.clientWidth / CLOSER[photo.zoom];
+    look(photo, gameState.level, -e.movementX * k, -e.movementY * k);
+  });
   document.getElementById("btn-extras").addEventListener("click", () => {
     lastModalReturnFocusId = "btn-extras";
     showOverlay(els.extras);
@@ -2968,7 +3276,13 @@ function bindUI() {
 
   document.querySelectorAll(".btn-close").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (shopOpen) {
+      if (btn.dataset.close === "screen-buttons") {
+        stopMoving?.();
+        stopMoving = null;
+        syncTouchControlsVisibility();
+        showOverlay(els.options);
+        document.getElementById("btn-buttons").focus();
+      } else if (shopOpen) {
         shopOpen = false;
         resumePlay();
       } else if (btn.dataset.close === "screen-shelf" || ["screen-levels", "screen-skins", "screen-tutorial"].includes(btn.dataset.close)) {
@@ -3125,6 +3439,7 @@ function bindUI() {
     "opt-contrast": "highContrast",
     "opt-reduced-motion": "reducedMotion",
     "opt-caption-bg": "captionBg",
+    "opt-easy-read": "easyRead",
     "opt-ghost": "ghost",
     "opt-night": "lateNight",
     "opt-playtest": "playtest",
@@ -3167,6 +3482,7 @@ function bindUI() {
 /** Shows the title, or first asks what to do about a save that can't be read. */
 function openTitle(corrupt) {
   mode = "title";
+  els.title.classList.toggle("is-cover", !corrupt && titleState.cover < COVER_FOR - 0.5); // nothing to press behind the cover
   titleMusic(); // heard at once where that is allowed, otherwise from the first click or key
   showOverlay(els.title);
   refreshTitleMenu();
@@ -3178,6 +3494,7 @@ function openTitle(corrupt) {
 
 async function init() {
   syncCaptionStyling();
+  placeButtons(save.settings);
   bindUI();
   const initialStorage = getStorageStatus();
   if (!initialStorage.ok && initialStorage.message && initialStorage.reason !== "corrupt") {
@@ -3185,7 +3502,7 @@ async function init() {
   }
   // The title needs level 1's pictures, and they arrive behind the stamp. The rest come while he is
   // still looking at the menu; whichever level needs them early will ask again, and say so.
-  const fetching = loadAssetBundle("./assets/manifest.json", 1).then((b) => {
+  const fetching = Promise.all([loadAssetBundle("./assets/manifest.json", 1), loadLettering()]).then(([b]) => {
     bundle ??= b;
     bundle.rest().catch(() => {});
   });

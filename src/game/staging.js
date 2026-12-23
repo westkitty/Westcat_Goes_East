@@ -3,6 +3,7 @@
  * in; it leans in when somebody is funny. The clock the rules run on is stopped for an entrance,
  * so nothing in the room is any different afterwards.
  */
+import { named } from "./lettering.js";
 import { drawSheet, picture } from "./sheets.js";
 import { cueView } from "./director.js";
 
@@ -124,9 +125,8 @@ export function drawEntrance(ctx, state, vw, vh) {
       ctx.fillStyle = color;
       ctx.fillText(text, 0, y);
     };
-    const size = e.words[0].length > 20 ? 14 : 16;
-    cut(`900 ${size}px ui-monospace, Menlo, Consolas, monospace`, "#fff3cf", e.words[0].replace(/^THE /, ""), 41, INK);
-    cut("bold 12px ui-monospace, Menlo, Consolas, monospace", "#bff4ea", e.words[1], 84, INK);
+    cut(named(18, true), "#fff3cf", e.words[0].replace(/^THE /, ""), 41, INK);
+    cut(named(12), "#bff4ea", e.words[1], 84, INK);
   }
   ctx.restore();
 }

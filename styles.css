@@ -1,4 +1,12 @@
+@font-face {
+  font-family: "Smudge";
+  src: url("assets/font/smudge.ttf") format("truetype");
+  font-display: block;
+}
+
 :root {
+  --face: "Smudge", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bright: none;
   --bg: #0b1020;
   --panel: rgba(15, 23, 42, 0.92);
   --border: rgba(69, 224, 208, 0.35);
@@ -37,12 +45,10 @@ html, body {
 
 .stage-frame {
   position: relative;
-  width: min(100vw, 177.78vh);
+  width: min(100vw, 177.78vh); /* until the game has measured it properly */
   height: min(100vh, 56.25vw);
-  max-width: 1280px;
-  max-height: 720px;
+  flex: none;
   background: #131c31;
-  border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
@@ -52,8 +58,9 @@ html, body {
   width: 100%;
   height: 100%;
   touch-action: none;
-  image-rendering: pixelated;
   image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  filter: var(--bright);
 }
 
 .stage-banner {
@@ -1635,4 +1642,202 @@ button.shelf-card:focus-visible {
 }
 .title-clip.hidden {
   display: none;
+}
+.title-screen.is-cover {
+  visibility: hidden;
+}
+
+/* ---------- Its own lettering, on everything that isn't a paragraph ---------- */
+h1, h2, h3,
+.btn,
+.hud,
+.hud-btn,
+.opt-group,
+.stage-banner,
+#stage-banner,
+.song-chip,
+.press-on,
+.press-key,
+.title-hints,
+.key-row kbd,
+.place-part,
+.shelf-card strong,
+.slot-card strong,
+.how-row strong,
+.sticker-note span,
+.opening-card,
+.modal-card h2,
+.pause-card h2,
+.journal-leg,
+.tc-btn {
+  font-family: var(--face);
+  font-weight: 400;
+  -webkit-font-smoothing: none;
+}
+h2 { font-size: 1.5rem; }
+h3, .btn, .hud-pill, .hud-btn, .opt-group { font-size: 1rem; letter-spacing: 0; }
+.stage-banner, #stage-banner { font-size: 1rem; letter-spacing: 0; text-transform: none; }
+.song-chip, .title-hints, .press-on, .place-part, .journal-leg, .sticker-note span, .hud-buff { font-size: 0.8rem; }
+.tc-btn { font-size: 0.8rem; }
+
+/* Plain letters, further apart, for anybody the pixel ones get in the way of. */
+body.easy-read {
+  --face: system-ui, -apple-system, "Segoe UI", Verdana, sans-serif;
+  letter-spacing: 0.035em;
+  word-spacing: 0.08em;
+  line-height: 1.6;
+}
+body.easy-read :is(h1, h2, h3, .btn, .hud, .place-part, .shelf-card strong, .slot-card strong, .stage-banner) {
+  font-weight: 700;
+}
+body[data-words="small"] .companion-cue { font-size: 0.72rem; }
+body[data-words="medium"] .companion-cue { font-size: 0.9rem; }
+body[data-words="large"] .companion-cue { font-size: 1.15rem; }
+
+/* Which button that is */
+.hand {
+  height: 1.35em;
+  width: auto;
+  vertical-align: -0.32em;
+  image-rendering: pixelated;
+}
+.how-to-play { display: grid; gap: 8px; margin: 12px 0; }
+.how-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  background: rgba(30, 41, 59, 0.6);
+}
+.how-row .hand { height: 28px; justify-self: center; max-width: 64px; object-fit: contain; }
+.how-row strong { display: block; color: var(--gold); }
+.how-row span { font-size: 0.86rem; color: var(--muted); }
+
+/* ---------- What is painted outside the frame ---------- */
+.app-shell { position: relative; isolation: isolate; }
+.app-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--outside, none) center / cover;
+  image-rendering: pixelated;
+  filter: brightness(0.42) saturate(0.8);
+}
+.stage-frame {
+  box-shadow: 0 0 0 2px #1c1626, 0 0 0 6px #a5622f, 0 0 0 8px #6b3f22, 0 0 0 10px #1c1626, 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .app-shell::before { background-image: var(--outside-tall, var(--outside, none)); }
+}
+
+/* ---------- Loading: the map does the talking ---------- */
+.loading-screen:not(.is-stuck) {
+  align-items: flex-start;
+  background: transparent;
+  pointer-events: none;
+}
+.loading-screen:not(.is-stuck) .modal-card {
+  padding: 4px 14px;
+  border: 0;
+  background: rgba(11, 16, 32, 0.8);
+  text-align: center;
+}
+.loading-screen:not(.is-stuck) .modal-card h2 { font-size: 1rem; }
+
+/* ---------- Three journeys ---------- */
+.slot-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.slot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 44px;
+  padding: 7px;
+  border: 2px solid var(--border);
+  background: rgba(30, 41, 59, 0.72);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.slot-card.is-here { border-color: var(--gold); }
+.slot-card:disabled { opacity: 0.55; cursor: default; }
+.slot-card:hover:not(:disabled), .slot-card:focus-visible { outline: 3px solid #fef08a; outline-offset: 1px; }
+.slot-card strong, .slot-card small, .slot-card em { display: block; }
+.slot-card small { color: var(--muted); }
+.slot-card em { color: var(--gold); font-style: normal; font-size: 0.8rem; }
+.shelf-still.is-empty { display: block; background: repeating-linear-gradient(45deg, #1c1626 0 8px, #241d33 8px 16px); }
+.setup-look { display: block; width: 100%; image-rendering: pixelated; margin: 8px 0; }
+.levels-map { display: block; width: 100%; max-width: 640px; margin: 0 auto 10px; image-rendering: pixelated; }
+.pause-card .pause-trail-map { max-width: 100%; }
+
+/* ---------- Photograph ---------- */
+.photo-bar {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 25;
+  display: flex;
+  gap: 6px;
+  max-width: 98%;
+  transform: translateX(-50%);
+}
+.photo-bar .btn { white-space: nowrap; padding: 4px 12px; }
+.taking-photo #touch-controls,
+.taking-photo .hud,
+.taking-photo .top-words,
+.taking-photo .song-chip,
+.taking-photo .sticker-note { display: none !important; }
+.taking-photo #game-canvas { cursor: grab; }
+#save-notice.is-good { background: #12302c; border-color: var(--accent); color: var(--text); }
+
+.saved-paw {
+  position: absolute;
+  right: 70px;
+  top: 14px;
+  z-index: 12;
+  width: 32px;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: opening-in 0.3s ease-out both;
+}
+
+/* ---------- Touch buttons: his size, his places ---------- */
+.touch-controls {
+  --thumb: 1;
+  inset: 0;
+  padding: 12px;
+}
+.tc-btn { width: calc(58px * var(--thumb)); height: calc(58px * var(--thumb)); }
+.tc-jump { width: calc(70px * var(--thumb)); height: calc(70px * var(--thumb)); min-width: 0; min-height: 0; }
+.touch-cluster { align-items: flex-end; pointer-events: none; }
+.touch-cluster .tc-btn { pointer-events: auto; }
+.is-placed { position: absolute; transform: translate(-50%, -50%); }
+.tc-btn.is-placed.is-pressed { transform: translate(-50%, -50%) scale(0.95); }
+.touch-controls.is-moving { z-index: 30; }
+.touch-controls.is-moving .tc-btn { opacity: 1; border: 2px dashed var(--gold); cursor: move; }
+.buttons-screen { align-items: flex-start; background: rgba(8, 13, 26, 0.4); }
+.buttons-card { z-index: 31; }
+@media (max-width: 720px) and (orientation: portrait) {
+  .touch-controls {
+    inset: 0;
+    padding: 12px 12px max(26px, env(safe-area-inset-bottom));
+  }
+  .slot-list { grid-template-columns: 1fr; }
+  .slot-card { flex-direction: row; }
+  .slot-card .shelf-still { width: 42%; flex: none; }
+  .photo-bar { top: auto; bottom: calc(100% + 8px); }
+  .photo-bar .btn { padding: 4px 8px; }
+}
+
+#screen-slots .modal-card,
+#screen-skins .modal-card { max-width: 860px; }
+#screen-skins .level-grid,
+#skins-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.coat-pic { display: block; margin: 0 auto 4px; height: 76px; image-rendering: pixelated; }
+.card-tile.locked .coat-pic { filter: brightness(0) opacity(0.6); }
+@media (min-width: 621px) {
+  .extras-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .extras-columns > div { display: contents; }
 }
