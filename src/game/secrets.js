@@ -19,6 +19,12 @@ export const secretIn = (level) => {
   return s && s.key === level.key ? s : null;
 };
 
+/** Where to nudge the camera, while it is still a secret. */
+export const secretHint = (state) => {
+  const s = secretIn(state.level);
+  return s && !state.secret?.found ? s : null;
+};
+
 /** Returns the secret on the step it is found, and null on every other. */
 export function stepSecret(state, input, dt) {
   const s = secretIn(state.level);

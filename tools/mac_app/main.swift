@@ -97,16 +97,18 @@ final class GameWindow: NSWindow {
     override func cancelOperation(_ sender: Any?) {}
 }
 
-final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     let server = FileServer()
     var window: GameWindow!
     var web: WKWebView!
     var awake: NSObjectProtocol?
+    var light: GCColor?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         buildMenu()
         let setup = WKWebViewConfiguration()
         setup.mediaTypesRequiringUserActionForPlayback = []
+        setup.userContentController.add(self, name: "pad")
         web = WKWebView(frame: .zero, configuration: setup)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -142,6 +144,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     /// the touchpad click never reaches the page, and macOS holds on to Share for screenshots.
     private func watchControllers() {
         func wire(_ pad: GCController) {
+            if let light { pad.light?.color = light }
             pad.physicalInputProfile.buttons[GCInputButtonOptions]?.preferredSystemGestureState = .disabled
             pad.physicalInputProfile.buttons[GCInputDualShockTouchpadButton]?.pressedChangedHandler = { [weak self] _, _, down in
                 self?.web.evaluateJavaScript("window.dispatchEvent(new CustomEvent('westcat-touchpad', { detail: \(down) }))")
@@ -151,6 +154,13 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { note in
             if let pad = note.object as? GCController { wire(pad) }
         }
+    }
+
+    /// The game says what colour the place is; the light on the front of the pad follows.
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "pad", let body = message.body as? [String: Any], let v = body["light"] as? [NSNumber], v.count == 3 else { return }
+        light = GCColor(red: v[0].floatValue, green: v[1].floatValue, blue: v[2].floatValue)
+        for pad in GCController.controllers() { pad.light?.color = light! }
     }
 
     func stop(_ why: String) {

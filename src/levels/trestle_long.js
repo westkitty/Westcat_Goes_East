@@ -237,7 +237,7 @@ export const TRESTLE_SECTIONS = [
       r.arc(856, 960, 146, 24, 4);
     }],
   ]),
-  section({ ...base, index: 4, key: "trestle4", name: "The Paper Gale", role: "Follow the paper", spawn: { x: 48, y: 162 } }, [
+  section({ ...base, index: 4, key: "trestle4", name: "The Paper Gale", role: "Follow the paper", pullBacks: [{ from: 1560, full: 1860, hold: 3300, to: 3600, most: 1.4 }], spawn: { x: 48, y: 162 } }, [
     // Four enormous gaps, and for once the wind is on his side.
     ["With the wind", 1504, (r) => {
       deck(r, 0, 256);

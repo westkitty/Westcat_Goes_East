@@ -1,3 +1,8 @@
+import { padLight } from "./src/engine/pad_light.js";
+import { keepTime } from "./src/game/sway.js";
+import { rememberEvents } from "./src/game/deeds.js";
+import { addFx, createEffects, stepEffects } from "./src/game/effects.js";
+import { drawBars, hintFor as glance, stepDirector } from "./src/game/director.js";
 import { loadAssetBundle, SKINS } from "./src/engine/assets.js";
 import { createAudioEngine } from "./src/engine/audio.js";
 import { createInputManager } from "./src/engine/input.js";
@@ -72,7 +77,7 @@ import { CURTAIN_NOISE } from "./src/game/curtains.js";
 import { arrive, closeness, drawEntrance, leanIn, metKey, readyForEntrance, startEntrance, stepArrival, stepEntrance } from "./src/game/staging.js";
 import { ghostAt, loadRecords, newRun, openTrail, settleRun, traceRun, writeRecords } from "./src/game/records.js";
 import { createResults, drawResults, stepResults } from "./src/game/results.js";
-import { stepSecret } from "./src/game/secrets.js";
+import { secretHint, stepSecret } from "./src/game/secrets.js";
 import { boredNoise } from "./src/game/title_life.js";
 import { drawTrailMap } from "./src/game/trail_map.js";
 import { createPace } from "./src/engine/pace.js";
@@ -564,6 +569,8 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     feel: createFeel(level, { reducedMotion: Boolean(save.settings.reducedMotion) }),
     leaving: false,
     lowQuality: wantsLight(),
+    effects: createEffects(),
+    practice: practiceMode,
     ghost: save.settings.ghost !== false && !level.isEpilogue ? openTrail(records[level.levelId]?.ghost?.[level.key]) : null,
   };
   if (run.trouble?.at !== `${level.key}:${gameState.respawnId}`) run.trouble = { at: `${level.key}:${gameState.respawnId}`, n: 0 };
@@ -1369,7 +1376,7 @@ function updateGame(dt) {
 
   if (mode === "gust" && gust) {
     gameState.elapsed += dt;
-    if (stepGust(gust, dt, audio, inputManager.vibrate)) finishGust();
+    if (stepGust(gust, dt, audio, inputManager.rumble)) finishGust();
     return;
   }
 
@@ -1400,7 +1407,7 @@ function updateGame(dt) {
 
   if (mode === "throw" && throwScene) {
     const pad = inputManager.poll();
-    if (stepThrowScene(throwScene, pad, dt, audio, inputManager.vibrate) || heldToSkip(pad, dt)) {
+    if (stepThrowScene(throwScene, pad, dt, audio, inputManager.rumble) || heldToSkip(pad, dt)) {
       gameState.coins += throwScene.state.coins;
       gameState.score += throwScene.state.coins * 50;
       throwScene = null;
@@ -1527,6 +1534,19 @@ function updateGame(dt) {
     if (state.punch.t > state.punch.length) state.punch = null;
   }
 
+  stepDirector(state, dt, audio, inputManager.rumble);
+  const echo = echoOf(state.level, state.feel.scene, player.x);
+  if (echo !== state.echo) audio.setRoom((state.echo = echo));
+  // Something up there is hunting him. He feels it before he sees it.
+  if (world.owl && boss && !boss.passed && !boss.defeated && !boss.landed) {
+    state.heart = (state.heart ?? 1) - dt * (["aim", "lock"].includes(world.owl.state) ? 1.9 : 0.55);
+    if (state.heart <= 0) {
+      state.heart = 1;
+      audio.sfx.heartbeat();
+      inputManager.rumble("heart");
+    }
+  }
+  stepEffects(state, dt);
   state.elapsed += dt;
   state.stageTimer += dt;
   player.animTime += dt;
@@ -1578,12 +1598,21 @@ function updateGame(dt) {
       audio.sfx.jump(isDouble);
       feelJump(state.feel, player, isDouble);
     },
-    onLand: (force) => feelLand(state.feel, player, force, audio),
+    onLand: (force) => {
+      feelLand(state.feel, player, force, audio);
+      if (force < 0.35) return;
+      const at = [player.x + player.w / 2, player.y + player.h];
+      for (const side of [-1, 1]) addFx(state, "roll", at[0] + side * 14, at[1], { scale: 0.45 + force * 0.4, vx: side * 34, flip: side < 0 });
+      if (force > 0.62) {
+        inputManager.rumble("thud");
+        if (/^(trees|canopy|marsh|river)$/.test(state.feel.scene)) addFx(state, "leaves", at[0], at[1] - 10, { scale: 0.7 });
+      }
+    },
     onSpring: (platform) => {
       state.bounces.set(platform, state.elapsed);
       feelJump(state.feel, player, true);
       audio.sfx.spring((platform.spring - 400) / 200);
-      inputManager.vibrate(12);
+      inputManager.rumble("spring");
     },
     onDash: () => {
       audio.sfx.dash();
@@ -1603,7 +1632,8 @@ function updateGame(dt) {
       shieldTakesIt();
     } else hurtFeedback();
   }
-  reactToWorld(state, events, audio, inputManager.vibrate);
+  reactToWorld(state, events, audio, inputManager.vibrate, inputManager.rumble);
+  rememberEvents(state, events);
   if (events.some((e) => e.type === "splash")) {
     snapToPlayer(camera, player);
     spawnFloatingText(popups, player.x + player.w / 2, player.y - 6, "TRY AGAIN", "#fff3cf");
@@ -1645,8 +1675,15 @@ function updateGame(dt) {
     seen: state.feel.still > 0 ? whereToLook(state) : null,
     friend: (level.companions || []).some((c) => c.triggered && c.rest && Math.abs(standX(c) - player.x) < 90 && Math.abs(footY(c) - player.y - player.h) < 40),
   });
+  if (state.feel.purred) {
+    state.feel.purred = false;
+    inputManager.rumble("purr");
+  }
   audio.soften(1 - Math.min(0.5, ((state.view || 1) - 1) * 0.3));
-  audio.colour(musicMood(state));
+  const mood = musicMood(state);
+  audio.colour(mood);
+  audio.drums(mood.drums || 0);
+  padLight(state);
   stepWeather(state, dt, audio);
 
   if (player.dashTimer > 0 || player.zoomiesTimer > 0) {
@@ -1683,7 +1720,8 @@ function updateGame(dt) {
     const heard = [];
     if (!remove && yowlMeets(level, world, yw, heard, enemies)) remove = true;
     for (const e of heard) if (e.type === "bell") strike(state, e.clock, audio.sfx);
-    reactToWorld(state, heard, audio, inputManager.vibrate);
+    reactToWorld(state, heard, audio, inputManager.vibrate, inputManager.rumble);
+    rememberEvents(state, heard);
 
     for (const e of enemies) {
       if (e.kind === "beetle") {
@@ -1840,7 +1878,10 @@ function updateGame(dt) {
       state.coins += 1;
       state.score += 50;
       collectFish(state.feel, c.x + 8 - camera.x, c.y + 8 - camera.y);
-      audio.sfx.coin(state.coins % 6);
+      // A line of them climbs. Leave it a second and it starts again at the bottom.
+      state.run = state.elapsed - (state.lastFish ?? -9) < 1.1 ? (state.run || 0) + 1 : 0;
+      state.lastFish = state.elapsed;
+      audio.sfx.coin(state.run);
     }
   }
   for (const pk of level.pickups || []) {
@@ -1986,7 +2027,7 @@ function updateGame(dt) {
   }
 
   camera.maxY = level.views?.find((v) => player.x >= v.x && player.x < v.x + v.w)?.maxY;
-  updateCamera(camera, player, dt);
+  updateCamera(camera, player, dt, glance(state, secretHint(state)));
   // Backing away is a move, so Less motion leaves it out.
   const wide = save.settings.reducedMotion ? 1 : wantedView(level, player);
   state.view = (state.view || 1) + (wide - (state.view || 1)) * Math.min(1, dt * 2.2);
@@ -2004,6 +2045,7 @@ const photoPlace = () => renderPlace(ctx, bundle, stingerPlace("waterfront"), ST
 
 function render(alpha) {
   if (!bundle) return;
+  keepTime(audio.beat(), { calm: Boolean(save.settings.reducedMotion) });
   if (mode === "title") {
     renderTitleScreen(ctx, titleState, Boolean(save.settings.reducedMotion), VIEW_W, VIEW_H, bundle, Boolean(save.settings.highContrast));
   } else if (mode === "stamp") {
@@ -2046,6 +2088,7 @@ function render(alpha) {
       const fy = Math.max(0, Math.min(VIEW_H, p.y - cam.y)) / VIEW_H;
       ctx.drawImage(canvas, (VIEW_W - w) * fx * k, (VIEW_H - h) * fy * k, w * k, h * k, 0, Math.round(p.drop || 0), VIEW_W, VIEW_H);
     }
+    drawBars(ctx, gameState, VIEW_W, VIEW_H);
     drawEntrance(ctx, gameState, VIEW_W, VIEW_H);
     if (mode === "gust" && gust) {
       const cam = getCameraOffset(gameState.camera, alpha);
@@ -2195,6 +2238,7 @@ function syncOptionControls() {
   document.getElementById("opt-caption-size").value = s.captionSize || "medium";
   document.getElementById("opt-caption-bg").checked = s.captionBg !== false;
   document.getElementById("opt-ghost").checked = s.ghost !== false;
+  document.getElementById("opt-night").checked = Boolean(s.lateNight);
   document.getElementById("opt-playtest").checked = Boolean(s.playtest);
   document.getElementById("opt-detail").value = s.detail || "auto";
   document.getElementById("opt-touch").value = s.touchControls || "auto";
@@ -2674,6 +2718,7 @@ function bindUI() {
     "opt-reduced-motion": "reducedMotion",
     "opt-caption-bg": "captionBg",
     "opt-ghost": "ghost",
+    "opt-night": "lateNight",
     "opt-playtest": "playtest",
   };
   Object.entries(toggleMap).forEach(([elId, key]) => {

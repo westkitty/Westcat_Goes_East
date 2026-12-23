@@ -193,6 +193,7 @@ export const OWL_SECTIONS = [
     ["Set down", 800, (r) => {
       r.floor(0, 3200);
       r.cp("cp_finale_estuary", 64);
+      r.fog(0, 1500, 306, 0.6);
       r.mark("birds", 520, 304);
       r.mark("tidelight", 0, 304, { w: 3200 });
       r.prop("spark_es_driftwood", 380, { draw: "driftwood", h: 26 });

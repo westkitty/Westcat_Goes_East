@@ -12,6 +12,13 @@ import { startBed } from "./ambience.js";
 import { createFoley, mumble, NOISES, VOICES } from "./foley.js";
 import { isBossTune, MUSIC_TRACKS, resolveTrackForTheme } from "./music_loops.js";
 
+/** The ones that mean something is about to happen, or just did. Everything else steps back for them. */
+const FIRST = new Set(["warn", "hurt", "entrance", "bigHit", "heartbeat"]);
+/** Tunes. These come out the same every time, because they are in tune with something. */
+const TUNED = new Set(["coin", "flourish", "bigHit", "drum", "shaker", "entrance", "warn", "bellRing", "uiMove", "uiPick", "uiBack", "chord", "purr"]);
+/** Notes that agree with every song in the game, counted up from the song's own key. */
+const LADDER = [0, 3, 5, 7, 10];
+
 export function createAudioEngine(getSettings) {
   let ctx = null;
   let masterGain = null;
@@ -20,6 +27,10 @@ export function createAudioEngine(getSettings) {
   let voiceGain = null;
   let musicTone = null;
   let foley = null;
+  let guard = null;
+  let makeup = null;
+  let hold = null;
+  let quietly = 0;
   let openness = 1;
   let lift = 1;
 
@@ -58,7 +69,8 @@ export function createAudioEngine(getSettings) {
       musicTone = ctx.createBiquadFilter();
       musicTone.type = "lowpass";
       musicTone.frequency.value = 20000;
-      musicGain.connect(musicTone).connect(masterGain);
+      hold = ctx.createGain();
+      musicGain.connect(musicTone).connect(hold).connect(masterGain);
       voiceGain = ctx.createGain();
       voiceGain.connect(masterGain);
       sfxGain.connect(masterGain);
@@ -66,12 +78,13 @@ export function createAudioEngine(getSettings) {
       bedGain.gain.value = 0;
       bedGain.connect(masterGain);
       // Holds the very loudest moments down, so three crashes at once don't crackle.
-      const guard = ctx.createDynamicsCompressor();
+      guard = ctx.createDynamicsCompressor();
+      makeup = ctx.createGain();
       guard.threshold.value = -9;
       guard.ratio.value = 6;
       guard.attack.value = 0.004;
       guard.release.value = 0.18;
-      masterGain.connect(guard).connect(ctx.destination);
+      masterGain.connect(guard).connect(makeup).connect(ctx.destination);
 
       foley = createFoley(ctx, sfxGain);
       syncVolume();
@@ -89,6 +102,11 @@ export function createAudioEngine(getSettings) {
     const mVol = Math.max(0, Math.min(1, s.musicVolume ?? 0.75)) * (ducked ? 0.28 : 1.0) * (hushes ? 0.1 : softness * lift);
     const sVol = Math.max(0, Math.min(1, s.sfxVolume ?? 0.85));
     const now = ctx.currentTime;
+    // Late at night: the loud parts come down, the quiet parts come up.
+    const night = Boolean(s.lateNight);
+    guard.threshold.setTargetAtTime(night ? -32 : -9, now, 0.05);
+    guard.ratio.setTargetAtTime(night ? 12 : 6, now, 0.05);
+    makeup.gain.setTargetAtTime(night ? 1.9 : 1, now, 0.05);
     masterGain.gain.setTargetAtTime(master, now, 0.03);
     musicGain.gain.setTargetAtTime(mVol, now, 0.06);
     sfxGain.gain.setTargetAtTime(sVol, now, 0.02);
@@ -297,10 +315,53 @@ export function createAudioEngine(getSettings) {
   }
 
   /** Every noise in foley.js, ready to call. Silent when muted or when there is no sound at all. */
+  let where = null;
+  const last = new Map();
   const noises = Object.fromEntries(Object.entries(NOISES).map(([name, make]) => [name, (...args) => {
     if (!ensureContext() || getSettings()?.muted) return;
-    make(foley, ...args);
+    // The same noise twice in the same breath is only a louder noise. Six different ones is a mess.
+    const now = ctx.currentTime;
+    const first = FIRST.has(name);
+    if (!TUNED.has(name) && now - (last.get(name) ?? -1) < 0.035) return;
+    if (!first && name !== "drum" && name !== "shaker") {
+      const recent = [...last.values()].filter((t) => now - t < 0.05).length;
+      if (recent > 5) return;
+    }
+    last.set(name, now);
+    if (first && now > quietly) {
+      // The music makes room too, for a moment.
+      quietly = now + 0.5;
+      softly(0.6, 0.45);
+    }
+    foley.from({ ...(where || {}), loose: !TUNED.has(name), first }, () => make(foley, ...args));
   }]));
+
+  /** Turns the music down by itself for a moment, without touching anybody's settings. */
+  function softly(to, seconds) {
+    if (!currentFade) return;
+    const track = MUSIC_TRACKS[playingId];
+    const full = track?.gain ?? 1;
+    const now = ctx.currentTime;
+    if (now - currentStartTime < 3) return; // still coming in
+    currentFade.gain.cancelScheduledValues(now);
+    currentFade.gain.setTargetAtTime(full * to, now, 0.04);
+    currentFade.gain.setTargetAtTime(full, now + seconds, 0.25);
+  }
+
+  /** Seconds until beat number `n` of the song, by the sound card's own clock. */
+  function untilBeat(ahead = 1) {
+    const track = MUSIC_TRACKS[playingId];
+    if (!track || !currentSource || track.id !== currentTrackId) return 0;
+    const b = ((getCurrentPlaybackOffset() - (track.first || 0)) * track.bpm) / 60;
+    return ((Math.floor(b) + ahead - b) * 60) / track.bpm;
+  }
+  function rung(step = 0, octave = 1) {
+    const n = Math.max(0, Math.round(step));
+    return rootNow() * octave * 2 ** (LADDER[n % 5] / 12 + Math.floor(n / 5));
+  }
+  let drumming = 0;
+  let drummed = -1;
+  const rootNow = () => (MUSIC_TRACKS[currentTrackId]?.key === "D" ? 146.83 : 164.81);
 
   return {
     unlock() {
@@ -338,6 +399,14 @@ export function createAudioEngine(getSettings) {
         hushes -= 1;
         syncVolume();
       }, seconds * 1000);
+    },
+    /** One beat of nothing: straight down, straight back. */
+    silence(seconds = 0.5) {
+      if (!ctx || !hold) return;
+      const now = ctx.currentTime;
+      hold.gain.cancelScheduledValues(now);
+      hold.gain.setTargetAtTime(0.0001, now, 0.025);
+      hold.gain.setTargetAtTime(1, now + seconds, 0.02);
     },
     /** The music steps back for a big view, and returns afterwards. */
     soften(amount = 1) {
@@ -414,9 +483,31 @@ export function createAudioEngine(getSettings) {
     beat() {
       const track = MUSIC_TRACKS[currentTrackId];
       const bpm = track?.bpm || 100;
-      const at = track && currentSource ? getCurrentPlaybackOffset() : (typeof performance === "undefined" ? 0 : performance.now() / 1000);
-      const b = (at * bpm) / 60;
+      const at = track && currentSource ? getCurrentPlaybackOffset() - (track.first || 0) : (typeof performance === "undefined" ? 0 : performance.now() / 1000);
+      const b = Math.max(0, (at * bpm) / 60);
       return { n: Math.floor(b), u: b - Math.floor(b), bpm };
+    },
+    /** Where the next noises come from, until told otherwise. Nothing for right here. */
+    place(pan = 0, far = 0) {
+      where = pan || far ? { pan, far } : null;
+    },
+    untilBeat,
+    /** A note `step` rungs up a ladder that never clashes with the song. */
+    rung,
+    /** 0 to 1: how much drummer to have. Call every step; it books the beats a little ahead. */
+    drums(amount = 0) {
+      drumming += (amount - drumming) * 0.04;
+      if (drumming < 0.05 || !ctx || paused || getSettings()?.muted) return;
+      const track = MUSIC_TRACKS[playingId];
+      if (!track?.bpm || !currentSource || track.id !== currentTrackId) return;
+      const wait = untilBeat();
+      if (wait > 0.09) return;
+      const n = Math.floor(((getCurrentPlaybackOffset() - (track.first || 0)) * track.bpm) / 60) + 1;
+      if (n === drummed) return;
+      drummed = n;
+      const m = (getSettings()?.musicVolume ?? 0.75) * drumming;
+      noises.drum(n, wait, m);
+      for (let i = 0; i < 2; i++) noises.shaker(wait + (i * 30) / track.bpm, m);
     },
     getActiveTrackId() {
       return currentTrackId;
@@ -426,6 +517,15 @@ export function createAudioEngine(getSettings) {
     },
     sfx: {
       ...noises,
+      /** Lands on the next beat, in the song's key. */
+      bigHit(level) {
+        const wait = untilBeat();
+        noises.bigHit(level, rootNow(), wait > 0.45 ? 0 : wait);
+      },
+      /** Notes that climb as he picks up a line of fish. */
+      coin(combo = 0) {
+        noises.coin(rung(Math.min(10, combo) + 5, 2));
+      },
       checkpoint() {
         playTone(523.25, 0.09, "triangle", 0.1);
         setTimeout(() => playTone(659.25, 0.09, "triangle", 0.1), 75);

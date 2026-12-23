@@ -8,6 +8,8 @@ import { cleanBinds } from "./keybinds.js";
 import { createEmptyFairies, normalizeFairies } from "../game/fairies.js";
 import { normalizeLeft } from "../game/left_behind.js";
 import { createEmptyJournal, normalizeJournal } from "../game/journal.js";
+import { normalizeCollection } from "../game/collection.js";
+import { normalizeDeeds } from "../game/deeds.js";
 
 export const STORAGE_KEY = "westcat_goes_east_save_v1";
 export const LEGACY_BACKUP_KEY = "westcat_goes_east_save_v1_backup";
@@ -25,6 +27,7 @@ export const DEFAULT_CAMPAIGN = {
   creditsReached: false,
   tzouhalemCamera: null,
   left: {},
+  deeds: {},
 };
 
 export const DEFAULT_SAVE = {
@@ -49,6 +52,7 @@ export const DEFAULT_SAVE = {
     keybinds: {},
     touchControls: "auto",
     detail: "auto", // how much dressing: auto, full, light
+    lateNight: false, // loud and quiet brought closer together
     ghost: true, // his best run, faintly, alongside
     playtest: false,
   },
@@ -63,6 +67,7 @@ export const DEFAULT_SAVE = {
     },
     journal: createEmptyJournal(),
     fairies: createEmptyFairies(),
+    collection: normalizeCollection(null),
     levels: {},
     campaign: structuredClone(DEFAULT_CAMPAIGN),
   },
@@ -99,6 +104,7 @@ function mergeCampaign(rawCampaign, parsedProgress) {
     creditsReached: Boolean(c.creditsReached),
     tzouhalemCamera: c.tzouhalemCamera && typeof c.tzouhalemCamera === "object" ? { ...c.tzouhalemCamera } : null,
     left: normalizeLeft(c.left),
+    deeds: normalizeDeeds(c.deeds),
   };
 }
 
@@ -145,6 +151,7 @@ function mergeSaveData(parsed) {
       },
       journal: normalizeJournal(parsed.progress?.journal),
       fairies: normalizeFairies(parsed.progress?.fairies),
+      collection: normalizeCollection(parsed.progress?.collection),
       levels: parsed.progress?.levels && typeof parsed.progress.levels === "object" ? { ...parsed.progress.levels } : {},
       campaign: mergeCampaign(parsed.progress?.campaign, parsed.progress),
     },

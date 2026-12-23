@@ -13,20 +13,28 @@ export const BIG = {
   office3: "The quarterly reports", duncan5: "Every awning on the street", river4: "Log drive",
   trees4: "Everything you broke", trestle4: "The paper gale", owl1: "The enormous miss", bay: "The rail",
 };
+/** Has this place saved this room for last? */
+export const isBig = (level, room) => Boolean(room) && [].concat(BIG[level.key] || []).includes(room);
 export const roomAt = (level, x) => level.rooms?.find((r) => x >= r.x && x < r.x + r.w)?.name || null;
 
 export function musicMood(state) {
   const { level, player, world, boss } = state;
   const room = roomAt(level, player.x);
-  if (boss?.active && !boss.defeated && !boss.passed && boss.kind !== "owl") return { open: 1, loud: 1.05 };
-  if (BIG[level.key] === room) return { open: 1, loud: 1.16 };
+  // The band gets into it as the fight goes on.
+  if (boss?.active && !boss.defeated && !boss.passed && boss.kind !== "owl") return { open: 1, loud: 0.98 + 0.07 * (boss.part || 1), drums: 0.25 * ((boss.part || 1) - 1) };
+  if (isBig(level, room) || state.big) return { open: 1, loud: 1.16, drums: 0.8 };
   if (THIN[level.key]?.includes(room)) return { open: 0.36, loud: 0.8 };
   if (world?.wind?.sheltered) return { open: 0.52, loud: 0.85 };
   return { open: 0.93, loud: 0.96 };
 }
 
 /** What a noise echoes off here. Inside the big cedar is its own thing. */
-export function echoOf(level, scene) {
+const ECHO = {
+  "Break room": "office_break", "The bookshop": "shop", "Through the café": "shop", "Rain hollow": "hollow", "The hollow trunk": "hollow",
+  "Among the timbers": "under", "The lull": "fog", "Two sets of prints": "fog",
+};
+export function echoOf(level, scene, x) {
   if (level.key === "trees3") return "hollow";
-  return scene;
+  if (level.key === "river1") return "fog";
+  return ECHO[x === undefined ? null : roomAt(level, x)] || scene;
 }

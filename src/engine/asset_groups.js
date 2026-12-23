@@ -37,9 +37,9 @@ export const NOT_DRAWN = new Set([
   "spark_office_elevator", "spark_title_chairs", "spark_title_table", "spark_title_seated", "spark_office_floor", "spark_h2_title_fallback",
   "spark_h2_duncan_station", "spark_h2_bay_reflect", "cast_smudge",
   // Cut from the December delivery. Each one leaves this list when something draws it.
-  "ss_bay_night", "ss_boss_clues", "ss_breakables", "ss_caboose", "ss_cedar_tap", "ss_clouds",
+  "ss_bay_night", "ss_boss_clues", "ss_caboose", "ss_cedar_tap", "ss_clouds",
   "ss_cover_background", "ss_cover_background_tall", "ss_details_town_office", "ss_details_wild", "ss_dreams", "ss_duckling",
-  "ss_eclipse_sky", "ss_fog_train", "ss_fx_dust_smoke", "ss_fx_glow", "ss_fx_impacts", "ss_fx_water", "ss_hats", "ss_home_otter",
+  "ss_eclipse_sky", "ss_fog_train", "ss_hats", "ss_home_otter",
   "ss_home_owl", "ss_home_squirrel", "ss_left_night", "ss_left_snow", "ss_lookout_dusk", "ss_lookout_night", "ss_lookout_snow",
   "ss_lost_things", "ss_mural", "ss_nameplates", "ss_notice_board", "ss_office_cubicles", "ss_office_floor_wide", "ss_office_posters",
   "ss_otter_attacks", "ss_otter_closeup", "ss_otter_moves", "ss_otter_props", "ss_owl_attacks", "ss_owl_closeup_day",

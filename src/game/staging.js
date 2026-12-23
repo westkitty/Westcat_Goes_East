@@ -3,6 +3,8 @@
  * in; it leans in when somebody is funny. The clock the rules run on is stopped for an entrance,
  * so nothing in the room is any different afterwards.
  */
+import { cueView } from "./director.js";
+
 const INK = "#1c1626";
 export const ENTRANCE = 2.1;
 const SKIP_AFTER = 0.35;
@@ -115,6 +117,8 @@ export function stepArrival(state, dt) {
 /** Every reason the finished picture might be drawn closer, as one zoom towards one point. */
 export function closeness(state) {
   if (state.lean) return { ...state.lean, zoom: 1 + state.lean.amount };
+  const cue = cueView(state);
+  if (cue) return cue;
   const p = state.punch;
   if (p) return { x: p.x, y: p.y, zoom: 1 + p.amount * Math.sin(Math.PI * Math.min(1, p.t / p.length) ** 0.6) };
   const a = state.arrival;

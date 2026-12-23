@@ -47,7 +47,7 @@ function react(scene, event, audio, vibrate) {
   } else if (event.type === "throw") {
     scene.eye.shake = 1;
     burst(scene, x, y, 60, 520);
-    vibrate(60);
+    vibrate("enormous");
     audio.sfx.whoosh(1.4);
     audio.sfx.jump(true);
   } else if (event.type === "coin") audio.sfx.coin(run.coins % 6);

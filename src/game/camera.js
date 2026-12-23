@@ -43,12 +43,16 @@ function goalFor(camera, target) {
   if (midY < camera.anchorY - above) camera.anchorY = midY + above;
   if (midY > camera.anchorY + below) camera.anchorY = midY - below;
   return {
-    x: clamp(target.x + target.w * 0.5 + camera.lookAheadX - camera.viewW * 0.42, 0, Math.max(0, camera.worldW - camera.viewW)),
-    y: clamp(camera.anchorY - camera.viewH * 0.6, 0, Math.min(camera.maxY ?? Infinity, Math.max(0, camera.worldH - camera.viewH))),
+    x: clamp(target.x + target.w * 0.5 + camera.lookAheadX + (camera.hintX || 0) - camera.viewW * 0.42, 0, Math.max(0, camera.worldW - camera.viewW)),
+    y: clamp(camera.anchorY + (camera.hintY || 0) - camera.viewH * 0.6, 0, Math.min(camera.maxY ?? Infinity, Math.max(0, camera.worldH - camera.viewH))),
   };
 }
 
-export function updateCamera(camera, target, dt) {
+/** `hint` is something worth a glance, as an offset: the picture drifts that way and comes back. */
+export function updateCamera(camera, target, dt, hint = null) {
+  const ease = Math.min(1, dt * (hint ? 1.6 : 4));
+  camera.hintX = (camera.hintX || 0) + ((hint?.x || 0) - (camera.hintX || 0)) * ease;
+  camera.hintY = (camera.hintY || 0) + ((hint?.y || 0) - (camera.hintY || 0)) * ease;
   camera.prevX = camera.x;
   camera.prevY = camera.y;
   camera.clock += dt;

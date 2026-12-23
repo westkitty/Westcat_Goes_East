@@ -3,6 +3,7 @@
  * past along the bottom. Dark, and drawn in bigger dots because they are nearer. They only ever use the strip above the action
  * and the strip of earth below it, and a branch is gone before he climbs up to it, so they cannot hide a jump.
  */
+import { sway as nod } from "./sway.js";
 const VW = 640;
 const VH = 360;
 const TOP = { downtown: "wires", station: "wires", river: "bough", trees: "bough", canopy: "bough", trestle: "beam", bluff: "pine", tzouhalem: "bough", prevost: "pine", bay: "rigging" };
@@ -138,7 +139,7 @@ export function drawNear(ctx, state, scene, cam, t, vw) {
       const x = Math.round((i * every + gap(i, 1) * 700 - shift) / 2) * 2;
       if (x > VW || x + pic.width < 0) continue;
       ctx.globalAlpha = Math.max(0, Math.min(1, (high - 96) / 50)); // gone before he gets up there
-      ctx.drawImage(pic, x, -14 + Math.round(Math.sin(t * 0.8 + i) * 1.4));
+      ctx.drawImage(pic, x, -14 + Math.round(nod(i * 0.17, 4) * 1.6));
     }
   }
   // Underfoot, when it rains: umbrellas going by, in the strip of ground below the floor he is walking on.

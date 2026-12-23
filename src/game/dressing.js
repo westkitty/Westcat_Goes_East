@@ -5,6 +5,8 @@
 import { drawBark } from "./bark.js";
 import { drawCast } from "./cast.js";
 import { wallInReach } from "./gimmicks.js";
+import { drawDrip, drawFoam } from "./effects.js";
+import { hop } from "./feel.js";
 import { drawHeron, inked } from "./ink.js";
 import { box, hash, poly, standArt } from "./pieces.js";
 import { backPieces, drawLowBar, frontPieces } from "./set_pieces.js";
@@ -156,13 +158,13 @@ export function drawHazards(ctx, art, state, cam, t) {
 
 /* ---------- Loose things on tables ---------- */
 
-export function drawLoose(ctx, level, cam) {
+export function drawLoose(ctx, level, cam, feel) {
   for (const it of level.loose || []) {
     if (it.state === "gone") continue;
     const x = it.x - cam.x;
     if (x < -30 || x > VW + 30) continue;
     ctx.save();
-    ctx.translate(Math.round(x + 6), Math.round(it.y - cam.y));
+    ctx.translate(Math.round(x + 6), Math.round(it.y - cam.y) - (it.state ? 0 : hop(feel, it.x, it.y)));
     if (it.angle) {
       ctx.translate(0, -6);
       ctx.rotate(it.angle);
@@ -307,6 +309,40 @@ export function drawWater(ctx, state, cam, t, art) {
     }
     ctx.globalAlpha = 1;
     drawWakes(ctx, level, w, cam, t, foam);
+    drawStones(ctx, level, w, cam, t, foam, speed);
+    // Rain, and trees that haven't finished with the rain, leave rings.
+    const drops = state.lowQuality || w.shallow || h < 14 ? 0 : (state.weather?.rain || 0) > 0.1 ? 5 : glassy ? 2 : 0;
+    for (let i = 0; i < drops; i++) {
+      const beat = t * 0.55 + i * 0.41;
+      const at = w.x + hash(Math.floor(beat) * 7 + i * 13) * w.w;
+      if (at - cam.x > 0 && at - cam.x < VW) drawDrip(ctx, at - cam.x, y + 13, (beat % 1) * 1.4);
+    }
+  }
+}
+
+/** Fast water splits round anything that won't move, and small rocks show which way it is going. */
+function drawStones(ctx, level, w, cam, t, foam, speed) {
+  if (!(speed > 10)) return;
+  const water = Math.round(w.y - cam.y);
+  for (const p of level.platforms) {
+    if (p.look !== "rock" || p.hidden || p.x > w.x + w.w || p.x + p.w < w.x || p.y > w.y + 20 || p.y + p.h < w.y) continue;
+    const x = p.x - cam.x;
+    if (x > VW + 40 || x + p.w < -40) continue;
+    for (let i = 0; i < 5; i++) {
+      const u = (t * (speed / 40) + i * 0.2) % 1;
+      ctx.globalAlpha = 1 - u;
+      box(ctx, foam, x + p.w + u * 46, water + 2 + (i % 2) * (2 + u * 9), 13 - u * 6, 2); // the long tail downstream
+    }
+    ctx.globalAlpha = 0.9;
+    const up = 2 + Math.round(Math.abs(Math.sin(t * 5)) * 3);
+    box(ctx, "#ffffff", x - 5, water - up, 6, up + 3); // piling up on the near side
+    box(ctx, foam, x - 11, water, 12, 3);
+    ctx.globalAlpha = 1;
+  }
+  if (w.shallow || w.w < 700 || VH - water < 40) return;
+  for (let i = 0; i < Math.floor(w.w / 560); i++) {
+    const x = w.x + 300 + i * 560 + hash(i * 3 + w.x) * 180 - cam.x;
+    if (x > -50 && x < VW + 50) drawFoam(ctx, x, water + 38, t + i, 0.55);
   }
 }
 

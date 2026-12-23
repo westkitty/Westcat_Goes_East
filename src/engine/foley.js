@@ -33,8 +33,10 @@ function roomEcho(ctx, seconds) {
 const ROOMS = {
   office: [0.5, 0.1], office_break: [0.4, 0.09], office_hall: [0.9, 0.16], downtown: [0.8, 0.1], station: [0.9, 0.12], river: [1.1, 0.09],
   marsh: [1, 0.06], trees: [0.9, 0.12], hollow: [1.7, 0.34], canopy: [0.9, 0.1], trestle: [1.6, 0.17], bluff: [1.3, 0.1], tzouhalem: [1.8, 0.16],
-  prevost: [2, 0.2], estuary: [1.4, 0.08], bay: [0.9, 0.1],
+  prevost: [2, 0.2], estuary: [1.4, 0.08], bay: [0.9, 0.1], fog: [0.35, 0.03], shop: [0.3, 0.05], under: [1.3, 0.24],
 };
+/** How much of the top end a place swallows. Everything not named here lets it all through. */
+const DULL = { fog: 900, shop: 7000, hollow: 5200, office_break: 9000 };
 
 /** Struck things ring at several notes at once: [times the main note, loudness, seconds]. */
 const STRUCK = {
@@ -48,14 +50,28 @@ const STRUCK = {
 
 export function createFoley(ctx, out) {
   const noise = hiss(ctx);
-  const dry = ctx.createGain();
   const wet = ctx.createGain();
   const echo = ctx.createConvolver();
+  const air = ctx.createBiquadFilter();
+  air.type = "lowpass";
+  air.frequency.value = 20000;
+  air.connect(out);
   wet.gain.value = 0.1;
-  dry.connect(out);
-  dry.connect(echo);
   echo.connect(wet);
   wet.connect(out);
+  const bus = (into) => {
+    const g = ctx.createGain();
+    g.connect(into);
+    g.connect(echo);
+    return g;
+  };
+  /** Ordinary noises, and the few that must always be heard. The first steps back for the second. */
+  const crowd = bus(air);
+  const front = bus(out);
+  let dry = crowd;
+  /** A little different every time: pitch and loudness for the noise being made now. */
+  let bend = 1;
+  let force = 1;
   const echoes = new Map();
   let room = null;
 
@@ -71,9 +87,11 @@ export function createFoley(ctx, out) {
   const play = {
     /** A note that bends from `f` to `to`. */
     tone(f, seconds, { type = "sine", loud = 0.1, to = f, when = 0, rise = 0.004 } = {}) {
+      f *= bend;
+      to *= bend;
       const t = at(when);
       const osc = ctx.createOscillator();
-      const g = envelope(t, loud, rise, seconds);
+      const g = envelope(t, loud * force, rise, seconds);
       osc.type = type;
       osc.frequency.setValueAtTime(f, t);
       if (to !== f) osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + seconds);
@@ -83,6 +101,9 @@ export function createFoley(ctx, out) {
     },
     /** Hiss through a filter that moves from `f` to `to`: air, cloth, spray, gravel. */
     air(f, seconds, { type = "bandpass", q = 0.8, loud = 0.05, to = f, when = 0, rise = 0.004 } = {}) {
+      f *= bend;
+      to *= bend;
+      loud *= force;
       const t = at(when);
       const src = ctx.createBufferSource();
       src.buffer = noise;
@@ -154,6 +175,42 @@ export function createFoley(ctx, out) {
       if (!echoes.has(seconds)) echoes.set(seconds, roomEcho(ctx, seconds));
       echo.buffer = echoes.get(seconds);
       wet.gain.setTargetAtTime(much * 1.6, ctx.currentTime, 0.1);
+      air.frequency.setTargetAtTime(DULL[name] || 20000, ctx.currentTime, 0.4);
+    },
+    /**
+     * Makes one noise somewhere: `pan` -1 left to 1 right, `far` 0 beside him to 1 at the edge of hearing.
+     * `loose` lets it come out slightly different each time; tunes stay in tune. `first` puts it in front of the rest.
+     */
+    from({ pan = 0, far = 0, loose = true, first = false }, make) {
+      const before = dry;
+      const home = first ? front : crowd;
+      dry = home;
+      if ((Math.abs(pan) > 0.06 || far > 0.05) && ctx.createStereoPanner) {
+        const side = ctx.createStereoPanner();
+        const dim = ctx.createGain();
+        const haze = ctx.createBiquadFilter();
+        side.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+        dim.gain.value = 1 - 0.72 * Math.min(1, far);
+        haze.type = "lowpass";
+        haze.frequency.value = 18000 * 0.09 ** Math.min(1, far);
+        haze.connect(dim).connect(side).connect(home);
+        dry = haze;
+        setTimeout(() => side.disconnect(), 6000);
+      }
+      bend = loose ? 0.955 + Math.random() * 0.09 : 1;
+      force = loose ? 0.88 + Math.random() * 0.2 : 1;
+      if (first) {
+        const now = ctx.currentTime;
+        crowd.gain.cancelScheduledValues(now);
+        crowd.gain.setTargetAtTime(0.42, now, 0.015);
+        crowd.gain.setTargetAtTime(1, now + 0.38, 0.12);
+      }
+      try {
+        make();
+      } finally {
+        dry = before;
+        bend = force = 1;
+      }
     },
   };
   play.room("downtown");
@@ -203,6 +260,23 @@ export function mumble(words, voice) {
   return out;
 }
 
+/** Four paws on whatever is down there. */
+const SOFT_FEET = new Set(["carpet", "moss", "snow", "sand"]);
+const STEPS = {
+  wood: (p, v) => p.hit("wood", 165 * v, 0.036),
+  dock: (p, v) => { p.hit("hollow", 118 * v, 0.034); p.hit("wood", 210 * v, 0.018, 0.006); },
+  metal: (p, v) => p.hit("metal", 540 * v, 0.011),
+  wet: (p, v) => { p.air(1400 * v, 0.06, { loud: 0.04, to: 600 }); p.bubble(900 * v, 0.014, 0.01); },
+  carpet: (p, v) => { p.air(380 * v, 0.055, { loud: 0.05, to: 190, q: 0.5 }); p.tone(92 * v, 0.04, { loud: 0.02, to: 60 }); },
+  moss: (p, v) => { p.air(620 * v, 0.07, { loud: 0.036, to: 260, q: 0.5 }); p.air(2600 * v, 0.03, { loud: 0.006, q: 1.8, when: 0.012 }); },
+  brick: (p, v) => { p.hit("stone", 410 * v, 0.024); p.air(1900 * v, 0.02, { loud: 0.01, q: 1.2 }); },
+  stone: (p, v) => p.hit("stone", 330 * v, 0.022),
+  sand: (p, v) => p.air(1500 * v, 0.08, { loud: 0.022, to: 700, q: 0.4 }),
+  snow: (p, v) => { p.air(900 * v, 0.08, { loud: 0.03, to: 420, q: 0.7 }); p.air(3600 * v, 0.05, { loud: 0.008, when: 0.02 }); },
+  paper: (p, v) => p.air(3400 * v, 0.06, { loud: 0.024, to: 1800, q: 1.4 }),
+  syrup: (p, v) => { p.bubble(230 * v, 0.03); p.air(500 * v, 0.09, { loud: 0.024, to: 210, when: 0.02 }); },
+};
+
 export const NOISES = {
   jump: (p, isDouble) => {
     p.air(isDouble ? 900 : 520, 0.11, { loud: 0.045, to: isDouble ? 2400 : 1300, q: 0.6 });
@@ -216,12 +290,8 @@ export const NOISES = {
   },
   step: (p, n = 0, under = "stone") => {
     const v = (0.94 + ((n * 7) % 5) * 0.03) * (n % 2 ? 1.12 : 1);
-    if (under === "wood") p.hit("wood", 165 * v, 0.036);
-    else if (under === "metal") p.hit("metal", 540 * v, 0.011);
-    else if (under === "wet") { p.air(1400 * v, 0.06, { loud: 0.04, to: 600 }); p.bubble(900 * v, 0.014, 0.01); }
-    else if (under === "soft") p.air(620 * v, 0.06, { loud: 0.042, to: 300, q: 0.5 });
-    else p.hit("stone", 330 * v, 0.022);
-    if (n % 4 === 1) p.tone(2900 * v, 0.012, { loud: 0.004 }); // claws
+    (STEPS[under] || STEPS.stone)(p, v, n);
+    if (n % 4 === 1 && !SOFT_FEET.has(under)) p.tone(2900 * v, 0.012, { loud: 0.004 }); // claws
   },
   sigh: (p) => p.air(1250, 0.55, { loud: 0.03, to: 420, rise: 0.12, q: 1.1 }),
   skid: (p) => { p.air(2300, 0.2, { loud: 0.04, to: 900, q: 1.4 }); for (let i = 0; i < 4; i++) p.tone(2500 - i * 240, 0.012, { loud: 0.008, when: i * 0.032 }); },
@@ -245,7 +315,7 @@ export const NOISES = {
   purr: (p) => { for (let i = 0; i < 26; i++) { const swell = Math.sin((i / 25) * Math.PI); p.tone(52, 0.034, { type: "triangle", loud: 0.015 + 0.06 * swell, when: i * 0.041 }); p.air(260, 0.03, { loud: 0.012 * swell, when: i * 0.041 }); } },
   dash: (p) => { p.air(700, 0.24, { loud: 0.085, to: 3200, rise: 0.02, q: 1.1 }); p.tone(420, 0.14, { type: "triangle", loud: 0.07, to: 150 }); },
   yowl: (p) => { p.cat([[0, 460], [0.07, 720], [0.2, 690], [0.36, 430]], 0.3); p.tone(1380, 0.2, { loud: 0.018, to: 900 }); },
-  coin: (p, combo = 0) => { const k = 1 + Math.min(6, combo) * 0.05; p.hit("glass", 987.77 * k, 0.045); p.tone(987.77 * k, 0.07, { type: "triangle", loud: 0.08 }); p.tone(1318.51 * k, 0.16, { type: "triangle", loud: 0.085, when: 0.055 }); },
+  coin: (p, f = 880) => { p.hit("glass", f, 0.04); p.tone(f, 0.07, { type: "triangle", loud: 0.08 }); p.tone(f * 1.5, 0.16, { type: "triangle", loud: 0.075, when: 0.055 }); },
   stomp: (p, combo = 1) => { p.tone(240 + Math.min(5, combo) * 35, 0.12, { type: "triangle", loud: 0.14, to: 90 }); p.air(900, 0.07, { loud: 0.06, to: 300 }); },
   hurt: (p) => { p.cat([[0, 640], [0.05, 820], [0.16, 420], [0.22, 300]], 0.26, { mouth: [900, 1500, 3000], breath: 0.4 }); p.tone(180, 0.16, { loud: 0.09, to: 70 }); },
   spray: (p) => p.air(6200, 0.42, { loud: 0.05, type: "highpass", rise: 0.02 }),
@@ -261,6 +331,27 @@ export const NOISES = {
   thunder: (p, near = 0.5, when = 0) => { p.air(190, 2.6, { type: "lowpass", loud: 0.07 + near * 0.08, to: 50, when, rise: 0.05 + (1 - near) * 0.5 }); p.air(120, 2.2, { type: "lowpass", loud: 0.05, to: 45, when: when + 0.7, rise: 0.4 }); if (near > 0.8) p.air(1800, 0.2, { loud: 0.02, to: 400, when }); },
   bellRing: (p) => p.hit("metal", 1244, 0.05),
   flourish: (p, level = "office") => { const play = INSTRUMENT[level] || INSTRUMENT.office; CAT_TUNE.forEach(([when, n], i) => play(p, p.note(n), when, i === CAT_TUNE.length - 1)); },
+  /**
+   * The start of something enormous, in the place's own instrument and the song's own notes: a low
+   * floor, a chord going up, and a crash on top. `when` lands it on the beat.
+   */
+  bigHit: (p, level = "office", root = 146.83, when = 0) => {
+    const play = INSTRUMENT[level] || INSTRUMENT.office;
+    p.tone(root / 2, 1.5, { type: "triangle", loud: 0.16, to: root / 4, when });
+    p.tone(56, 0.5, { loud: 0.2, to: 34, when });
+    p.hit("hollow", root, 0.16, when);
+    [0, 7, 12, 15, 19].forEach((n, i) => play(p, root * 2 ** (n / 12) * 2, when + i * 0.045, i === 4));
+    p.air(5200, 1.1, { type: "highpass", loud: 0.03, when, rise: 0.01 });
+  },
+  /** The band's drummer, who only turns up for the big rooms. `n` is which beat of the bar. */
+  drum: (p, n = 0, when = 0, much = 1) => {
+    if (n % 2 === 0) { p.tone(118, 0.16, { loud: 0.12 * much, to: 42, when }); p.hit("hollow", 92, 0.03 * much, when); }
+    else { p.air(1900, 0.09, { loud: 0.035 * much, to: 1100, when, q: 0.6 }); p.hit("card", 420, 0.05 * much, when); }
+  },
+  shaker: (p, when = 0, much = 1) => p.air(7600, 0.035, { type: "highpass", loud: 0.012 * much, when, rise: 0.006 }),
+  heartbeat: (p) => { p.tone(58, 0.13, { loud: 0.17, to: 38 }); p.tone(52, 0.16, { loud: 0.12, to: 34, when: 0.19 }); },
+  squelch: (p) => { p.bubble(180, 0.06); p.air(700, 0.18, { loud: 0.05, to: 210, rise: 0.02 }); p.bubble(260, 0.04, 0.08); },
+  near: (p) => p.air(900, 0.16, { loud: 0.05, to: 3600, rise: 0.05, q: 1.3 }),
   /** A boss arriving: one low note under two that don't agree with it. */
   entrance: (p, who = "otter") => { const low = { otter: 82, squirrel: 110, owl: 65 }[who] || 82; p.tone(low, 1.5, { type: "sawtooth", loud: 0.05, rise: 0.03 }); p.tone(low * 1.5, 1.4, { type: "triangle", loud: 0.09, when: 0.12 }); p.tone(low * 2.12, 1.2, { type: "triangle", loud: 0.07, when: 0.24 }); p.hit("hollow", low * 2, 0.2); },
 };

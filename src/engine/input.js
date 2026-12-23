@@ -26,6 +26,21 @@ export function isPlayStationController(pad) {
   );
 }
 
+/** What each thing feels like in the hands: [wait ms, how long ms, light motor, heavy motor]. */
+export const RUMBLES = {
+  tap: [[0, 40, 0.35, 0.1]],
+  purr: Array.from({ length: 9 }, (_, i) => [i * 120, 70, 0.22, 0.05]),
+  heart: [[0, 90, 0.1, 0.6], [190, 110, 0.05, 0.4]],
+  thud: [[0, 110, 0.3, 0.7]],
+  crash: [[0, 160, 0.7, 1], [170, 260, 0.4, 0.5]],
+  roll: Array.from({ length: 10 }, (_, i) => [i * 150, 130, 0.12, 0.3 + (i % 2) * 0.16]),
+  swell: [[0, 160, 0.1, 0.15], [160, 160, 0.2, 0.35], [320, 260, 0.45, 0.75]],
+  slap: [[0, 90, 1, 1], [100, 420, 0.3, 0.28]],
+  spring: [[0, 60, 0.5, 0.1], [70, 60, 0.2, 0]],
+  sticky: [[0, 60, 0.3, 0.2], [130, 50, 0.2, 0.15], [240, 40, 0.15, 0.1]],
+  enormous: [[0, 500, 1, 1], [500, 500, 0.5, 0.7], [1000, 400, 0.2, 0.35]],
+};
+
 export function createInputManager(options = {}) {
   const keys = new Set();
   const touchButtons = [];
@@ -200,6 +215,37 @@ export function createInputManager(options = {}) {
     }
   }
 
+  /** Something with a shape to it: a list of [wait, how long, light motor, heavy motor]. A phone only knows on and off. */
+  let feeling = 0;
+  function rumble(name) {
+    const s = getSettings();
+    const shape = RUMBLES[name];
+    if (!s.vibration || !shape) return;
+    const mine = ++feeling;
+    const motor = activePad?.vibrationActuator;
+    if (typeof motor?.playEffect === "function") {
+      for (const [wait, long, weak, strong] of shape) setTimeout(() => {
+        if (mine !== feeling) return;
+        try {
+          motor.playEffect("dual-rumble", { startDelay: 0, duration: long, weakMagnitude: weak, strongMagnitude: strong });
+        } catch {
+          // No motors after all
+        }
+      }, wait);
+    } else if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function" && navigator.userActivation?.hasBeenActive !== false) {
+      const list = [];
+      shape.forEach(([wait, long, , strong], i) => {
+        if (i) list.push(Math.max(1, wait - shape[i - 1][0] - shape[i - 1][1]));
+        list.push(Math.max(8, Math.round(long * (0.3 + strong * 0.7))));
+      });
+      try {
+        navigator.vibrate(list);
+      } catch {
+        // Not here, or not yet
+      }
+    }
+  }
+
   function poll() {
     const s = getSettings();
     let moveX = 0;
@@ -314,6 +360,7 @@ export function createInputManager(options = {}) {
     poll,
     bindTouchButton,
     vibrate,
+    rumble,
     clearAll,
     getInputMode: () => inputMode,
     isPadConnected: () => padConnected,

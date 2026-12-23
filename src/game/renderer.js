@@ -14,6 +14,10 @@ import { drawMemos, drawSightings } from "./story.js";
 import { isGoalOpen } from "./goal.js";
 import { isPlatformSolid } from "../engine/physics.js";
 import { renderBiomeBackground, renderBiomeFront } from "./backgrounds.js";
+import { drawEffects } from "./effects.js";
+import { softness } from "./director.js";
+import { drawFog } from "./fog.js";
+import { pulse, sway as nod } from "./sway.js";
 import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip } from "./feel.js";
 import { drawGround, drawLedge, isGreen } from "./ground.js";
 import { drawLocalBoss } from "./bosses.js";
@@ -123,14 +127,14 @@ function drawStripSpan(ctx, bundle, stripRow, dx, dy, width, height = 32, alpha 
   ctx.restore();
 }
 
-function drawPlatformProps(ctx, p, px, py, elapsed, player) {
+function drawPlatformProps(ctx, p, px, py, elapsed, player, feel) {
   const theme = p.theme || "grass";
-  const sway = Math.round(Math.sin(elapsed * 2.6 + p.x * 0.04));
+  const sway = Math.round(nod(p.x * 0.006) * 1.4);
 
   for (let ox = 24; ox < p.w - 24; ox += 48) {
     const hash = (Math.round(p.x) + ox * 7) % 13;
     const x = px + ox;
-    const lean = player ? grassLean(p.x + ox, p.y, player) : 0;
+    const lean = player ? grassLean(p.x + ox, p.y, player, feel) : 0;
     if (theme === "grass" && hash < 7) {
       // Swaying pixel grass blades + occasional wildflower
       ctx.fillStyle = "#3a8f47";
@@ -202,7 +206,7 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
       ctx.fillStyle = "#2d5e36";
       const v1 = sx + 18;
       const v2 = sx + p.w - 22;
-      const sway = Math.round(Math.sin(elapsed * 2.2 + p.x * 0.05));
+      const sway = Math.round(nod(p.x * 0.008) * 1.6);
       ctx.fillRect(v1, py + p.h, 2, 10);
       ctx.fillRect(v1 + sway, py + p.h + 10, 2, 6);
       ctx.fillRect(v2, py + p.h, 2, 12);
@@ -232,7 +236,7 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
   ctx.fillRect(sx, py, 2, p.h);
   ctx.fillRect(sx + p.w - 2, py, 2, p.h);
 
-  drawPlatformProps(ctx, p, sx, py, elapsed, player);
+  drawPlatformProps(ctx, p, sx, py, elapsed, player, feel);
 }
 
 function findGroundYBelow(player, platforms) {
@@ -272,6 +276,21 @@ export function renderGame(ctx, bundle, state, alpha) {
     seenH = 360;
     viewPieces(640, 360);
   }
+}
+
+let hazy = null;
+/** Far things a little out of focus: the picture so far, drawn small and stretched back over itself. */
+function soften(ctx, much, vw, vh) {
+  if (much < 0.05) return;
+  hazy ||= Object.assign(document.createElement("canvas"), { width: 128, height: 72 });
+  const g = hazy.getContext("2d");
+  g.imageSmoothingEnabled = true;
+  g.drawImage(ctx.canvas, 0, 0, 128, 72);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.globalAlpha = Math.min(0.9, much);
+  ctx.drawImage(hazy, 0, 0, vw, vh);
+  ctx.restore();
 }
 
 function paintGame(ctx, bundle, state, alpha, z) {
@@ -315,6 +334,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     revealed: Boolean(state.revealed),
   });
   if (whole) ctx.restore();
+  soften(ctx, softness(state), vw, vh);
 
   const art = bundle.images;
   const scene = sceneIdFor(level, Boolean(state.revealed));
@@ -340,7 +360,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
   drawMarks(ctx, art, state, cam, elapsed, "ground");
   drawFlags(ctx, state, cam, elapsed);
-  drawLoose(ctx, level, cam);
+  drawLoose(ctx, level, cam, feel);
+  drawEffects(ctx, state, cam, true);
 
   // 4. Hazards
   drawHazards(ctx, art, state, cam, elapsed);
@@ -376,7 +397,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
       cp.activated ? null : "grayscale(0.75) brightness(0.75)"
     );
     if (cp.activated) {
-      drawGlow(ctx, cx + 8, cy + 14, 26, "teal", "rgba(69, 224, 208, 0.45)");
+      drawGlow(ctx, cx + 8, cy + 14, 25 + Math.round(pulse() * 4), "teal", "rgba(69, 224, 208, 0.45)");
     }
   }
 
@@ -624,9 +645,11 @@ function paintGame(ctx, bundle, state, alpha, z) {
   };
   drawWater(ctx, state, cam, elapsed, art);
   drawSecret(ctx, state, cam, vw, true);
+  drawFog(ctx, state, cam, elapsed, vw);
   drawProps(ctx, art, state, cam, elapsed, true);
 
   // 12. Crisp Square Pixel Particles & Floating Popups
+  drawEffects(ctx, state, cam);
   for (const pt of particles) {
     const t = Math.max(0, pt.life / pt.maxLife);
     ctx.save();

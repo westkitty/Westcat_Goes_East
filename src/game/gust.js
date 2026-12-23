@@ -23,7 +23,7 @@ export function stepGust(g, dt, audio, rumble) {
   if (at(BEAT)) {
     audio.sfx.gust();
     audio.sfx.thunder(1);
-    rumble(220);
+    rumble("enormous");
   }
   if (at(BEAT + 0.25)) audio.sfx.yowl();
   return g.t >= GUST_SECONDS;

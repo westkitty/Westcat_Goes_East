@@ -98,6 +98,7 @@ export const TREES_SECTIONS = [
       r.cp("cp_trees_rain", 24);
       r.s.rain = { from: r.x + 20, to: r.x + 690, calm: 1.4, pour: 2.2 };
       r.mark("rainhollow", 60, 208, { w: 120, h: 96 });
+      r.fog(0, 832, 304, 0.6);
       const wet = (id, x, y, lodge, n) => r.cracked(id, x, y, 112, lodge, { brokenBy: "rain", loosened: n });
       wet("rain1", 196, 84, [180, 256], 1);
       wet("rain2", 300, 66, [280, 208], 2);

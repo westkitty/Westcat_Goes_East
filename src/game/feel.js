@@ -53,14 +53,15 @@ export function feelLand(feel, p, force, audio) {
   const n = 1 + Math.round(force * 4);
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) puff(feel, x + s * (6 + i * 3), p.y + p.h - 2, s * (40 + i * 34) * (0.5 + force), -10 - i * 7, 3 + force * 5, 0.24 + force * 0.24);
   if (p.standingPlatform) feel.dips.set(p.standingPlatform, { t: 0, force });
+  feel.landed = { x, y: p.y + p.h, t: 0, force };
   feel.mood.land = force > 0.25 ? 0.21 : 0.12;
   if (force > 0.62) feel.mood.hard = 0.36;
   audio?.sfx.land(force);
 }
 
 /** Runs once per step, after movement. */
-const HARD = { desk: "wood", table: "wood", counter: "wood", drawer: "wood", crate: "wood", bench: "wood", boardwalk: "wood", timber: "wood", deck: "wood", wood: "wood", iron: "metal", vent: "metal", cabinet: "metal", lift: "metal", bus: "metal" };
-const UNDERFOOT = { office: "wood", office_break: "wood", office_hall: "wood", downtown: "wet", station: "wet", river: "soft", trees: "soft", canopy: "soft", trestle: "wood", bluff: "wood", tzouhalem: "soft", estuary: "soft", bay: "wood" };
+const HARD = { desk: "wood", table: "wood", counter: "wood", drawer: "wood", crate: "wood", bench: "wood", boardwalk: "dock", timber: "wood", deck: "wood", wood: "wood", board: "wood", iron: "metal", vent: "metal", cabinet: "metal", lift: "metal", bus: "metal", rock: "stone", limb: "wood", file: "metal", feather: "metal", awning: "carpet", chair: "carpet", syrup: "syrup" };
+const UNDERFOOT = { office: "carpet", office_break: "wood", office_hall: "carpet", downtown: "brick", station: "brick", river: "moss", marsh: "moss", trees: "moss", canopy: "wood", trestle: "wood", bluff: "moss", tzouhalem: "stone", prevost: "stone", estuary: "sand", bay: "dock" };
 export const underfoot = (feel, platform) => (platform?.log ? "wood" : HARD[platform?.look] || UNDERFOOT[feel.scene] || "stone");
 
 /** `around` is what the place is doing to him: { wet, windy, friend }. */
@@ -100,9 +101,11 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
     if (feel.purrTimer <= 0) {
       feel.purrTimer = 1.5;
       audio?.sfx.purr();
+      feel.purred = true;
     }
   } else feel.purrTimer = 0.8;
   if (feel.still > 5.2 && feel.still - dt <= 5.2) audio?.sfx.sigh();
+  if (feel.landed && (feel.landed.t += dt) > 0.7) feel.landed = null;
   feel.mood.windy = Boolean(around.windy);
   feel.mood.friend = Boolean(around.friend);
   if (idle && feel.still <= dt) feel.mood.waits += 1;
@@ -176,14 +179,33 @@ export const isNapping = (feel) => feel.still > NAP_AFTER;
 export function platformDip(feel, platform) {
   const dip = feel?.dips.get(platform);
   if (!dip || feel.reducedMotion) return 0;
-  return Math.round(Math.sin(Math.min(1, dip.t / 0.3) * Math.PI) * (1 + dip.force * 3));
+  // Down, back up a little too far, and still. Boards give more than stone does.
+  const u = Math.min(1, dip.t / 0.4);
+  const give = platform.look === "board" || platform.kind === "collapsing" || platform.look === "limb" ? 1.8 : 1;
+  return Math.round(Math.sin(u * Math.PI * 1.6) * (1 - u) * (2 + dip.force * 5) * give);
 }
 
 /** Grass leans away from Smudge as he brushes past. */
-export function grassLean(worldX, worldY, p) {
+export function grassLean(worldX, worldY, p, feel) {
   const dx = worldX - (p.x + p.w * 0.5);
+  const hit = feel?.landed;
+  if (hit && Math.abs(worldY - hit.y) < 10 && Math.abs(worldX - hit.x) < 90) {
+    // Flattened outwards by a landing, a moment later the further away it is.
+    const late = hit.t - Math.abs(worldX - hit.x) / 420;
+    if (late > 0 && late < 0.45) return Math.round(Math.sign(worldX - hit.x || 1) * Math.sin((late / 0.45) * Math.PI) * (2 + hit.force * 7) * (1 - Math.abs(worldX - hit.x) / 110));
+  }
   if (Math.abs(dx) > 26 || Math.abs(worldY - (p.y + p.h)) > 10) return 0;
   return Math.round(Math.sign(dx || 1) * (1 - Math.abs(dx) / 26) * (2 + Math.min(4, Math.abs(p.vx) / 40)));
+}
+
+/** Small things on the same floor jump when he lands hard. How high, in pixels. */
+export function hop(feel, worldX, worldY) {
+  const hit = feel?.landed;
+  if (!hit || feel.reducedMotion || hit.force < 0.35 || Math.abs(worldY - hit.y) > 14) return 0;
+  const d = Math.abs(worldX - hit.x);
+  const late = hit.t - d / 420;
+  if (d > 120 || late < 0 || late > 0.26) return 0;
+  return Math.round(Math.sin((late / 0.26) * Math.PI) * hit.force * 9 * (1 - d / 140));
 }
 
 export function collectFish(feel, screenX, screenY) {

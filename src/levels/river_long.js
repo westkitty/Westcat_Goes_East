@@ -8,6 +8,7 @@ export const RIVER_SECTIONS = [
       r.shallow(352, 304);
       r.floor(656, 400);
       r.cp("cp_river_marsh", 48);
+      r.fog(0, 1920, 312, 0.85);
       r.cast("dexter", 224, 296, "Pale logs carry you. Dark ones are only pretending.");
       r.log("rider", 392, 300, 88);
       r.log("sinker", 520, 300, 88, { sink: { delay: 1.1, speed: 40, depth: 14 } });
@@ -126,7 +127,7 @@ export const RIVER_SECTIONS = [
       r.mark("reflection", 96, 311, { w: 736 });
     }],
   ]),
-  section({ index: 4, key: "river4", name: "The Rapids", role: "Hold on", scene: "river", exit: "trail", wet: true }, [
+  section({ index: 4, key: "river4", name: "The Rapids", role: "Hold on", scene: "river", pullBacks: [{ from: 7040, full: 7240, hold: 7960, to: 8230, most: 1.45, up: true }], exit: "trail", wet: true }, [
     // A slow log under a low tree. Lie down, or slide, or hop, and it all goes over.
     ["Under the branches", 1280, (r) => {
       r.floor(0, 160);

@@ -111,6 +111,8 @@ function tools(s, ox) {
     loose: (kind, y, ...xs) => xs.forEach((x) => s.loose.push({ kind, x: ox + x, y, w: 12, h: 14 })),
     sign: (x, text, y = g) => s.signs.push({ x: ox + x, y: y - 16, text }),
     mark: (kind, x, y, extra = {}) => s.marks.push({ kind, x: ox + x, y, ...extra }),
+    /** Low mist that parts round him. */
+    fog: (x, w, y = g, much = 0.8) => (s.fog ||= []).push({ x: ox + x, y, w, much }),
     flag: (...xs) => xs.forEach((x) => s.flags.push(ox + x)),
     updraft: (x, y, w, h, cap = 330) => s.updrafts.push({ x: ox + x, y, w, h, force: 2300, cap }),
     wind: (x0, x1, force, extra = {}) => (s.windZones ||= []).push({ from: ox + x0, to: ox + x1, force, ...extra }),

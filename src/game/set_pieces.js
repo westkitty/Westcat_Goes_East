@@ -2,6 +2,7 @@
  * The big pictures behind the rooms: Kinsol's giant timbers, the nest, the iron stairs,
  * someone else's meeting. Built from finished art where there is any. All looks, no rules.
  */
+import { sway as nod } from "./sway.js";
 import { drawBark } from "./bark.js";
 import { box, hash, poly } from "./pieces.js";
 
@@ -216,7 +217,7 @@ export const backPieces = {
     } else box(ctx, INK, x - 40, 0, m.w + 80, Math.max(0, y + 22));
     const vine = art.spark_cedar_vine;
     if (vine) for (let i = 0; i < Math.ceil(m.w / 34) + 1; i++) {
-      const sway = Math.sin(t * 0.9 + i) * 2;
+      const sway = nod(i * 0.13, 4) * 2.4;
       const h = 54 + hash(i * 3) * 46;
       ctx.drawImage(vine, 8, 8, 32, 112, Math.round(x - 34 + i * 34 + sway), Math.round(y + 12), 32, Math.round(h));
     }

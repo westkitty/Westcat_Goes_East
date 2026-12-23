@@ -1,12 +1,16 @@
 /**
  * Approved Round II Soundtrack Metadata & Audited Loop Boundaries.
  * All 8 tracks are 48 kHz stereo MP3s with ~0.023021s (1105 samples) MP3 encoder priming.
+ * bpm and first (where the first beat falls) were measured from the recordings; key picks the notes that agree with them.
  * loopStart skips priming/leading silence; loopEnd trims trailing fade/silence so joins are seamless.
  */
 
 export const MUSIC_TRACKS = {
   office: {
     id: "office",
+    bpm: 144.75,
+    first: 0.183,
+    key: "G",
     path: "./assets/music/01_Office_Window_Seat_A.mp3",
     sunoId: "2c5eb571-89d3-40c0-bda3-4fcf1c9e7a30",
     duration: 96.4,
@@ -15,6 +19,9 @@ export const MUSIC_TRACKS = {
   },
   downtown: {
     id: "downtown",
+    bpm: 138.5,
+    first: 0.33,
+    key: "G",
     path: "./assets/music/02_Duncan_Sidewalk_Syncopation_A.mp3",
     sunoId: "64f568fc-e1b1-4dcb-805f-0e267e9327cf",
     duration: 115.32,
@@ -23,6 +30,9 @@ export const MUSIC_TRACKS = {
   },
   river: {
     id: "river",
+    bpm: 150.5,
+    first: 0.082,
+    key: "G",
     path: "./assets/music/03_River_Water_Climbs_the_Branches_A.mp3",
     sunoId: "3a678d5a-a914-4be4-adbd-7dc665756346",
     duration: 42.0,
@@ -31,6 +41,9 @@ export const MUSIC_TRACKS = {
   },
   trees: {
     id: "trees",
+    bpm: 150,
+    first: 0.106,
+    key: "G",
     path: "./assets/music/04_Trees_Water_Climbs_the_Branches_B.mp3",
     sunoId: "cfd35eaf-dcd2-48bf-97ab-715ee352e667",
     duration: 82.4,
@@ -39,6 +52,9 @@ export const MUSIC_TRACKS = {
   },
   trestle: {
     id: "trestle",
+    bpm: 137.25,
+    first: 0.258,
+    key: "G",
     path: "./assets/music/05_Trestle_Sidewalk_Syncopation_B.mp3",
     sunoId: "e50d2889-e3bb-4dbf-be5f-f84934fb4ce4",
     duration: 115.6,
@@ -47,6 +63,9 @@ export const MUSIC_TRACKS = {
   },
   owl_approach: {
     id: "owl_approach",
+    bpm: 155.5,
+    first: 0.178,
+    key: "G",
     path: "./assets/music/06_Owl_Eyes_Above_the_Switchback_A.mp3",
     sunoId: "039712a5-0438-456c-a62d-6dd3ae662ac8",
     duration: 114.88,
@@ -55,6 +74,9 @@ export const MUSIC_TRACKS = {
   },
   bay: {
     id: "bay",
+    bpm: 149.5,
+    first: 0.079,
+    key: "G",
     path: "./assets/music/07_Bay_Window_Seat_B.mp3",
     sunoId: "54493e7f-feb4-4879-a9fc-5a5c6321043a",
     duration: 115.96,
@@ -63,6 +85,9 @@ export const MUSIC_TRACKS = {
   },
   boss: {
     id: "boss",
+    bpm: 150.75,
+    first: 0.179,
+    key: "G",
     path: "./assets/music/08_Boss_Eyes_Above_the_Switchback_B.mp3",
     sunoId: "7cabb750-080e-4b37-8579-478412f100fd",
     duration: 115.08,
@@ -77,7 +102,7 @@ export const MUSIC_TRACKS = {
  * hotter than the first eight, which is what `gain` is for.
  */
 const song = (id, n, title, bpm, duration, gain) => {
-  MUSIC_TRACKS[id] = { id, path: `./assets/music/${n}_${title.replaceAll(" ", "_")}.mp3`, title, bpm, duration, loopStart: 0, loopEnd: duration, exact: true, gain };
+  MUSIC_TRACKS[id] = { id, path: `./assets/music/${n}_${title.replaceAll(" ", "_")}.mp3`, title, bpm, duration, loopStart: 0, loopEnd: duration, exact: true, gain, first: 0, key: "D" };
 };
 song("agenda", "09", "Agenda Adjourned", 104, 36.923, 0.6);
 song("footprints", "10", "Yellow Footprints", 128, 30, 0.54);

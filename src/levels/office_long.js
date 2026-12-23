@@ -133,7 +133,7 @@ export const OFFICE_SECTIONS = [
       r.sign(60, "The post is going your way.");
     }],
   ]),
-  section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office_hall", height: 840, ground: 784, exit: "daylight", goalNeeds: true }, [
+  section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office_hall", height: 840, ground: 784, exit: "daylight", goalNeeds: true, pullBacks: [{ from: 1300, full: 1480, hold: 1900, to: 2300, most: 1.45 }] }, [
     ["The elevator", 1280, (r) => {
       r.floor(0, 480, 304);
       r.floor(0, 2880, 784);
