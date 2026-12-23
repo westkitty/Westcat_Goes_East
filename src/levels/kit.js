@@ -2,6 +2,7 @@
  * Level builder. A section is a row of rooms; each room is written in its own
  * coordinates and shifted into place. The result is plain data.
  */
+import { VIEWS } from "../game/views.js";
 import { TOUCHES } from "./touches.js";
 export const G = 304; // ordinary ground
 const SPRING = { 1: 450, 2: 520, 3: 580 };
@@ -11,7 +12,7 @@ export function section(info, rooms) {
   const ground = info.ground ?? height - 56;
   const s = {
     height, ground, platforms: [], ladders: [], hazards: [], enemies: [], coins: [], pickups: [], companions: [], checkpoints: [],
-    softFalls: [], water: [], props: [], loose: [], signs: [], totems: [], landmarks: [], flags: [], marks: [], updrafts: [], rooms: [], shows: [], homes: [],
+    softFalls: [], water: [], props: [], loose: [], signs: [], totems: [], landmarks: [], flags: [], marks: [], updrafts: [], rooms: [], shows: [], homes: [], quietRooms: [],
     ...info,
   };
   let at = 0;
@@ -127,6 +128,13 @@ function tools(s, ox) {
     /** A painted picture of its own behind this stretch. */
     home: (img, x0, x1, extra = {}) => s.homes.push({ img, from: ox + x0, to: ox + x1, ...extra }),
     pullBack: (from, full, hold, to, most, extra = {}) => (s.pullBacks ||= []).push({ from: ox + from, full: ox + full, hold: ox + hold, to: ox + to, most, ...extra }),
+    /** Nothing in here can hurt him or needs doing. A bench, and one of the seven views. */
+    quiet: (place, w, y = g, { up = false, bench = true, back = 1.22 } = {}) => {
+      r.home(VIEWS[place], 0, w);
+      s.quietRooms.push({ from: ox + 40, to: ox + w - 40 });
+      if (bench) r.bench(Math.round(w / 2) - 40, 80, y);
+      if (back > 1) r.pullBack(40, w * 0.4, w * 0.62, w - 30, back, up ? { up: true } : {});
+    },
     /** Low mist that parts round him. */
     fog: (x, w, y = g, much = 0.8) => (s.fog ||= []).push({ x: ox + x, y, w, much }),
     flag: (...xs) => xs.forEach((x) => s.flags.push(ox + x)),

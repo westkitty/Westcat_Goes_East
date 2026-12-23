@@ -1,4 +1,5 @@
 /** Level 6 · The Owl. Make it miss; everything at once; walk away. */
+import { VIEWS } from "../game/views.js";
 import { section } from "./kit.js";
 
 const DEEP = 720; // Tzouhalem starts two screens further down the hill
@@ -16,6 +17,8 @@ export const OWL_SECTIONS = [
       r.cast("ember", 208, y - 8, "\"Don't get carried away. Literally.\"");
       r.mark("bigprint", 380, y);
       r.mark("pinecone", 520, y);
+      r.home(VIEWS.owl_finale, -260, 860);
+      r.s.quietRooms.push({ from: r.x + 40, to: r.x + 600 });
       r.fish([400, y - 34], [440, y - 42], [480, y - 34]);
     }],
     // Straight up the hillside, from one old perch to the next.

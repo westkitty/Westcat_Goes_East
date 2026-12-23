@@ -1,3 +1,9 @@
+import { createYarn, stepYarn } from "./src/game/yarn.js";
+import { stepWild } from "./src/game/wildlife.js";
+import { stepViews } from "./src/game/views.js";
+import { startPostcard, stepPostcard } from "./src/game/postcard.js";
+import { stepLamps } from "./src/game/day.js";
+import { answerYowl } from "./src/game/answers.js";
 import { stepStreet } from "./src/game/street_life.js";
 import { createAntics, stepAntics, TOUCHES } from "./src/game/antics.js";
 import { padLight } from "./src/engine/pad_light.js";
@@ -586,6 +592,12 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     if (fresh) persistSave();
   };
   gameState.onDuck = () => (run.duck = true);
+  gameState.yarn = createYarn(level, left[`yarn:${level.levelId}`] === "yes");
+  gameState.onYarn = () => {
+    if (practiceMode) return;
+    save.progress.campaign.left[`yarn:${level.levelId}`] = "yes";
+    persistSave();
+  };
   if (run.trouble?.at !== `${level.key}:${gameState.respawnId}`) run.trouble = { at: `${level.key}:${gameState.respawnId}`, n: 0 };
   if (!carry?.kept) playtest.note("start", level.key);
   gameState.world.footing = { ...spawn, home: { ...spawn } };
@@ -628,6 +640,11 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   if (carry?.kept) {
     showStageBanner("Back to the last lantern");
   } else if (currentSectionIndex === 0 && !checkpointId) {
+    if (!practiceMode) startPostcard(gameState);
+    if (gameState.postcard) {
+      gameState.feel.iris.t = 1;
+      els.hud.classList.add("hidden");
+    }
     showCard(gameState.feel, level.id, plainName(level), level.sectionName, practiceMode ? "" : fishNote(currentLevelIndex - 1), WHY[level.levelId]);
   } else if (level.boss) {
     showStageBanner(level.quiet ? bossHint(level.boss) : level.sectionName, level.quiet ? 4.5 : 1.6); // the hint comes after he has been introduced
@@ -1321,7 +1338,7 @@ function showPress(what) {
   if (!what) return;
   els.pressOn.classList.toggle("is-hint", what === "hold");
   els.pressKey.textContent = { gamepad: "✕", touch: "●" }[how] || "↵";
-  els.pressWord.textContent = what === "hold" ? "Hold to skip" : "Next";
+  els.pressWord.textContent = { hold: "Hold to skip", skip: "Skip" }[what] || "Next";
 }
 els.pressOn.addEventListener("click", () => { scenePress = true; sceneFresh = true; });
 
@@ -1545,6 +1562,16 @@ function updateGame(dt) {
     return;
   }
 
+  if (state.postcard) {
+    const pad = inputManager.poll();
+    state.elapsed += dt;
+    if (!stepPostcard(state, dt, pad.jumpPressed || pad.confirmPressed || pad.cancelPressed || pad.yowlPressed)) {
+      inputManager.clearAll?.();
+      els.hud.classList.remove("hidden");
+      showPress(null);
+    } else showPress(state.postcard.t > 0.6 ? "skip" : null);
+    return;
+  }
   if (state.entrance) {
     const pad = inputManager.poll();
     if (!stepEntrance(state, dt, pad.jumpPressed || pad.confirmPressed || pad.cancelPressed || pad.yowlPressed)) {
@@ -1745,6 +1772,10 @@ function updateGame(dt) {
 
   stepAntics(state, input, dt, events, { audio, rumble: inputManager.rumble, stroke });
   stepStreet(state, dt, audio);
+  stepWild(state, dt);
+  stepLamps(state, dt, audio.sfx);
+  stepViews(state, dt);
+  stepYarn(state, dt, { sfx: audio.sfx, rumble: inputManager.rumble });
   stepFeel(state.feel, player, input, dt, audio, {
     beat: 120 / (audio.beat?.().bpm || 100),
     wet: state.wet,
@@ -1787,6 +1818,7 @@ function updateGame(dt) {
     yowls.push({ x: sx, y: sy, w: 16, h: 16, vx: player.facing * 350, life: 0.65 });
     rings.push({ x: sx + 8, y: sy + 8, r: 4, life: 0.25, maxLife: 0.25, color: "#45e0d0" });
     audio.sfx.yowl(TOUCHES[save.settings.skin]?.voice);
+    answerYowl(state, audio);
   }
 
   for (let i = yowls.length - 1; i >= 0; i--) {

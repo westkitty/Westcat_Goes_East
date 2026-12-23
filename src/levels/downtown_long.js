@@ -218,6 +218,11 @@ export const DOWNTOWN_SECTIONS = [
       r.sign(90, "Do not board. Do not release brake. Do not, Smudge. Duck!");
       r.pullBack(180, 330, 2700, 2960, 1.35);
     }],
+    // Everything he has just come through, seen from the end of the line.
+    ["End of the line", 800, (r) => {
+      r.floor(0, 800);
+      r.quiet("downtown", 800);
+    }],
   ]),
   section({ index: 4, key: "duncan4", name: "The Number 7", role: "Ride the bus", scene: "downtown", exit: "street" }, [
     ["The bus", 1920, (r) => {

@@ -131,6 +131,13 @@ export const OFFICE_SECTIONS = [
       r.arc(170, 480, 214, 18, 6);
       r.fish([600, 178], [650, 178]);
       r.sign(60, "The post is going your way.");
+      // The high road: along the tops of the shelves, from the roof of the post trolley.
+      r.ledge(236, 202, 64, { look: "wood" });
+      r.ledge(344, 146, 64, { look: "wood" });
+      r.ledge(452, 92, 200, { look: "wood" });
+      r.ledge(712, 120, 72, { look: "wood" });
+      r.fish([268, 172], [376, 116], [490, 62], [540, 62], [590, 62], [748, 90]);
+      r.pullBack(230, 420, 660, 800, 1.3, { up: true, above: 130 });
     }],
     // One nudge. Forty walls. He goes along the tops, and they go down behind him.
     ["The domino floor", 2400, (r) => {
@@ -144,6 +151,11 @@ export const OFFICE_SECTIONS = [
       for (let i = 0; i < 6; i++) r.arc(420 + i * 260, 540 + i * 260, 196, 22, 4);
       r.sign(70, "They're not attached to anything. (He'll find out.)");
       r.pullBack(60, 330, 1700, 2060, 1.4, { up: true });
+    }],
+    // After all that: the big window at the end of the hall, and nobody in it.
+    ["The long window", 800, (r) => {
+      r.floor(0, 800);
+      r.quiet("office", 800, G, { up: true });
     }],
   ]),
   section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office_hall", height: 840, ground: 784, exit: "daylight", goalNeeds: true, pullBacks: [{ from: 1300, full: 1480, hold: 1900, to: 2300, most: 1.45 }] }, [

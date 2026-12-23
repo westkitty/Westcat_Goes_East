@@ -70,8 +70,28 @@ export function stepStreet(state, dt, audio) {
   for (const c of s.parked) {
     if (thump && Math.abs(c.x - mid) < 90) c.jolt = 0.5;
     c.jolt = Math.max(0, c.jolt - dt);
+    c.alarm = Math.max(0, (c.alarm || 0) - dt);
   }
 }
+
+/** A road behind the pavement, with somebody on it now and then. */
+export function drawTraffic(ctx, state, cam, t, vw) {
+  const { level } = state;
+  if (!ROADS.has(level.key)) return;
+  const every = 13;
+  for (let i = 0; i < 2; i++) {
+    const n = Math.floor((t + i * 6.1) / every);
+    const u = ((t + i * 6.1) % every) / every;
+    const left = i === 1;
+    const x = left ? vw + 90 - u * (vw + 900) : u * (vw + 900) - 90;
+    if (x < -90 || x > vw + 90) continue;
+    const row = (n * 3 + i * 2) % 5;
+    const y = level.ground - cam.y - 3 - i * 3 + (Math.sin(t * 13) > 0.6 ? -1 : 0);
+    drawSheet(ctx, "ss_street_traffic", row * 2, x, y, { flip: left });
+    drawSheet(ctx, "ss_street_traffic", row * 2, x, y, { flip: left, flat: "#aab6c0", alpha: 0.34 }); // further off
+  }
+}
+const ROADS = new Set(["duncan1", "duncan2", "duncan3", "duncan4", "duncan5"]);
 
 export function drawStreet(ctx, state, cam, t) {
   const s = state.street;
@@ -82,6 +102,8 @@ export function drawStreet(ctx, state, cam, t) {
     if (x < -90 || x > 1000) continue;
     const near = Math.abs(state.player.x - c.x) < 150;
     drawSheet(ctx, "ss_street_traffic", c.row * 2 + (near && Math.sin(t * 1.6) > 0 ? 1 : 0), x, c.y - cam.y + 1 - (c.jolt && !calm ? Math.abs(Math.sin(c.jolt * 24)) * 4 * c.jolt : 0), { flip: c.flip });
+    // One slow blink at a time: it is upset, not a disco.
+    if (c.alarm > 0 && Math.sin(c.alarm * 7) > 0) for (const d of [-46, 40]) box(ctx, "#fff0a0", x + d, c.y - cam.y - 20, 8, 5), box(ctx, "#ffb63d", x + d, c.y - cam.y - 15, 8, 2);
   }
   for (const q of s.people) {
     const x = q.x - cam.x;

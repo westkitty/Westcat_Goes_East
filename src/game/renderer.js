@@ -7,7 +7,11 @@
  * - 4th-plane foreground silhouette framing (1.22x parallax)
  */
 
-import { drawStreet } from "./street_life.js";
+import { drawYarn } from "./yarn.js";
+import { drawPostcard } from "./postcard.js";
+import { drawLitter, drawWild, drawWindows } from "./wildlife.js";
+import { drawAir, drawCloudShadows, drawSkies, drawStreetLamps } from "./day.js";
+import { drawStreet, drawTraffic } from "./street_life.js";
 import { drawDuck, drawFlow, drawHead, drawUnder, drawWorn, entryShift, giveOf } from "./antics.js";
 import { drawBayHours } from "./showstopper_art.js";
 import { drawCrystals } from "./wonder_art.js";
@@ -345,10 +349,16 @@ function paintGame(ctx, bundle, state, alpha, z) {
     reducedMotion: settings.reducedMotion,
     lowQuality,
     revealed: Boolean(state.revealed),
+    between: settings.highContrast ? null : () => drawSkies(ctx, level, sceneIdFor(level, Boolean(state.revealed)), whole ? { x: cam.x, y: camera.y } : cam, elapsed, whole ? 640 : vw, whole ? 360 : vh, Boolean(settings.reducedMotion)),
   });
   if (whole) ctx.restore();
   drawBayHours(ctx, state, cam, vw, vh);
   drawHome(ctx, level, cam, vw, vh);
+  if (!settings.highContrast) {
+    drawAir(ctx, level, cam, vw, vh);
+    drawWild(ctx, state, cam, elapsed, vw, "#9db4bc");
+    drawTraffic(ctx, state, cam, elapsed, vw);
+  }
   soften(ctx, softness(state), vw, vh);
 
   const art = bundle.images;
@@ -373,7 +383,11 @@ function paintGame(ctx, bundle, state, alpha, z) {
     const lx = Math.round(lad.x - cam.x);
     if (lx > -40 && lx < vw + 40) drawLadder(ctx, lad, lx, Math.round(lad.y - cam.y), elapsed);
   }
+  drawWindows(ctx, state, cam, vw, vh);
+  if (!settings.highContrast) drawLitter(ctx, state, cam, vw);
+  drawStreetLamps(ctx, state, cam, vw);
   drawMarks(ctx, art, state, cam, elapsed, "ground");
+  drawYarn(ctx, state, cam);
   drawFlags(ctx, state, cam, elapsed);
   drawLoose(ctx, level, cam, feel);
   drawEffects(ctx, state, cam, true);
@@ -705,6 +719,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawPaper(ctx, state, cam, elapsed, Boolean(settings.reducedMotion));
 
   setLight(null);
+  if (!settings.highContrast && !lowQuality) drawCloudShadows(ctx, level, scene, cam, elapsed, vw, vh, Boolean(settings.reducedMotion));
   drawRain(ctx, state.weather, level, cam, elapsed, vw, vh, { calm: Boolean(settings.reducedMotion), low: lowQuality });
   // 13. Dark plants between the camera and the play
   if (!settings.highContrast) renderBiomeFront(ctx, bundle, level, cam, vw, vh, Boolean(state.revealed));
@@ -734,6 +749,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   // 15. Title card, flying fish and the curtain
   if (feel) drawFeelOverlay(ctx, feel, { x: px + player.w * 0.5, y: py + player.h * 0.5 }, vw, vh);
+  drawPostcard(ctx, state, vw, vh);
 }
 
 /** One quiet look at a real place with nobody playing: used by the last scene. */

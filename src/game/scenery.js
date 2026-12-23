@@ -144,7 +144,7 @@ function drawMotes(ctx, kind, camX, t, vw, vh, lowQuality) {
   }
 }
 
-export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = false, reducedMotion = false, highContrast = false, lift = 0, ground = 0 } = {}) {
+export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = false, reducedMotion = false, highContrast = false, lift = 0, ground = 0, between = null } = {}) {
   const s = SCENES[sceneId];
   // Tall places: the far hills belong to the bottom of the climb and sink away as he rises.
   cam = { x: cam.x, y: cam.y - lift };
@@ -158,6 +158,7 @@ export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = f
   if (s.clouds && images[s.clouds]) {
     tile(ctx, bake(images, s.clouds, s.haze, 0.25, 1), cam.x * 0.2 + (reducedMotion ? 0 : t * 26), -34, vw);
   }
+  between?.();
   for (const m of s.mids || []) {
     const layer = bake(images, m.img, s.haze, m.haze, m.scale || 1, lift ? 120 : 0);
     if (!layer) continue;

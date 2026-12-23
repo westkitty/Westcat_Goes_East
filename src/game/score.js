@@ -26,6 +26,8 @@ export function musicMood(state) {
   if (isBig(level, room) || state.big) return { open: 1, loud: 1.16, drums: 0.8 };
   if (THIN[level.key]?.includes(room)) return { open: 0.36, loud: 0.8 };
   if (world?.wind?.sheltered) return { open: 0.52, loud: 0.85 };
+  // He has sat down to look at something. Everybody plays a bit more quietly.
+  if (state.gazing > 0.05) return { open: 0.93 - 0.16 * state.gazing, loud: 0.96 - 0.3 * state.gazing };
   // He is on a roll, and the band has noticed.
   const flow = Math.max(0, ((state.antics?.flow || 0) - 0.45) / 0.55);
   return { open: 0.93 + 0.07 * flow, loud: 0.96 + 0.14 * flow, drums: 0.5 * flow };

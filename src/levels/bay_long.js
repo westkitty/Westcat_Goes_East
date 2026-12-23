@@ -1,4 +1,5 @@
 /** Epilogue · Cowichan Bay. Nothing here can hurt you. */
+import { VIEWS } from "../game/views.js";
 import { section } from "./kit.js";
 
 export const BAY_SECTIONS = [
@@ -7,6 +8,8 @@ export const BAY_SECTIONS = [
       r.mark("parade", 640, 304, { w: 5000 });
       r.floor(0, 2560);
       r.cp("cp_bay_start", 64);
+      r.home(VIEWS.epilogue, -260, 760);
+      r.s.quietRooms.push({ from: r.x + 40, to: r.x + 600 });
       r.s.totems.push({ x: 200, y: 224, w: 36, h: 80, label: "Cowichan Estuary Nature Centre" });
       r.ledge(440, 256, 144, { look: "table" });
       r.loose("mug", 256, 456, 492, 536);

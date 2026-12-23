@@ -288,6 +288,12 @@ export const TRESTLE_SECTIONS = [
       r.fog(0, 1180, D + 4, 0.7);
       r.show("fogtrain", 0, 1180, { at: r.x + 420 });
     }],
+    ["The far side", 800, (r) => {
+      deck(r, 0, 800);
+      r.floor(0, 800);
+      [120, 400, 660].forEach((x) => bent(r, x));
+      r.quiet("trestle", 800, D, { up: true });
+    }],
   ]),
   section({ index: 5, key: "trestle5", name: "East Bluff", role: "Where, precisely?", scene: "bluff", exit: "trail", resonator: { x: 304, y: 268, w: 28, h: 36 } }, [
     ["East bluff", 1120, (r) => {

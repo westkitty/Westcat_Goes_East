@@ -367,6 +367,12 @@ export const NOISES = {
       p.tone(61, 0.8, { type: "sawtooth", loud: 0.05, to: 38 });
     }
   },
+  /** What the world says back when he yowls. */
+  alarm: (p) => { for (let i = 0; i < 6; i++) p.tone(i % 2 ? 880 : 1170, 0.17, { type: "square", loud: 0.016, when: 0.15 + i * 0.4, rise: 0.01 }); },
+  hum: (p, k = 1) => { p.tone(1318 * k, 1.1, { loud: 0.03, when: 0.1, rise: 0.12 }); p.tone(1976 * k, 0.8, { loud: 0.016, when: 0.16, rise: 0.12 }); },
+  clang: (p) => { p.hit("metal", 392, 0.05, 0.08); p.hit("metal", 587, 0.03, 0.11); p.tone(196, 0.7, { loud: 0.03, when: 0.09, rise: 0.01 }); },
+  boom: (p) => { p.hit("hollow", 92, 0.13, 0.1); p.tone(70, 0.5, { loud: 0.07, when: 0.1, rise: 0.02 }); },
+  echo: (p, k = 1) => { for (const [i, loud] of [[1, 0.03], [2, 0.014], [3, 0.006]]) { p.tone(690 * k, 0.24, { type: "triangle", loud, to: 440 * k, when: i * 0.46, rise: 0.05 }); } },
   /** The smallest voice in the game. */
   peep: (p, n = 1) => { for (let i = 0; i < n * 2; i++) p.tone(2300 + (i % 3) * 180, 0.055, { type: "triangle", loud: 0.026, to: 3100, when: i * 0.13, rise: 0.008 }); },
   gasp: (p, n = 0) => p.air(900 + n * 160, 0.16, { loud: 0.05, to: 2200, rise: 0.03, q: 2 }),
