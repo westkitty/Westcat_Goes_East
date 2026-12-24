@@ -29,7 +29,7 @@ test("the winds need what they need", () => {
 });
 
 test("the face says what is coming before it comes, always in the same order", () => {
-  const d = driver(createClouds({ lantern: 6, said: [] }));
+  const d = driver(createClouds({ lantern: 7, said: [] }));
   for (let i = 0; i < 60 * 16; i++) d.step(d.to(SKY + 60, 60));
   const order = d.heard.filter((e) => e.type === "face").map((e) => e.state);
   assert.deepEqual(order.slice(0, 5), ["in", "hold", "blow", "rest", "in"]);
@@ -38,7 +38,7 @@ test("the face says what is coming before it comes, always in the same order", (
 });
 
 test("a whirl turns a puff into a doughnut", () => {
-  const d = driver(createClouds({ lantern: 6, tickles: 2, said: [] }));
+  const d = driver(createClouds({ lantern: 7, tickles: 2, said: [] }));
   const { s } = d;
   d.until(() => s.face.puffs.some((q) => q.x < SKY + 260), () => d.to(SKY + 150, 200));
   d.until(() => s.face.puffs.some((q) => q.ring), () => {
@@ -74,8 +74,17 @@ test("nothing he presses can lose him", () => {
       if (r() < 0.05) [mx, my] = [r() * 2 - 1, r() * 2 - 1];
       stepClouds(s, { ...NONE, moveX: mx, moveY: my, dash: r() < 0.03, act: r() < 0.03, jump: r() < 0.02 }, DT);
       assert.ok(Number.isFinite(s.p.x + s.p.y));
-      assert.ok(s.p.y >= TOP_Y && s.p.y <= LOW_Y + 40 && s.p.x > 0 && s.p.x < Math.max(SKY + 700, STORM_START), `${s.p.x},${s.p.y}`);
+      assert.ok((s.part === 4 || (s.p.y >= TOP_Y && s.p.y <= LOW_Y + 40)) && s.p.x > 0 && s.p.x < (s.part === 4 ? 6000 : Math.max(SKY + 700, STORM_START)), `${s.p.x},${s.p.y}`);
     }
   }
   assert.ok(FACE.x > MOUTH.x);
+});
+test("the big one carries him to the face whatever he does, and the doughnuts are extra", () => {
+  for (const moveY of [0, 1, -1]) {
+    const s = createClouds({ lantern: 6, said: [] });
+    let i = 0;
+    for (; i < 60 * 40 && s.part === 4; i++) stepClouds(s, { ...NONE, moveY }, DT);
+    assert.equal(s.part, 2);
+    assert.ok(i < 60 * 32, `${i / 60}`);
+  }
 });

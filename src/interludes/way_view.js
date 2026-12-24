@@ -1,5 +1,6 @@
 /** How the way through looks and sounds. The rules are in wayfinder.js. */
 import * as W from "./wayfinder.js";
+import { named } from "../game/lettering.js";
 import { drawBark, drawBranch } from "../game/bark.js";
 import { rockArt } from "../game/rock.js";
 import { contactShadow } from "../game/companions.js";
@@ -18,6 +19,7 @@ export function stepView(v, s, dt, io) {
   const { sfx } = io.audio;
   v.t += dt;
   v.landT += dt;
+  v.orderT = (v.orderT ?? 9) + dt;
   v.shake = Math.max(0, v.shake - dt * 2.2);
   const view = s.phase === "view" || s.phase === "end";
   // Lean towards him when she's keeping him waiting, so she can see what he needs.
@@ -57,8 +59,13 @@ export function stepView(v, s, dt, io) {
       sfx.dash?.();
       burst(v.bits, e.x, e.y - 12, 8, ["#ffd9a0", "#d97b3a"], { g: 0, speed: 50 });
     } else if (ev.type === "swat") sfx.whoosh(0.2);
-    else if (ev.type === "stop") sfx.uiTick();
-    else if (ev.type === "go") sfx.uiPick();
+    else if (ev.type === "stop" || ev.type === "go") {
+      v.orderT = 0;
+      v.order = ev.type;
+      sfx.voice("ember", 0.7);
+      if (ev.type === "stop") sfx.uiTick(), burst(v.bits, d.x + d.face * 14, d.y, 8, DUST, { flat: 0.3 });
+      else sfx.uiPick();
+    }
     else if (ev.type === "open") {
       sfx.clang?.(0.4);
       sfx.creak(0.6);
@@ -88,6 +95,9 @@ export function stepView(v, s, dt, io) {
       sfx.voice("dexter", 1);
       sfx.thud(0.5);
       burst(v.bits, s.crow.x, s.crow.y, 14, ["#2a2734", "#4a4658"], { g: 60 });
+      sfx.whoosh(1.4);
+      v.shake = Math.max(v.shake, 0.6);
+      io.rumble("roll");
     } else if (ev.type === "lifted") sfx.checkpoint();
     else if (ev.type === "lantern") {
       sfx.checkpoint();
@@ -214,6 +224,7 @@ export function drawView(ctx, bundle, v, s, o) {
   if (viewing > 0) trestle(ctx, v, viewing);
   box(ctx, v.part === 3 ? "rgba(40, 16, 24, 0.2)" : "rgba(24, 24, 20, 0.26)", 0, 0, VW, VH);
 
+  murder(ctx, s, v, false, o.calm);
   // Trunks behind the ledges, going up out of sight.
   const lines = W.lines(s);
   const by = Object.fromEntries(lines.map((l) => [l.id, l]));
@@ -246,8 +257,8 @@ export function drawView(ctx, bundle, v, s, o) {
     const seated = s.phase === "view" && s.phaseT > 1.2 && s.phaseT < 5.4;
     const clip = d.bark > 0 ? "bark" : d.walking ? (s.wall !== null || s.phase === "end" || (s.cedar >= 1 && s.room < 10) ? "run" : "walk") : d.leaning ? "climb" : seated ? "lie_down" : !d.go ? "idle" : "idle";
     drawCast(ctx, "dexter", clip, d.bark > 0 ? 0.8 - d.bark : seated ? 0.3 : v.dstep + (d.walking ? 0 : v.t), dx, dy, { flip: d.face < 0, cell: d.leaning ? 0 : undefined });
-    if (!d.go && s.phase === "play") sign(ctx, dx, dy - 58);
-    else if (d.need && d.need !== "her" && !d.walking && !d.inBasket && NEED[d.need]) thought(ctx, dx, dy - 50, (x, y) => NEED[d.need](ctx, x, y));
+    if (s.phase === "play" && s.wall === null && s.room < 10) order(ctx, s, v, dx, dy - 56);
+    if (d.go && d.need && d.need !== "her" && !d.walking && !d.inBasket && NEED[d.need]) thought(ctx, dx + 58, dy - 30, (x, y) => NEED[d.need](ctx, x, y));
   }
   if (on(4120, 670)) railing(ctx, X, Y);
   // Ember.
@@ -274,6 +285,7 @@ export function drawView(ctx, bundle, v, s, o) {
       ctx.stroke();
     }
   }
+  murder(ctx, s, v, true, o.calm);
   drawBits(ctx, v.bits, cam);
   leaves(ctx, v, cam, o.calm);
   if (!on(d.x - 10, 20) && s.phase === "play") {
@@ -284,10 +296,68 @@ export function drawView(ctx, bundle, v, s, o) {
   curtain(ctx, Math.max(1 - v.t / 0.7, o.closing || 0));
 }
 
-function sign(ctx, x, y) {
-  box(ctx, INK, x - 9, y - 9, 18, 18);
-  box(ctx, "#e2574c", x - 8, y - 8, 16, 16);
-  box(ctx, "#fff", x - 4, y - 4, 8, 8);
+/**
+ * He barks at one crow. It turns out there were several hundred more. They go up out of every tree
+ * at once, round, and over the top of everything. `near` ones pass in front.
+ */
+const CROWS = 260;
+function murder(ctx, s, v, near, calm) {
+  const t = s.crows;
+  if (!t || t > 8) return;
+  const n = calm ? 70 : CROWS;
+  if (!near) {
+    const dark = clamp(t / 1.6) * clamp((8 - t) / 2);
+    box(ctx, `rgba(18, 14, 30, ${0.34 * dark})`, 0, 0, VW, VH);
+  }
+  for (let i = near ? 0 : 1; i < n; i++) {
+    const front = i % 9 === 0;
+    if (front !== near) continue;
+    const u = t - hash(i) * 1.5;
+    if (u < 0) continue;
+    const size = front ? 0.95 + hash(i * 7) * 0.5 : 0.22 + hash(i * 7) * 0.4;
+    // Up out of the trees, once round, and away.
+    const turn = u * (0.7 + hash(i * 3) * 0.5) + hash(i * 11) * 6.3;
+    const wide = 60 + hash(i * 13) * 190;
+    const x = hash(i * 5) * (VW + 160) - 80 + Math.cos(turn) * wide * clamp(u / 2) - Math.max(0, u - 3) ** 2 * 26;
+    const y = 330 - u * (70 + hash(i * 17) * 60) + Math.sin(turn) * 46 + Math.max(0, 2.5 - u) * 10;
+    if (x < -60 || x > VW + 60 || y < -60 || y > VH + 50) continue;
+    drawSheet(ctx, "ss_mw_obstacles", 11, x, y, { scale: size, scaleY: Math.floor(v.t * (9 + size * 3) + i) % 2 ? 1 : 0.66, flip: Math.sin(turn) * wide * clamp(u / 2) + Math.max(0, u - 3) * 52 > 0 });
+  }
+}
+
+/** Which rooms can't be done without it. There the board is big, and it bounces. */
+const MATTERS = new Set([2, 5, 7, 8]);
+/**
+ * The board over Dexter's head. Always there, always the same two things: the key, and what it will
+ * make him do. Red for STOP while he goes, green for GO while he stands.
+ */
+function order(ctx, s, v, x, y) {
+  const big = s.lesson < 2 || MATTERS.has(s.room);
+  const stop = s.d.go;
+  const pop = v.orderT < 0.3 ? 1 + Math.sin((v.orderT / 0.3) * Math.PI) * 0.3 : 1;
+  const k = (big ? 1.5 : 1) * pop;
+  const bounce = big ? Math.abs(Math.sin(v.t * 4)) * (s.lesson < 2 ? 5 : 2) : 0;
+  ctx.save();
+  ctx.translate(Math.round(clamp(x, 64, VW - 64)), Math.round(Math.max(96, y - bounce)));
+  ctx.scale(k, k);
+  box(ctx, INK, -36, -22, 72, 22);
+  box(ctx, INK, -4, 0, 8, 5);
+  box(ctx, stop ? "#d8483d" : "#3f9d5c", -35, -21, 70, 20);
+  box(ctx, stop ? "#ef7a6b" : "#6fc38a", -35, -21, 70, 2);
+  // The key: a cap with an arrow on it.
+  const press = Math.sin(v.t * 6) > 0.2 && big ? 2 : 0;
+  box(ctx, INK, -32, -19, 18, 17);
+  box(ctx, "#b9ae98", -31, -18, 16, 15);
+  box(ctx, "#fff8e6", -31, -18 + press, 16, 12);
+  box(ctx, INK, -24, -16 + press, 3, 5);
+  for (let i = 0; i < 4; i++) box(ctx, INK, -26 + i, -12 + press + i, 7 - i * 2, 1);
+  ctx.font = named(12);
+  ctx.textAlign = "center";
+  ctx.fillStyle = INK;
+  ctx.fillText(stop ? "STOP" : "GO", 12, -5);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(stop ? "STOP" : "GO", 11, -6);
+  ctx.restore();
 }
 function leaves(ctx, v, cam, calm) {
   for (const l of v.leaves) {

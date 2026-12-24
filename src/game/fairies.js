@@ -144,7 +144,7 @@ export function attemptFairyRescue(state, save, persistSaveFn = null, onCue = nu
   player.climbing = false;
 
   // Boss safety reset rule: clear active projectiles/lances & return owl to hover without granting victory
-  if (state.boss && state.boss.active && !state.boss.defeated) {
+  if (state.boss && state.boss.active) {
     state.bossProjectiles.length = 0;
     state.bossLances.length = 0;
     // The otter and the squirrel start their round again, from a rest.

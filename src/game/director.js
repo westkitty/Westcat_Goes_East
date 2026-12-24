@@ -76,7 +76,7 @@ export function hintFor(state, secret) {
   const at = { x: player.x + player.w / 2, y: player.y + player.h / 2 };
   const see = [];
   if (secret && !secret.found) see.push([secret.x, secret.y - 20, 460]);
-  if (boss?.active && !boss.passed && !boss.defeated) see.push([boss.x + boss.w / 2, boss.y + boss.h / 2, 620]);
+  if (boss?.active && !boss.passed) see.push([boss.x + boss.w / 2, boss.y + boss.h / 2, 620]);
   if (level.goal) see.push([level.goal.x + 16, level.goal.y + 30, 560]);
   for (const [x, y, far] of see) {
     const dx = x - at.x;

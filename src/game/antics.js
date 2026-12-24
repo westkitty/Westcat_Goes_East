@@ -215,7 +215,7 @@ function wear(state, a, i, audio, rumble, fresh) {
 /** Anything sharp within ten pixels of him that he isn't touching. */
 function brush(state, p) {
   const by = (q, m) => p.x < q.x + q.w + m && p.x + p.w > q.x - m && p.y < q.y + q.h + m && p.y + p.h > q.y - m;
-  const all = [...state.enemies.filter((e) => e.alive && !["beetle", "snail"].includes(e.kind)), ...state.bossClouds, ...(state.boss && !state.boss.passed && !state.boss.defeated && ["slide", "rush", "roll"].includes(state.boss.state) ? [state.boss] : [])];
+  const all = [...state.enemies.filter((e) => e.alive && !["beetle", "snail"].includes(e.kind)), ...state.bossClouds, ...(state.boss && !state.boss.passed && ["slide", "rush", "roll"].includes(state.boss.state) ? [state.boss] : [])];
   return all.find((q) => Number.isFinite(q.w) && by(q, 11) && !by(q, 0)) || null;
 }
 
@@ -352,7 +352,7 @@ function stepDuck(state, d, dt, sfx, hurt) {
   if (hurt) d.fright = 0.9;
   d.fright = Math.max(0, (d.fright || 0) - dt);
   d.clip = d.glad > 0 ? 11 : d.fright > 0 ? 14 : w.up ? loopCell(9, 1, 1, 0) : moving > 26 ? loopCell(0, 4, 13, d.t)
-    : boss?.active && !boss.passed && !boss.defeated && Math.abs(boss.x - d.x) < 420 ? 15 : isNapping(feel) ? 7 : feel.still > 3 ? 6 : 4 + (Math.floor(d.t * 0.7) % 2);
+    : boss?.active && !boss.passed && Math.abs(boss.x - d.x) < 420 ? 15 : isNapping(feel) ? 7 : feel.still > 3 ? 6 : 4 + (Math.floor(d.t * 0.7) % 2);
   if (moving > 26 && d.t - (d.said || 0) > 3.4) d.said = d.t, sfx.peep(1);
 }
 

@@ -39,7 +39,7 @@ const MEMOS = {
   trees4: [["*", 330, "Do not touch the syrup. Do not touch anybody who has touched the syrup.", 900]],
   trestle1: [["The whole bridge", 330, "Reminder: hold the agenda with BOTH hands."]],
   trestle4: [["The paper gale", 330, "Page 3 of 9. If found, please return to the four people chasing it."]],
-  owl1: [["Ridge trail", 300, "To the owl: we would also like to know where he's going.", 900]],
+  owl1: [["Ridge trail", 300, "To the owl: get in line. We would like something back too. It's a cat.", 900]],
   owl2: [["Give it back", 90, "Meeting moved to whenever he gets here."]],
   owl3: [["Set down", 300, "Shareholders' meeting moved to tomorrow. Everybody sit down for a minute."]],
 };
@@ -70,16 +70,17 @@ const VOICES = {
   duncan1: [["The station", 110, "smudge", "Smudge", "(Outside. Nobody is saying \"quarterly\". Keep going.)"]],
   river6: [["The otter", 330, "smudge", "Smudge", "(An otter, in red swimming briefs, waving an eggplant. He's in the way. Not for long.)"]],
   owl1: [
-    ["Stand here", 40, "owl_npc", "The Owl", "\"I watch this valley. Nobody crosses it without telling me where they're going.\""],
-    ["The old perches", 120, "owl_npc", "The Owl", "\"It is not a hard question. WHERE are you GOING?\" (Smudge looks at a beetle.)"],
+    ["Stand here", 40, "owl_npc", "The Owl", "\"I only want my feather. It makes the bridges. It's on YOUR back.\""],
+    ["The old perches", 120, "owl_npc", "The Owl", "\"Hold still. WHERE are you GOING with it?\" (Smudge looks at a beetle.)"],
   ],
   owl2: [
-    ["Loose rock", 90, "owl_npc", "The Owl", "\"You left a meeting. You broke my trees. And you still won't say WHERE!\""],
-    ["Wingbeats", 60, "owl_npc", "The Owl", "\"Everybody is going SOMEWHERE!\""],
+    ["Loose rock", 90, "owl_npc", "The Owl", "\"You broke my trees. You took my feather. You haven't even NOTICED!\""],
+    ["Wingbeats", 60, "owl_npc", "The Owl", "\"It's BLUE! It GLOWS! It's right BEHIND you!\""],
   ],
   owl3: [
-    ["One last try", 40, "owl_npc", "The Owl", "\"Please. I only want to know.\""],
-    ["Walk past", 40, "smudge", "Smudge", "(East. He was going east.)"],
+    ["One last try", 40, "owl_npc", "The Owl", "\"Please. I'm very tired. I only want my feather.\""],
+    ["Walk past", 40, "owl_npc", "The Owl", "\"...But where ARE you going?\""],
+    ["Walk past", 250, "smudge", "Smudge", "(East. He was going east.)"],
   ],
 };
 
@@ -175,12 +176,12 @@ function crewAt(s, i, t) {
   const base = { id: CREW[i], face: 1, dx: i * 26, dy: 0, pose: "stand" };
   if (s.act === "run") {
     const stumble = i === 2 && t % 5 > 3.6 && t % 5 < 4.2;
-    return { ...base, dx: base.dx + Math.min(150, t * 17), pose: stumble ? "fall" : "walk" };
+    return { ...base, dx: base.dx + Math.min(150, t * 17), pose: stumble ? "trip" : "run" };
   }
-  if (s.act === "map") return { ...base, face: [1, -1, 1, -1][i] * (Math.sin(phase * 0.9) > 0 ? 1 : -1) };
-  if (s.act === "logs") return { ...base, dy: Math.sin(t * 1.8 + i * 0.5) * 2, pose: i === 2 && t % 4 > 2.6 ? "fall" : "stand", face: i === 3 ? 1 : -1 };
+  if (s.act === "map") return { ...base, pose: ["point", "shrug", "talk", "talk"][(i + Math.floor(t * 0.3)) % 4], face: [1, -1, 1, -1][i] * (Math.sin(phase * 0.9) > 0 ? 1 : -1) };
+  if (s.act === "logs") return { ...base, dy: Math.sin(t * 1.8 + i * 0.5) * 2, pose: i === 2 && t % 4 > 2.6 ? "despair" : ["wet", "squelch", "wet", "point"][i], face: i === 3 ? 1 : -1 };
   if (s.act === "climb") return { ...base, dy: -Math.abs(((t * 9 + i * 17) % 40) - 8) * (i % 2 ? 0.5 : 0.9), pose: "climb" };
-  return { ...base, dx: base.dx - Math.sin(t * 1.3 + i) * 5, pose: Math.sin(t * 1.1 + i) > 0.55 ? "fall" : "walk" };
+  return { ...base, dx: base.dx - Math.sin(t * 1.3 + i) * 5, pose: Math.sin(t * 1.1 + i) > 0.55 ? "gasp" : "run" };
 }
 
 /** Behind everything he can touch. They are small because they are far. */
@@ -225,7 +226,7 @@ export function drawSightings(ctx, bundle, level, cam, t, vw, calm) {
           ctx.save();
           ctx.translate(go + seats[i], y + up - jog + (s.act === "handcar" && i < 2 && !calm ? Math.round(Math.sin(time * 5 + i * Math.PI) * 4) : 0));
           ctx.scale(0.55, 0.55);
-          drawCoworker(ctx, bundle, { id: CREW[i], face: 1, pose: s.act === "donkey" ? "walk" : s.act === "cart" && i === 0 ? "walk" : "stand", x: 0, y: 0 }, calm ? 0 : time + i * 0.3);
+          drawCoworker(ctx, bundle, { id: CREW[i], face: 1, pose: s.act === "donkey" ? "walk" : s.act === "cart" && i === 0 ? "run" : ["stand", "shout", "talk", "point"][i], x: 0, y: 0 }, calm ? 0 : time + i * 0.3);
           ctx.restore();
         }
       };

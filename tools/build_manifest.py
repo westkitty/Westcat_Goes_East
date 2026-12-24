@@ -101,6 +101,23 @@ ASSET_SPECS = {
     "music_15": {"path": "assets/music/15_Everybody_Loves_Smudge.mp3", "kind": "audio"},
     "music_16": {"path": "assets/music/16_Boss_Office_Hours.mp3", "kind": "audio"},
     # v6 Cinematics & Business Search Clips
+    "music_17": {"path": "assets/music/17_Whale_at_Sunrise.mp3", "kind": "audio"},
+    "story_bear": {"path": "assets/media/story/bear.mp4", "kind": "video"},
+    "story_breach": {"path": "assets/media/story/breach.mp4", "kind": "video"},
+    "story_carried": {"path": "assets/media/story/carried.mp4", "kind": "video"},
+    "story_dexter": {"path": "assets/media/story/dexter.mp4", "kind": "video"},
+    "story_ember": {"path": "assets/media/story/ember.mp4", "kind": "video"},
+    "story_feather": {"path": "assets/media/story/feather.mp4", "kind": "video"},
+    "story_goose": {"path": "assets/media/story/goose.mp4", "kind": "video"},
+    "story_otter": {"path": "assets/media/story/otter.mp4", "kind": "video"},
+    "story_returned": {"path": "assets/media/story/returned.mp4", "kind": "video"},
+    "story_rowing": {"path": "assets/media/story/rowing.mp4", "kind": "video"},
+    "story_soaked": {"path": "assets/media/story/soaked.mp4", "kind": "video"},
+    "story_socks": {"path": "assets/media/story/socks.mp4", "kind": "video"},
+    "story_syrup": {"path": "assets/media/story/syrup.mp4", "kind": "video"},
+    "story_timbit": {"path": "assets/media/story/timbit.mp4", "kind": "video"},
+    "story_treehouse": {"path": "assets/media/story/treehouse.mp4", "kind": "video"},
+    "story_vote": {"path": "assets/media/story/vote.mp4", "kind": "video"},
     "film_start": {"path": "assets/media/start.mp4", "kind": "video"},
     "film_after_l1": {"path": "assets/media/after_L1.mp4", "kind": "video"},
     "film_stamp": {"path": "assets/media/stamp.mp4", "kind": "video"},
@@ -172,6 +189,11 @@ if SPARK_SPECS_PATH.is_file():
 SHOWSTOPPER_SPECS_PATH = ROOT / "tools" / "showstopper_assets.json"
 if SHOWSTOPPER_SPECS_PATH.is_file():
     ASSET_SPECS.update(json.loads(SHOWSTOPPER_SPECS_PATH.read_text(encoding="utf-8")))
+
+# Cut from the third delivery by tools/cut_third_delivery.py.
+THIRD_SPECS_PATH = ROOT / "tools" / "third_assets.json"
+if THIRD_SPECS_PATH.is_file():
+    ASSET_SPECS.update(json.loads(THIRD_SPECS_PATH.read_text(encoding="utf-8")))
 
 
 def sha256_file(path: Path) -> str:

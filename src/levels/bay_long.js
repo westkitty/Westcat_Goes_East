@@ -3,9 +3,9 @@ import { VIEWS } from "../game/views.js";
 import { section } from "./kit.js";
 
 export const BAY_SECTIONS = [
-  section({ index: 1, key: "bay", name: "Cowichan Bay", role: "Everybody loves Smudge", scene: "bay", bgOverride: "bg_bay", exit: "shore", goal: { x: 5832, w: 40 }, pullBacks: [{ from: 3300, full: 3640, hold: 4260, to: 4560, most: 1.45, up: true }, { from: 4700, full: 4880, hold: 5060, to: 5270, most: 1.5, up: true }] }, [
+  section({ index: 1, key: "bay", name: "Cowichan Bay", role: "Everybody loves Smudge", scene: "bay", bgOverride: "bg_bay", exit: "shore", goal: { x: 7752, w: 40 }, pullBacks: [{ from: 3300, full: 3640, hold: 4260, to: 4560, most: 1.45, up: true }, { from: 4780, full: 5000, hold: 6600, to: 6800, most: 1.22, up: true }, { from: 6860, full: 7130, hold: 7420, to: 7640, most: 1.5, up: true }] }, [
     ["The gate", 640, (r) => {
-      r.mark("parade", 640, 304, { w: 5000 });
+      r.mark("parade", 640, 304, { w: 4000 });
       r.floor(0, 2560);
       r.cp("cp_bay_start", 64);
       r.home(VIEWS.epilogue, -260, 760);
@@ -54,18 +54,23 @@ export const BAY_SECTIONS = [
       r.mark("gullfollow", 0, 0, { by: "fishboat" });
       r.fish([400, 122], [560, 122], [900, 122], [1060, 122]);
     }],
-    ["Pier end", 640, (r) => {
-      r.floor(0, 1280);
-      r.show("whale", 0, 640, { at: r.x + 230 });
-      r.s.marks.push({ kind: "lanterns", x: 2400, y: 304, w: 3520 });
-      r.ledge(80, 208, 128, { look: "boardwalk" });
-      r.ledge(368, 208, 128, { look: "boardwalk" });
-      r.bench(24);
-      r.wind(60, 480, 80);
-      r.flag(100, 400);
+    // Straight out to sea. Everybody he has met comes with him, and at the end of it is the whale.
+    ["The long pier", 2240, (r) => {
+      r.block(0, 304, 3200, 12, { look: "boardwalk" });
+      r.water(0, 3200, 326, "still");
+      r.s.marks.push({ kind: "lanterns", x: 2400, y: 304, w: 5440 });
+      r.cp("cp_bay_pier", 72);
+      r.ledge(560, 224, 128, { look: "boardwalk" });
+      r.ledge(1180, 208, 128, { look: "boardwalk" });
+      r.arc(560, 690, 190, 6, 4);
+      r.arc(1180, 1310, 174, 6, 4);
+      r.bench(300);
+      r.bench(1640);
+      r.flag(180, 900, 1560, 2060);
     }],
-    ["The rail", 640, (r) => {
-      r.bench(200);
+    ["The end of the pier", 960, (r) => {
+      r.show("whale", 0, 960, { at: r.x + 330 });
+      r.bench(700);
     }],
   ]),
 ];

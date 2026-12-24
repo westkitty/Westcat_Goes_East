@@ -202,7 +202,7 @@ export function skyPart(d) {
   d.fly(2830, 290, 40); 
   // From one donkey to the next, while it isn't blowing.
   for (const [x, y] of [[2958, 290], [3128, 260]]) d.until(() => Math.hypot(s.p.x - x, s.p.y - y) < 18, () => d.to(x, y), 20, `behind ${x}`);
-  d.until(() => s.part === 2, { moveX: 1 }, 20, "to the face");
+  d.until(() => s.part !== 1, { moveX: 1 }, 20, "to the big one");
 }
 export function facePart(d) {
   const { s } = d;
@@ -248,9 +248,18 @@ export const WHOLE = {
   },
   timbit(d) {
     d.until(() => d.s.phase === "play");
-    skyPart(d); facePart(d); stormPart(d);
+    skyPart(d); ridePart(d); facePart(d); stormPart(d);
   },
 };
+/** On the whale: up and down to the next doughnut. */
+export function ridePart(d) {
+  d.until(() => {
+    const w = d.s.whale;
+    const r = clouds.RINGS.find((q) => q.x > w.x);
+    d.step({ moveY: r && Math.abs(r.y - w.y) > 14 ? Math.sign(r.y - w.y) : 0 });
+    return d.s.part !== 4;
+  });
+}
 export const HANDS = { dexter: crossingHands, ember: wayHands, timbit: cloudsHands };
 /** The same presses, as they'd come from a controller. */
 export const asPad = (id, i) => (id === "dexter"

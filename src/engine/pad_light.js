@@ -11,7 +11,7 @@ export function padLight(state) {
   const post = globalThis.window?.webkit?.messageHandlers?.pad;
   if (!post) return;
   const { boss, level } = state;
-  const fight = boss?.active && !boss.passed && !boss.defeated && state.introduced;
+  const fight = boss?.active && !boss.passed && state.introduced;
   const c = fight ? GOLD : PLACE[level.levelId] || PLACE.office;
   if (c.join() === shown) return;
   shown = c.join();

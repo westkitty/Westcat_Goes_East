@@ -3,7 +3,7 @@
  *
  * He flies: soft to start, soft to stop, and he hangs there if he's let go. Clouds become things
  * when he goes through them, and each thing does something. Then a cloud with a face. Then the
- * storm, the other way, after somebody small. No hearts, no clock: rising air is always underneath.
+ * storm, which is that cloud's sneeze, the other way, after somebody small. In between, a whale. No hearts, no clock: rising air is always underneath.
  */
 const PUSH = 760;
 const DRAG = 3.6; // so about 210 at full tilt
@@ -13,6 +13,15 @@ export const SKY = 3400; // where the first part ends and the face begins
 export const FACE = { x: SKY + 470, y: 250 }; // his middle
 export const NOSE = { x: SKY + 352, y: 262 };
 export const MOUTH = { x: SKY + 372, y: 306 };
+
+/** The biggest cloud of all, in between. She has her own stretch of sky, measured from nought. */
+export const RIDE = 4700;
+export const RINGS = Array.from({ length: 11 }, (_, i) => ({ x: 860 + i * 360, y: 322 + Math.round(Math.sin(i * 1.15) * 112) }));
+export const FORM = 2.6;
+export const DIVE = 1.3;
+export const LEAP = 2.8;
+const SEAT = 122; // how far above the middle of her he sits
+const newWhale = () => ({ state: "form", t: 0, x: 320, y: 640, vy: 0, fast: 0, through: [] });
 
 /** What each cloud turns into. Same list in the sky and in the storm. */
 export const SKY_THINGS = [
@@ -45,6 +54,7 @@ const CATCH_X = 420;
 
 const LANTERNS = [
   { part: 1, x: 90, y: 250 }, { part: 1, x: 940, y: 330 }, { part: 1, x: 1420, y: 210 }, { part: 1, x: 2040, y: 210 }, { part: 1, x: 2830, y: 290 }, { part: 1, x: 3330, y: 270 },
+  { part: 4, x: 320, y: 250 },
   { part: 2, x: SKY + 110, y: 250 },
   { part: 3, x: STORM_START, y: 220 }, { part: 3, x: 2240, y: 290 }, { part: 3, x: 1680, y: 200 }, { part: 3, x: 1080, y: 270 },
 ];
@@ -60,6 +70,7 @@ export function createClouds(saved = null) {
     shaped: {}, geese: GEESE.map((g) => ({ ...g })), branches: LEAF_LIFE.map((b, i) => ({ ...b, i, home: b.x, turn: i })),
     face: { state: "asleep", t: 0, n: 0, wind: 0, puffs: [], out: 0 },
     cat: { x: 0, y: 0, seen: 0, turn: 0, tries: 0 },
+    whale: newWhale(),
   };
   if (saved) {
     s.said = Array.isArray(saved.said) ? saved.said.filter((k) => typeof k === "string") : [];
@@ -77,9 +88,11 @@ export function toLantern(s, n) {
   s.part = l.part;
   Object.assign(s.p, { x: l.x, y: l.y, vx: 0, vy: 0, boost: 0, spin: 0, ride: null, hook: null, dash: 0, face: l.part === 3 ? -1 : 1 });
   if (l.part === 2) Object.assign(s.face, { state: "wake", t: 0, puffs: [] });
+  if (l.part === 4) s.whale = newWhale();
 }
 export function goPastPart(s) {
   if (s.part === 1) return toLantern(s, 6);
+  if (s.part === 4) return toLantern(s, 7);
   if (s.part === 2) return sneezed(s);
   s.phase = "end";
   s.phaseT = 0;
@@ -234,6 +247,58 @@ function hooks(s, input, dt) {
   }
 }
 
+/* ---------- The biggest one ---------- */
+/** She comes up underneath him and off they go. Up and Down steer; the doughnuts are only for going faster. */
+function whaleRide(s, input, dt) {
+  const { whale: w, p } = s;
+  w.t += dt;
+  const go = (state) => Object.assign(w, { state, t: 0 }) && tell(s, "whale", { state });
+  if (w.state === "form") {
+    if (w.t <= dt) once(s, "whale");
+    const k = Math.min(1, w.t / FORM);
+    w.y = 640 - (640 - 330) * k * k * (3 - 2 * k);
+    p.x = w.x;
+    p.y = Math.min(250 + Math.sin(s.t * 2) * 4, w.y - SEAT);
+    if (w.t >= FORM) go("ride");
+    return;
+  }
+  w.fast = Math.max(0, w.fast - dt);
+  if (w.state === "ride") {
+    const next = RINGS.find((r) => r.x > w.x);
+    const steer = Math.abs(input.moveY) > 0.2 ? input.moveY * 210 : next ? Math.max(-1, Math.min(1, (next.y - w.y) / 90)) * 62 : 0;
+    w.vy += (steer - w.vy) * Math.min(1, dt * 3.4);
+    w.y = Math.max(190, Math.min(460, w.y + w.vy * dt));
+    w.x += (w.fast > 0 ? 330 : 235) * dt;
+    RINGS.forEach((r, i) => {
+      if (w.through.includes(i) || Math.abs(w.x + 40 - r.x) > 30 || Math.abs(w.y - r.y) > 78) return;
+      w.through.push(i);
+      w.fast = 0.9;
+      tell(s, "ring", { i, x: r.x, y: r.y });
+    });
+    if (w.x > RIDE) go("dive");
+  } else if (w.state === "dive") {
+    w.x += 260 * dt;
+    w.vy += 620 * dt;
+    w.y += w.vy * dt;
+    if (w.t > DIVE) {
+      go("leap");
+      w.y = 700;
+    }
+  } else {
+    // Up out of the top of the clouds, all of her.
+    const k = w.t / LEAP;
+    w.x += 170 * dt;
+    w.y = 700 - Math.sin(Math.min(1, k * 1.25) * Math.PI * 0.5) * 640;
+    if (k >= 1) {
+      tell(s, "lantern", { id: "face" });
+      return toLantern(s, 7);
+    }
+  }
+  p.x = w.x - 14;
+  p.y = w.y - SEAT;
+  p.vx = p.vy = 0;
+  p.face = 1;
+}
 /* ---------- The one with a face ---------- */
 const TIMES = { wake: 2.2, in: 2.4, hold: 0.75, blow: 2.3, rest: 1.3, tickled: 1.7, sneeze: 2.6 };
 export const WIND_NAMES = ["straight", "curl", "puffs"];
@@ -324,7 +389,7 @@ function sneezed(s) {
   tell(s, "sneezed");
   s.part = 3;
   s.face.state = "gone";
-  toLantern(s, 7);
+  toLantern(s, 8);
   s.p.x = STORM_START + 220;
   push(s, -300, 0, 0.9);
   s.shaped = Object.fromEntries(Object.entries(s.shaped).filter(([k]) => !k.startsWith("s")));
@@ -392,6 +457,7 @@ export function stepClouds(s, input, dt) {
     if (s.phaseT > 1.15) s.done = true;
     return;
   }
+  if (s.part === 4) return whaleRide(s, input, dt);
   for (const k of ["spin", "boost", "safe", "rest", "dash"]) p[k] = Math.max(0, p[k] - dt);
   const free = p.spin <= 0;
   hooks(s, input, dt);

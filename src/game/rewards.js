@@ -25,7 +25,7 @@ export const SOUVENIRS = [
   { id: "river", name: "Some river", line: "There's a fish in it. The fish is fine with this." },
   { id: "trees", name: "Syrup", line: "The squirrel doesn't know." },
   { id: "trestle", name: "Most of a bridge", line: "It came with instructions. He sat on them." },
-  { id: "owl_finale", name: "One crystal feather", line: "Under glass. It was asking for it back." },
+  { id: "owl_finale", name: "One ordinary feather", line: "Under glass. Not the crystal one. This one was a present." },
   { id: "epilogue", name: "A lantern from the Bay", line: "Still lit. Nobody knows how to turn it off." },
   { id: "everything", name: "The S'more", line: "The legendary one." },
 ];
@@ -96,7 +96,7 @@ export const MOMENTS = [
   { id: "enormous", key: "owl1", name: "The Enormous Miss", at: 6500, x: 6340, y: 274 },
   { id: "dive", key: "owl2", name: "The Dive", at: 6500, x: 6104, y: 694, film: true },
   { id: "lanterns", key: "bay", name: "Lantern Night", at: 2700, x: 2300, y: 274, film: true },
-  { id: "whale", key: "bay", name: "The Whale", at: 4900, x: 4600, y: 274, film: true },
+  { id: "whale", key: "bay", name: "The Whale", at: 7170, x: 6900, y: 274, film: true },
 ];
 /** The one he has just walked into, if he hasn't had it before. */
 export function stepMoments(state, save) {
@@ -122,7 +122,7 @@ export const STICKERS = [
   { id: "spill", name: "It was like that", how: "Knock over thirty things.", when: many("knocked", 30) },
   { id: "early", name: "Unreasonably early", how: "One gold medal.", when: (s) => Object.values(s.progress.collection?.medals || {}).includes("gold") },
   { id: "box", name: "If it fits", how: "Free box.", when: secret("box") },
-  { id: "gull", name: "Rude to a gull", how: "Tell some birds what you think of them.", when: many("rude", 5) },
+  { id: "gull", name: "Rude to a goose", how: "Tell some birds what you think of them.", when: many("rude", 5) },
   { id: "otter", name: "Regards, the otter", how: "Get past somebody in red briefs.", when: left("otter") },
   { id: "syrup", name: "Sticky situation", how: "Get past somebody covered in syrup.", when: left("squirrel") },
   { id: "wrongowl", name: "The wrong owl", how: "He's in the Making Of. He was very nice about it.", when: (s) => got(s, "scenes", "making") },

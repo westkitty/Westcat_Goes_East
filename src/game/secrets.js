@@ -44,7 +44,7 @@ export const SECRETS = {
     { id: "rocks", key: "owl2", x: 2870, y: 724, how: "sit", sheet: B, row: 5, sound: "thud", clue: "Past the scree, sit with some rocks.", line: "That's not a pile of rocks. It's been very patient about it." },
   ],
   epilogue: [
-    { id: "smore", key: "bay", x: 5075, y: 208, how: "sit", sheet: A, row: 6, sound: "flourish", clue: "Somebody's toasting something past the pier.", line: "And that's how you get the name." },
+    { id: "smore", key: "bay", x: 5880, y: 208, how: "sit", sheet: A, row: 6, sound: "flourish", clue: "Somebody's toasting something along the pier.", line: "And that's how you get the name." },
     { id: "crab", key: "bay", x: 2420, y: 304, how: "touch", sheet: B, row: 6, sound: "shutter", clue: "There's a crab at the market with a camera.", line: "It says it does weddings." },
     { id: "trap", key: "bay", x: 3290, y: 304, how: "yowl", sheet: C, row: 6, sound: "peep", clue: "Shout into the crab trap by the paper boat.", line: "It wasn't a trap. It was a doughnut shop." },
   ],

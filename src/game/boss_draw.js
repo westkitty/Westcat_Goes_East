@@ -18,7 +18,6 @@ const px = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(
 /** [sheet, cell, extra] for whatever the otter is up to. */
 function otterPose(b, t) {
   if (b.passed) return [A, onceCell(12, 4, 2.4, b.bowed || 0)];
-  if (b.defeated) return [A, 13];
   if (b.walking) return [M, loopCell(4, 4, 10, t)];
   const tell = b.phase === "tell";
   const u = tell ? b.t / TELL[b.state] : 0;
@@ -37,7 +36,7 @@ function otterPose(b, t) {
 
 function squirrelPose(b, t) {
   if (b.glued) return [T, b.sulk > 2.2 ? 15 : loopCell(13, 2, 5, t), { shiver: !(b.sulk > 2.2) }];
-  if (b.defeated || b.passed) return [T, 15];
+  if (b.passed) return [T, 15];
   if (b.climb) return [S, loopCell(8, 2, 9, t)];
   const tell = b.phase === "tell";
   const u = tell ? b.t / TELL[b.state] : 0;
@@ -56,7 +55,7 @@ export function drawLocalBoss(ctx, state, cam, t) {
   if (!b?.active) return;
   const calm = state.settings?.reducedMotion;
   drawGoo(ctx, level, cam);
-  const done = b.defeated || b.passed;
+  const done = b.passed;
   if (b.passed) b.bowed = (b.bowed || 0) + 1 / 60;
   if (b.glued) b.sulk = (b.sulk || 0) + 1 / 60;
   // Out of the fight, or out of breath, he still watches him go by.
@@ -71,8 +70,8 @@ export function drawLocalBoss(ctx, state, cam, t) {
   const turn = turning(b, facing);
   drawSheet(ctx, sheet, cell, x, foot + 1, { flip: turn < 0, scaleX: (swell - pant) * Math.abs(turn), scaleY: 1 + (o.swell || 0) * 0.6 + pant, flash: b.hurtTimer > 0.3 });
 
-  // No bar over his head. He just looks more and more tired.
-  const tired = done ? 0 : Math.min(3, Math.ceil(((b.maxHp || 0) - b.hp) / 2) + (b.state === "winded" && b.phase === "act" ? 1 : 0));
+  // No bar over his head. He never goes down. He does get out of breath.
+  const tired = !done && b.state === "winded" && b.phase === "act" ? 3 : 0;
   for (let i = 0; i < tired; i++) {
     const u = (t * 1.3 + i / 3) % 1;
     const side = i % 2 ? 1 : -1;

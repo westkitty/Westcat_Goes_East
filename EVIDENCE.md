@@ -23,3 +23,11 @@
 - **Physical Bluetooth DualSense / DualShock 4 & Physical Android Touch Device:** Controller mapping (`applyRadialDeadzone`, `isPlayStationController`) and touch button bindings (`>=56px`) were verified in Node unit tests and `390×844` browser viewport, not on physical DualSense or Android hardware in this session.
 - **End-to-End Real-Time Full Campaign Playthrough:** Browser QA verified Title → `ev_start_film` → L1 → `ev_after_l1` → L2, Settings, and Extras → L3; L3 Otter, L4 Squirrel, L5 Trestle, L6 3-Round Owl, and L7 Cowichan Bay stinger/credits were verified structurally and via unit tests (`test_levels.mjs`, `test_cutaways_and_audio.mjs`), not played end-to-end in real time in the browser.
 - **Git State:** All changes are uncommitted in the local working tree (`no commit / no push / no publish` per directive).
+
+---
+
+## 4. Round 3 Sweep Update (2026-12-23, `round1-test-rooms`)
+- `python3 tools/build_manifest.py --verify` → **PASS** (`444` SHA-256 verified assets)
+- `python3 -m unittest discover -s tests` → **PASS** (`8/8` tests)
+- `node --test tests/test_*.mjs` → **PASS** (`575/575` baseline + `3/3` in `tests/test_sweep_round3.mjs`; `72/72` targeted post-fix run)
+- Chrome helpers (`look`, `story`, `menus`, `one`, `fault`, `sound`, `tough`, `press`) + WebKit `wk_probe` (`188–290 MB` post-fix, `p50 = 17 ms`, 0 JS errors). See `docs/qa/BUG_SWEEP_REPORT.md`.

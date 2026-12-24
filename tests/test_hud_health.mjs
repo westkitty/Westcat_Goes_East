@@ -18,7 +18,7 @@ test('the health meter is named, and no boss has a bar',()=>{
 });
 test('actual HUD updates exact health without rewrites on steady frames',()=>{
  const els=Object.fromEntries('hearts lives level coins score timer buffs'.split(' ').map(k=>[k,element()]));
- const player={hp:9,maxHp:9,abilities:{}},boss={active:true,defeated:false,hp:6,maxHp:6,name:'Eggplant Otter'};
+ const player={hp:9,maxHp:9,abilities:{}},boss={active:true,passed:false,name:'Eggplant Otter'};
  const gameState={player,boss,level:{name:'River',sectionName:'Crossing'}};
  const ctx=vm.createContext({gameState,els,save:{progress:{}},practiceMode:false,formatTime:()=>''});
  const start=src.includes('function syncHealthMeter(')?'function syncHealthMeter(':'function syncHud(';

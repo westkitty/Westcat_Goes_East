@@ -20,6 +20,8 @@ export const WORDS = {
   },
   ember: {
     begin: [["e", "He sees one interesting thing and suddenly the rest of us cease to exist."], ["d", "Which way did he go?"], ["e", "Up, probably. It's always up."]],
+    lesson1: [["e", "Stop."], ["d", "I've stopped."]],
+    lesson2: [["e", "And go."], ["d", "I'm going."]],
     "need:log": [["d", "I'll wait here, then."]],
     log1: [["d", "Much obliged."]],
     "need:gate": [["d", "I can hold it. I can't hold it and go through it."]],
@@ -36,7 +38,7 @@ export const WORDS = {
     lifted: [["d", "I could get used to that."], ["e", "Don't."]],
     "need:rope": [["d", "That bird has our rope."]],
     crow: [["e", "Come here. No. Come here."]],
-    bark: [["d", "I only cleared my throat."]],
+    bark: [["d", "I only cleared my throat."], ["e", "At ALL of them?"]],
     "need:pile": [["d", "Somebody ought to move that."]],
     high: [["e", "I moved it from up here. You're welcome."]],
     low: [["e", "Look. A paw. I've had four of these all along."]],
@@ -54,8 +56,13 @@ export const WORDS = {
 /** The one line at the top that says what to press. {act} and friends become the buttons in his hands. */
 export const ASKS = {
   dexter: { walk: "(X) picks things up", place: "Walk to the edge. (X) puts it there. Push on to choose another place", undo: "Dash takes the last thing back", again: "The logs you need are the ones you walked on" },
-  ember: { act: "(X) swats. Walls are for jumping off", call: "Press Down: he stops. Press Down again: he goes", hill: "When he walks, the hill moves" },
+  ember: { act: "(X) swats. Walls are for jumping off", lesson: "Press Down ↓ and Dexter stops", lesson2: "Press Down ↓ again and Dexter goes", call: "Down ↓ stops Dexter. Down ↓ again sends him on", hill: "When he walks, the hill moves" },
   fault: { set: "Left and Right: where. Up and Down: what. (X) leaves it there. Dash takes it back", send: "(X): here they come", again: "(X): again. Dash: that's enough" },
-  timbit: { fly: "Fly any way you like. Fly through a cloud", dash: "Dash is a whirl", hook: "(X) hooks on to a goose", chair: "Point, then press (X)", face: "Ride his breath in. Tickle the nose", storm: "Somebody small is falling" },
+  timbit: {
+    fly: "Smudge is down there somewhere. Fly to him", hook: "(X) hooks on to a goose",
+    doughnut: "A doughnut! Fast. Dash is fast too", cat: "A cloud cat. You come back to here", teapot: "A teapot. Ride the steam up", chair: "A chair. Point, then press (X)",
+    fish: "A fish! Hold on", donkey: "A donkey. Hide behind him from the wind", whale: "Steer up and down. Through the doughnuts!",
+    face: "He is in the way. Ride his breath in and tickle his nose", sneeze: "Oh. That is where the storm comes from", storm: "Smudge is falling! Catch him",
+  },
 };
 export const SPEAKER = { d: ["dexter", "Dexter"], e: ["ember", "Ember"] };

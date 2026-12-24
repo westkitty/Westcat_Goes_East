@@ -29,7 +29,7 @@ export function stepHangs(state, dt, events) {
     else if (h.state === "falling") {
       h.vy += 900 * dt;
       h.y += h.vy * dt;
-      const under = boss?.active && !boss.defeated && !boss.passed && Math.abs(boss.x + boss.w / 2 - h.x) < W / 2 + boss.w / 2 && h.y + H > boss.y + 6;
+      const under = boss?.active && !boss.passed && Math.abs(boss.x + boss.w / 2 - h.x) < W / 2 + boss.w / 2 && h.y + H > boss.y + 6;
       if (!under && h.y + H < FLOOR) continue;
       h.state = "gone";
       events.push({ type: "hangHit", x: h.x, y: Math.min(FLOOR - 10, h.y + H), him: Boolean(under) });

@@ -1,0 +1,770 @@
+[
+ {
+  "name": "night_wings",
+  "folder": "Dec 23 - 19_38",
+  "file": "Bat,_moth,_and_firefly_sprites_c733640a.jpg",
+  "sha256": "298ee19b61a9d6a9575009f7b123e5a83fe603d680a40dee91c9a6c98395b23b"
+ },
+ {
+  "name": "crow",
+  "folder": "Dec 23 - 19_38",
+  "file": "Black_crow_pixel_art_sprite_508ea609.jpg",
+  "sha256": "f652291663eb31dd3ea0675577f3eacc2d65824893861c718b2394f3a631215f"
+ },
+ {
+  "name": "break_room",
+  "folder": "Dec 23 - 19_38",
+  "file": "Break_room_pixel_art_scene_ddf80041.jpg",
+  "sha256": "8cfc2d06cdd4fef18a70661f8cc3b2629f82b057db8696e5f1ef1494df3d7162"
+ },
+ {
+  "name": "credit_ember",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_directing_traffic_673a908a.jpg",
+  "sha256": "394a0b43ed03ec74654e6073d707c65802df7eba3e32eed1c32e24a3b74312cb"
+ },
+ {
+  "name": "app_icon",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_facing_rising_sun_9ca2843a.jpg",
+  "sha256": "6950d3952a10e29ba817afb561faf919fd0a23f55f6d04bc7e3017200cd9d664"
+ },
+ {
+  "name": "fx_paws",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_paws_kicking_up_debris_a2258f8a.jpg",
+  "sha256": "2139d129c74733223f55fa781dcb853c85055b8160969b5e4e8e174a99c22f6a"
+ },
+ {
+  "name": "credit_window",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_sitting_in_window_ac8f503b.jpg",
+  "sha256": "fb2868b7bf3fe47c45996dbed1202453d7b80379567ae2790c56cc763c5b10bc"
+ },
+ {
+  "name": "smudge_faces",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_sprite_sheet_expressions_a94f2177.jpg",
+  "sha256": "7821f94df12e39e96679e471efd4236b01c5adeec9c5c9e13d6ad4d3c96f698f"
+ },
+ {
+  "name": "smudge_carried",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_sprite_sheet_poses_34acfc5a.jpg",
+  "sha256": "b869c11f3e4ccfa29d8fc44c4e1e8c2f8994d226e825e4e373883cd02b39ef6f"
+ },
+ {
+  "name": "smudge_life",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_sprite_sheet_poses_d4c067d6.jpg",
+  "sha256": "2b71f34616641ef176e1762953b9d63ee82dbc915755ee287d4b50b34ae88efe"
+ },
+ {
+  "name": "toys",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_toys_sprite_sheet_2852e785.jpg",
+  "sha256": "61a624a1c058fc6c82eddb9dba0a6363abac2b2d9cc78e74775a5f3a811c468c"
+ },
+ {
+  "name": "key_art",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_walks_on_pier_6bfd8423.jpg",
+  "sha256": "3f1c93b522cd98e7861ef3c4ea8b10ccd274fecf06ebefc943fb2ec9ec30ffeb"
+ },
+ {
+  "name": "key_art_tall",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_walking_on_pier_f33407d9.jpg",
+  "sha256": "f28f62a41f5b4a03413d0ead087dc042ba9149b1f92a967eb501c5051f233940"
+ },
+ {
+  "name": "outfits",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cat_wearing_sixteen_outfits_a0afd8d6.jpg",
+  "sha256": "4295467b9323fc5cb3ba6ff470695073ef1b255337c0fc5684b53b47154e3f6a"
+ },
+ {
+  "name": "menu_cedar",
+  "folder": "Dec 23 - 19_38",
+  "file": "Cedar_branch_under_stars_d0bf119f.jpg",
+  "sha256": "eb35402d06285bb2f1b5171c6f276cdff3001b95c323ea8400b7862a70c4bb53"
+ },
+ {
+  "name": "ember_work",
+  "folder": "Dec 23 - 19_38",
+  "file": "Character_pixel_art_sprite_sheet_271c6c3c.jpg",
+  "sha256": "961d1a2843d1140537c8855e8609f1967750008fc582937ac1c4abb6613b35be"
+ },
+ {
+  "name": "smudge_air",
+  "folder": "Dec 23 - 19_38",
+  "file": "Character_sprite_sheet_action_poses_c2f8dd9d.jpg",
+  "sha256": "dbdf2f077c5123d7da819b02e41eff854b2f8bfa840f4368a71241a63b8b02f8"
+ },
+ {
+  "name": "timbit_whale",
+  "folder": "Dec 23 - 19_38",
+  "file": "Character_sprite_sheet_poses_d11f2f89.jpg",
+  "sha256": "40d5b730fbec3efb902a3d2bcc0b8598719a29858d3b33d5853db3998df00c98"
+ },
+ {
+  "name": "dexter_work",
+  "folder": "Dec 23 - 19_38",
+  "file": "Character_sprite_sheet_poses_e465b1e4.jpg",
+  "sha256": "9a5fa9121ba52c7fbc1ca792e8289596c2405a300d6b34433534da8a6c28260d"
+ },
+ {
+  "name": "reunion",
+  "folder": "Dec 23 - 19_38",
+  "file": "Characters_running_and_interacting_9a5eb3d3.jpg",
+  "sha256": "4c4ea00eb37e1ed27c0358ac600ba6f5c4dbbab1f6041f4a78157cba976e34ce"
+ },
+ {
+  "name": "raincoats",
+  "folder": "Dec 23 - 19_38",
+  "file": "Children_in_raincoats_sprite_sheet_036a19d7.jpg",
+  "sha256": "2df5cbc029afeca83336ca3b4faf1c55911e1d6bf6373a8b25f9e5f7afbcd5c2"
+ },
+ {
+  "name": "credit_cafe",
+  "folder": "Dec 23 - 19_38",
+  "file": "Coworkers_opening_dock_cafe\u0301_a4d2f454.jpg",
+  "sha256": "fbe0567cb9d42090f2f208659bb1f5b1b2d81db47d2b469b1d0eac6dd73adc4a"
+ },
+ {
+  "name": "menu_desk",
+  "folder": "Dec 23 - 19_38",
+  "file": "Desk_by_rainy_window_2a868c37.jpg",
+  "sha256": "4038fe82a99912a6bbf0877c763136dbe338f7274bd3792cd9540e013a519531"
+ },
+ {
+  "name": "credit_boat",
+  "folder": "Dec 23 - 19_38",
+  "file": "Dog_sleeping_on_boat_1010332b.jpg",
+  "sha256": "189071da2890cd56473161672a6f0c5bf1e1bf1efab8fd89c8e59a811b224e3c"
+ },
+ {
+  "name": "fireworks",
+  "folder": "Dec 23 - 19_38",
+  "file": "Fireworks_opening_in_pixel_art_e537d976.jpg",
+  "sha256": "d85525efa4389f0406399bc56203316740b329a1e4a41d4b6179d28aad0e0532"
+ },
+ {
+  "name": "meters",
+  "folder": "Dec 23 - 19_38",
+  "file": "Game_UI_pixel_art_sprite_4a5e1147.jpg",
+  "sha256": "46d8518aeec9c4e17ec1811157f69e38cc0a6d601fe6d9500e8979171da8cc3d"
+ },
+ {
+  "name": "bookshop",
+  "folder": "Dec 23 - 19_38",
+  "file": "Glowing_second-hand_bookshop_int\u2026_bf16a0f7.jpg",
+  "sha256": "ffa65c877ef201304b333cf9eeec69d8bbbd1c0baac784ee517f69d23c41f3a3"
+ },
+ {
+  "name": "bay_after",
+  "folder": "Dec 23 - 19_38",
+  "file": "Harbour_after_enormous_wave_4c141311.jpg",
+  "sha256": "f1c9ba9beda2a79c741620d42958103a0e3ad40fef44c72766b7233589c26560"
+ },
+ {
+  "name": "band",
+  "folder": "Dec 23 - 19_38",
+  "file": "Harbour_band_sprite_sheet_walk_7c8b3cec.jpg",
+  "sha256": "07e4f1340d68ca4429cd572dc165697033a631560bedd15a70c74d9a7a53ad9e"
+ },
+ {
+  "name": "dancers",
+  "folder": "Dec 23 - 19_38",
+  "file": "Harbour_people_dancing_pixel_art_9a1eb590.jpg",
+  "sha256": "a5b3e92b9dea264cb7da385d18ff130d848f7176b8d364d9944b9ad637b00cd3"
+ },
+ {
+  "name": "pier_crowd",
+  "folder": "Dec 23 - 19_38",
+  "file": "Harbour_people_pixel_sprite_sheet_2b7e4963.jpg",
+  "sha256": "ab286dd8f8eeec73ab1c9a0ad57982d09c478b4a827ba2b9a58f8c5da7dbb182"
+ },
+ {
+  "name": "stilts",
+  "folder": "Dec 23 - 19_38",
+  "file": "Harbour_village_on_stilts_pixel_aa18cba4.jpg",
+  "sha256": "1d83e121cc95d22bcd59fe1c8716803982ddd1f9be561e347a717447cd96417c"
+ },
+ {
+  "name": "heron",
+  "folder": "Dec 23 - 19_38",
+  "file": "Heron_pixel_art_sprite_sheet_5d6e025e.jpg",
+  "sha256": "389a24b236845f217a4556c6cda3bd6250ef3602d43dda9e20b10b619b1810ce"
+ },
+ {
+  "name": "office_hand",
+  "folder": "Dec 23 - 19_38",
+  "file": "Human_arm_reaching_down_sprite_9d55e5ac.jpg",
+  "sha256": "e294396e8407ceaa61cf04d6172e97736d8d20541ffd3e850ff428387e4db852"
+ },
+ {
+  "name": "whale_burst",
+  "folder": "Dec 23 - 19_38",
+  "file": "Humpback_whale_bursting_from_sea_1bf5d624.jpg",
+  "sha256": "fa3adadaa1ca3712bad6827a53994ee42a28112142685c82414281005de97202"
+ },
+ {
+  "name": "whale_crash",
+  "folder": "Dec 23 - 19_38",
+  "file": "Humpback_whale_crashing_down_1893c9b2.jpg",
+  "sha256": "d486837c91c6a02657c959e3c1c4757ff7c26d82012d1f91ccb41610ec9beb00"
+ },
+ {
+  "name": "whale_airborne",
+  "folder": "Dec 23 - 19_38",
+  "file": "Humpback_whale_jumping_out_water_01ebdb46.jpg",
+  "sha256": "e585bd445b8e448c5b5583af8550bca74c86fdfbdeaa07bc7c89db311a145479"
+ },
+ {
+  "name": "whale_tail",
+  "folder": "Dec 23 - 19_38",
+  "file": "Humpback_whale_tail_diving_4f7a6561.jpg",
+  "sha256": "90204cac0801ad2b87d68cf7a681c89bbe0a3796f90affa6643c876719e07b5c"
+ },
+ {
+  "name": "inside_cedar",
+  "folder": "Dec 23 - 19_38",
+  "file": "Interior_of_hollow_cedar_tree_7e00ceab.jpg",
+  "sha256": "f8b30b6bc2cdc781d69c57b462a9892a1be23e11f4c6fc82e65e0d0019dc0eb5"
+ },
+ {
+  "name": "copy_room",
+  "folder": "Dec 23 - 19_38",
+  "file": "Messy_copy_room_with_machine_5795378d.jpg",
+  "sha256": "53eb0d080d02f18b0ad516ee12be07c98128b125012f5afe273b395076b14ce7"
+ },
+ {
+  "name": "office_meeting",
+  "folder": "Dec 23 - 19_38",
+  "file": "Office_workers_pixel_art_sprite_8d511cf5.jpg",
+  "sha256": "95d9b3b44a393fb498491ac8609bc0e04e098f85d51ba87a464b6dd31577668a"
+ },
+ {
+  "name": "credit_otter",
+  "folder": "Dec 23 - 19_38",
+  "file": "Otter_judging_eggplant_contest_d01b701a.jpg",
+  "sha256": "bdb4d7501f176b6a0b918b159894713e048092487e5feda6e0940c45bc7307d7"
+ },
+ {
+  "name": "enter_otter",
+  "folder": "Dec 23 - 19_38",
+  "file": "Otter_on_boulder_in_mist_21570e62.jpg",
+  "sha256": "e0e63b53e108ae776f4745cc9f56bb30d5ec167daa67c40ea6475ad48e303eaa"
+ },
+ {
+  "name": "owl_giant",
+  "folder": "Dec 23 - 19_38",
+  "file": "Owl_flapping_wings_pixel_art_561fafec.jpg",
+  "sha256": "67fadbd987c253c1f5fc94077552bdd4829ebb002c7f38264a85d2b9e40836f9"
+ },
+ {
+  "name": "enter_owl",
+  "folder": "Dec 23 - 19_38",
+  "file": "Owl_perched_on_mountain_peak_b7d797be.jpg",
+  "sha256": "e3630c451223b9b876cfa7b778ce86523c9612a41b7c6893532227e90d571fd4"
+ },
+ {
+  "name": "owl_shadow",
+  "folder": "Dec 23 - 19_38",
+  "file": "Owl_pixel_art_sprite_sheet_2fc9af08.jpg",
+  "sha256": "6f83f275b3acbe0bba4ffebe22f8b159c26519e28f54795d8f7f3b2ef72716a0"
+ },
+ {
+  "name": "owl_story",
+  "folder": "Dec 23 - 19_38",
+  "file": "Owl_sprite_sheet_animations_836aa197.jpg",
+  "sha256": "ff6df3b814577b39dac95bdec6d6437383f16a86fca1bd135ce25635ea62f618"
+ },
+ {
+  "name": "credit_owl",
+  "folder": "Dec 23 - 19_38",
+  "file": "Owl_wearing_crystal_feather_dancing_9bcb27c7.jpg",
+  "sha256": "11bfeae95a762dab76a84f5745e1af66ce86ae8a3b1b583141724537a2417a01"
+ },
+ {
+  "name": "party",
+  "folder": "Dec 23 - 19_38",
+  "file": "Party_pixel_art_sprite_sheet_e6c9a4c2.jpg",
+  "sha256": "40b8c6949f6f74f70e4440dd42d709586cd1965e12f627ad5a966b53e35e2780"
+ },
+ {
+  "name": "credit_timbit",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pink_creature_hiding_in_cake_01557ad8.jpg",
+  "sha256": "a346a192e0b962ece1d9bfe3d2d763d3ade8d0c024aa73c67a717135e7e4152b"
+ },
+ {
+  "name": "shopfronts",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_Vancouver_Island_shopf\u2026_5a4f7a24.jpg",
+  "sha256": "2f996a1fea5b31047b68ee8b7a3cb9addb211de8e57280e695505e17cb90743b"
+ },
+ {
+  "name": "shore_animals",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_animal_sprite_sheet_8723c507.jpg",
+  "sha256": "461c16908cfae4e53be4a0bf086277927138e3887cadf9332c97c4abb1155822"
+ },
+ {
+  "name": "forest_animals",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_animals_sprite_sheet_2709dede.jpg",
+  "sha256": "202bac6b1db94ed6dfb650744713bbd6884bb8630ba3d8089356b973f23321a6"
+ },
+ {
+  "name": "fx_joy",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_animation_sprite_sheet_ce2d1568.jpg",
+  "sha256": "e34790816127ebe635e7d746c3b990aecd18a9803a2c11143435bdef9b694714"
+ },
+ {
+  "name": "boats",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_boats_sprite_sheet_66af80ba.jpg",
+  "sha256": "e9dfdf9d1345eaac6ad67454bddf09ef86eee6c97487a81edca4f2b55a9d6cde"
+ },
+ {
+  "name": "platforms_cedar",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_branch_sprite_sheet_c2412a2d.jpg",
+  "sha256": "b59a9e0da8f0f4b0ffa125a07a32bbcc3e5d04abfc5bb5d990343a00fcc4ff2f"
+ },
+ {
+  "name": "platforms_trestle",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_bridge_platform_sprites_fc8d1ca3.jpg",
+  "sha256": "5f6240ae8da9abd7840f03c646bbef515df25f307fafa07e6e229462a62e1125"
+ },
+ {
+  "name": "coworker_3_feel",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_pose_sheet_20c23eaa.jpg",
+  "sha256": "2dd726d3ebc506be7f2025d8bbe296563f1170759b736c50d3a311eb04190d77"
+ },
+ {
+  "name": "coworker_4_feel",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_pose_sheet_252121f8.jpg",
+  "sha256": "d39b73599aad9621bc971919221c01eb76ab9e76e8db1fe0d7211fd83bf4b32e"
+ },
+ {
+  "name": "coworker_2_feel",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_pose_sheet_e4c228a9.jpg",
+  "sha256": "600631e33934011a0352d10ec425b136bf49eb76e7fc47ae078d4f2553e2cfe3"
+ },
+ {
+  "name": "coworker_1_feel",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_sprite_sheet_4ae3dd13.jpg",
+  "sha256": "4f27daae37de8a1ec6499f8bfbdf1788cf05a7a8d11e9897963d73caecbf1a11"
+ },
+ {
+  "name": "smudge_run",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_sprite_sheet_5921df68.jpg",
+  "sha256": "f28ca9dd15ba07fdfc73808efd3ee78ba1dd7bd56352b5125f1e91f33ade670a"
+ },
+ {
+  "name": "family_faces",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_sprite_sheet_81a53540.jpg",
+  "sha256": "202b652fb7bb08bb0bd5b170fa39d507745c3f0adddf3a87b6117ae374bf44ac"
+ },
+ {
+  "name": "smudge_riding",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_sprite_sheet_88b51f73.jpg",
+  "sha256": "4104f2a02f73f271d2a3c7d3885c73bce0eef6b72faec0215d654c7cc70de583"
+ },
+ {
+  "name": "coworker_4",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_sprite_sheet_b30a3202.jpg",
+  "sha256": "2a11a8b99f2580daed180e3247f0eefa2a9492e80c764c7911eb09ee9dbc3453"
+ },
+ {
+  "name": "coworker_1",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_sprite_sheet_d422a6f8.jpg",
+  "sha256": "cee7d460fafac54259ac50eb4a81a7941828ebfc94636b38cf0e309dfaa82b67"
+ },
+ {
+  "name": "coworker_faces",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_character_sprite_sheet_efa91530.jpg",
+  "sha256": "2aad08dc20858b3d28d9f13c552a642643d982a89a4744b604122933b2b36300"
+ },
+ {
+  "name": "walls",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_climbing_objects_sprite_44e2d8d0.jpg",
+  "sha256": "073e5cf4be0050c1c18b3a7441d01f3fb0834519614e1654ee100ebc01989fdf"
+ },
+ {
+  "name": "fx_feather",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_crystal_sprite_sheet_2b667e2c.jpg",
+  "sha256": "1cf50398c47bfdaf615aad7ae0c1a78e0f91349005520dc4fec610346aad216c"
+ },
+ {
+  "name": "boardroom",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_empty_boardroom_scene_b62f0ff0.jpg",
+  "sha256": "e662a6bf36b9dcbbcc6de4ac4fa0c4580d67b4a9ed8007bea4d6218cca6de708"
+ },
+ {
+  "name": "badges",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_enamel_badges_sprite_5a5944ad.jpg",
+  "sha256": "e48b00faaad97a318cc8027d43f5b2e28bd3ad2c661274865f649d29717b0853"
+ },
+ {
+  "name": "food",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_food_sprite_sheet_dad095e3.jpg",
+  "sha256": "bd920af9d6845896ff5b7539d6a3f7cbff0103bdd365d10c04f4bc1cf10731a7"
+ },
+ {
+  "name": "gull",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_gull_sprite_sheet_1c2acaac.jpg",
+  "sha256": "e3ad7c549d04b02966f3fd8f5c79074f1a46be70305f207df387d98e104dba8c"
+ },
+ {
+  "name": "stall",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_harbour_stall_sprites_d745b5d1.jpg",
+  "sha256": "fed7474d49a4524a7802c0bf88ff52ce5372a86c8eb061a09fce79568e9ceb7c"
+ },
+ {
+  "name": "platforms_mountain",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_ledge_sprite_sheet_021dcdb1.jpg",
+  "sha256": "b89ca8db44dddb23777a885eb9ba75f8d1a12d1273d963f05c2a6b8f21c6ff05"
+ },
+ {
+  "name": "sea_giants",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_marine_animals_sprite_f208967b.jpg",
+  "sha256": "8c5d5a7f730dcb50678321a344ca6683129f65d997d3e6d05b7fa5f35a8b8ed4"
+ },
+ {
+  "name": "knothole_front",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_nature_sprite_sheet_37a875c0.jpg",
+  "sha256": "73398f71cb26fc8427c8f1915321f28421e3dad7288e83b8afb52dfbb74498ed"
+ },
+ {
+  "name": "lift_shaft",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_office_lift_shaft_a8225957.jpg",
+  "sha256": "e455049daffb1a358b40e9d22df3ffe06e958684d0c2b97ae473b0702fcea496"
+ },
+ {
+  "name": "platforms_office",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_office_objects_sprite_a721d4b2.jpg",
+  "sha256": "a2312beb73cbd9f0e01f087973ad500b3fbf0ab42de08e4cfc229c5fca749dfb"
+ },
+ {
+  "name": "otter_after",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_otter_sprite_sheet_aa06c52b.jpg",
+  "sha256": "4f7a77ee7714ae7530fe47abe46743b28a2ab49c5a7363805ec2132f8ff4c081"
+ },
+ {
+  "name": "owl_stone",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_owl_stone_sprite_31078427.jpg",
+  "sha256": "5129e58f8bf8b255536848f903c9c68b53fa5b1a59e911936dfef27a777f7a6d"
+ },
+ {
+  "name": "lanterns",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_paper_lantern_sprite_780455c8.jpg",
+  "sha256": "bb72b1c530a39de636601070d584c1cce828233941688b23b16b2338f29e20fc"
+ },
+ {
+  "name": "pets",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_pet_sprite_sheet_d2e116cf.jpg",
+  "sha256": "d669c9a44bf1f5e187e4e7b7f517618280b0c7e6129569fb413234e5d9ac0587"
+ },
+ {
+  "name": "menu_pier",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_pier_at_sunrise_eeb0dc57.jpg",
+  "sha256": "7cbdb8d2c37bfb9ee311d344c41b8b0f04cb6266d583a4c3358a7e385a23f929"
+ },
+ {
+  "name": "pier_kit",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_pier_sprite_sheet_076abe61.jpg",
+  "sha256": "77515a2f6f04748cf3122c5614f47d794ad694574c94b8a19fcd171dfb79cb91"
+ },
+ {
+  "name": "raft",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_raft_sprite_sheet_263bbe38.jpg",
+  "sha256": "40bc5362a2d53e87416b480be0b7e930127ee269d8710ff339914d283b6e274f"
+ },
+ {
+  "name": "treasures",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_secret_treasures_sprite_8c608007.jpg",
+  "sha256": "5386d76bd6f844b46b6a030087ef289b2cbd18279cce4b43c84c89fd19d52175"
+ },
+ {
+  "name": "paper_things",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_animation_b44daad1.jpg",
+  "sha256": "4608ec12af8d813e3d47574439f748bdd5683ad2d9b746c32041e5062e5a0a96"
+ },
+ {
+  "name": "shopkeepers",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_characters_bfceeff9.jpg",
+  "sha256": "d73bfdb8df1e862854248eaed9558bdc65e450343b8bf3e5fa9328f381f3ef03"
+ },
+ {
+  "name": "small_animals",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_creatures_fc58eb30.jpg",
+  "sha256": "0df027117f6f67e264a531403a7fdab9c47d75d0975207993ba750fe4a3fd7fc"
+ },
+ {
+  "name": "lifts",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_elements_08be63f0.jpg",
+  "sha256": "16de0aed41d3123607a6c681049a8406bdac866e9c21c8ee50b76ae0e043b17e"
+ },
+ {
+  "name": "platforms_shore",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_elements_08f3bf21.jpg",
+  "sha256": "e9f87f82aee2149550799742a7922dbe17edbd0376da59cb31ec4c806198a7da"
+ },
+ {
+  "name": "bubbles",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_elements_6c43a70b.jpg",
+  "sha256": "a233de568bc63ba40862a6045a8c91184d0eefbea28deebf6d09de820e53d0bf"
+ },
+ {
+  "name": "platforms_town",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_elements_76282488.jpg",
+  "sha256": "6d0913cdd0af30ccc9db2eae46abb6154f71d79c31add0b3cb7c19634d6811b4"
+ },
+ {
+  "name": "signals",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_elements_98646e40.jpg",
+  "sha256": "1d1f15899a62f48882174d8277336e8db0adf080142fa64f825efda7809ed36b"
+ },
+ {
+  "name": "platforms_river",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_elements_c3a03f58.jpg",
+  "sha256": "e9e4803a0165949012dc581f94e67d1db7bae853530b169c798eb335874a1ccc"
+ },
+ {
+  "name": "coworkers_far",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_generation_7a3fb35e.jpg",
+  "sha256": "efbf8d0edaac48448dd9560bc0dc565f2bd18d277a20fade4c4be1f5d4021804"
+ },
+ {
+  "name": "machinery",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_objects_165968bf.jpg",
+  "sha256": "63c25c2ebec7cf75cd5af1cd2341ee9f88864c7092b944c901d3d75409a79a23"
+ },
+ {
+  "name": "doors_signs",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_paths_b77ecd00.jpg",
+  "sha256": "646016f1ff99deaf85f308662d48de6c6299b3b392a20ec8aec7bb4a9efab8e5"
+ },
+ {
+  "name": "coworker_3",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_poses_2bee96d7.jpg",
+  "sha256": "a2b13d59aee550dd0c3bb8097294ee12b06068086c7c75ae9ab9e9578c55ea53"
+ },
+ {
+  "name": "fairy_home",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_poses_a7577f5d.jpg",
+  "sha256": "c704d070067f5defeda760079bc2bcfb5ff4f850e1c9b7a96a705a4b4223653e"
+ },
+ {
+  "name": "coworker_2",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_poses_c54b85b9.jpg",
+  "sha256": "f324e36b8b1aac6443cdda13a43edb448a896fc7e9aa2dceb554a225c0974e27"
+ },
+ {
+  "name": "coworkers_together",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_sprite_sheet_poses_f41f4be0.jpg",
+  "sha256": "1a262193b31810d62c81813e58dddcf53e38b27531129e132b93dc131139e0c5"
+ },
+ {
+  "name": "whale_splash",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_art_water_splash_animation_3f927ebb.jpg",
+  "sha256": "57904b46ad75b2cee165f83fd07cecfaa6823f2c9adc6ac8b0a8e16cabef3f5f"
+ },
+ {
+  "name": "wordmark",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_lettering_West_Cat_Goes_b33a9fdb.jpg",
+  "sha256": "7d64b37d4ee9267a7f75fb568503f39c5a3d3ffdfef280e99471fb15a581a3d9"
+ },
+ {
+  "name": "owl_carry",
+  "folder": "Dec 23 - 19_38",
+  "file": "Pixel_owl_flying_sprite_sheet_26d608cd.jpg",
+  "sha256": "41754fdf882d7e9ae3010c75e952f42c576a1d8dd80dafb3e62f316545a8afd1"
+ },
+ {
+  "name": "rain_hollow",
+  "folder": "Dec 23 - 19_38",
+  "file": "Rainforest_hollow_in_heavy_rain_db8e8c1c.jpg",
+  "sha256": "2cd1d3ab22e3b078ab190c43fcd147f488b361d743d3236027129652108eca33"
+ },
+ {
+  "name": "credit_squirrel",
+  "folder": "Dec 23 - 19_38",
+  "file": "Red_squirrel_running_pancake_stand_777d4277.jpg",
+  "sha256": "2b3aabe8c70281df70906e3a143ffb80f4b9b04224600811183d759be6afe1b6"
+ },
+ {
+  "name": "counting_house",
+  "folder": "Dec 23 - 19_38",
+  "file": "Squirrel_counting_house_inside_tree_c790a54a.jpg",
+  "sha256": "9b04a453774a2678e9b06279e7d2bcda549834f0bff988f9ddf1f888a6850b28"
+ },
+ {
+  "name": "enter_squirrel",
+  "folder": "Dec 23 - 19_38",
+  "file": "Squirrel_on_giant_cedar_branch_abf36ded.jpg",
+  "sha256": "b8d64516edb61f4b89cc295e1a22fef01e900f0db26a7912bbea234627b64654"
+ },
+ {
+  "name": "squirrel_after",
+  "folder": "Dec 23 - 19_38",
+  "file": "Squirrel_sprite_sheet_actions_84a69f70.jpg",
+  "sha256": "bb8d9dddc69a4f11ede936c3c40c768fdcd361e9cdc0883926a6821baf0c3bc6"
+ },
+ {
+  "name": "menu_station",
+  "folder": "Dec 23 - 19_38",
+  "file": "Station_bench_at_night_12559c3e.jpg",
+  "sha256": "71d14e1fb87e5e03e3361224913b6956e80e432ae934c682e1bfa6d53dfc67cb"
+ },
+ {
+  "name": "knothole_room",
+  "folder": "Dec 23 - 19_38",
+  "file": "Sunlight_entering_giant_cedar_ho\u2026_aa07aeb3.jpg",
+  "sha256": "6389dbf8e9eacb00efc2c710a2e9cd3936a489d60dbdc9c75d03832c2f8d4927"
+ },
+ {
+  "name": "pier_far",
+  "folder": "Dec 23 - 19_38",
+  "file": "Sunrise_over_island_bay_091205ce.jpg",
+  "sha256": "5a319f494df0f69cdc28e754d881dd551294dd13d37872fae31072f862c3bc66"
+ },
+ {
+  "name": "whale_wall",
+  "folder": "Dec 23 - 19_38",
+  "file": "Surprised_crab_in_rushing_wave_e06fe227.jpg",
+  "sha256": "4e6d6946166dccbdb4490d1dd15210b2d9b726f102837cbe3e2f96d07dd0f0dc"
+ },
+ {
+  "name": "rooftops",
+  "folder": "Dec 23 - 19_38",
+  "file": "Town_rooftops_after_rain_4056026b.jpg",
+  "sha256": "3d7b51b06a7cb5aed4797ce4d3a570e45446a925a6989bab31893e511285a32c"
+ },
+ {
+  "name": "mountain_storm",
+  "folder": "Dec 23 - 19_38",
+  "file": "Vancouver_Island_ridge_storm_at_eb9d875b.jpg",
+  "sha256": "4418a9582f6911b41a47cd7845e198b2cadb40c8ff4f902291ef75a55f04d632"
+ },
+ {
+  "name": "water",
+  "folder": "Dec 23 - 19_38",
+  "file": "Water_surface_pixel_art_sprite_8a07f29c.jpg",
+  "sha256": "fe55aa83516d702c4638db48f7a4457aa978039f3aba15cb8dc76f850bc2992a"
+ },
+ {
+  "name": "weather",
+  "folder": "Dec 23 - 19_38",
+  "file": "Weather_effects_pixel_art_sprite\u2026_52041c82.jpg",
+  "sha256": "1f94e288bfe8f5d5a8d76b625772bfbbadf619cdfc72f50ecbd12c0ba4c457a6"
+ },
+ {
+  "name": "alley",
+  "folder": "Dec 23 - 19_38",
+  "file": "Wet_alley_at_dusk_4f31538b.jpg",
+  "sha256": "974bc37737ba2f58ab75968ee6e6083db7943336668fe4020373a82fb6d3d985"
+ },
+ {
+  "name": "smudge_wet",
+  "folder": "Dec 23 - 19_38",
+  "file": "Wet_cat_pixel_art_sprite_4936554f.jpg",
+  "sha256": "129edd0d566bb7b03a7e96d1fb0bffb07935d47e6cb24fc4b704b556af6870fa"
+ },
+ {
+  "name": "whale_swimming",
+  "folder": "Dec 23 - 19_38",
+  "file": "Whale_pixel_art_sprite_sheet_02dface2.jpg",
+  "sha256": "5ef46d42e9703737fc0e1438939e7811fe2057cb81f522112a89c1da03eaba81"
+ },
+ {
+  "name": "whale_cloud",
+  "folder": "Dec 23 - 19_38",
+  "file": "Whale_pixel_art_sprite_sheet_4d64b875.jpg",
+  "sha256": "2727019eb5dfa3f48164c3dce8da2dfc5e91fc25231780623cd28a01d213cd6e"
+ },
+ {
+  "name": "valley_autumn",
+  "folder": "Dec 23 - 19_38",
+  "file": "Wooded_river_valley_in_autumn_8fb20b41.jpg",
+  "sha256": "7bf3288d1f987905ff7dd5c673f73ac39f21dec22456717b910b87aafdedfde4"
+ },
+ {
+  "name": "valley_snow",
+  "folder": "Dec 23 - 19_38",
+  "file": "Wooded_river_valley_in_snow_24034122.jpg",
+  "sha256": "29c43fb58293071891e206a841cdbc46d89e04995154d68e4eea36cd8d961a12"
+ },
+ {
+  "name": "valley_spring",
+  "folder": "Dec 23 - 19_38",
+  "file": "Wooded_river_valley_in_spring_f7b0d879.jpg",
+  "sha256": "d75f0804610082e9d77ad988c00804518d11eafd24f9fe3eb8447d6803f35026"
+ },
+ {
+  "name": "valley_summer",
+  "folder": "Dec 23 - 19_38",
+  "file": "Wooded_river_valley_pixel_art_24b2b528.jpg",
+  "sha256": "a1a73f3c102db073b411fdfded45e62b0152c589979b912769aebab129e1adf7"
+ },
+ {
+  "name": "trestle_far",
+  "folder": "Dec 23 - 19_38",
+  "file": "Wooden_railway_trestle_crossing_\u2026_04539365.jpg",
+  "sha256": "699183b57148ab220e7a8933d67c6c345b8289ea6692a74c42073b5916404a8a"
+ }
+]

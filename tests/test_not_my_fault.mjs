@@ -16,7 +16,7 @@ function run(order) {
   }
   assert.ok(s.laid.every((n) => n !== null));
   stepFault(s, { act: true }, DT);
-  for (let i = 0; i < 60 * 60 && s.phase === "walk"; i++) stepFault(s, {}, DT);
+  for (let i = 0; i < 60 * 60 && ["walk", "all"].includes(s.phase); i++) stepFault(s, {}, DT);
   return s;
 }
 test("everybody gets exactly one thing, gets up, and walks off", () => {

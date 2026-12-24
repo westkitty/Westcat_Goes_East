@@ -25,9 +25,11 @@ await check("four things, four people, and back to Extras with four of twenty-fo
   await press("Space");
   for (let i = 0; i < 11; i++) await sleep(1000), await shot(`fault-walk-${String(i).padStart(2, "0")}`);
   await sleep(7000);
+  await until(async () => (await saved()).collection.scenes.some((g) => g.startsWith("fault_")), 25);
   await shot("fault-after");
   const seen = (await saved()).collection.scenes.filter((g) => g.startsWith("fault_"));
   if (seen.length !== 4) throw new Error(`${seen.length} seen`);
+  await sleep(3000); // the four of them get their say first
   await press("ShiftLeft");
   await until(async () => (await mode()) !== "interlude", 10);
   await sleep(700);

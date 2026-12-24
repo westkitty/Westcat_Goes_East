@@ -14,17 +14,17 @@ const SKIP_AFTER = 0.35;
 const BILLING = {
   otter: ["THE EGGPLANT OTTER", "Red briefs. Enormous lungs."],
   squirrel: ["THE MAPLE SYRUP SQUIRREL", "Stuck here. Taking it personally."],
-  owl1: ["THE CRYSTALLINE OWL", "It would like a word."],
-  owl2: ["THE CRYSTALLINE OWL", "It has brought weather."],
+  owl1: ["THE CRYSTALLINE OWL", "You have its feather on your back."],
+  owl2: ["THE CRYSTALLINE OWL", "It still wants its feather."],
 };
-const AGAIN = { otter: "Oh. You. He's been practising.", squirrel: "He remembers. He wrote it down.", owl: "It would like another word." };
+const AGAIN = { otter: "Oh. You. He's been practising.", squirrel: "He remembers. He wrote it down.", owl: "About the feather. Again." };
 const billingFor = (boss) => BILLING[boss.kind === "owl" ? `owl${boss.round || 1}` : boss.kind];
 export const metKey = (boss) => `met:${boss.kind === "owl" ? `owl${boss.round || 1}` : boss.kind}`;
 
 /** Has he come far enough to be introduced? Once per visit, on his feet, with the boss about to matter. */
 export function readyForEntrance(state) {
   const { boss, player, level } = state;
-  if (state.introduced || !boss?.active || boss.defeated || boss.passed || level.quiet || !billingFor(boss)) return false;
+  if (state.introduced || !boss?.active || boss.passed || level.quiet || !billingFor(boss)) return false;
   if (state.elapsed < 0.7 || !player.onGround) return false;
   if (state.world?.owl?.unseen) return false; // it is busy being an eclipse
   if (boss.kind !== "owl") return Math.abs(boss.x + boss.w / 2 - player.x) < 470;

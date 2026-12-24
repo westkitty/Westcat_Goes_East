@@ -3,7 +3,7 @@
  * - Dexter: Tricolor floppy-eared hound; terse, always right, unimpressed;
  *   provides visual/text equivalents for audio/timing cues and tactical sightlines.
  * - Ember: Calico; cutting, demanding, challenges weak plans and highlights
- *   tougher-but-fair alternate high routes; unsettled by fleeting Timbit glimpses.
+ *   tougher-but-fair alternate high routes; never sees Timbit.
  * - Timbit: Smudge's imaginary friend (exact name); translucent subjective shimmer;
  *   never pulls physical switches or appears indoors uninvited; makes overlooked
  *   patterns legible so Smudge causes the outcome.
@@ -11,6 +11,7 @@
 
 import { readingTime } from "../ui/reading.js";
 import { drawCast } from "./cast.js";
+import { drawSheet } from "./sheets.js";
 import { turning } from "./sway.js";
 import { FLOAT, footY, standX, surfaceUnder } from "./placement.js";
 
@@ -32,7 +33,7 @@ export const COMPANION_PROFILES = {
   },
   owl_npc: {
     name: "Crystalline Owl",
-    role: "Unappointed observer",
+    role: "Wants its feather back",
     color: "#45e0d0",
   },
 };
@@ -246,12 +247,10 @@ export function drawCompanions(ctx, state, camX, camY, images = {}) {
     } else if (ACTS[c.who]) {
       drawFriend(ctx, c, state, camX, camY);
     } else if (c.who === "owl_npc") {
-      // Back turned, as if he hadn't asked. The feet are at 63,126 in the painting.
-      const owl = images.spark_owl_walkaway;
-      const breath = Math.round(Math.sin(elapsed * 1.6));
+      // The same one that has been following him, sitting where it can keep an eye on its feather.
       const sy = Math.round(footY(c) - camY);
       contactShadow(ctx, sx, sy, 46);
-      if (owl) ctx.drawImage(owl, sx - 63, sy - 126 - breath, 128, 128 + breath);
+      drawSheet(ctx, "ss_owl_ground", [4, 4, 4, 5, 4, 4, 7, 7, 4, 6][Math.floor(elapsed * 1.3) % 10], sx, sy + 1, { flip: state.player.x > c.x });
     }
   }
 
@@ -312,7 +311,7 @@ export function drawCompanions(ctx, state, camX, camY, images = {}) {
     }
     if (level.resonator && !level.resonator.activated) {
       const rx = Math.round(level.resonator.x + 16 - camX);
-      const ry = Math.round(level.resonator.y - 10 - camY);
+      const ry = Math.round(level.resonator.y + level.resonator.h - 46 - camY);
       ctx.fillRect(rx - 1, ry - 4, 3, 8);
       ctx.fillRect(rx - 4, ry - 1, 9, 3);
     }

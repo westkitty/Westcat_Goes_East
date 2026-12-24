@@ -41,7 +41,7 @@ test("every big moment is somewhere real, and he starts on his feet before it be
   }
   assert.equal(new Set(MOMENTS.map((m) => m.id)).size, MOMENTS.length);
   const save = fresh();
-  const state = { level: { key: "bay" }, player: { x: 4950 } };
+  const state = { level: { key: "bay" }, player: { x: 7200 } };
   assert.equal(stepMoments(state, save).id, "whale");
   assert.equal(stepMoments(state, save), null);
 });

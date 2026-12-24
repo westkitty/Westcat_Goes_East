@@ -12,7 +12,7 @@ export const RIVER_SECTIONS = [
       r.cast("dexter", 224, 296, "Pale logs carry you. Dark ones are only pretending.");
       r.log("rider", 392, 300, 88);
       r.log("sinker", 520, 300, 88, { sink: { delay: 1.1, speed: 40, depth: 14 } });
-      r.mark("heron", 632, 320);
+      r.mark("heron", 690, 304);
       r.ledge(752, 256, 112, { look: "boardwalk" });
       r.arc(400, 600, 262, 16, 5);
       r.fish([808, 226]);
@@ -24,7 +24,7 @@ export const RIVER_SECTIONS = [
       r.gap(96, 704, 0, "river");
       r.glide("raft1", "rider", 104, 300, 112, [[684, 300]], 100);
       for (let i = 0; i < 5; i++) r.ledge(192 + i * 120, 272, 48, { look: "stone" });
-      r.mark("heron", 420, 304);
+      r.mark("heron", 456, 272);
       r.arc(160, 740, 214, 22, 9);
     }],
   ]),
@@ -52,7 +52,7 @@ export const RIVER_SECTIONS = [
       r.arc(330, 424, 246, 24, 4);
       r.arc(530, 624, 246, 24, 4);
       r.fish([260, 158], [340, 150], [420, 158], [500, 150], [580, 158], [660, 150]);
-      r.mark("heron", 470, 200);
+      r.mark("heron", 377, 274);
     }],
     ["Bad choices", 800, (r) => {
       r.floor(704, 192);
@@ -264,7 +264,7 @@ export const RIVER_SECTIONS = [
     }],
   ]),
   section({ index: 6, key: "river6", name: "Koksilah Crossing", role: "The Eggplant Otter", scene: "river", home: { img: "ss_home_otter", from: -400, to: 1120 }, pullBacks: [{ from: 1060, full: 1400, hold: 4000, to: 4260, most: 1.45, up: true }], exit: "trail", wet: true,
-    boss: { kind: "otter", name: "Eggplant Otter", x: 720, y: 256, w: 40, h: 48, hp: 6, maxHp: 6, active: true, defeated: false, facing: -1, hurtTimer: 0, arenaMinX: 300, arenaMaxX: 900, sail: "sail", passX: 4324 },
+    boss: { kind: "otter", name: "Eggplant Otter", x: 720, y: 256, w: 40, h: 48, active: true, facing: -1, hurtTimer: 0, arenaMinX: 300, arenaMaxX: 900, sail: "sail", passX: 4324 },
     goal: { requiresBoss: true } }, [
     ["The otter", 1008, (r) => {
       r.floor(0, 1008);
@@ -275,13 +275,12 @@ export const RIVER_SECTIONS = [
       r.ledge(704, 192, 112, { look: "boardwalk" });
       r.ledge(872, 240, 72, { look: "boardwalk" });
       r.arc(560, 780, 170, 22, 6);
-      r.sign(150, "He gets tired. Wait for it. Or bonk him, if you must.");
+      r.sign(150, "He gets tired. Wait for it. Bonking him only makes him cross.");
     }],
     // One breath, the whole river. Stand at the front to go faster and at the back to go slower.
     ["The last breath", 3300, (r) => {
       r.gap(0, 3300, 1, "river");
       r.glide("sail", "sail", 4, 300, 112, [[360, 300], [520, 262], [680, 300], [1060, 304], [1230, 240], [1410, 300], [1780, 304], [1930, 262], [2080, 300], [2420, 304], [2600, 226], [2800, 300], [3176, 300]], 265, { glide: { when: "breath", wait: 0.05, gather: 260, lean: 0.3 }, platform: { hidden: true } });
-      for (let i = 0; i < 20; i++) r.log("rider", 34 + i * 164, 304 + (i % 3) * 2, 104, { hidden: true, ferry: true });
       r.mark("sailrun", 0, 300, { w: 3300 });
       r.arc(470, 680, 200, 26, 6);
       r.arc(1130, 1420, 176, 34, 8);

@@ -1,0 +1,854 @@
+{
+ "ss_alley": {
+  "path": "assets/third/alley.png",
+  "kind": "still"
+ },
+ "ss_badges": {
+  "path": "assets/third/badges.png",
+  "kind": "spritesheet",
+  "cellWidth": 44,
+  "cellHeight": 42,
+  "columns": 8,
+  "rows": 5
+ },
+ "ss_band": {
+  "path": "assets/third/band.png",
+  "kind": "spritesheet",
+  "cellWidth": 52,
+  "cellHeight": 64,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_bay_after": {
+  "path": "assets/third/bay_after.png",
+  "kind": "still"
+ },
+ "ss_boardroom": {
+  "path": "assets/third/boardroom.png",
+  "kind": "still"
+ },
+ "ss_boats": {
+  "path": "assets/third/boats.png",
+  "kind": "spritesheet",
+  "cellWidth": 96,
+  "cellHeight": 61,
+  "columns": 2,
+  "rows": 5
+ },
+ "ss_bookshop": {
+  "path": "assets/third/bookshop.png",
+  "kind": "still"
+ },
+ "ss_break_room": {
+  "path": "assets/third/break_room.png",
+  "kind": "still"
+ },
+ "ss_bubbles": {
+  "path": "assets/third/bubbles.png",
+  "kind": "spritesheet",
+  "cellWidth": 76,
+  "cellHeight": 62,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_copy_room": {
+  "path": "assets/third/copy_room.png",
+  "kind": "still"
+ },
+ "ss_counting_house": {
+  "path": "assets/third/counting_house.png",
+  "kind": "still"
+ },
+ "ss_coworker_1": {
+  "path": "assets/third/coworker_1.png",
+  "kind": "spritesheet",
+  "cellWidth": 78,
+  "cellHeight": 71,
+  "columns": 12,
+  "rows": 6
+ },
+ "ss_coworker_1_feel": {
+  "path": "assets/third/coworker_1_feel.png",
+  "kind": "spritesheet",
+  "cellWidth": 60,
+  "cellHeight": 68,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_coworker_2": {
+  "path": "assets/third/coworker_2.png",
+  "kind": "spritesheet",
+  "cellWidth": 94,
+  "cellHeight": 69,
+  "columns": 12,
+  "rows": 6
+ },
+ "ss_coworker_2_feel": {
+  "path": "assets/third/coworker_2_feel.png",
+  "kind": "spritesheet",
+  "cellWidth": 62,
+  "cellHeight": 67,
+  "columns": 9,
+  "rows": 4
+ },
+ "ss_coworker_3": {
+  "path": "assets/third/coworker_3.png",
+  "kind": "spritesheet",
+  "cellWidth": 90,
+  "cellHeight": 75,
+  "columns": 12,
+  "rows": 6
+ },
+ "ss_coworker_3_feel": {
+  "path": "assets/third/coworker_3_feel.png",
+  "kind": "spritesheet",
+  "cellWidth": 64,
+  "cellHeight": 67,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_coworker_4": {
+  "path": "assets/third/coworker_4.png",
+  "kind": "spritesheet",
+  "cellWidth": 92,
+  "cellHeight": 75,
+  "columns": 12,
+  "rows": 6
+ },
+ "ss_coworker_4_feel": {
+  "path": "assets/third/coworker_4_feel.png",
+  "kind": "spritesheet",
+  "cellWidth": 56,
+  "cellHeight": 73,
+  "columns": 10,
+  "rows": 4
+ },
+ "ss_coworker_faces": {
+  "path": "assets/third/coworker_faces.png",
+  "kind": "spritesheet",
+  "cellWidth": 64,
+  "cellHeight": 60,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_coworkers_far": {
+  "path": "assets/third/coworkers_far.png",
+  "kind": "spritesheet",
+  "cellWidth": 40,
+  "cellHeight": 39,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_coworkers_together": {
+  "path": "assets/third/coworkers_together.png",
+  "kind": "spritesheet",
+  "cellWidth": 148,
+  "cellHeight": 66,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_credit_boat": {
+  "path": "assets/third/credit_boat.png",
+  "kind": "still"
+ },
+ "ss_credit_cafe": {
+  "path": "assets/third/credit_cafe.png",
+  "kind": "still"
+ },
+ "ss_credit_ember": {
+  "path": "assets/third/credit_ember.png",
+  "kind": "still"
+ },
+ "ss_credit_otter": {
+  "path": "assets/third/credit_otter.png",
+  "kind": "still"
+ },
+ "ss_credit_owl": {
+  "path": "assets/third/credit_owl.png",
+  "kind": "still"
+ },
+ "ss_credit_squirrel": {
+  "path": "assets/third/credit_squirrel.png",
+  "kind": "still"
+ },
+ "ss_credit_timbit": {
+  "path": "assets/third/credit_timbit.png",
+  "kind": "still"
+ },
+ "ss_credit_window": {
+  "path": "assets/third/credit_window.png",
+  "kind": "still"
+ },
+ "ss_crow": {
+  "path": "assets/third/crow.png",
+  "kind": "spritesheet",
+  "cellWidth": 54,
+  "cellHeight": 48,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_dancers": {
+  "path": "assets/third/dancers.png",
+  "kind": "spritesheet",
+  "cellWidth": 56,
+  "cellHeight": 64,
+  "columns": 12,
+  "rows": 4
+ },
+ "ss_dexter_work": {
+  "path": "assets/third/dexter_work.png",
+  "kind": "spritesheet",
+  "cellWidth": 74,
+  "cellHeight": 54,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_doors_signs": {
+  "path": "assets/third/doors_signs.png",
+  "kind": "spritesheet",
+  "cellWidth": 134,
+  "cellHeight": 82,
+  "columns": 5,
+  "rows": 4
+ },
+ "ss_ember_work": {
+  "path": "assets/third/ember_work.png",
+  "kind": "spritesheet",
+  "cellWidth": 64,
+  "cellHeight": 49,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_enter_otter": {
+  "path": "assets/third/enter_otter.png",
+  "kind": "still"
+ },
+ "ss_enter_owl": {
+  "path": "assets/third/enter_owl.png",
+  "kind": "still"
+ },
+ "ss_enter_squirrel": {
+  "path": "assets/third/enter_squirrel.png",
+  "kind": "still"
+ },
+ "ss_fairy_home": {
+  "path": "assets/third/fairy_home.png",
+  "kind": "spritesheet",
+  "cellWidth": 38,
+  "cellHeight": 38,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_family_faces": {
+  "path": "assets/third/family_faces.png",
+  "kind": "spritesheet",
+  "cellWidth": 74,
+  "cellHeight": 62,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_fireworks": {
+  "path": "assets/third/fireworks.png",
+  "kind": "spritesheet",
+  "cellWidth": 98,
+  "cellHeight": 82,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_food": {
+  "path": "assets/third/food.png",
+  "kind": "spritesheet",
+  "cellWidth": 32,
+  "cellHeight": 24,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_forest_animals": {
+  "path": "assets/third/forest_animals.png",
+  "kind": "spritesheet",
+  "cellWidth": 72,
+  "cellHeight": 65,
+  "columns": 6,
+  "rows": 5
+ },
+ "ss_fx_feather": {
+  "path": "assets/third/fx_feather.png",
+  "kind": "spritesheet",
+  "cellWidth": 50,
+  "cellHeight": 42,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_fx_joy": {
+  "path": "assets/third/fx_joy.png",
+  "kind": "spritesheet",
+  "cellWidth": 32,
+  "cellHeight": 29,
+  "columns": 7,
+  "rows": 4
+ },
+ "ss_fx_paws": {
+  "path": "assets/third/fx_paws.png",
+  "kind": "spritesheet",
+  "cellWidth": 52,
+  "cellHeight": 32,
+  "columns": 6,
+  "rows": 5
+ },
+ "ss_gull": {
+  "path": "assets/third/gull.png",
+  "kind": "spritesheet",
+  "cellWidth": 54,
+  "cellHeight": 61,
+  "columns": 8,
+  "rows": 4
+ },
+ "ss_heron": {
+  "path": "assets/third/heron.png",
+  "kind": "spritesheet",
+  "cellWidth": 64,
+  "cellHeight": 58,
+  "columns": 8,
+  "rows": 3
+ },
+ "ss_inside_cedar": {
+  "path": "assets/third/inside_cedar.png",
+  "kind": "still"
+ },
+ "ss_key_art": {
+  "path": "assets/third/key_art.png",
+  "kind": "still"
+ },
+ "ss_lanterns": {
+  "path": "assets/third/lanterns.png",
+  "kind": "spritesheet",
+  "cellWidth": 46,
+  "cellHeight": 42,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_lift_shaft": {
+  "path": "assets/third/lift_shaft.png",
+  "kind": "still"
+ },
+ "ss_lifts": {
+  "path": "assets/third/lifts.png",
+  "kind": "spritesheet",
+  "cellWidth": 104,
+  "cellHeight": 92,
+  "columns": 7,
+  "rows": 3
+ },
+ "ss_machinery": {
+  "path": "assets/third/machinery.png",
+  "kind": "spritesheet",
+  "cellWidth": 108,
+  "cellHeight": 68,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_menu_cedar": {
+  "path": "assets/third/menu_cedar.png",
+  "kind": "still"
+ },
+ "ss_menu_desk": {
+  "path": "assets/third/menu_desk.png",
+  "kind": "still"
+ },
+ "ss_menu_pier": {
+  "path": "assets/third/menu_pier.png",
+  "kind": "still"
+ },
+ "ss_menu_station": {
+  "path": "assets/third/menu_station.png",
+  "kind": "still"
+ },
+ "ss_meters": {
+  "path": "assets/third/meters.png",
+  "kind": "spritesheet",
+  "cellWidth": 192,
+  "cellHeight": 22,
+  "columns": 2,
+  "rows": 6
+ },
+ "ss_mountain_storm": {
+  "path": "assets/third/mountain_storm.png",
+  "kind": "still"
+ },
+ "ss_night_wings": {
+  "path": "assets/third/night_wings.png",
+  "kind": "spritesheet",
+  "cellWidth": 22,
+  "cellHeight": 21,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_office_hand": {
+  "path": "assets/third/office_hand.png",
+  "kind": "spritesheet",
+  "cellWidth": 42,
+  "cellHeight": 98,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_office_meeting": {
+  "path": "assets/third/office_meeting.png",
+  "kind": "spritesheet",
+  "cellWidth": 68,
+  "cellHeight": 68,
+  "columns": 4,
+  "rows": 6
+ },
+ "ss_otter_after": {
+  "path": "assets/third/otter_after.png",
+  "kind": "spritesheet",
+  "cellWidth": 116,
+  "cellHeight": 108,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_outfits": {
+  "path": "assets/third/outfits.png",
+  "kind": "spritesheet",
+  "cellWidth": 48,
+  "cellHeight": 42,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_owl_carry": {
+  "path": "assets/third/owl_carry.png",
+  "kind": "spritesheet",
+  "cellWidth": 238,
+  "cellHeight": 166,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_owl_giant": {
+  "path": "assets/third/owl_giant.png",
+  "kind": "spritesheet",
+  "cellWidth": 532,
+  "cellHeight": 302,
+  "columns": 2,
+  "rows": 2
+ },
+ "ss_owl_shadow": {
+  "path": "assets/third/owl_shadow.png",
+  "kind": "spritesheet",
+  "cellWidth": 76,
+  "cellHeight": 62,
+  "columns": 4,
+  "rows": 2
+ },
+ "ss_owl_stone": {
+  "path": "assets/third/owl_stone.png",
+  "kind": "spritesheet",
+  "cellWidth": 126,
+  "cellHeight": 78,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_owl_story": {
+  "path": "assets/third/owl_story.png",
+  "kind": "spritesheet",
+  "cellWidth": 166,
+  "cellHeight": 114,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_paper_things": {
+  "path": "assets/third/paper_things.png",
+  "kind": "spritesheet",
+  "cellWidth": 28,
+  "cellHeight": 32,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_party": {
+  "path": "assets/third/party.png",
+  "kind": "spritesheet",
+  "cellWidth": 58,
+  "cellHeight": 49,
+  "columns": 14,
+  "rows": 4
+ },
+ "ss_pets": {
+  "path": "assets/third/pets.png",
+  "kind": "spritesheet",
+  "cellWidth": 50,
+  "cellHeight": 42,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_pier_crowd": {
+  "path": "assets/third/pier_crowd.png",
+  "kind": "spritesheet",
+  "cellWidth": 82,
+  "cellHeight": 62,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_pier_far": {
+  "path": "assets/third/pier_far.png",
+  "kind": "still"
+ },
+ "ss_pier_kit": {
+  "path": "assets/third/pier_kit.png",
+  "kind": "spritesheet",
+  "cellWidth": 108,
+  "cellHeight": 60,
+  "columns": 5,
+  "rows": 4
+ },
+ "ss_platforms_cedar": {
+  "path": "assets/third/platforms_cedar.png",
+  "kind": "spritesheet",
+  "cellWidth": 700,
+  "cellHeight": 62,
+  "columns": 1,
+  "rows": 8
+ },
+ "ss_platforms_mountain": {
+  "path": "assets/third/platforms_mountain.png",
+  "kind": "spritesheet",
+  "cellWidth": 730,
+  "cellHeight": 58,
+  "columns": 1,
+  "rows": 8
+ },
+ "ss_platforms_office": {
+  "path": "assets/third/platforms_office.png",
+  "kind": "spritesheet",
+  "cellWidth": 750,
+  "cellHeight": 65,
+  "columns": 1,
+  "rows": 8
+ },
+ "ss_platforms_river": {
+  "path": "assets/third/platforms_river.png",
+  "kind": "spritesheet",
+  "cellWidth": 708,
+  "cellHeight": 58,
+  "columns": 1,
+  "rows": 8
+ },
+ "ss_platforms_shore": {
+  "path": "assets/third/platforms_shore.png",
+  "kind": "spritesheet",
+  "cellWidth": 754,
+  "cellHeight": 66,
+  "columns": 1,
+  "rows": 8
+ },
+ "ss_platforms_town": {
+  "path": "assets/third/platforms_town.png",
+  "kind": "spritesheet",
+  "cellWidth": 692,
+  "cellHeight": 59,
+  "columns": 1,
+  "rows": 8
+ },
+ "ss_platforms_trestle": {
+  "path": "assets/third/platforms_trestle.png",
+  "kind": "spritesheet",
+  "cellWidth": 690,
+  "cellHeight": 64,
+  "columns": 1,
+  "rows": 8
+ },
+ "ss_raft": {
+  "path": "assets/third/raft.png",
+  "kind": "spritesheet",
+  "cellWidth": 118,
+  "cellHeight": 72,
+  "columns": 3,
+  "rows": 3
+ },
+ "ss_rain_hollow": {
+  "path": "assets/third/rain_hollow.png",
+  "kind": "still"
+ },
+ "ss_raincoats": {
+  "path": "assets/third/raincoats.png",
+  "kind": "spritesheet",
+  "cellWidth": 44,
+  "cellHeight": 48,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_reunion": {
+  "path": "assets/third/reunion.png",
+  "kind": "spritesheet",
+  "cellWidth": 142,
+  "cellHeight": 72,
+  "columns": 5,
+  "rows": 3
+ },
+ "ss_rooftops": {
+  "path": "assets/third/rooftops.png",
+  "kind": "still"
+ },
+ "ss_sea_giants": {
+  "path": "assets/third/sea_giants.png",
+  "kind": "spritesheet",
+  "cellWidth": 248,
+  "cellHeight": 96,
+  "columns": 2,
+  "rows": 4
+ },
+ "ss_shopfronts": {
+  "path": "assets/third/shopfronts.png",
+  "kind": "spritesheet",
+  "cellWidth": 216,
+  "cellHeight": 152,
+  "columns": 3,
+  "rows": 2
+ },
+ "ss_shopkeepers": {
+  "path": "assets/third/shopkeepers.png",
+  "kind": "spritesheet",
+  "cellWidth": 68,
+  "cellHeight": 64,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_shore_animals": {
+  "path": "assets/third/shore_animals.png",
+  "kind": "spritesheet",
+  "cellWidth": 46,
+  "cellHeight": 36,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_signals": {
+  "path": "assets/third/signals.png",
+  "kind": "spritesheet",
+  "cellWidth": 52,
+  "cellHeight": 68,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_small_animals": {
+  "path": "assets/third/small_animals.png",
+  "kind": "spritesheet",
+  "cellWidth": 24,
+  "cellHeight": 16,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_smudge_air": {
+  "path": "assets/third/smudge_air.png",
+  "kind": "spritesheet",
+  "cellWidth": 108,
+  "cellHeight": 83,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_smudge_carried": {
+  "path": "assets/third/smudge_carried.png",
+  "kind": "spritesheet",
+  "cellWidth": 44,
+  "cellHeight": 63,
+  "columns": 6,
+  "rows": 2
+ },
+ "ss_smudge_faces": {
+  "path": "assets/third/smudge_faces.png",
+  "kind": "spritesheet",
+  "cellWidth": 106,
+  "cellHeight": 60,
+  "columns": 4,
+  "rows": 4
+ },
+ "ss_smudge_life": {
+  "path": "assets/third/smudge_life.png",
+  "kind": "spritesheet",
+  "cellWidth": 46,
+  "cellHeight": 36,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_smudge_riding": {
+  "path": "assets/third/smudge_riding.png",
+  "kind": "spritesheet",
+  "cellWidth": 64,
+  "cellHeight": 56,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_smudge_run": {
+  "path": "assets/third/smudge_run.png",
+  "kind": "spritesheet",
+  "cellWidth": 58,
+  "cellHeight": 38,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_smudge_wet": {
+  "path": "assets/third/smudge_wet.png",
+  "kind": "spritesheet",
+  "cellWidth": 50,
+  "cellHeight": 51,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_squirrel_after": {
+  "path": "assets/third/squirrel_after.png",
+  "kind": "spritesheet",
+  "cellWidth": 116,
+  "cellHeight": 78,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_stall": {
+  "path": "assets/third/stall.png",
+  "kind": "spritesheet",
+  "cellWidth": 168,
+  "cellHeight": 94,
+  "columns": 2,
+  "rows": 2
+ },
+ "ss_stilts": {
+  "path": "assets/third/stilts.png",
+  "kind": "still"
+ },
+ "ss_timbit_whale": {
+  "path": "assets/third/timbit_whale.png",
+  "kind": "spritesheet",
+  "cellWidth": 68,
+  "cellHeight": 48,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_toys": {
+  "path": "assets/third/toys.png",
+  "kind": "spritesheet",
+  "cellWidth": 38,
+  "cellHeight": 28,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_treasures": {
+  "path": "assets/third/treasures.png",
+  "kind": "spritesheet",
+  "cellWidth": 30,
+  "cellHeight": 28,
+  "columns": 6,
+  "rows": 4
+ },
+ "ss_trestle_far": {
+  "path": "assets/third/trestle_far.png",
+  "kind": "still"
+ },
+ "ss_valley_autumn": {
+  "path": "assets/third/valley_autumn.png",
+  "kind": "still"
+ },
+ "ss_valley_snow": {
+  "path": "assets/third/valley_snow.png",
+  "kind": "still"
+ },
+ "ss_valley_spring": {
+  "path": "assets/third/valley_spring.png",
+  "kind": "still"
+ },
+ "ss_valley_summer": {
+  "path": "assets/third/valley_summer.png",
+  "kind": "still"
+ },
+ "ss_walls": {
+  "path": "assets/third/walls.png",
+  "kind": "spritesheet",
+  "cellWidth": 76,
+  "cellHeight": 362,
+  "columns": 8,
+  "rows": 1
+ },
+ "ss_water": {
+  "path": "assets/third/water.png",
+  "kind": "spritesheet",
+  "cellWidth": 700,
+  "cellHeight": 60,
+  "columns": 1,
+  "rows": 6
+ },
+ "ss_weather": {
+  "path": "assets/third/weather.png",
+  "kind": "spritesheet",
+  "cellWidth": 96,
+  "cellHeight": 130,
+  "columns": 6,
+  "rows": 3
+ },
+ "ss_whale_airborne": {
+  "path": "assets/third/whale_airborne.png",
+  "kind": "spritesheet",
+  "cellWidth": 644,
+  "cellHeight": 302,
+  "columns": 1,
+  "rows": 1
+ },
+ "ss_whale_burst": {
+  "path": "assets/third/whale_burst.png",
+  "kind": "spritesheet",
+  "cellWidth": 602,
+  "cellHeight": 332,
+  "columns": 1,
+  "rows": 1
+ },
+ "ss_whale_cloud": {
+  "path": "assets/third/whale_cloud.png",
+  "kind": "spritesheet",
+  "cellWidth": 230,
+  "cellHeight": 132,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_whale_crash": {
+  "path": "assets/third/whale_crash.png",
+  "kind": "spritesheet",
+  "cellWidth": 550,
+  "cellHeight": 302,
+  "columns": 1,
+  "rows": 1
+ },
+ "ss_whale_splash": {
+  "path": "assets/third/whale_splash.png",
+  "kind": "spritesheet",
+  "cellWidth": 340,
+  "cellHeight": 252,
+  "columns": 3,
+  "rows": 2
+ },
+ "ss_whale_swimming": {
+  "path": "assets/third/whale_swimming.png",
+  "kind": "spritesheet",
+  "cellWidth": 156,
+  "cellHeight": 102,
+  "columns": 4,
+  "rows": 3
+ },
+ "ss_whale_tail": {
+  "path": "assets/third/whale_tail.png",
+  "kind": "spritesheet",
+  "cellWidth": 358,
+  "cellHeight": 222,
+  "columns": 1,
+  "rows": 1
+ },
+ "ss_whale_wall": {
+  "path": "assets/third/whale_wall.png",
+  "kind": "spritesheet",
+  "cellWidth": 162,
+  "cellHeight": 282,
+  "columns": 4,
+  "rows": 1
+ },
+ "ss_wordmark": {
+  "path": "assets/third/wordmark.png",
+  "kind": "spritesheet",
+  "cellWidth": 588,
+  "cellHeight": 221,
+  "columns": 1,
+  "rows": 1
+ }
+}

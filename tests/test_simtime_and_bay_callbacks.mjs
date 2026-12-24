@@ -6,7 +6,7 @@ import { CUTAWAY_EVENTS, getActiveCaption } from "../src/game/cutaways.js";
 const appSrc = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
 test("Owl Round 1 and Round 3 transitions use simulation-time pendingAdvanceTimer, not wall-clock setTimeout", () => {
-  const fnStart = appSrc.indexOf("function handleBossDefeated()");
+  const fnStart = appSrc.indexOf("function settleBoss()");
   const fnEnd = appSrc.indexOf("function completeSectionOrStage()");
   assert.ok(fnStart >= 0 && fnEnd > fnStart);
   const block = appSrc.slice(fnStart, fnEnd);

@@ -15,6 +15,8 @@ export const SPOTS = [170, 280, 390, 500];
 export const WHO = 4;
 const WALK = 62;
 const GAP = 62;
+export const WHALE_UP = 1.7;
+export const WHALE_DOWN = 3.7;
 const DOWN = { banana: 1.5, plank: 1.3, bucket: 1.2, leaves: 1.4, string: 1.5, hive: 1.2 };
 /** Three tidy sets of four, so the first go is never an empty dock. */
 export const pairs = THINGS.length * WHO;
@@ -32,7 +34,7 @@ const freeThing = (s, from, way) => {
   return from;
 };
 const go = (s, phase) => Object.assign(s, { phase, phaseT: 0 });
-const again = (s) => Object.assign(s, { phase: "set", phaseT: 0, spot: 0, pick: 0, laid: SPOTS.map(() => null), sprung: SPOTS.map(() => 0), people: [], got: [], said: [] });
+const again = (s) => Object.assign(s, { phase: "set", phaseT: 0, spot: 0, pick: 0, laid: SPOTS.map(() => null), sprung: SPOTS.map(() => 0), people: [], got: [], said: [], finale: false });
 
 export function stepFault(s, input, dt) {
   s.events = s.t === 0 ? s.events : [];
@@ -88,6 +90,12 @@ export function stepFault(s, input, dt) {
       // Nobody walks through anybody. They wait, and look.
       const ahead = s.people.some((q, j) => j !== i && q.state === "got" && q.x > p.x && q.x - p.x < 44);
       p.looking = ahead;
+      // Whoever has had theirs hangs about to watch the next one. This is a mistake.
+      const spot = [550, 440, 335, 230][i];
+      if (!s.finale && p.got !== null && p.x >= spot) {
+        p.looking = true;
+        continue;
+      }
       if (ahead) continue;
       const before = p.x;
       p.x += WALK * dt;
@@ -100,10 +108,34 @@ export function stepFault(s, input, dt) {
       s.got.push(`fault_${thing}_${p.who}`);
       s.events.push({ type: "got", thing, who: p.who, x: p.x });
     }
+    if (!s.finale && s.people.every((p) => p.got !== null && p.state === "walk")) {
+      // And then, once everybody has had theirs, everything goes off again. All of it. And then the whale.
+      s.finale = true;
+      s.sprung = s.sprung.map(() => dt);
+      for (const p of s.people) Object.assign(p, { state: "got", t: 0 });
+      go(s, "all");
+      s.events.push({ type: "all" });
+      return;
+    }
     if (s.people.every((p) => p.x > 700)) {
       s.goes += 1;
       go(s, "after");
       s.events.push({ type: "after", got: [...s.got] });
+    }
+    return;
+  }
+  if (s.phase === "all") {
+    s.sprung = s.sprung.map((t) => t + dt);
+    for (const p of s.people) p.t += dt;
+    const was = s.phaseT - dt;
+    if (was < WHALE_UP && s.phaseT >= WHALE_UP) s.events.push({ type: "whale" });
+    if (was < WHALE_DOWN && s.phaseT >= WHALE_DOWN) {
+      for (const p of s.people) p.wet = true;
+      s.events.push({ type: "soaked" });
+    }
+    if (s.phaseT > WHALE_DOWN + 2) {
+      for (const p of s.people) Object.assign(p, { state: "walk", t: 0 });
+      go(s, "walk");
     }
     return;
   }

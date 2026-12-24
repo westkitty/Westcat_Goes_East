@@ -22,7 +22,7 @@ export function musicMood(state) {
   const { level, player, world, boss } = state;
   const room = roomAt(level, player.x);
   // The band gets into it as the fight goes on.
-  if (boss?.active && !boss.defeated && !boss.passed && boss.kind !== "owl") return { open: 1, loud: 0.98 + 0.07 * (boss.part || 1), drums: 0.25 * ((boss.part || 1) - 1) };
+  if (boss?.active && !boss.passed && boss.kind !== "owl") return { open: 1, loud: 0.98 + 0.07 * (boss.part || 1), drums: 0.25 * ((boss.part || 1) - 1) };
   if (isBig(level, room) || state.big) return { open: 1, loud: 1.16, drums: 0.8 };
   if (THIN[level.key]?.includes(room)) return { open: 0.36, loud: 0.8 };
   if (world?.wind?.sheltered) return { open: 0.52, loud: 0.85 };

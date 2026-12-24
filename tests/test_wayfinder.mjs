@@ -36,6 +36,9 @@ test("falling costs a moment, and Dexter always does as he's told", () => {
   const d = driver(createWay());
   const { s } = d;
   d.until(() => s.phase === "play");
+  // He walks up and down until he has been told once to stop and once to go.
+  d.until(() => s.d.x > 200); d.step({ call: true }); d.step(); d.step({ call: true });
+  assert.equal(s.lesson, 2);
   d.until(() => s.d.x >= 330);
   d.until(() => d.heard.some((e) => e.type === "fall"), { moveX: 1 });
   d.until(() => d.heard.some((e) => e.type === "back"), {}, 1);

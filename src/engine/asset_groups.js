@@ -3,9 +3,13 @@
  * Group n holds what level n adds; the later levels also use what came before.
  */
 const RULES = [
+  // The third delivery, by the first place each is seen
+  [2, /^ss_(shopkeepers|pets|forest_animals|crow|raincoats|alley|bookshop|rooftops|shopfronts|street_traffic|signals)$/], [3, /^ss_(shore_animals|heron|valley_(spring|summer|autumn)|stilts)$/],
+  [4, /^ss_(inside_cedar|counting_house)$/], [5, /^ss_(trestle_far|owl_stone)$/], [6, /^ss_(valley_snow|mountain_storm|owl_carry|owl_giant|smudge_carried|whale_cloud|gull)$/],
+  [7, /^ss_(owl_story|otter_after|squirrel_after|whale_\w+|pier_\w+|band|dancers|sea_giants|fireworks|party|bay_after|credit_\w+|key_art|reunion|timbit_whale|dexter_work|ember_work)$/],
   [3, /^spark_cedar_bark$/], // a level early, for the riverbank
   // The Meanwhile parts come with the level before them.
-  [2, /^ss_mw_(crowd_|goose$)/], [3, /^ss_mw_card_dexter$/], [4, /^ss_mw_card_ember$/], [6, /^ss_mw_card_timbit$/], [3, /^ss_mw_(bank|logs|supports|leftovers)$/], [4, /^ss_mw_(gully|roads|slope|machines|cedar|obstacles)$/], [4, /^spark_kinsol_mid_v2$/],
+  [2, /^ss_mw_(crowd_b|goose)$/], [3, /^ss_mw_card_dexter$/], [4, /^ss_mw_card_ember$/], [6, /^ss_mw_card_timbit$/], [3, /^ss_mw_(bank|logs|supports|leftovers)$/], [2, /^ss_mw_obstacles$/], [4, /^ss_mw_(gully|roads|slope|machines|cedar)$/], [4, /^spark_kinsol_mid_v2$/],
   [6, /^ss_mw_(bright|deep|storm|shapes|face|breath|sky_things|rising)$/], [7, /^ss_mw_traps$/],
   [3, /^ss_(otter_|home_otter|boss_clues|nameplates)/], [4, /^ss_(squirrel_|home_squirrel|owl_from_below$|owl_ground$)/], [5, /^ss_owl_/], [6, /^ss_(home_owl|eclipse_sky)$/],
   [3, /^ss_(duckling|postcard_3|view_3)$/], [2, /^ss_(postcard_2|view_2|sky_[24]|windows)$/], [4, /^ss_(postcard_4|view_4)$/], [5, /^ss_(postcard_5|view_5)$/], [6, /^ss_(view_6|sky_5)$/], [7, /^ss_(postcard_7|view_7|lookout_(dusk|night|snow)|left_night|left_snow)$/],
@@ -31,7 +35,7 @@ export const NOT_DRAWN = new Set([
   "spark_timbit_portrait", "spark_h2_smudge_pose1", "spark_h2_smudge_pose2", "spark_h2_smudge_pose3", "spark_h2_smudge_sheet",
   "westcat_portrait", "cast_atlas", "spark_bay_bg_mid",
   "bg_title", "bg_meadow", "bg_bamboo", "bg_obsidian", "title_hero", "otter_boss", "squirrel_boss", "bg_duncan", "bg_trestle", "spark_pr_catch_plate",
-  "spark_cedar_near", "spark_cedar_flex_branch", "spark_cedar_break_branch", "spark_syrup_fx", "spark_owl_gust", "spark_timbit_trail",
+  "spark_cedar_near", "spark_cedar_flex_branch", "spark_cedar_break_branch", "spark_syrup_fx", "spark_owl_gust", "spark_owl_walkaway", "spark_tail_mask", "spark_tail_strip", "spark_timbit_trail",
   "spark_fairy_carry", "spark_dexter_idle", "spark_ember_idle", "spark_ember_walk", "spark_dexter_listen", "spark_dexter_walk", "spark_ember_climb",
   "spark_smudge_push", "spark_bay_boardwalk", "spark_bay_golden", "spark_bay_shore_kit", "spark_bay_bg_dist", "spark_bay_bg_dist_alt",
   "spark_bay_bg_fg", "spark_bay_interactions", "spark_bay_waterfront", "spark_duncan_sky_dist", "spark_duncan_sky_near",
@@ -51,6 +55,14 @@ export const NOT_DRAWN = new Set([
   "spark_otter_cheek", "spark_otter_cloud_diss", "spark_otter_recovery", "spark_squirrel_sticky", "spark_squirrel_tail", "spark_otter_anim",
   "spark_squirrel_anim", "spark_otter_cloud_proj",
   "ss_cover_background_tall", // behind the picture on a tall phone, by its address
+  // The third delivery. Behind the menus and in Extras, by their addresses
+  "ss_menu_cedar", "ss_menu_desk", "ss_menu_pier", "ss_menu_station", "ss_enter_otter", "ss_enter_owl", "ss_enter_squirrel",
+  // Another painter's Smudge. He keeps the one he has always had.
+  "ss_smudge_air", "ss_smudge_life", "ss_smudge_riding", "ss_smudge_run", "ss_smudge_wet", "ss_outfits",
+  // Waiting for something to do
+  "ss_bubbles", "ss_coworker_faces", "ss_fairy_home", "ss_fx_feather", "ss_fx_joy", "ss_fx_paws", "ss_lanterns", "ss_lifts", "ss_meters", "ss_night_wings", "ss_office_hand", "ss_office_meeting", "ss_owl_shadow",
+  "ss_paper_things", "ss_raft", "ss_treasures", "ss_water", "ss_weather", "ss_whale_wall", "ss_wordmark", "ss_rain_hollow", // that one is for the Knot-hole, when its turn comes
+
   "ss_postcard_1",
   "ss_postcard_6",
   // Round the edge of the screen, by their addresses

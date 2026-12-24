@@ -28,7 +28,7 @@ test("v6 cutaway registry binds exact films, delayed 'Mostly.' caption, and 10-c
   assert.equal(getActiveCaption(CUTAWAY_EVENTS.ev_after_l1, 7.5).text, "Mostly.");
 
   assert.equal(CUTAWAY_EVENTS.ev_prevost_gust.src, "./assets/media/timbit_catch.mp4");
-  assert.equal(CUTAWAY_EVENTS.ev_prevost_gust.preserveAudio, false);
+  assert.equal(CUTAWAY_EVENTS.ev_prevost_gust.preserveAudio, true);
 
   assert.equal(EXTRAS_SEARCH_SHORT_CLIPS.length, 10);
   assert.ok(EXTRAS_SEARCH_SHORT_CLIPS[0].endsWith("06_scrambling_4s.mp4"));
@@ -49,8 +49,8 @@ test("cutaway completion is idempotent, clears pendingEventId, and respects prac
   assert.deepEqual(save.progress.campaign.completedEventIds, ["ev_after_l1"]);
 });
 
-test("both soundtracks, sixteen recordings, route all levels, bosses and Bay", () => {
-  assert.equal(Object.keys(MUSIC_TRACKS).length, 16);
+test("every recording, and the two halves of the whale's song, route all levels, bosses and Bay", () => {
+  assert.equal(Object.keys(MUSIC_TRACKS).length, 18);
   for (const t of Object.values(MUSIC_TRACKS)) {
     assert.ok(t.path.startsWith("./assets/music/"), `Invalid track path: ${t.path}`);
     assert.ok(t.loopEnd > t.loopStart, `Invalid loop points for ${t.id}`);

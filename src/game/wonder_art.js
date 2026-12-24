@@ -3,9 +3,11 @@
  * little. Nothing flashes: light swells and fades. With Less motion, the picture is calmer
  * but says the same thing.
  */
+import { column, strip } from "./painted.js";
 import { named } from "./lettering.js";
 import { drawOwlShadow } from "./owl_shadow.js";
-import { drawHeron } from "./ink.js";
+import { drawHeron } from "./wildlife.js";
+import { picture, drawSheet } from "./sheets.js";
 import { drawCoworker } from "../lab/draw.js";
 import { limbState } from "./left_behind.js";
 import { box, drawBus, hash, poly } from "./pieces.js";
@@ -81,7 +83,7 @@ function avalancheBack(ctx, m, x, y, t, state, art) {
     ctx.beginPath();
     ctx.rect(x + 124, y - 172, 712, 80);
     ctx.clip();
-    crewman(ctx, art, i, x + dx, y - 84 + m.duck[i] * 52 - peek, gone ? "stand" : "stand", at < dx ? -1 : 1, t);
+    crewman(ctx, art, i, x + dx, y - 84 + m.duck[i] * 52 - peek, gone ? "gasp" : "talk", at < dx ? -1 : 1, t);
     ctx.restore();
     if (gone && m.duck[i] < 1) {
       box(ctx, "#ffd447", x + dx - 2, y - 168, 4, 9);
@@ -136,47 +138,23 @@ function avalancheFront(ctx, m, x, y, t, state) {
 }
 
 /* ---------- 2. Every awning on the street ---------- */
-/** One long row of shops, painted once. The awnings belong to them. */
+/** One long row of shops, laid once. The upstairs is brick with somebody home; the shops are along the bottom. */
 function shopRow(w, h) {
+  if (!picture("ss_shopfronts") || !picture("ss_windows") || !picture("ss_walls")) return null;
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const g = c.getContext("2d");
-  const names = ["BOOKS", "TEA", "HATS", "RECORDS", "BREAD", "YARN", "BIKES", "FLOWERS"];
-  for (let i = 0; i * 186 < w; i++) {
-    const x = i * 186;
-    const top = [0, 22, 10, 30, 6, 18][i % 6];
-    const [wall, dark, light] = [["#8a4a3f", "#6f382f", "#a5604f"], ["#5d7a8c", "#486273", "#7894a4"], ["#b58a52", "#93703f", "#cda56c"], ["#7d8f6a", "#637353", "#98aa84"]][i % 4];
-    box(g, INK, x, top, 186, h);
-    box(g, wall, x + 2, top + 2, 182, h);
-    for (let r = 0; r * 8 < h - top; r++) for (let k = 0; k < 12; k++) if (hash(i * 99 + r * 31 + k) > 0.55) box(g, hash(r * 7 + k) > 0.5 ? dark : light, x + 3 + k * 15 + (r % 2) * 7, top + 14 + r * 8, 13, 6);
-    box(g, INK, x, top, 186, 13);
-    box(g, light, x + 2, top + 2, 182, 8);
-    for (const d of [22, 78, 134]) {
-      box(g, INK, x + d - 2, top + 26, 34, 46);
-      box(g, "#33475a", x + d, top + 28, 30, 42);
-      box(g, "#ffd98a", x + d, top + 28, 30, hash(i * 5 + d) > 0.45 ? 42 : 0);
-      box(g, INK, x + d + 14, top + 28, 2, 42);
-      box(g, INK, x + d, top + 48, 30, 2);
-      box(g, light, x + d - 4, top + 72, 38, 4);
-    }
-    // Shop window, sign and door, all lit
-    const y = h - 118;
-    box(g, INK, x + 8, y, 170, 22);
-    box(g, ["#2f6f73", "#a3423c", "#3d5a8c", "#5b4a7c"][i % 4], x + 10, y + 2, 166, 18);
-    g.fillStyle = "#fff3cf";
-    g.font = named(12);
-    g.textAlign = "center";
-    g.fillText(names[i % names.length], x + 93, y + 16);
-    box(g, INK, x + 10, y + 26, 120, 72);
-    box(g, "#ffe2a0", x + 13, y + 29, 114, 66);
-    box(g, "#ffd07a", x + 13, y + 64, 114, 31);
-    for (let k = 0; k < 6; k++) box(g, ["#7b4b57", "#3d5a8c", "#4c8a5a"][k % 3], x + 20 + k * 18, y + 74 - hash(k + i) * 18, 11, 21 + hash(k + i) * 18);
-    box(g, INK, x + 68, y + 29, 3, 66);
-    box(g, INK, x + 138, y + 26, 38, 92);
-    box(g, dark, x + 141, y + 29, 32, 89);
-    box(g, "#ffe2a0", x + 146, y + 35, 22, 40);
-    box(g, dark, x + 8, y + 98, 128, 20);
+  g.imageSmoothingEnabled = false;
+  for (let i = 0; i * 216 < w; i++) {
+    const x = i * 216;
+    const top = 14 + [0, 26, 10, 34, 6, 20][i % 6];
+    column(g, "brick", x + 4, top, 208, h - top, h);
+    g.fillStyle = ["rgba(40, 30, 60, 0.18)", "rgba(20, 44, 70, 0.34)", "rgba(70, 48, 14, 0.24)", "rgba(16, 60, 48, 0.32)"][i % 4];
+    g.fillRect(x + 4, top, 208, h - top);
+    strip(g, "town0", x + 2, top, 212, { deep: 14 });
+    for (const [k, d] of [46, 108, 170].entries()) drawSheet(g, "ss_windows", (i * 5 + k * 3) % 12, x + d, top + 84, {});
+    drawSheet(g, "ss_shopfronts", (i * 5 + 1) % 6, x + 108, h, {});
   }
   return c;
 }
@@ -205,7 +183,7 @@ function symphonyBack(ctx, m, x, y, t, state, art) {
     for (const c of m.crew) if (Math.abs(c.x - m.pour.x) < 150) c.wet = 3;
   }
   m.row ??= shopRow(m.w + 372, 290);
-  ctx.drawImage(m.row, Math.round(x - 186), Math.round(y - 302));
+  if (m.row) ctx.drawImage(m.row, Math.round(x - 186), Math.round(y - 302));
   // Down on the street, behind the awnings
   box(ctx, "#4b5360", x - 186, y - 12, m.w + 372, 12);
   for (let i = 0; i < m.w / 70; i++) box(ctx, "#e7ddb8", x + i * 70, y - 7, 32, 2);
@@ -217,7 +195,7 @@ function symphonyBack(ctx, m, x, y, t, state, art) {
     if (u < 1.2 && Math.abs(m.bus + 88 - m.pour.x) < 190) for (let i = 0; i < 22; i++) box(ctx, i % 3 ? "#7cc8e6" : "#eafaff", x + m.bus + hash(i) * 176, y - 70 + ((u * 130 + hash(i * 3) * 60) % 62), 3, 8);
   }
   m.crew.forEach((c, i) => {
-    crewman(ctx, art, i, x + c.x, y - 2, c.wet > 2.2 ? "squash" : c.moving ? "walk" : "stand", 1, t);
+    crewman(ctx, art, i, x + c.x, y - 2, c.wet > 2.2 ? "wet" : c.moving ? (c.wet > 0 ? "squelch" : "run") : "stand", 1, t);
     if (c.wet > 0) for (let k = 0; k < 7; k++) {
       const u = (t * 1.9 + k / 7 + i * 0.2) % 1;
       box(ctx, "#a7e4ff", x + c.x - 15 + hash(k + i * 9) * 30, y - 48 + u * 44, 2, 5);
@@ -363,7 +341,7 @@ function bridgeCrew(ctx, m, x, y, t, state, art) {
   m.at = (m.at ?? -160) + clamp((m.lead - (m.at ?? -160)) * 1.6, 0, 178) * dt;
   for (let i = 0; i < 4; i++) {
     const blown = Math.sin(t * 1.2 + i * 1.4);
-    crewman(ctx, art, i, x + m.at - i * 40 - Math.max(0, blown) * 10, y, blown > 0.6 ? "fall" : "walk", 1, t, 0.9);
+    crewman(ctx, art, i, x + m.at - i * 40 - Math.max(0, blown) * 10, y, blown > 0.6 ? "gasp" : "walk", 1, t);
   }
   for (let i = 0; i < 12; i++) {
     const u = (t * 0.32 + hash(i * 11)) % 1;
@@ -398,7 +376,7 @@ function swell(ctx, m, x, y, t, state) {
   const s = state.level.swellT;
   if (s > 6) return;
   const cx = r.x + 16 - m.x + x;
-  const cy = r.y + 12 - m.y + y;
+  const cy = r.y + r.h - 24 - m.y + y;
   const far = Math.hypot(VW, VH) + 80;
   ctx.save();
   // One long breath of gold over the whole valley, then five rings, one for each note.
@@ -434,7 +412,7 @@ function swell(ctx, m, x, y, t, state) {
 /* ---------- 6. The Owl's shadow, and afterwards ---------- */
 function owlShadow(ctx, m, x, y, t, state) {
   const { boss, level, player, camera } = state;
-  if (boss?.passed || boss?.defeated || calmly(state)) return;
+  if (boss?.passed || calmly(state)) return;
   const u = (t % 8) / 3.8;
   if (u > 1) return;
   const cam = { x: m.x - x, y: m.y - y };
@@ -451,31 +429,8 @@ function tidelight(ctx, m, x, y, t, state, art) {
     box(ctx, `rgba(255, 226, 158, ${a})`, px, py, 10 + hash(i * 5) * 34, 2);
   }
   const gull = art.spark_bay_seagull;
-  [820, 1900, 2790].forEach((d, i) => heronBird(ctx, m, i, x + d, y, t, state, m.x + d));
+  [820, 1900, 2790].forEach((d, i) => drawHeron(ctx, x + d, y + 1, t + i * 3, Math.abs(state.player.x - m.x - d) < 120, state.player.x < m.x + d));
   if (gull) for (let i = 0; i < 4; i++) ctx.drawImage(gull, 60, 8, 56, 32, Math.round(wrap(i * 260 + slow * (9 + i * 3) - (m.x - x) * 0.2, VW + 120) - 60), Math.round(58 + i * 19 + Math.sin(slow * 0.8 + i) * 6), 30, 17);
-}
-
-/** Stands there until he is nearly close enough, then leaves without hurrying. */
-export function heronBird(ctx, m, i, x, y, t, state, at) {
-  m.off ??= [];
-  if (Math.abs(state.player.x - at) < 120 && m.off[i] === undefined) m.off[i] = t;
-  const u = m.off[i] === undefined ? 0 : t - m.off[i];
-  if (u > 5) return;
-  if (!u) return drawHeron(ctx, x, y + 1);
-  const hx = x + u * u * 34;
-  const hy = y - 4 - u * 46;
-  const flap = Math.sin(t * 9) * 13;
-  poly(ctx, INK, [hx - 34, hy - 30], [hx - 10, hy - 34], [hx - 10, hy - 31]);
-  poly(ctx, INK, [hx - 19, hy - 30], [hx - 8, hy - 43], [hx + 9, hy - 41], [hx + 13, hy - 32], [hx, hy - 25]);
-  poly(ctx, "#7d93ab", [hx - 16, hy - 31], [hx - 7, hy - 41], [hx + 7, hy - 39], [hx + 11, hy - 32], [hx, hy - 27]);
-  poly(ctx, "#5f748c", [hx - 12, hy - 36], [hx - 22, hy - 58 - flap], [hx + 8, hy - 38]);
-  box(ctx, INK, hx + 8, hy - 62, 5, 26);
-  box(ctx, "#dfe8ee", hx + 9, hy - 61, 3, 24);
-  box(ctx, INK, hx + 7, hy - 68, 11, 8);
-  box(ctx, "#dfe8ee", hx + 8, hy - 67, 8, 6);
-  box(ctx, INK, hx + 2, hy - 67, 8, 2);
-  box(ctx, "#e2a83a", hx + 17, hy - 65, 12, 3);
-  box(ctx, INK, hx + 13, hy - 66, 2, 2);
 }
 
 /* ---------- 7. The Bay: everybody came down to the water ---------- */
@@ -508,15 +463,10 @@ function flotilla(ctx, m, x, y, t, state, art) {
     const bx = x + 90 + i * (m.w / 4) + clamp(p.x - m.x, 0, m.w) * 0.16 + Math.sin(t * 0.5 + i) * 6;
     const by = y - 6 + Math.sin(t * 1.3 + i * 2) * 2 - (i % 2) * 8;
     if (bx < -80 || bx > VW + 80) continue;
+    // Whoever fits, standing up in it with both arms in the air. The hull goes over their feet.
+    const up = calm ? 0 : Math.abs(Math.sin(t * 5 + i * 1.7)) * 5;
+    drawSheet(ctx, "ss_street_people", (i % 4) * 6 + (Math.sin(t * 1.1 + i * 2) > -0.3 ? 4 : 5), bx - 4, by + 4 - up, { flip: p.x < m.x - x + bx, scale: 0.75 });
     if (boat) ctx.drawImage(boat, Math.round(bx - 40), Math.round(by - 62), 80, 80);
-    const up = calm ? 6 : Math.abs(Math.sin(t * 5 + i * 1.7)) * 10;
-    for (const [d, c] of [[-14, BUNTING[i]], [8, BUNTING[(i + 2) % 5]]]) {
-      box(ctx, INK, bx + d - 1, by - 27, 10, 19);
-      box(ctx, c, bx + d, by - 19, 8, 10);
-      box(ctx, ["#e9b48e", "#8a563a", "#d79a6b", "#6f4630"][(i + (d > 0 ? 1 : 0)) % 4], bx + d + 1, by - 26, 6, 6);
-      box(ctx, INK, bx + d + 7, by - 26 - up, 4, 11 + up * 0.4);
-      box(ctx, c, bx + d + 8, by - 25 - up, 2, 9 + up * 0.4);
-    }
     // Confetti, thrown by hand, not fired
     if (!calm) for (let k = 0; k < 9; k++) {
       const u = (t * 0.45 + hash(k + i * 13)) % 1;

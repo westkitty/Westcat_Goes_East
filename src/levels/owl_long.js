@@ -4,7 +4,7 @@ import { section } from "./kit.js";
 
 const DEEP = 720; // Tzouhalem starts two screens further down the hill
 
-const owl = (round, extra = {}) => ({ kind: "owl", round, name: "Crystalline Owl", x: -80, y: 40, w: 56, h: 56, hp: 3, maxHp: 3, phase: round, active: true, defeated: false, state: "hover", stateTimer: 1, pose: "idle", facing: 1, hurtTimer: 0, baseY: 100, arenaMinX: 0, arenaMaxX: 9999, cycle: 0, ...extra });
+const owl = (round, extra = {}) => ({ kind: "owl", round, name: "Crystalline Owl", x: -80, y: 40, w: 56, h: 56, phase: round, active: true, state: "hover", stateTimer: 1, pose: "idle", facing: 1, hurtTimer: 0, baseY: 100, arenaMinX: 0, arenaMaxX: 9999, cycle: 0, ...extra });
 
 export const OWL_SECTIONS = [
   section({ index: 1, key: "owl1", name: "Mount Tzouhalem", role: "Make it miss", scene: "tzouhalem", bgOverride: "bg_tzouhalem", finaleRound: 1, exit: "ridge", pullBacks: [{ from: 6360, full: 6540, hold: 7060, to: 7240, most: 1.6, up: true }], boss: owl(1), home: { img: "ss_home_owl", from: 4420, to: 5260 }, height: 360 + DEEP, ground: 304, goal: { requiresBoss: true }, spawn: { x: 48, y: 274 + DEEP }, views: [{ x: 1280, w: 6280, maxY: 0 }],

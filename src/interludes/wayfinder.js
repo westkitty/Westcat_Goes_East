@@ -4,6 +4,9 @@
  * She is quick and goes over things. Dexter is steady and goes along the road. One button tells
  * him Stop or Go, and he does it at once. He can't be hurt and he can't be lost. On the hill,
  * the logs only roll while he is walking.
+ *
+ * The first thing anybody does here is that button. He strolls up and down until she has stopped him
+ * once and sent him on once, or until she has let the first log down without him.
  */
 export const RUN = 215;
 export const JUMP = 400; // about 74 high and 159 far
@@ -76,8 +79,12 @@ const BLOCKS = [
   { x: 6040, need: "her", open: () => false },
 ];
 
+/** Up and down, up and down, until somebody says something. */
+const LESSON = { x: 300, need: "her", pace: [150, 300] };
+
 export function createWay(saved = null) {
   const s = {
+    lesson: saved ? 2 : 0, crows: 0,
     t: 0, room: 0, events: [], said: [], phase: "start", phaseT: 0, done: false,
     on: {}, pile1: 3, pile2: 3, gate: 0, saw: 1, branch: 0, branchTo: 0, lift: 0, logFall: 0, crow: { at: "far", t: 0, fly: 0, x: CROW.far[0], y: CROW.far[1] },
     hill: 0, shuttle: 0, wall: null, cedar: 0, mover: 0, rolling: [],
@@ -343,7 +350,7 @@ const toward = (v, to, by) => (v < to ? Math.min(to, v + by) : Math.max(to, v - 
 
 function moveDexter(s, dt) {
   const { d, e } = s;
-  const block = BLOCKS.find((b) => b.x >= d.x - 1 && !b.open(s));
+  const block = s.lesson < 2 ? LESSON : BLOCKS.find((b) => b.x >= d.x - 1 && !b.open(s));
   d.need = null;
   d.leaning = false;
   d.bark = Math.max(0, d.bark - dt);
@@ -381,7 +388,7 @@ function moveDexter(s, dt) {
   d.y = roadAt(d.x);
   if (d.x > SAW.x - SAW.half && d.x < SAW.x + SAW.half) d.y = lineY(lines(s).find((l) => l.id === "saw"), d.x);
   if (d.inBasket) d.y = LOW - 150 * s.lift;
-  if (d.need && d.need !== "her") once(s, `need:${ROOMS_NEED[BLOCKS.indexOf(block)] || d.need}`);
+  if (d.need && d.need !== "her" && block !== LESSON) once(s, `need:${ROOMS_NEED[BLOCKS.indexOf(block)] || d.need}`);
 }
 const ROOMS_NEED = ["log", "gate", "saw", "branch", "latch4", "basket", "rope", "pile", "pile", "chute", "her", "cedar"];
 
@@ -443,6 +450,7 @@ function stepCrow(s, dt) {
       crow.at = "gone";
       d.bark = 0.8;
       s.on.crow = true;
+      s.crows = 0.001; // it had friends
       tell(s, "bark");
       tell(s, "open", { id: "draw" });
       once(s, "bark");
@@ -510,15 +518,25 @@ export function stepWay(s, input, dt) {
   }
   if (input.call) {
     d.go = !d.go;
+    if (s.lesson < 2) {
+      s.lesson = d.go ? 2 : 1;
+      tell(s, "lesson", { step: s.lesson });
+    }
     tell(s, d.go ? "go" : "stop");
     if (!d.go) once(s, "stopped");
   }
   const before = lines(s);
   if (input.act) swat(s);
   moveEmber(s, input, dt);
+  if (s.lesson < 2 && s.on.log1) {
+    // She didn't need telling. He'll have to do something, though.
+    s.lesson = 2;
+    d.go = true;
+  }
   const mid = lines(s);
   moveDexter(s, dt);
   machines(s, dt);
+  if (s.crows > 0) s.crows += dt;
   rush(s, dt);
   carry(s, before.length ? mid : before);
   // The next lantern lights when both of them are past it.
@@ -545,6 +563,7 @@ export function goPastRoom(s) {
     s.d.x = 5970;
     return;
   }
+  s.lesson = 2;
   toRoom(s, s.room + 1);
   tell(s, "lantern", { room: s.room });
 }

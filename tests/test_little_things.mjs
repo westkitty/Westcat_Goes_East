@@ -22,12 +22,13 @@ test("the otter's crates hang clear of the floor and of him, under something sol
     assert.ok(h.y + 26 > 304 - 30 - 62, "out of reach of a jump from the ground");
   }
 });
-test("a yowl brings one down on him, and it counts for two; missing him does nothing", () => {
-  for (const [x, hp] of [[740, 4], [400, 6]]) {
+test("a yowl brings one down on him and it staggers him, no more than that; missing him does nothing", () => {
+  for (const [x, hit] of [[740, true], [400, false]]) {
     const state = { level: river6(), player: cat(), boss: boss({ x }), world: {}, yowls: [{ x: 752, y: 222 }] };
     const events = [];
     for (let i = 0; i < 90; i++) stepHangs(state, DT, events), (state.yowls = []);
-    assert.equal(state.boss.hp, hp);
+    assert.equal(state.boss.stunned > 0 || state.boss.hurtTimer > 0 || Boolean(state.boss.struck), hit);
+    assert.ok(!state.boss.passed);
     assert.deepEqual(events.map((e) => e.type), ["hangLoose", "hangHit"]);
   }
 });

@@ -9,7 +9,7 @@ import { drawCast } from "./cast.js";
 import { deed, didIt } from "./deeds.js";
 import { fishTotal, brokenLimbs, messMade } from "./left_behind.js";
 import { box } from "./pieces.js";
-import { drawSheet } from "./sheets.js";
+import { drawSheet, picture } from "./sheets.js";
 import { sway } from "./sway.js";
 
 const INK = "#1c1626";
@@ -117,7 +117,7 @@ export function remark(who, campaign, state) {
 /** "Previously, on Smudge": only for somebody who has been away for most of a day. */
 const PREVIOUSLY = {
   office: "A meeting began. A cat ended it.", downtown: "He left a meeting and took a street. The street hasn't recovered.", river: "He met a river. They did not get on.", trees: "He went up a tree on purpose. Something up there has syrup.",
-  trestle: "He found a very tall bridge, and somebody else's paperwork.", owl_finale: "An owl asked where he was going. He looked at a beetle.", epilogue: "He got there. Nobody asked him to do anything. He's staying.",
+  trestle: "He found a very tall bridge, and somebody else's paperwork.", owl_finale: "An owl wanted its feather back. He never knew he had it.", epilogue: "He got there. Nobody asked him to do anything. He's staying.",
 };
 export const minutesNow = () => Math.floor(Date.now() / 60000);
 export function previously(levelId, left, now = minutesNow()) {
@@ -195,38 +195,21 @@ export function drawPeek(ctx, state, vw, t) {
 
 /* ---------- Where the Fairy has got to ---------- */
 const FAIRY_IDS = ["fairy_business_business", "fairy_duncan_station", "fairy_cowichan_trail", "fairy_climbing_trees", "fairy_kinsol_bluff", "fairy_tzouhalem_ridge"];
-/** Six small scenes and no words: he packs, he travels, he builds, and there is a second chair. */
-function drawCamp(ctx, step, x, y, t, calm) {
-  const b = (c, ax, ay, w, h) => box(ctx, c, x + ax, y + ay, w, h);
-  const case_ = (ax, ay = 0) => { b(INK, ax - 9, ay - 12, 18, 12); b("#a5622f", ax - 8, ay - 11, 16, 10); b("#d9a05b", ax - 8, ay - 11, 16, 2); b("#fbf3df", ax - 5, ay - 7, 4, 3); b("#d9628a", ax + 2, ay - 6, 3, 2); b(INK, ax - 3, ay - 14, 6, 2); };
-  const chair = (ax) => { b(INK, ax - 5, -13, 3, 13); b(INK, ax - 5, -7, 11, 3); b(INK, ax + 3, -6, 3, 6); b("#e8c06a", ax - 4, -12, 1, 11); b("#e8c06a", ax - 4, -6, 9, 1); };
-  const lamp = (ax, ay) => { b("#ffd65a", ax - 1, ay, 3, 3); b("#fff6c8", ax, ay + 1, 1, 1); };
-  if (step === 0) {
-    // One suitcase. And a drawing of a house.
-    case_(0); b(INK, 13, -17, 15, 17); b("#fbf3df", 14, -16, 13, 15); b("#c4553d", 17, -11, 7, 1); b("#c4553d", 18, -12, 5, 1); b("#c4553d", 19, -13, 3, 1); b("#3d5a8c", 18, -10, 1, 6); b("#3d5a8c", 23, -10, 1, 6); b("#3d5a8c", 18, -4, 6, 1);
-  } else if (step === 1) {
-    // The suitcase, a leaf for an umbrella, and a map the right way up.
-    case_(0); b("#3f6b34", -1, -30, 2, 18); b(INK, -13, -35, 27, 7); b("#6fae4c", -12, -34, 25, 5); b("#9ad06a", -12, -34, 25, 1); b("#fbf3df", 13, -6, 14, 5); b("#c4553d", 16, -4, 7, 1); b("#c4553d", 22, -5, 2, 2);
-  } else if (step === 2) {
-    // Everything he owns got wet.
-    case_(-10); b("#6b4a34", 2, -26, 2, 26); b("#6b4a34", 34, -26, 2, 26); b("#fbf3df", 3, -25, 32, 1); const s = calm ? 0 : Math.round(sway(1) * 1.5); b("#6fae4c", 8 + s, -24, 7, 9); b("#fde047", 18 + s, -24, 4, 7); b("#fde047", 25 + s, -24, 4, 7); b("#fde047", 17 + s, -18, 3, 2); b("#fde047", 24 + s, -18, 3, 2);
-  } else if (step === 3) {
-    // Wood. A small ladder. A plan.
-    b(INK, -14, -6, 26, 6); b("#d5a267", -13, -5, 24, 2); b("#b98348", -13, -3, 24, 2); b(INK, -10, -11, 20, 5); b("#d5a267", -9, -10, 18, 3); b("#e8c06a", 16, -27, 2, 27); b("#e8c06a", 25, -27, 2, 27); for (let i = 0; i < 5; i++) b("#e8c06a", 16, -24 + i * 5, 10, 1);
-  } else {
-    // Four walls, then a roof, then somebody else's chair.
-    const done = step === 5;
-    b(INK, -16, -23, 32, 23); b("#e9c48e", -15, -22, 30, 22); for (let i = 0; i < 3; i++) b("#c99b62", -15, -17 + i * 6, 30, 1); b(INK, -3, -14, 9, 14); b(done ? "#c4553d" : "#5a3a24", -2, -13, 7, 13);
-    if (done) {
-      for (let i = 0; i < 7; i++) b(i % 2 ? "#c4553d" : "#a63f2c", -20 + i * 2, -25 - i * 2, 40 - i * 4, 2); b(INK, 8, -40, 5, 9); b(INK, -13, -16, 8, 8); b("#ffe08a", -12, -15, 6, 6); b(INK, -10, -15, 1, 6);
-      if (!calm) for (let i = 0; i < 3; i++) { const u = (t * 0.3 + i / 3) % 1; ctx.globalAlpha *= 1 - u; b("#ffffff", 9 + Math.round(Math.sin(u * 6 + i) * 3), -42 - Math.round(u * 18), 3, 3); ctx.globalAlpha /= Math.max(0.01, 1 - u); }
-      chair(26); chair(42); lamp(20, -16);
-    } else { b("#d5a267", -16, -27, 2, 6); b("#d5a267", 14, -27, 2, 6); b("#d5a267", -16, -29, 32, 2); case_(28); chair(44); }
-  }
+/** Six small scenes and no words: a box, a better box, and then a pine cone that gets a door, and a light on. */
+const HOMES = [
+  [["ss_secrets_first", 4, 0], ["ss_details_wild", 2, 24]],
+  [["ss_secrets_first", 5, 0], ["ss_details_wild", 0, -30], ["ss_details_wild", 14, 28]],
+  [["ss_secrets_third", 12, 0], ["ss_details_wild", 21, 34]],
+  [["ss_secrets_third", 13, 0], ["ss_details_wild", 21, -36], ["ss_details_wild", 5, 36]],
+  [["ss_secrets_third", 14, 0], ["ss_details_wild", 2, -36], ["ss_details_wild", 23, 36]],
+  [["ss_secrets_third", 15, 0], ["ss_details_wild", 2, -38], ["ss_details_wild", 6, -54], ["ss_details_wild", 12, 38], ["ss_details_wild", 11, 58]],
+];
+function drawCamp(ctx, step, x, y) {
+  for (const [sheet, cell, dx] of HOMES[Math.max(0, Math.min(5, step))]) drawSheet(ctx, sheet, cell, x + dx, y + 1);
 }
 
 /** Where Ember and Dexter would be. */
-export const PLACES = [[5470, "#d98a4a", "#a9602c"], [5514, "#8d9bb0", "#5f6d84"]];
+export const PLACES = [[6420], [6464]];
 
 /* ---------- Pictures ---------- */
 export function drawPosters(ctx, state, cam, vw) {
@@ -248,16 +231,14 @@ export function drawStrays(ctx, state, cam, t, vw) {
     drawSheet(ctx, "ss_notice_board", b.cell === 7 ? 1 : 0, x, y + 1);
     for (const [cell, dx] of b.cell === 7 ? [[6, -11], [7, 13]] : [[b.cell, 0]]) drawSheet(ctx, "ss_notice_board", cell, x + dx, y - 21, { scale: 0.5 });
   }
-  if (level.camp && seen(level.camp)) drawCamp(ctx, level.camp.step, Math.round(level.camp.x - cam.x), Math.round(level.camp.y - cam.y), t, calm);
-  if (level.key === "bay") for (const [ax, c, d] of PLACES) {
-    // Two cushions, each with a dent in it. Nobody has moved them closer together.
+  if (level.camp && seen(level.camp)) drawCamp(ctx, level.camp.step, Math.round(level.camp.x - cam.x), Math.round(level.camp.y - cam.y));
+  if (level.key === "bay") for (const [ax] of PLACES) {
+    // A box of doughnuts each, not opened, for two who are waiting somewhere else.
     const x = Math.round(ax - cam.x);
     const y = Math.round(level.ground - cam.y);
     if (x < -40 || x > vw + 40) continue;
-    box(ctx, INK, x - 17, y - 8, 34, 8);
-    box(ctx, c, x - 16, y - 7, 32, 6);
-    box(ctx, d, x - 9, y - 7, 18, 2);
-    box(ctx, d, x - 16, y - 2, 32, 1);
+    const img = picture("spark_donut_closed");
+    if (img) ctx.drawImage(img, x - 18, y - 25, 36, 26);
   }
   for (const it of level.lost || []) {
     if (!seen(it)) continue;

@@ -6,7 +6,7 @@ export function isGoalOpen(level, boss = null) {
     const state = level.platforms?.find((p) => p.id === level.goal.needs)?.push?.state;
     if (state !== "placed" && state !== "done") return false;
   }
-  return !level.goal.requiresBoss || Boolean(boss?.defeated || boss?.passed);
+  return !level.goal.requiresBoss || Boolean(boss?.passed);
 }
 
 /** At the way out, or landed just past it: nobody should have to walk back for jumping too well. */

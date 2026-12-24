@@ -45,6 +45,7 @@ export const RUMBLES = {
 
 export function createInputManager(options = {}) {
   const keys = new Set();
+  const tapped = new Set();
   const touchButtons = [];
   const touchState = {
     left: false,
@@ -91,6 +92,7 @@ export function createInputManager(options = {}) {
 
   function clearAll() {
     keys.clear();
+    tapped.clear();
     touchpad = false;
     for (const k of Object.keys(touchState)) {
       touchState[k] = false;
@@ -114,6 +116,7 @@ export function createInputManager(options = {}) {
       e.preventDefault();
     }
     keys.add(code);
+    tapped.add(code);
     setInputMode("keyboard");
     onAnyInput();
   }
@@ -257,7 +260,8 @@ export function createInputManager(options = {}) {
     let moveX = 0;
     let moveY = 0;
 
-    const held = (action) => keysFor(s.keybinds, action).some((code) => keys.has(code));
+    const keyDown = (code) => keys.has(code) || tapped.has(code);
+    const held = (action) => keysFor(s.keybinds, action).some((code) => keyDown(code));
     if (held("left") || touchState.left) moveX -= 1;
     if (held("right") || touchState.right) moveX += 1;
     if (held("up") || touchState.up) moveY -= 1;
@@ -266,13 +270,13 @@ export function createInputManager(options = {}) {
     let jumpHeld = held("jump") || touchState.jump;
     let yowlHeld = held("yowl") || touchState.yowl;
     let dashHeld = held("dash") || touchState.dash;
-    let pauseHeld = keys.has("Escape") || held("pause") || touchpad;
+    let pauseHeld = keyDown("Escape") || held("pause") || touchpad;
     let dashDir = 0;
     let stroke = 0; // the right stick, for rubbing a sitting cat
     let confirmHeld = false;
     let cancelHeld = false;
     let holdHeld = false;
-    let photoHeld = keys.has("KeyF") && !Object.values(s.keybinds || {}).includes("KeyF");
+    let photoHeld = keyDown("KeyF") && !Object.values(s.keybinds || {}).includes("KeyF");
 
     let padNew = null;
     padConnected = false;
@@ -351,7 +355,7 @@ export function createInputManager(options = {}) {
       cancelPressed: cancelHeld && !prevCancel,
       holdPressed: holdHeld && !prevHold,
       photoPressed: photoHeld && !prevPhoto,
-      enterPressed: keys.has("Enter") && !prevEnter, // whatever else he has Enter doing
+      enterPressed: keyDown("Enter") && !prevEnter, // whatever else he has Enter doing
       confirm: confirmHeld,
       pause: pauseHeld,
       cancel: cancelHeld,
@@ -360,8 +364,8 @@ export function createInputManager(options = {}) {
       isPlayStation: isPlayStationController(activePad),
       inputMode,
       // In a menu the arrows are always arrows, whatever he has done to the keys for playing.
-      navX: moveX || (keys.has("ArrowRight") ? 1 : 0) - (keys.has("ArrowLeft") ? 1 : 0),
-      navY: moveY || (keys.has("ArrowDown") ? 1 : 0) - (keys.has("ArrowUp") ? 1 : 0),
+      navX: moveX || (keyDown("ArrowRight") ? 1 : 0) - (keyDown("ArrowLeft") ? 1 : 0),
+      navY: moveY || (keyDown("ArrowDown") ? 1 : 0) - (keyDown("ArrowUp") ? 1 : 0),
     };
 
     prevJump = jumpHeld;
@@ -372,7 +376,8 @@ export function createInputManager(options = {}) {
     prevCancel = cancelHeld;
     prevHold = holdHeld;
     prevPhoto = photoHeld;
-    prevEnter = keys.has("Enter");
+    prevEnter = keyDown("Enter");
+    tapped.clear();
 
     return state;
   }

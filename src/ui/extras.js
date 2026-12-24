@@ -6,6 +6,7 @@ import { shape } from "../engine/tint.js";
 import { loadAlbum, dropPhoto } from "../game/album.js";
 import { MAKING_OF } from "./making_of.js";
 import { CUTAWAY_EVENTS } from "../game/cutaways.js";
+import { FILM_NAMES } from "../game/story_films.js";
 import { drawSheet, picture } from "../game/sheets.js";
 import { drawCast } from "../game/cast.js";
 import { BONUS, INTERLUDES } from "../interludes/index.js";
@@ -34,7 +35,7 @@ function pic(w, h, draw, className = "shelf-pic") {
 /** The same picture, or only the shape of it when he hasn't got it yet. */
 const maybe = (g, w, h, dark, draw) => (dark ? g.drawImage(shape(w, h, draw), 0, 0) : draw(g));
 const sheetPic = (id, cell, w, h, o = {}) => pic(w, h, (g) => maybe(g, w, h, o.dark, (q) => drawSheet(q, id, cell, w / 2, h - (o.up || 2), { scale: o.scale || 1 })));
-const card = (picture_, name, line, extra = {}) => el(extra.click ? "button" : "div", { className: `shelf-card${extra.dark ? " is-dark" : ""}`, ...(extra.click && { type: "button", onclick: extra.click }) }, picture_, el("strong", { textContent: name }), line && el("small", { textContent: line }));
+const card = (picture_, name, line, extra = {}) => el(extra.click ? "button" : "div", { className: `shelf-card${extra.dark ? " is-dark" : ""}`, ...(extra.click && { type: "button", onclick: extra.click }) }, picture_, extra.badge && Object.assign(extra.badge, { className: "shelf-badge" }), el("strong", { textContent: name }), line && el("small", { textContent: line }));
 const grid = (list, className = "") => el("div", { className: `shelf-grid ${className}` }, ...list);
 const toyPic = (t, ok) => pic(96, 72, (g) => maybe(g, 96, 72, !ok, (q) => {
   q.scale(2, 2);
@@ -44,7 +45,10 @@ const heading = (t) => el("h3", { textContent: t });
 const say = (t) => el("p", { className: "results-summary", textContent: t });
 const SONGS = ["office", "agenda", "downtown", "footprints", "river", "currents", "trees", "sap", "trestle", "two_floors", "owl_approach", "unappointed", "boss", "office_hours", "bay", "everybody"];
 const SONG_NAMES = { office: "Window Seat", downtown: "Sidewalk Syncopation", river: "Water Climbs the Branches", trees: "Water Climbs the Branches, higher", trestle: "Sidewalk Syncopation, higher", owl_approach: "The climb", boss: "The storm", bay: "The waterfront" };
-const FILMS = [["ev_start_film", "The Meeting"], ["ev_after_l1", "Any Minute Now"], ["ev_l3_business", "The Search, by river"], ["ev_l5_business", "The Search, by bridge"], ["ev_prevost_gust", "Off the Ridge"], ["ev_timbit_catch", "Caught"]];
+const FILMS = [["ev_start_film", "The Meeting"], ["ev_after_l1", "Any Minute Now"], ["ev_l3_business", "The Search, by river"], ["ev_l5_business", "The Search, by bridge"], ["ev_prevost_gust", "Off the Ridge"], ["ev_timbit_catch", "Caught"], ...FILM_NAMES];
+
+/** What he gets sewn on for having been there. */
+const BADGE = { domino: 0, avalanche: 1, caboose: 2, awnings: 3, salmon: 6, logdrive: 8, breath: 9, flood: 11, throw: 12, trunk: 14, fogtrain: 16, gale: 18, eclipse: 21, enormous: 24, dive: 26, whale: 27, lanterns: 37 };
 
 export function createExtras({ levels, getSave, getRecords, audio, actions, clock }) {
   const $ = (id) => document.getElementById(id);
@@ -117,7 +121,7 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
       return [say("The ones you've been to. Go back to any of them."), grid(MOMENTS.map((m) => {
         const l = levels.find((q) => q.sections.some((s) => s.key === m.key));
         const mine = has.includes(m.id) || getSave().progress.journal?.completedLegs?.includes(l.id);
-        return card(mine ? el("img", { src: `./assets/media/moments/${m.id}.jpg`, alt: "", loading: "lazy", className: "shelf-still" }) : el("span", { className: "shelf-still" }), mine ? m.name : "?", plain(l), mine ? { click: () => actions.moment(m) } : { dark: true });
+        return card(mine ? el("img", { src: `./assets/media/moments/${m.id}.jpg`, alt: "", loading: "lazy", className: "shelf-still" }) : el("span", { className: "shelf-still" }), mine ? m.name : "?", plain(l), mine ? { click: () => actions.moment(m), badge: has.includes(m.id) && sheetPic("ss_badges", BADGE[m.id] ?? 33, 46, 44) } : { dark: true });
       }))];
     }],
     meanwhile: ["Meanwhile", () => {
@@ -135,7 +139,7 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
     }],
     gallery: ["Gallery", () => {
       const save = getSave();
-      const seen = save.progress.campaign?.completedEventIds || [];
+      const seen = [...(save.progress.campaign?.completedEventIds || []), ...(save.progress.collection?.scenes || []).map((x) => x.replace(/^film_film_/, "film_"))];
       const done = finished(getSave());
       const faces = [["ss_otter_closeup", "otter"], ["ss_squirrel_closeup", "squirrel"], ["ss_owl_closeup_day", "owl"], ["ss_owl_closeup_storm", "owl"]];
       return [
@@ -181,7 +185,7 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
         heading("One room from each place, gone wrong"),
         grid(REMIX.map((r) => card(null, r.section.name, `${plain(levelOf(r.levelId))} · ${best(`remix_${r.levelId}`)}`, { click: () => actions.remix(r) })), "is-words"),
         heading("They want another go"),
-        grid(PORTRAITS.map((p) => card(sheetPic(p.sheet, p.cell, 190, 120), p.name, `New tricks. ${best(`again_${p.id}`)}`, { click: () => actions.rematch(p.id) }))),
+        grid(PORTRAITS.map((p) => card(el("img", { src: `./assets/third/enter_${p.id}.png`, alt: "", loading: "lazy", className: "shelf-still" }), p.name, `New tricks. ${best(`again_${p.id}`)}`, { click: () => actions.rematch(p.id) }))),
       ];
     }],
     shop: ["Fish Shop", () => {

@@ -7,9 +7,11 @@
  */
 
 import { STILL_EVENTS } from "./level_stills.js";
+import { STORY_FILMS } from "./story_films.js";
 
 export const CUTAWAY_EVENTS = {
   ...STILL_EVENTS,
+  ...STORY_FILMS,
   ev_start_film: {
     id: "ev_start_film",
     kind: "video",
@@ -109,7 +111,7 @@ export const CUTAWAY_EVENTS = {
     kind: "video",
     src: "./assets/media/timbit_catch.mp4", // the gust itself happens in the game (gust.js), with our own Owl
     duration: 3.0,
-    preserveAudio: false,
+    preserveAudio: true,
     music: null,
     destinationLevelId: "owl_finale",
     stills: [
@@ -139,7 +141,7 @@ export const CUTAWAY_EVENTS = {
     src: "./assets/media/business/10_boardwalk_4s.mp4",
     duration: 4.0,
     preserveAudio: true,
-    music: "everybody",
+    music: "bay",
     destinationLevelId: "epilogue",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_090" }],
     captions: [
@@ -168,6 +170,7 @@ export const EXTRAS_SEARCH_SHORT_CLIPS = [
 const TRIM = {
   "04_wooden": 0.28, "09_owl2": 0.36, "07_struggling": 0.46, "08_owl1": 0.62, "06_scrambling": 0.76, "10_boardwalk": 0.78,
   "05_storm": 0.83, after_L1: 0.83, "stamp.mp4": 0.94,
+  "story/timbit": 0.56, "story/ember": 0.43, "story/breach": 0.43, "story/dexter": 0.56, "story/goose": 0.94, "story/bear": 0.77, "story/otter": 0.74, "story/syrup": 0.79,
 };
 export const filmTrim = (src = "") => Object.entries(TRIM).find(([name]) => src.includes(name))?.[1] ?? 1;
 
@@ -226,6 +229,8 @@ export function stepCutawayState(cs, dt, videoEl = null) {
     if (videoEl.ended || cs.t >= cs.def.duration - 0.04) return over(cs);
     return false;
   }
+  // A film with no picture of its own, that won't play, is simply not there.
+  if (cs.videoFailed && !cs.def.stills?.length) return (cs.finished = true);
   cs.t = Math.min(cs.def.duration, cs.t + dt);
   if (cs.t >= cs.def.duration) return over(cs);
   return false;
@@ -281,32 +286,14 @@ export function completeCutawayOnce(cs, save = null, persistFn = null) {
 
 export function renderCutawayFallback(ctx, cs, bundle, vw = 640, vh = 360) {
   const imgId = getActiveStillId(cs.def, cs.t);
-  const img = bundle?.images?.[imgId] || bundle?.images?.still_boardroom_fallback;
+  // While a film is on its way, and has no picture of its own, the screen is simply dark.
+  const img = cs.def.kind === "video" && !cs.def.stills?.length ? null : bundle?.images?.[imgId] || bundle?.images?.still_boardroom_fallback;
   ctx.fillStyle = "#0f172a";
   ctx.fillRect(0, 0, vw, vh);
   if (img) {
     // Pictures made at this size are shown at this size, pixel for pixel.
     if (img.width === vw && Math.abs(img.height - vh) <= 6) ctx.drawImage(img, 0, Math.round((vh - img.height) / 2));
     else ctx.drawImage(img, 0, 0, vw, vh);
-  }
-  if (!cs.reducedMotion && !cs.def.crisp) {
-    const strip = bundle?.images?.spark_tail_strip;
-    const mask = bundle?.images?.spark_tail_mask;
-    const alpha = Math.max(0, 0.28 * (1 - Math.min(1, cs.t / 0.6)));
-    if (alpha > 0.01) {
-      if (strip) {
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(strip, 0, 0, vw, vh);
-        ctx.restore();
-      }
-      if (mask) {
-        ctx.save();
-        ctx.globalAlpha = alpha * 0.5;
-        ctx.drawImage(mask, vw - 125, vh - 161, 125, 161);
-        ctx.restore();
-      }
-    }
   }
   // Subtle pixel frame border
   ctx.strokeStyle = "rgba(255,255,255,0.18)";

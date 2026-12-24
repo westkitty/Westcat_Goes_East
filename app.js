@@ -34,7 +34,7 @@ import { bossBites, hitBoss, stepBossPass, stompWorth } from "./src/game/boss_pa
 import { createCamera, getCameraOffset, overTheEdge, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
 import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./src/game/feel.js";
 import { bedFor } from "./src/engine/ambience.js";
-import { bossTune, MUSIC_TRACKS, tuneFor } from "./src/engine/music_loops.js";
+import { bossTune, MUSIC_TRACKS, SUNRISE_HIT, tuneFor } from "./src/engine/music_loops.js";
 import { createGust, drawGust, stepGust } from "./src/game/gust.js";
 import { drawTvOff, TV_OFF } from "./src/game/stamp.js";
 import { sceneIdFor } from "./src/game/scenery.js";
@@ -65,6 +65,7 @@ import {
   BAY_PRINCIPALS,
   createStingerState,
   renderStinger,
+  STRANDED_FINAL_LINE,
   stepStingerState,
   STINGER_VIEWS,
 } from "./src/game/epilogue.js";
@@ -75,10 +76,14 @@ import {
 } from "./src/game/fairies.js";
 import {
   buildJournalViewModel,
+  createEmptyJournal,
   recordLegComplete,
   recordSectionVisit,
 } from "./src/game/journal.js";
 import { reactToWorld } from "./src/game/feedback.js";
+import { BUSINESS_AFTER, ENTRANCE_FILM, FAMILY_AFTER } from "./src/game/story_films.js";
+import { joined, stepPier, whaleOf } from "./src/game/pier.js";
+import { WHALE } from "./src/game/showstoppers.js";
 import { createFlight, drawFlight, stepFlight } from "./src/game/flight.js";
 import { bayLine, fishIn, fishOf, fishTotal, messMade, notesFor } from "./src/game/left_behind.js";
 import { createLimbFlash, drawLimbFlash, stepLimbFlash } from "./src/game/limb_flash.js";
@@ -113,6 +118,8 @@ import { whereToLook } from "./src/game/gaze.js";
 import { echoOf, musicMood } from "./src/game/score.js";
 import { drawPhoto, stepShow, strike } from "./src/game/show.js";
 import { yowlMeets } from "./src/game/wonders.js";
+import { stepFeather } from "./src/game/feather.js";
+import { stepNeighbours } from "./src/game/neighbours.js";
 import { attachStory, stepStory, WHY } from "./src/game/story.js";
 import { climbByOne, createThrowScene, renderThrowScene, stepThrowScene } from "./src/game/throw_scene.js";
 import {
@@ -380,6 +387,11 @@ function showSavedPaw() {
   setTimeout(() => els.savedPaw.classList.add("hidden"), 1500);
 }
 
+/** Who is talking: [sheet, first picture, which faces it has for talking, asking and shouting] */
+const FAMILY_MOODS = [1, 3, 2];
+const FACES = { dexter: ["ss_family_faces", 0, FAMILY_MOODS], ember: ["ss_family_faces", 6, FAMILY_MOODS], timbit: ["ss_family_faces", 12, FAMILY_MOODS], fairy: ["ss_family_faces", 18, FAMILY_MOODS], smudge: ["ss_smudge_faces", 0, [0, 1, 13]] };
+const moodOf = (line = "", [talk, ask, loud]) => (/!/.test(line) ? loud : /\?/.test(line) ? ask : talk);
+
 function showCompanionCue(cue) {
   if (!els.companionCue) return;
   if (!cue) {
@@ -398,8 +410,11 @@ function showCompanionCue(cue) {
     ? "spark_office_agenda"
     : null;
   const iconPath = iconKey && bundle?.manifest?.assets?.[iconKey]?.path;
-  const portraitHtml = iconPath ? `<img src="./${iconPath}" alt="" class="cue-portrait" aria-hidden="true">` : "";
+  const face = FACES[cue.who === "smudge" && cue.speaker !== "Smudge" ? "" : cue.who] || (/^Fairy/.test(cue.speaker) ? FACES.fairy : null);
+  const portraitHtml = face ? `<canvas class="cue-portrait cue-face" width="74" height="60" aria-hidden="true"></canvas>` : iconPath ? `<img src="./${iconPath}" alt="" class="cue-portrait" aria-hidden="true">` : "";
   els.companionCue.innerHTML = `${portraitHtml}<span class="cue-speaker">${cue.speaker}:</span>${pieces(cue.line).length > 1 ? withButtons(cue.line) : cue.line}${visual}`;
+  const small = face && els.companionCue.querySelector("canvas")?.getContext("2d");
+  if (small) drawSheet(small, face[0], face[1] + moodOf(cue.line, face[2]), 37, 59, {});
   els.companionCue.classList.remove("hidden");
   if (cue.who === "secret") audio.quiet();
   else if (cue.who !== "memo") audio.say(cue.who === "bay" || (cue.who === "smudge" && cue.speaker !== "Smudge") ? "somebody" : cue.who, cue.line);
@@ -525,7 +540,7 @@ function fishNote(index) {
   return n ? `${plainName(lvl)}: ${n} of ${fishOf(lvl)} fish` : "";
 }
 
-/** The gimmick gets you past every boss. Hitting them works too; this is only the nudge. */
+/** The gimmick is the only way past a boss. This is the nudge. */
 const BOSS_HINTS = {
   otter: "Eggplant Otter · Dodge till he's puffed out. Then find a raft",
   squirrel: "Maple Syrup Squirrel · Stand where you want him to crash",
@@ -773,6 +788,23 @@ function rememberTunes(level) {
 }
 
 let skipSeen = false;
+/** One of the short films, and then on. Where films don't play, the story goes straight on. */
+function playFilm(id, then) {
+  if (!id || save.settings.reducedMotion || visit) return then();
+  playCutaway(id, { onComplete: then });
+}
+/** A film in the middle of a place: he is standing where he was when it is over. */
+function filmHere(id) {
+  const state = gameState;
+  playFilm(id, () => {
+    if (gameState !== state || !state) return;
+    mode = "playing";
+    showOverlay(null);
+    els.hud.classList.remove("hidden");
+    syncTouchControlsVisibility();
+  });
+}
+
 function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) {
   const cs = createCutawayState(eventId, {
     reducedMotion: Boolean(save.settings.reducedMotion),
@@ -827,7 +859,7 @@ function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) 
   }
 }
 
-/** Plays the film with its own sound, and the music underneath it. No sound allowed yet? Then without. */
+/** Plays the film with its own sound and nothing under it: the music stops dead until the scene is over. */
 function rollFilm(cs, v) {
   const heard = cs.def.preserveAudio && !save.settings.muted;
   v.muted = !heard;
@@ -842,20 +874,18 @@ function rollFilm(cs, v) {
     rollFilm(cs, v);
   };
   v.onerror = fail;
-  v.onended = () => audio.duckForDialogue(false);
-  audio.duckForDialogue(Boolean(heard));
+  audio.film(true);
   v.play()?.catch((err) => {
     if (cutawayState !== cs) return;
     if (err?.name !== "NotAllowedError" || v.muted) return fail();
     v.muted = true;
-    audio.duckForDialogue(false);
     v.play()?.catch(fail);
   });
 }
 
 function activateCutawayFallback(cs) {
   if (!cs) return;
-  audio.duckForDialogue(false);
+  audio.film(false);
   cs.fallbackMode = true;
   cs.videoFailed = true;
   els.cutawayVideo?.classList.add("hidden");
@@ -868,7 +898,7 @@ function finishCutaway() {
   cutawayState = null;
   showPress(null);
   const v = els.cutawayVideo;
-  audio.duckForDialogue(false);
+  audio.film(false);
   if (v) {
     v.onerror = null;
     v.pause();
@@ -879,7 +909,7 @@ function finishCutaway() {
   inputManager.clearAll();
   // One long press goes past everything he has already watched, and stops at anything he hasn't.
   skipSeen = cs.skipped && cs.seen;
-  if (!cs.def.passing && keep(save, "scenes", `film_${cs.eventId}`)) persistSave();
+  if ((!cs.def.passing || cs.def.keepsake) && keep(save, "scenes", `film_${cs.eventId}`)) persistSave();
   completeCutawayOnce(cs, save, persistSave);
   skipSeen = false;
 }
@@ -937,6 +967,8 @@ function startNewCampaignRun(journey = 1) {
   visit = null;
   bringForward(save);
   save.progress.unlockedLevel = 1;
+  save.progress.bossDefeated = false;
+  save.progress.journal = createEmptyJournal();
   save.progress.campaign = { ...structuredClone(DEFAULT_CAMPAIGN), journey };
   save.progress.abilities = { airDash: journey > 1, doubleJump: journey > 1 };
   save.progress.fairies = { foundIds: [], legacyIds: [], banked: 0, spentCount: 0 };
@@ -961,19 +993,21 @@ function triggerResonatorReveal(state) {
   audio.hush(0.75);
   audio.sfx?.swell?.();
   level.swellT = 0;
+  // Why there's a crystal in the stone, and why it matters: it is somebody's. We are shown whose.
+  if (!practiceMode && !has(save, "scenes", "film_film_feather")) state.featherFilm = 1.7;
   triggerShake(camera, 4, 0.35, save.settings.reducedMotion);
   rings.push({
     x: level.resonator.x + 16,
-    y: level.resonator.y + 16,
+    y: level.resonator.y + level.resonator.h - 24,
     r: 8,
     speed: 260,
     life: 1.4,
     maxLife: 1.4,
     color: "#45e0d0",
   });
-  spawnParticles(particles, level.resonator.x + 16, level.resonator.y + 16, "#45e0d0", 24, 150);
-  spawnFloatingText(popups, level.resonator.x + 16, level.resonator.y - 10, "RESONATOR AWAKENED!", "#45e0d0");
-  showStageBanner("The Ancient Astral Bridges Awaken!");
+  spawnParticles(particles, level.resonator.x + 16, level.resonator.y + level.resonator.h - 24, "#45e0d0", 24, 150);
+  spawnFloatingText(popups, level.resonator.x + 16, level.resonator.y + level.resonator.h - 74, "THE OWL'S FEATHER", "#45e0d0");
+  showStageBanner("The stone made a bridge. And something came off on him.", 4);
 }
 
 const TROT = { moveX: 0.55, moveY: 0, crouch: false, jumpPressed: false, jumpHeld: false, dashPressed: false, yowlPressed: false };
@@ -1107,19 +1141,29 @@ function backToLantern(hp, lantern = gameState.respawnId) {
   }, lantern);
 }
 
-/** Hits did it. */
-function handleBossDefeated() {
-  gameState.boss.defeated = true;
-  settleBoss();
+/** He never goes down. The first hit gets a remark, and the third gets a hint. */
+const HIT_LINES = {
+  otter: ["The Eggplant Otter", "Rude. I have all day. I have several eggplants."],
+  squirrel: ["The Maple Syrup Squirrel", "Is that all? I'm mostly syrup. It doesn't hurt."],
+  owl: ["The Crystalline Owl", "You hit me. I'm made of crystal. Carry on."],
+};
+function bossShrugged(boss) {
+  boss.hits = (boss.hits || 0) + 1;
+  if (boss.hits <= 3) gameState.score += 200;
+  if (boss.hits === 1) {
+    const [speaker, line] = HIT_LINES[boss.kind];
+    showCompanionCue({ who: "boss", speaker, line });
+    gameState.companionCueTimer = 3.6;
+  } else if (boss.hits % 3 === 0) showStageBanner(`He won't go down. ${bossHint(boss)}`, 4.5);
 }
 
-/** Who, what he says when he has been got past, and what he says when he has been hit. */
+/** Who, and what he says when he has been got past. */
 const PARTING = {
-  otter: ["The Eggplant Otter", "Right past me. With my own breath. That was beautiful.", "Fine. Go. Leave me the briefs."],
-  squirrel: ["The Maple Syrup Squirrel", "Stuck in my own syrup. Nobody tell my mother.", "Ow. You could have just gone round."],
-  owl: ["The Crystalline Owl", "Hm. Very well. I shall allow it.", "You HIT me? I'm made of crystal!"],
+  otter: ["The Eggplant Otter", "Right past me. With my own breath. That was beautiful."],
+  squirrel: ["The Maple Syrup Squirrel", "Stuck in my own syrup. Nobody tell my mother."],
+  owl: ["The Crystalline Owl", "I WILL have that feather."],
 };
-/** Got past or beaten: either one opens the way. Getting past pays better. */
+/** Got past, which is the only way there is. */
 function settleBoss() {
   const { level, boss, player, popups, rings } = gameState;
   if (gameState.bossSettled) return;
@@ -1127,23 +1171,21 @@ function settleBoss() {
   gameState.bossProjectiles.length = 0;
   gameState.bossLances.length = 0;
   gameState.bossClouds.length = 0;
-  const passed = Boolean(boss.passed);
   if (!gameState.bossRewarded) {
     gameState.bossRewarded = true;
-    gameState.score += passed ? 3000 : 1000;
-    if (passed) player.hp = Math.min(player.maxHp, player.hp + 3);
+    gameState.score += 3000;
+    player.hp = Math.min(player.maxHp, player.hp + 3);
     // Nothing pops up over the Estuary. The hearts still arrive.
-    if (level.finaleRound !== 3) spawnFloatingText(popups, player.x + player.w / 2, player.y - 14, passed ? "RIGHT PAST! +3 HEARTS" : "+1000", passed ? "#ffd447" : "#fff3cf");
+    if (level.finaleRound !== 3) spawnFloatingText(popups, player.x + player.w / 2, player.y - 14, "RIGHT PAST! +3 HEARTS", "#ffd447");
   }
   if (level.finaleRound !== 3) {
     rings.push({ x: player.x + player.w / 2, y: player.y + 15, r: 8, speed: 320, life: 0.6, maxLife: 0.6, color: "#ffd447" });
     // The song gets its last chord, then a breath, and then the ordinary day again.
     audio.sfx.bigHit(level.levelId);
     audio.silence(1.3);
-    audio.say(boss.kind === "owl" ? "owl_npc" : boss.kind, passed ? "Oh." : "Ow!");
-    // Then he has something to say about it, and it depends how it went.
-    const [speaker, gotPast, beaten] = PARTING[boss.kind === "owl" ? "owl" : boss.kind];
-    showCompanionCue({ who: "boss", speaker, line: passed ? gotPast : beaten });
+    audio.say(boss.kind === "owl" ? "owl_npc" : boss.kind, "Oh.");
+    const [speaker, line] = PARTING[boss.kind === "owl" ? "owl" : boss.kind];
+    showCompanionCue({ who: "boss", speaker, line });
     gameState.companionCueTimer = 4;
   }
   gameState.wayOut = 5;
@@ -1163,19 +1205,19 @@ function settleBoss() {
     gameState.scriptedTransition = true;
     gameState.pendingAdvanceTimer = 2.4;
     gameState.pendingAdvanceAction = "visit";
-    showStageBanner(passed ? "Right past. Again." : `${boss.name} would like it noted that it was close.`);
+    showStageBanner("Right past. Again.");
     return;
   }
   if (level.finaleRound === 1) {
     gameState.scriptedTransition = true;
-    showStageBanner(passed ? "It missed. Enormously. So it picks you up." : "It has had enough. So it picks you up.", 3);
+    showStageBanner("It can't get the feather off. So it takes all of him.", 3);
     gameState.pendingAdvanceTimer = 1.5;
     gameState.pendingAdvanceAction = "flight";
     return;
   }
   if (level.finaleRound === 2) {
     gameState.scriptedTransition = true;
-    gameState.pendingAdvanceTimer = passed ? 0.5 : 1.4;
+    gameState.pendingAdvanceTimer = 0.5;
     gameState.pendingAdvanceAction = "gust";
     return;
   }
@@ -1184,7 +1226,7 @@ function settleBoss() {
     return;
   }
   audio.setBgmTheme(tuneFor(level), { resumeOffset: true });
-  showStageBanner(passed ? "Right past him. East!" : `${boss.name} needs a sit down. East!`);
+  showStageBanner("Right past him. East!");
 }
 
 const carryOn = () => ({ score: gameState.score, coins: gameState.coins, hp: gameState.player.hp, stageTimer: gameState.stageTimer });
@@ -1206,6 +1248,7 @@ function startFlight() {
   hideStageBanner();
   skipHeld = 0;
   flight = createFlight(save.progress.campaign);
+  flight.skin = save.settings.skin;
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
   showCompanionCue(null);
@@ -1311,7 +1354,8 @@ function finishMeanwhile() {
     keep(save, "scenes", `meanwhile_${id}`); // so it can be played again from Extras, whatever becomes of this journey
     persistSave();
   }
-  then();
+  if (practice) then();
+  else playFilm(FAMILY_AFTER[id], then);
 }
 function closeMeanwhile() {
   meanwhile = null;
@@ -1493,9 +1537,12 @@ function finishStage() {
 
   // After every level, however it ended: one picture of the people who are looking for him.
   // After the mountain there is a second one, of the two who said they'd wait.
-  const picture = (then) => playCutaway(stillEventFor(level.levelId), {
-    onComplete: level.levelId === "owl_finale" ? () => playCutaway("still_lookout", { onComplete: then }) : then,
-  });
+  // It moves, unless films are off, and then it is the picture it always was.
+  const picture = (then) => {
+    const next = level.levelId === "owl_finale" ? () => playCutaway("still_lookout", { onComplete: then }) : then;
+    if (save.settings.reducedMotion) playCutaway(stillEventFor(level.levelId), { onComplete: next });
+    else playCutaway(BUSINESS_AFTER[level.levelId], { onComplete: next });
+  };
 
   if (practiceMode) {
     picture(endVisit);
@@ -1534,7 +1581,7 @@ function startRoll(then) {
   hideStageBanner();
   showOverlay(null);
   els.hud.classList.add("hidden");
-  audio.setBgmTheme("everybody", { saveOffset: false });
+  audio.setBgmTheme("trees", { saveOffset: false });
   beginScene();
 }
 
@@ -1561,7 +1608,7 @@ function showLastCredits() {
   line.classList.toggle("hidden", !knocked);
   line.textContent = `Things knocked over: ${knocked}`;
   hideStageBanner();
-  audio.setBgmTheme("everybody", { saveOffset: false });
+  audio.setBgmTheme("trees", { saveOffset: false });
   els.creditsNote?.classList.remove("hidden");
   els.btnCreditsWaterfront?.classList.remove("hidden");
   showOverlay(els.credits);
@@ -1590,10 +1637,10 @@ function stepNudge(state, input, dt) {
   n.idle = -20;
   playtest.note("stuck", state.level.key, player.x);
   const { boss } = state;
-  showStageBanner(boss && !boss.passed && !boss.defeated ? bossHint(boss) : NUDGES[state.level.levelId] || "East is that way", 4.5);
+  showStageBanner(boss && !boss.passed ? bossHint(boss) : NUDGES[state.level.levelId] || "East is that way", 4.5);
 }
 
-const canHit = (boss) => boss.active && !boss.defeated && !boss.passed && !boss.landed;
+const canHit = (boss) => boss.active && !boss.passed && !boss.landed;
 
 /** After a soft fall the picture glides back rather than cutting, unless it is a long way. */
 function snapToPlayer(camera, player) {
@@ -1857,7 +1904,7 @@ function updateGame(dt) {
       if (flight.waiting) flight.turned = true;
       else flight.t = Infinity;
     }
-    if (stepFlight(flight, dt)) {
+    if (stepFlight(flight, dt, audio)) {
       flight = null;
       showPress(null);
       startLevel(currentLevelIndex, 1, carryOn());
@@ -1895,7 +1942,10 @@ function updateGame(dt) {
     const ask = askScene(dt);
     if (ask && stingerState.waiting) stingerState.turned = true;
     showPress(stingerState.waiting ? "next" : null);
-    if (stepStingerState(stingerState, dt)) {
+    const wasAt = stingerState.t;
+    const over = stepStingerState(stingerState, dt);
+    if (wasAt < 6.6 && stingerState.t >= 6.6) audio.say("dexter", STRANDED_FINAL_LINE);
+    if (over) {
       finishStrandedStinger();
     }
     return;
@@ -1962,6 +2012,12 @@ function updateGame(dt) {
     return;
   }
   if (readyForEntrance(state)) {
+    // The first time, a proper look at him. The introduction follows it.
+    const film = ENTRANCE_FILM[boss.kind];
+    if (film && !state.filmed && !practiceMode && !has(save, "scenes", `film_${film}`)) {
+      state.filmed = true;
+      return filmHere(film);
+    }
     startEntrance(state, Boolean(save.progress.campaign.left[metKey(boss)]));
     if (!practiceMode) {
       save.progress.campaign.left[metKey(boss)] = "yes";
@@ -2002,7 +2058,7 @@ function updateGame(dt) {
   const echo = echoOf(state.level, state.feel.scene, player.x);
   if (echo !== state.echo) audio.setRoom((state.echo = echo));
   // Something up there is hunting him. He feels it before he sees it.
-  if (world.owl && boss && !boss.passed && !boss.defeated && !boss.landed) {
+  if (world.owl && boss && !boss.passed && !boss.landed) {
     state.heart = (state.heart ?? 1) - dt * (["aim", "lock"].includes(world.owl.state) ? 1.9 : 0.55);
     if (state.heart <= 0) {
       state.heart = 1;
@@ -2044,7 +2100,7 @@ function updateGame(dt) {
       const action = state.pendingAdvanceAction;
       state.pendingAdvanceAction = null;
       if (action === "visit") visitDone();
-      else if (action === "flight") startFlight();
+      else if (action === "flight") playFilm("film_carried", startFlight);
       else if (action === "gust") startGust();
       return;
     }
@@ -2062,6 +2118,10 @@ function updateGame(dt) {
     if (cue) leanIn(state, level.companions.find((c) => c.line === cue.line));
   });
   stepStory(state, dt, showCompanionCue);
+  stepPier(state, dt, showCompanionCue);
+  stepFeather(state, dt, showCompanionCue, audio.sfx);
+  stepNeighbours(state, dt);
+  if (state.featherFilm > 0 && (state.featherFilm -= dt) <= 0) filmHere("film_feather");
   stepShow(state, dt, audio);
   stepGulls(state, dt);
   if (state.owlTune && player.x >= state.owlTune) {
@@ -2129,7 +2189,7 @@ function updateGame(dt) {
   if (state.struck && (state.struck.t += dt) > 1.6) state.struck = null;
   const heartsBefore = player.hp;
   stepWorldAfter(world, level, player, dt, state.elapsed, events);
-  if (stepHangs(state, dt, events)) handleBossDefeated();
+  if (stepHangs(state, dt, events)) bossShrugged(boss);
   stepBossPass(level, world, boss, player, dt, events);
   if (state.wayOut > 0) state.wayOut -= dt;
   if (safeNow() || (player.hp < heartsBefore && (save.settings.freeFalls || eased()) && events.some((e) => e.type === "splash"))) {
@@ -2183,7 +2243,7 @@ function updateGame(dt) {
     if (stepShop(state, dt)) return openShop();
   }
   if (events.some((e) => e.type === "passed")) settleBoss();
-  if (boss && events.some((e) => e.type === "crystalHome") && hitBoss(boss, world)) handleBossDefeated();
+  if (boss && events.some((e) => e.type === "crystalHome") && hitBoss(boss, world)) bossShrugged(boss);
   if (player.hp <= 0) {
     outOfHearts();
     return;
@@ -2288,7 +2348,7 @@ function updateGame(dt) {
           remove = true;
           state.score += 50;
           spawnFloatingText(popups, bp.x + 6, bp.y, "PARRY +50", "#45e0d0");
-          if (boss && boss.active && !boss.defeated && boss.kind === "owl") {
+          if (boss && boss.active && boss.kind === "owl") {
             const dir = boss.x + boss.w * 0.5 >= bp.x ? 1 : -1;
             yowls.push({ x: bp.x, y: bp.y, w: 16, h: 16, vx: dir * 420, life: 0.9 });
           }
@@ -2300,10 +2360,9 @@ function updateGame(dt) {
 
     if (!remove && boss && canHit(boss) && aabbOverlap(yw, boss)) {
       remove = true;
-      state.score += 100;
       spawnParticles(particles, yw.x + 8, yw.y + 8, "#45e0d0", 8, 100);
       audio.sfx.stomp(2);
-      if (hitBoss(boss, world)) handleBossDefeated();
+      if (hitBoss(boss, world)) bossShrugged(boss);
     }
 
     if (remove) yowls.splice(i, 1);
@@ -2341,7 +2400,7 @@ function updateGame(dt) {
   if (player.onGround) player.stompCombo = 0;
 
   // Bosses. The Owl runs on world.owl; the other two have their own rhythm.
-  if (boss?.active && !boss.passed && !boss.defeated) {
+  if (boss?.active && !boss.passed) {
     const heard = [];
     stepBrain(boss, level, player, bossClouds, dt, state.elapsed, heard);
     if (heard.length) reactToWorld(state, heard, audio, inputManager.vibrate, inputManager.rumble);
@@ -2352,9 +2411,8 @@ function updateGame(dt) {
         player.vy = PHYSICS.BOUNCE_VEL;
         state.hitstop = 0.08;
         triggerShake(camera, 4, 0.2, save.settings.reducedMotion);
-        state.score += 200;
         audio.sfx.stomp(3);
-        if (hitBoss(boss, world, stompWorth(boss))) handleBossDefeated();
+        if (hitBoss(boss, world, stompWorth(boss))) bossShrugged(boss);
       } else if (bossBites(boss, world)) {
         damagePlayer(1, boss.state, boss);
       }
@@ -2476,7 +2534,17 @@ function updateGame(dt) {
 
   // Cowichan Bay Epilogue principal encounters
   if (level.isEpilogue) {
+    // Fiddles all the way out. The song keeps its breath for the whale, and lands on the leap.
+    const whale = whaleOf(level);
+    if (whale?.t !== undefined && state.pierTune !== 2) {
+      state.pierTune = 2;
+      audio.setBgmTheme("sunrise", { saveOffset: false, melt: 0.25, from: SUNRISE_HIT - Math.max(0, WHALE.up - whale.t) });
+    } else if (state.procession && !state.pierTune) {
+      state.pierTune = 1;
+      audio.setBgmTheme("pier", { saveOffset: false });
+    }
     for (const npc of BAY_PRINCIPALS) {
+      if (joined(state, npc.id)) continue;
       if (Math.abs(player.x + player.w * 0.5 - npc.x) <= 34) {
         const seen = practiceMode
           ? (state.practiceBaySeen ||= [])
@@ -2515,16 +2583,14 @@ function updateGame(dt) {
       }
     }
     // The end is there every time he walks to it, not only the first.
-    const greeted = practiceMode ? state.practiceBaySeen : save.progress.campaign.bayPrincipalsSeen;
+    const greeted = practiceMode ? (state.practiceBaySeen ||= []) : save.progress.campaign.bayPrincipalsSeen;
     const atTheEnd = atGoal(level, player);
     if (atTheEnd && goneToSee()) return visitDone();
+    // Whoever he walked straight past has been walking behind him ever since. That counts.
+    if (atTheEnd) for (const npc of BAY_PRINCIPALS) if (!greeted?.includes(npc.id)) greeted?.push(npc.id);
     if (atTheEnd && allBayPrincipalsSeen(greeted)) {
-      playCutaway(stillEventFor("epilogue"), { onComplete: triggerStrandedStinger });
+      playFilm(BUSINESS_AFTER.epilogue, () => playCutaway(stillEventFor("epilogue"), { onComplete: triggerStrandedStinger }));
       return;
-    }
-    if (atTheEnd && state.lastBayNpcId !== "gate") {
-      state.lastBayNpcId = "gate";
-      showCompanionCue({ who: "smudge", speaker: "Smudge", line: "(Somebody back there still wants to say hello.)" });
     }
   }
 

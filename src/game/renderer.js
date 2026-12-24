@@ -30,6 +30,7 @@ import { softness } from "./director.js";
 import { drawFog } from "./fog.js";
 import { pulse, sway as nod } from "./sway.js";
 import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip, sagOf } from "./feel.js";
+import { drawCrew } from "./crew.js";
 import { drawGround, drawLedge, isGreen } from "./ground.js";
 import { drawHome, drawLocalBoss, drawOwl, drawScars } from "./boss_draw.js";
 import { drawStruck } from "./struck.js";
@@ -51,6 +52,9 @@ import { prepareRocks } from "./rock.js";
 import { sceneIdFor } from "./scenery.js";
 import { resolvePlayerAnimation } from "./entities.js";
 import { BAY_PRINCIPALS } from "./epilogue.js";
+import { drawFeather } from "./feather.js";
+import { drawNeighbours, drawVistas } from "./neighbours.js";
+import { drawCompany, drawFireworks, drawPier, joined } from "./pier.js";
 import { drawTownsperson } from "./townsfolk.js";
 import { drawFairyEncounters, drawFairySprite } from "./fairies.js";
 import {
@@ -406,6 +410,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     between: settings.highContrast ? null : () => drawSkies(ctx, level, sceneIdFor(level, Boolean(state.revealed)), whole ? { x: cam.x, y: camera.y } : cam, elapsed, whole ? 640 : vw, whole ? 360 : vh, Boolean(settings.reducedMotion)),
   });
   if (whole) ctx.restore();
+  if (!settings.highContrast) drawVistas(ctx, state, cam, elapsed, vw, vh);
   drawBayHours(ctx, state, cam, vw, vh);
   drawHome(ctx, level, cam, vw, vh);
   if (!settings.highContrast) {
@@ -504,7 +509,10 @@ function paintGame(ctx, bundle, state, alpha, z) {
     const rx = Math.round(level.resonator.x + 16 - cam.x);
     const ry = Math.round(level.resonator.y + level.resonator.h - cam.y);
     const active = Boolean(level.resonator.activated);
-    ctx.drawImage(art.spark_resonator, 0, active ? 64 : 0, 64, 64, rx - 32, ry - 63, 64, 64);
+    // The Owl's own stone, with its feather in it until somebody touches that.
+    const near = Math.abs(state.player.x - level.resonator.x) < 130;
+    const cell = active ? (level.swellT < 0.5 ? 8 : Math.floor(elapsed * 1.5) % 2 ? 2 : 1) : near ? 6 + (Math.floor(elapsed * 2) % 2) : 5;
+    if (!drawSheet(ctx, "ss_owl_stone", cell, rx, ry, {})) ctx.drawImage(art.spark_resonator, 0, active ? 64 : 0, 64, 64, rx - 32, ry - 63, 64, 64);
     drawGlow(ctx, rx, ry - 30, active ? 46 : 26, "teal", "rgba(69, 224, 208, 0.3)");
   }
 
@@ -554,27 +562,32 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
 
   // Someone large has been watching from the next treetop
-  if (level.revealDistantOwlOnClear && (boss?.defeated || boss?.passed)) {
+  if (level.revealDistantOwlOnClear && (boss?.passed)) {
     drawSheet(ctx, "ss_owl_ground", Math.sin(elapsed * 0.9) > 0.9 ? 5 : 4, 584 - cam.x, 142 - cam.y, {});
   }
 
   // L7 Cowichan Bay Principal Cast
   if (level.levelId === "epilogue") {
     const seen = new Set(state.saveRef?.progress?.campaign?.bayPrincipalsSeen || []);
+    drawPier(ctx, state, cam, elapsed, vw, art);
+    drawFireworks(ctx, state, cam, vw);
+    drawCompany(ctx, state, cam, elapsed);
     for (const npc of BAY_PRINCIPALS) {
+      if (joined(state, npc.id)) continue; // coming along behind
       const nx = Math.round(npc.x - cam.x);
       const ny = Math.round(npc.y - cam.y);
       if (nx < -64 || nx > vw + 64) continue;
       if (!npc.isFairy) contactShadow(ctx, nx, ny + 44, 26);
       if (npc.isFairy) {
         drawFairySprite(ctx, nx, ny + 22, "hover", elapsed);
-      } else if (npc.spriteFrame === 0 && bundle?.images?.spark_emp1) {
-        ctx.drawImage(bundle.images.spark_emp1, nx - 32, ny - 18, 64, 64);
+      } else if (npc.spriteFrame === 0) {
+        // All four of them, at last, in the same place as him.
+        [["elder", -84, "clap"], ["colleague", -46, "talk"], ["junior", 44, "shrug"], ["presenter", 0, "talk"]].forEach(([id, dx, pose]) => drawCrew(ctx, { id, x: nx + dx, y: ny + 45, face: player.x + player.w / 2 < npc.x ? -1 : 1, pose }, elapsed));
       } else {
         if (npc.spriteFrame !== undefined) drawTownsperson(ctx, npc.id, nx, ny + 44, elapsed, player.x + player.w / 2 < npc.x, feltBy(state, npc.x));
         if (npc.hasBoxAndTimbit) {
           ctx.drawImage(bundle.images.spark_donut_closed, nx + 22, ny + 18, 36, 26);
-          drawCast(ctx, "timbit", "idle", elapsed, nx + 78, ny + 6 + Math.sin(elapsed * 2.6) * 4);
+          if (!state.company) drawCast(ctx, "timbit", "idle", elapsed, nx + 78, ny + 6 + Math.sin(elapsed * 2.6) * 4);
         }
       }
       ctx.fillStyle = seen.has(npc.id) ? "#4ade80" : "#fde047";
@@ -724,6 +737,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
       }
       besideLamp(lampBy(state, player), () => drawCast(ctx, "smudge", ...how));
       drawWorn(ctx, state, ...how);
+      drawFeather(ctx, state, cam, how[2], how[3], elapsed, drawGlow);
       if (mood.twitch > 0) drawWhiskers(ctx, how, player.facing, mood.twitch);
       if (!settings.reducedMotion && !mood.roll) breathOf(ctx, level, how, player.facing, elapsed);
     } else {
@@ -737,6 +751,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     }
     if (feel) drawNap(ctx, feel, px + player.w * 0.5, py);
   }
+  if (state.featherHome !== undefined && blinkHide) drawFeather(ctx, state, cam, 0, 0, elapsed, drawGlow);
   drawDuck(ctx, state, cam, elapsed);
   if (state.struck) drawStruck(ctx, state, px + player.w * 0.5, py + player.h, elapsed);
   drawGulls(ctx, state, cam, art, elapsed);
@@ -785,6 +800,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.restore();
   }
 
+  drawNeighbours(ctx, state, cam, vw);
   drawCompanions(ctx, state, cam.x, cam.y, bundle?.images);
   if (!settings.reducedMotion) for (const c of level.companions || []) {
     const dir = player.x < standX(c) ? -1 : 1;

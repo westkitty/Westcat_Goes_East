@@ -4,11 +4,15 @@
  * green keeps its grass. Each material is baked once as a 128px repeat.
  */
 import { sceneIdFor } from "./scenery.js";
+import { drawRock } from "./rock.js";
+import { column, strip } from "./painted.js";
 
 const GROUND = {
   office: "boards", office_break: "boards", office_hall: "boards", downtown: "sidewalk", station: "sidewalk", trestle: "timber", spire: "rock", bluff: "rock", prevost: "rock", bay: "dock",
 };
 const LEDGE = { office: "shelf", office_break: "shelf", office_hall: "shelf", downtown: "steel", station: "steel" };
+/** [the ledge along the top, the wall under it] */
+const PAINTED = { rock: ["mountain0", "cliff"], dock: ["river0", "piling"], timber: ["trestle0", "piling"], sidewalk: ["town0", "brick"], grass: ["mountain2", "cliff"], bank: ["river2", "stone"] };
 const REPEAT = 128;
 const cache = {};
 
@@ -167,6 +171,17 @@ function repeat(ctx, img, x, y, w, h, worldX) {
 /** Paints a solid block. Returns false where the grass should do it instead. */
 export function drawGround(ctx, level, revealed, p, x, y) {
   const kind = GROUND[sceneIdFor(level, revealed)];
+  const painted = PAINTED[kind || (level.key?.startsWith("river") ? "bank" : "grass")];
+  if (painted && p.w >= 1) {
+    const [cap, wall] = painted;
+    const rocky = wall === "cliff" || wall === "stone";
+    if (rocky && p.h > 40) drawRock(ctx, { ...p, look: "cliff" }, x, y, level);
+    if ((rocky && p.h > 40) || column(ctx, wall, x, y + 12, p.w, Math.max(0, p.h - 12))) {
+      ctx.fillStyle = "rgba(20, 16, 30, 0.38)";
+      ctx.fillRect(x, y + 30, p.w, Math.max(0, p.h - 30));
+      return strip(ctx, cap, x, y, p.w, { over: 2, seed: p.x, end: 60, deep: p.h + 6 });
+    }
+  }
   if (!kind || p.w < 1) return false;
   const { top, fill } = material(kind);
   const wx = Math.round(p.x);

@@ -6,6 +6,8 @@ import { sway as nod } from "./sway.js";
 import { drawBark } from "./bark.js";
 import { drawBird } from "./small_birds.js";
 import { box, hash, poly } from "./pieces.js";
+import { drawSheet } from "./sheets.js";
+import { drawCoworker } from "../lab/draw.js";
 
 const INK = "#1c1626";
 /** How much world the picture shows. Bigger only while the camera has backed away. */
@@ -121,13 +123,12 @@ export const backPieces = {
     box(ctx, INK, x + 508, y + 10, 72, 66);
     box(ctx, "#fbf3df", x + 510, y + 12, 68, 62);
     [18, 26, 22, 34, 30, 46].forEach((h, i) => box(ctx, "#d9785f", x + 516 + i * 10, y + 68 - h, 7, h));
-    for (let i = 0; i < 6; i++) {
-      const px = x + 104 + i * 68;
-      const nod = Math.sin(t * 1.4 + i * 1.1) > 0.8 ? 1 : 0;
-      box(ctx, "#33404c", px, y + 58, 26, 46);
-      box(ctx, "#33404c", px + 5, y + 38 + nod, 16, 17);
-      box(ctx, "#465664", px + 2, y + 60, 4, 40);
-    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, m.w, 100);
+    ctx.clip();
+    for (let i = 0; i < 6; i++) drawSheet(ctx, "ss_mw_crowd_a", [2, 10, 5, 14, 1, 9][i], x + 116 + i * 68, y + 102 + (nod(1.4, i * 1.1) > 0.8 ? 1 : 0), {});
+    ctx.restore();
   },
   cranks(ctx, m, x, y, t, state) {
     for (const p of state.level.platforms) {
@@ -197,14 +198,16 @@ export const backPieces = {
     ctx.restore();
   },
   /** Four dots at the bottom of the tree, arguing about the ladder. */
-  arguing(ctx, m, x, y, t) {
-    ["#46546b", "#8a5a34", "#5a6b52", "#7b4b57"].forEach((c, i) => {
-      const hop = Math.sin(t * 5 + i * 2) > 0.7 ? 2 : 0;
-      const px = x + i * 15 + (i > 1 ? 6 : 0);
-      box(ctx, INK, px - 1, y - 9 - hop, 7, 11);
-      box(ctx, "#eec39a", px, y - 8 - hop, 5, 4);
-      box(ctx, c, px, y - 4 - hop, 5, 5);
-      if ((Math.floor(t * 1.5) + i) % 4 === 0) box(ctx, "#fbf3df", px + 1, y - 18, 4, 5), box(ctx, "#fbf3df", px + 2, y - 12, 2, 2);
+  arguing(ctx, m, x, y, t, state, art) {
+    ["elder", "colleague", "junior", "presenter"].forEach((id, i) => {
+      const hop = Math.sin(t * 5 + i * 2) > 0.7;
+      const px = x + i * 17 + (i > 1 ? 6 : 0);
+      ctx.save();
+      ctx.translate(Math.round(px), Math.round(y + 2));
+      ctx.scale(0.36, 0.36);
+      drawCoworker(ctx, { images: art }, { id, x: 0, y: 0, pose: hop ? "hop" : "stand", face: i % 2 ? -1 : 1 }, t + i * 0.3);
+      ctx.restore();
+      if ((Math.floor(t * 1.5) + i) % 4 === 0) box(ctx, "#fbf3df", px - 1, y - 32, 3, 5), box(ctx, "#fbf3df", px, y - 26, 2, 2);
     });
   },
   lowtree(ctx, m, x, y, t, state, art) {
@@ -287,7 +290,7 @@ export function drawHarbour(ctx, art, cam, t, calm) {
   const boat = art.spark_bay_boat;
   const gull = art.spark_bay_seagull;
   const float = calm ? 0 : t;
-  if (boat) for (let i = 0; i < 3; i++) {
+  if (boat && cam.x < 4300) for (let i = 0; i < 3; i++) { // the painting past there has boats of its own
     const x = wrap(i * 470 + 240 - cam.x * 0.45 - float * (3 + i), 1400) - 160;
     ctx.drawImage(boat, Math.round(x), Math.round(224 + i * 9 - cam.y + Math.sin(float * 0.9 + i) * 2), 84, 84);
   }

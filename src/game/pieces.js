@@ -4,8 +4,10 @@
  * Nothing in this file changes the rules.
  */
 import { showPiece } from "./showstopper_art.js";
-import { drawSheet } from "./sheets.js";
+import { drawSheet, picture } from "./sheets.js";
+import { column, hasStrip, strip } from "./painted.js";
 import { drawParcelThing, drawRoomPiece } from "./room_art.js";
+import { drawPainted, drawShoved } from "./painted_pieces.js";
 import { drawBark, drawBranch, growth } from "./bark.js";
 import { drawRock, rockArt, rockTone } from "./rock.js";
 import { platformDip } from "./feel.js";
@@ -350,6 +352,21 @@ function vent(ctx, p, x, y) {
 export function drawBus(ctx, p, x, y, bounce, t) {
   const sag = Math.sin(Math.min(1, bounce) * Math.PI) * 6;
   const by = y + sag;
+  const cell = 4 + (Math.floor(t * 5) % 2);
+  const wheels = y + p.h + 7 + sag * 0.4;
+  if (picture("ss_street_traffic")) {
+    // The tall ones are double-deckers: the same bus twice, the top one without its wheels.
+    if (p.y < 230) {
+      drawSheet(ctx, "ss_street_traffic", cell, x + p.w / 2, wheels + 32, { scale: p.w / 113 });
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - 20, y - 30, p.w + 40, 30 + p.h - 16);
+      ctx.clip();
+      drawSheet(ctx, "ss_street_traffic", cell, x + p.w / 2, wheels, { scale: p.w / 113 });
+      ctx.restore();
+    } else drawSheet(ctx, "ss_street_traffic", cell, x + p.w / 2, wheels, { scale: p.w / 113 });
+    return;
+  }
   const h = p.h - 6 - sag;
   box(ctx, INK, x, by, p.w, h + 2);
   box(ctx, "#f4f1e6", x + 2, by + 2, p.w - 4, h - 2);
@@ -611,6 +628,15 @@ function rock(ctx, p, x, y, level) {
 
 function wall(ctx, p, x, y, targeted, t, level, art, vh = 360) {
   if (p.look === "ridge") drawRock(ctx, p, x, y, level);
+  else if (p.look === "crystal" && hasStrip("mountain7")) {
+    // The same crystal as its bridges, standing on end.
+    ctx.save();
+    ctx.translate(Math.round(x + p.w / 2), Math.round(y + p.h));
+    ctx.rotate(-Math.PI / 2);
+    ctx.scale(1, Math.max(1, p.w / 34));
+    strip(ctx, "mountain7", 0, -17, p.h, { over: 4, end: Math.min(60, p.h / 3) });
+    ctx.restore();
+  } else if (p.look !== "brush" && picture("ss_walls")) column(ctx, "snag", x - 2, y, p.w + 4, p.h, vh);
   else if (p.look === "crystal") {
     box(ctx, INK, x, y, p.w, p.h);
     for (let i = 0; i < p.h / 18; i++) {
@@ -721,13 +747,14 @@ function beamPost(ctx, p, x, y, vh) {
 
 export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
   const { level, feel } = state;
-  if (p.push && drawParcelThing(ctx, p, x, y)) return true;
+  if (p.push && (drawParcelThing(ctx, p, x, y) || drawShoved(ctx, p, x, y))) return true;
   if (p.push) return looseThing(ctx, p, x, y, t, level), true;
   if (p.feather) return p.feather.stuck || p.feather.t !== undefined ? (feather(ctx, p, x, y, t, art), true) : true;
   if (p.wall) return p.hidden || wall(ctx, p, x, y, targeted, t, level, art, vh), true;
   if (p.hidden) return true;
   const last = state.bounces?.get(p);
   const bounce = last === undefined ? 1 : (state.elapsed - last) / 0.3;
+  if (drawPainted(ctx, state, p, x, y + (p.oneWay && !p.glide ? platformDip(feel, p) : 0), t, vh, bounce)) return true;
   if (drawRoomPiece(ctx, art, state, p, x, y + (p.oneWay && !p.glide ? platformDip(feel, p) : 0), t)) return true;
   if (["cubicle", "caboose", "bark"].includes(p.look)) return showPiece(ctx, art, state, p, x, y, t);
   if (p.look === "juniper") return juniper(ctx, p, x, y, bounce), true;
@@ -833,6 +860,19 @@ const DOORS = {
   ridge: ["#4d5361", "#8d95a3", "#fff0bd"], storm: ["#3a4150", "#7e8696", "#d8ecff"], shore: ["#4e3727", "#b78a5c", "#ffe3a6"],
 };
 
+/** [shut, open, how high the arrow hangs] */
+const WAYS = { corridor: [0, 1, 100], daylight: [0, 1, 100], street: [2, 3, 88], trail: [5, 5, 106], hollow: [7, 7, 106], crown: [8, 8, 106], ridge: [13, 13, 96], storm: [10, 11, 92], shore: [14, 14, 106] };
+function drawWay(ctx, cx, top, open, beat) {
+  // A plain arrow, east.
+  const sx = cx - 19;
+  const sy = top + (open ? Math.round(beat * 2) : 0);
+  poly(ctx, INK, [sx - 2, sy - 2], [sx + 29, sy - 2], [sx + 41, sy + 9], [sx + 29, sy + 20], [sx - 2, sy + 20]);
+  poly(ctx, open ? "#ffd447" : "#6b6872", [sx, sy], [sx + 28, sy], [sx + 38, sy + 9], [sx + 28, sy + 18], [sx, sy + 18]);
+  const c = open ? INK : "#3d3a44";
+  box(ctx, c, sx + 9, sy + 8, 9, 6);
+  for (const [dx, dy] of [[6, 5], [11, 3], [16, 5]]) box(ctx, c, sx + dx, sy + dy, 4, 3);
+}
+
 export function drawExit(ctx, art, goal, open, x, y, t) {
   const look = DOORS[goal.look] ? goal.look : "trail";
   const [dark, mid, glow] = DOORS[look];
@@ -850,6 +890,11 @@ export function drawExit(ctx, art, goal, open, x, y, t) {
     ctx.fillStyle = g;
     ctx.fillRect(-84, -84, 168, 84);
     ctx.restore();
+  }
+  const [shut, wide, up] = WAYS[look];
+  if (drawSheet(ctx, "ss_doors_signs", open ? wide : shut, x + goal.w / 2, base + 2, {})) {
+    drawWay(ctx, x + goal.w / 2, base - up, open, beat);
+    return;
   }
   if (look === "corridor" || look === "daylight" || look === "hollow" || look === "crown") {
     const round = look === "hollow" || look === "crown";
@@ -881,14 +926,7 @@ export function drawExit(ctx, art, goal, open, x, y, t) {
     box(ctx, INK, px - 4, base - 58, 8, 58);
     box(ctx, mid, px - 2, base - 57, 3, 57);
   }
-  // A plain arrow, east.
-  const sx = x + goal.w / 2 - 19;
-  const sy = base - (look === "corridor" || look === "daylight" ? 100 : look === "hollow" || look === "crown" ? 96 : 62) + (open ? Math.round(beat * 2) : 0);
-  poly(ctx, INK, [sx - 2, sy - 2], [sx + 29, sy - 2], [sx + 41, sy + 9], [sx + 29, sy + 20], [sx - 2, sy + 20]);
-  poly(ctx, open ? "#ffd447" : "#6b6872", [sx, sy], [sx + 28, sy], [sx + 38, sy + 9], [sx + 28, sy + 18], [sx, sy + 18]);
-  const c = open ? INK : "#3d3a44";
-  box(ctx, c, sx + 9, sy + 8, 9, 6);
-  for (const [dx, dy] of [[6, 5], [11, 3], [16, 5]]) box(ctx, c, sx + dx, sy + dy, 4, 3);
+  drawWay(ctx, x + goal.w / 2, base - (look === "corridor" || look === "daylight" ? 100 : look === "hollow" || look === "crown" ? 96 : 62), open, beat);
 }
 
 /* ---------- Pickups ---------- */

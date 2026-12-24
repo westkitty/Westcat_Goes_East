@@ -71,7 +71,7 @@ test("automatic fairy rescue spends once on simultaneous fails, restores 9 HP an
     respawn: { x: 48, y: 260 },
     lastSafePos: { x: 300, y: 268 },
     player: { x: 510, y: 396, w: 28, h: 30, hp: 0, maxHp: 9, vx: 120, vy: 300, invulnTimer: 0 },
-    boss: { active: true, defeated: false, state: "swoop", stateTimer: 0.2 },
+    boss: { active: true, passed: false, state: "swoop", stateTimer: 0.2 },
     bossProjectiles: [{ x: 100, y: 100 }],
     bossLances: [{ x: 200, phase: "strike" }],
     rescueAnim: null,
@@ -90,7 +90,7 @@ test("automatic fairy rescue spends once on simultaneous fails, restores 9 HP an
   assert.equal(save.progress.fairies.spentCount, 1);
   assert.equal(state.player.hp, 9);
   assert.equal(state.boss.state, "hover");
-  assert.equal(state.boss.defeated, false);
+  assert.equal(state.boss.passed, false);
   assert.equal(state.bossProjectiles.length, 0);
   assert.equal(state.bossLances.length, 0);
 

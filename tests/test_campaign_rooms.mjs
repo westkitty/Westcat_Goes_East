@@ -33,43 +33,35 @@ test("holding Right is never enough", () => {
 });
 
 const bosses = LEVELS.flatMap((l) => l.sections.filter((s) => s.boss).map((s) => [l.levelId, s]));
-test("every boss can also be beaten by hitting it, and either way opens the exit", () => {
+test("no boss can be beaten: hit it a hundred times and only getting past opens the exit", () => {
   assert.equal(bosses.length, 5);
   for (const [name, s] of bosses) {
-    const sim = start(s);
-    const { boss, world, level } = sim;
-    assert.equal(isGoalOpen(level, boss), false, name);
-    let hits = 0;
+    const { boss, world, level } = start(s);
     boss.baseY = boss.y;
-    while (!hitBoss(boss, world) && hits < 50) {
+    for (let i = 0; i < 100; i++) {
+      assert.equal(hitBoss(boss, world, 2), true, name);
       assert.equal(hitBoss(boss, world), false, "a second hit straight away does not count");
       boss.hurtTimer = 0;
-      hits++;
     }
-    assert.equal(hits + 1, boss.maxHp, name);
-    boss.defeated = true;
+    assert.equal(isGoalOpen(level, boss), false, name);
+    boss.passed = true;
     assert.equal(isGoalOpen(level, boss), true, name);
     assert.equal(bossBites(boss, world), false, name);
   }
 });
 
-test("a beaten otter leaves logs to cross on, and a beaten squirrel's limbs still open the climb", () => {
+test("the otter and the squirrel can still be got past after somebody has hit them over and over", () => {
   for (const [, s] of bosses.filter(([, x]) => x.boss.kind !== "owl")) {
-    const sim = start(s);
-    sim.boss.defeated = true;
-    const events = [];
-    stepBossPass(sim.level, sim.world, sim.boss, sim.player, 1 / 60, events);
-    if (s.boss.kind === "otter") assert.ok(sim.level.platforms.filter((p) => p.ferry && !p.hidden).length > 10);
-    else assert.ok(events.some((e) => e.type === "limb"));
-  }
-});
-
-test("the otter and the squirrel can be got past, and can be beaten, by somebody actually playing", () => {
-  for (const [, s] of bosses.filter(([, x]) => x.boss.kind !== "owl")) {
-    for (const fight of [false, true]) {
-      const run = solve(s, { abilities: { doubleJump: true, airDash: true }, budget: 40000, fight });
-      assert.ok(run.done, `${s.name} ${fight ? "by hitting" : "by passing"}`);
-      assert.equal(run.sim.boss.defeated, fight);
+    for (const hits of [0, 12]) {
+      const sim = start(s, { doubleJump: true, airDash: true });
+      for (let i = 0; i < hits; i++) {
+        sim.boss.baseY ??= sim.boss.y;
+        hitBoss(sim.boss, sim.world, 2);
+        for (let k = 0; k < 40; k++) step(sim, NONE);
+      }
+      const run = solve(s, { abilities: { doubleJump: true, airDash: true }, budget: 40000, sim, fight: true });
+      assert.ok(run.done, `${s.name} after ${hits} hits`);
+      assert.equal(run.sim.boss.passed, true);
     }
   }
 });
@@ -87,14 +79,6 @@ test("falling off the raft puts him straight back on it", () => {
   for (let i = 0; i < 60 * 14; i++) step(sim, NONE);
   assert.equal(sim.misses, 0);
   assert.ok(player.x > 4180);
-});
-
-test("a beaten squirrel or otter section can still be finished", () => {
-  for (const [, s] of bosses.filter(([, x]) => x.boss.kind !== "owl")) {
-    const beaten = structuredClone(s);
-    beaten.boss.defeated = true;
-    assert.ok(solve(beaten, { abilities: { doubleJump: true, airDash: true } }).done, s.name);
-  }
 });
 
 test("standing still never costs anything outside a boss room", () => {

@@ -270,7 +270,7 @@ export const TREES_SECTIONS = [
   ]),
   section({ index: 5, key: "trees5", name: "The Crown", role: "The Maple Syrup Squirrel", scene: "canopy", height: 800, exit: "crown", revealDistantOwlOnClear: true,
     home: { img: "ss_home_squirrel", from: -400, to: 1400, dim: 0.22 },
-    boss: { kind: "squirrel", name: "Maple Syrup Squirrel", x: 400, y: 512, w: 40, h: 48, hp: 6, maxHp: 6, active: true, defeated: false, facing: -1, hurtTimer: 0, baseY: 512, arenaMinX: 64, arenaMaxX: 576, passY: 180,
+    boss: { kind: "squirrel", name: "Maple Syrup Squirrel", x: 400, y: 512, w: 40, h: 48, active: true, facing: -1, hurtTimer: 0, baseY: 512, arenaMinX: 64, arenaMaxX: 576, passY: 180,
       tiers: [
         { limb: "bend", how: "bend", by: "rush", mark: [64, 230], start: 400, y: 560, range: [64, 576] },
         { limb: "break", how: "break", by: "slam", mark: [410, 576], start: 290, y: 416, range: [64, 576] },

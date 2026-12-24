@@ -24,6 +24,13 @@ const down = (m, pad) => {
 /** Jump or Confirm will do as well. But Up is also a jump key, and pointing up isn't pressing anything. */
 const pressed = (pad) => pad.confirmPressed || (pad.jumpPressed && pad.moveY > -0.4);
 
+/** A finger on Dexter says the same thing as Down. */
+function pokedHim(m) {
+  if (!m.tap) return false;
+  const { tap, view: { cam }, s: { d } } = m;
+  return Math.abs(tap.x + cam.x - d.x) < 46 && Math.abs(tap.y + cam.y - (d.y - 36)) < 60;
+}
+
 export const INTERLUDES = {
   dexter: {
     id: "dexter", who: "Dexter", name: "The Crossing", after: "river", pictures: 2, tune: "river", bed: "river",
@@ -41,7 +48,7 @@ export const INTERLUDES = {
   ember: {
     id: "ember", who: "Ember", name: "The Way Through", after: "trees", pictures: 3, tune: "trestle", bed: "forest",
     rules: way, view: wayView, make: way.createWay, step: way.stepWay, keep: way.keepWay,
-    input: (m, pad) => ({ moveX: pad.moveX, jump: pad.jumpPressed, jumpHeld: pad.jumpHeld, dash: pad.dashPressed, act: pad.yowlPressed, call: down(m, pad) > 0 }),
+    input: (m, pad) => ({ moveX: pad.moveX, jump: pad.jumpPressed, jumpHeld: pad.jumpHeld, dash: pad.dashPressed, act: pad.yowlPressed, call: down(m, pad) > 0 || pokedHim(m) }),
     keepOn: ["lantern"],
     again: ["Back to the Last Lantern", (m) => way.toRoom(m.s, m.s.room)], past: ["Go Past This Bit", (m) => way.goPastRoom(m.s)],
     where: (s) => way.ROOMS[s.room].name,
@@ -52,7 +59,7 @@ export const INTERLUDES = {
     input: (m, pad) => ({ moveX: pad.moveX, moveY: pad.moveY, dash: pad.dashPressed, act: pad.yowlPressed, jump: pressed(pad), jumpHeld: pad.jumpHeld && Math.abs(pad.moveY) < 0.2 }),
     keepOn: ["lantern", "tickle", "sneezed"],
     again: ["Back to the Last Lantern", (m) => clouds.toLantern(m.s, m.s.lantern)], past: ["Go Past This Bit", (m) => clouds.goPastPart(m.s)],
-    where: (s) => ["", "Above the clouds", "Somebody large", "The storm"][s.part],
+    where: (s) => ["", "Above the clouds", "Somebody large", "The storm", "Somebody larger"][s.part],
   },
 };
 
@@ -147,7 +154,7 @@ export function stepMeanwhile(m, pad, dt, io) {
     return false;
   }
   if (id(m) === "timbit") return s.done;
-  if (id(m) === "dexter") m.waiting = s.phase === "end" && s.phaseT > 6.5 && !m.lines.length && m.lineT <= 0;
+  if (id(m) === "dexter") m.waiting = s.phase === "end" && s.phaseT > 8.2 && !m.lines.length && m.lineT <= 0;
   else if (s.phase === "end" && s.phaseT > 1.5) m.over = true; // they've run off after him; nothing to turn
   return false;
 }
@@ -172,7 +179,7 @@ function listen(m, io) {
     if (e.type === "begin") {
       if (!m.resumed) sayLines(m, words.begin);
       if (m.id === "dexter") ask("walk", 7);
-      if (m.id === "ember") ask("act", 6);
+      if (m.id === "ember") ask(s.lesson < 2 ? "lesson" : "call", 9);
       if (m.id === "timbit") ask("fly", 6);
       if (m.id === "fault") ask("set", 9);
     }
@@ -191,6 +198,11 @@ function listen(m, io) {
       else if (["weak", "short", "wash"].includes(e.type)) ask("undo", 5);
       if (e.type === "emberover" && e.bank === 2) fresh("third");
     } else if (m.id === "ember") {
+      if (e.type === "lesson") {
+        // Whatever was being said can wait: this is the one thing worth knowing.
+        sayLines(m, words[`lesson${e.step}`], true);
+        ask(e.step === 1 ? "lesson2" : "act", 7);
+      }
       if (e.type === "say") {
         if (e.key === "rush") m.lines.length = 0; // nobody finishes a sentence
         sayLines(m, words[e.key], e.key === "rush");
@@ -198,21 +210,22 @@ function listen(m, io) {
       } else if (e.type === "lantern") {
         if (e.room === 7) {
           fresh("hill");
-          ask("hill", 6);
+          ask("hill", 8);
         }
         if (e.room === 9) fresh("print");
       } else if (e.type === "view" || e.type === "off") m.lines.length = 0, sayLines(m, words[e.type], true);
     } else if (e.type === "say") {
-      if (e.key === "thing:chair") ask("chair");
+      if (e.key.startsWith("thing:")) ask(e.key.slice(6), 4);
       if (e.key === "face") ask("face", 7);
+      if (e.key === "whale" || e.key === "sneeze") ask(e.key, 6);
       if (e.key === "storm") ask("storm");
-    } else if (e.type === "whoosh") ask("dash", 4);
+    }
   }
   if (m.id === "timbit" && s.part === 1 && s.geese.some((g) => Math.hypot(g.x - s.p.x, g.y - s.p.y) < 130)) ask("hook", 4);
   if (m.id === "dexter" && s.phase === "end" && m.view.raft >= 1 && !m.asked.raft && !m.lines.length) {
     m.asked.raft = true;
     sayLines(m, words.raft);
-    m.s.phaseT = Math.min(m.s.phaseT, 5);
+    m.s.phaseT = Math.min(m.s.phaseT, 6.5);
   }
 }
 export function drawMeanwhile(ctx, bundle, m, calm) {

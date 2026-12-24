@@ -10,6 +10,7 @@
 
 import { startBed } from "./ambience.js";
 import { createFoley, mumble, NOISES, VOICES } from "./foley.js";
+import { createRecordings, LOCALS, LOOPS, RECORDED, SPOKEN, wordsOf } from "./recordings.js";
 import { isBossTune, MUSIC_TRACKS, resolveTrackForTheme } from "./music_loops.js";
 
 /** The ones that mean something is about to happen, or just did. Everything else steps back for them. */
@@ -27,6 +28,10 @@ export function createAudioEngine(getSettings) {
   let voiceGain = null;
   let musicTone = null;
   let foley = null;
+  let real = null; // the recorded ones
+  let roomName = null;
+  let nextCall = 12;
+  let speaking = null;
   let guard = null;
   let makeup = null;
   let hold = null;
@@ -43,6 +48,7 @@ export function createAudioEngine(getSettings) {
   let currentStartOffset = 0;
   let fallbackAudio = null;
   let ducked = false;
+  let filming = false;
   let hushes = 0;
   let softness = 1;
   let bedGain = null;
@@ -87,6 +93,16 @@ export function createAudioEngine(getSettings) {
       masterGain.connect(guard).connect(makeup).connect(ctx.destination);
 
       foley = createFoley(ctx, sfxGain);
+      real = createRecordings(ctx);
+      real.load();
+      // Now and then, whoever lives here says something, a long way off.
+      const calls = setInterval(() => {
+        if (paused || filming || hushes || getSettings()?.muted || (nextCall -= 1) > 0) return;
+        nextCall = 14 + Math.random() * 20;
+        const who = real.pick(LOCALS[roomName]);
+        if (who) real.play(who, bedGain, { loud: 0.5, wander: 0.05, pan: Math.random() * 1.4 - 0.7 });
+      }, 1000);
+      calls?.unref?.();
       syncVolume();
     }
     if (ctx.state === "suspended" && !paused) {
@@ -99,7 +115,7 @@ export function createAudioEngine(getSettings) {
     if (!ctx || !masterGain || !musicGain || !sfxGain) return;
     const s = getSettings() || {};
     const master = s.muted ? 0 : Math.max(0, Math.min(1, s.volume ?? 0.65));
-    const mVol = Math.max(0, Math.min(1, s.musicVolume ?? 0.75)) * (ducked ? 0.28 : 1.0) * (hushes ? 0.1 : softness * lift);
+    const mVol = Math.max(0, Math.min(1, s.musicVolume ?? 0.75)) * (filming ? 0 : ducked ? 0.28 : 1.0) * (hushes ? 0.1 : softness * lift);
     const sVol = Math.max(0, Math.min(1, s.sfxVolume ?? 0.85));
     const now = ctx.currentTime;
     // Late at night: the loud parts come down, the quiet parts come up.
@@ -112,8 +128,8 @@ export function createAudioEngine(getSettings) {
     sfxGain.gain.setTargetAtTime(sVol, now, 0.02);
     voiceGain.gain.setTargetAtTime(Math.max(0, Math.min(1, s.dialogueVolume ?? 1)), now, 0.02);
     musicTone.frequency.setTargetAtTime(500 * 40 ** openness, now, 0.5);
-    bedGain.gain.setTargetAtTime(sVol * wind * (hushes ? 0.04 : ducked ? 0.6 : 1), now, 0.12);
-    musicGain.gain.setTargetAtTime(mVol, now, hushes || softness < 1 || lift !== 1 ? 0.25 : 0.06);
+    bedGain.gain.setTargetAtTime(sVol * wind * (filming ? 0 : hushes ? 0.04 : ducked ? 0.6 : 1), now, 0.12);
+    musicGain.gain.setTargetAtTime(mVol, now, !filming && (hushes || softness < 1 || lift !== 1) ? 0.25 : 0.06);
     if (fallbackAudio) {
       fallbackAudio.volume = master * mVol;
       fallbackAudio.muted = Boolean(s.muted);
@@ -185,8 +201,8 @@ export function createAudioEngine(getSettings) {
   }
 
   async function loadTrackBuffer(track) {
-    if (decodedBuffers.has(track.id)) return decodedBuffers.get(track.id);
-    if (pendingDecodes.has(track.id)) return pendingDecodes.get(track.id);
+    if (decodedBuffers.has(track.path)) return decodedBuffers.get(track.path);
+    if (pendingDecodes.has(track.path)) return pendingDecodes.get(track.path);
 
     const c = ensureContext();
     if (!c || typeof fetch !== "function") return null;
@@ -197,24 +213,24 @@ export function createAudioEngine(getSettings) {
         if (!res.ok) return null;
         const arr = await res.arrayBuffer();
         const buf = await c.decodeAudioData(arr);
-        decodedBuffers.set(track.id, buf);
+        decodedBuffers.set(track.path, buf);
         return buf;
       } catch {
         return null;
       } finally {
-        pendingDecodes.delete(track.id);
+        pendingDecodes.delete(track.path);
       }
     })();
 
-    pendingDecodes.set(track.id, promise);
+    pendingDecodes.set(track.path, promise);
     return promise;
   }
 
-  function startBufferPlayback(track, buffer, offset, melt) {
+  function startBufferPlayback(track, buffer, offset, melt, exactly = false) {
     const c = ensureContext();
     if (!c || !musicGain) return;
     const joining = Boolean(currentSource);
-    const wait = joining ? untilTogether(track, offset, melt < 1) : 0;
+    const wait = joining && !exactly ? untilTogether(track, offset, melt < 1) : 0;
     const then = c.currentTime + wait;
     stopCurrentMusic(false, melt, then);
 
@@ -225,7 +241,7 @@ export function createAudioEngine(getSettings) {
     const lead = track.exact && buffer.duration > track.duration + 0.01 ? Math.min(0.0251, buffer.duration - track.duration) : 0;
     src.loopStart = Math.max(0, Math.min(track.loopStart + lead, buffer.duration - 0.5));
     src.loopEnd = Math.min(buffer.duration, track.loopEnd + lead);
-    const safeOffset = Math.max(src.loopStart, Math.min(offset, src.loopEnd - 0.1));
+    const safeOffset = exactly ? offset : Math.max(src.loopStart, Math.min(offset, src.loopEnd - 0.1));
 
     const fade = c.createGain();
     fade.gain.setValueAtTime(0.0001, then);
@@ -271,7 +287,8 @@ export function createAudioEngine(getSettings) {
     // The old tune keeps going until the new one is ready, then the two cross over.
     const melt = options.melt ?? (isBossTune(nextId) ? 0.9 : 2.4);
 
-    const startOffset =
+    // `from`: exactly there, at once, however far into the last bar the old tune is.
+    const startOffset = options.from !== undefined ? options.from :
       options.resumeOffset && savedOffsets.has(track.id)
         ? savedOffsets.get(track.id)
         : track.loopStart;
@@ -281,7 +298,7 @@ export function createAudioEngine(getSettings) {
     if (seq !== requestSeq || currentTrackId !== track.id) return;
 
     if (buffer) {
-      startBufferPlayback(track, buffer, startOffset, melt);
+      startBufferPlayback(track, buffer, startOffset, melt, options.from !== undefined);
     } else {
       startFallbackPlayback(track, startOffset);
     }
@@ -354,6 +371,9 @@ export function createAudioEngine(getSettings) {
       quietly = now + 0.5;
       softly(0.6, 0.45);
     }
+    const [files, loud, wander] = RECORDED[name] || [];
+    const take = files && real.pick(files(...args));
+    if (take) return void real.play(take, sfxGain, { loud: loud * (1 - 0.72 * Math.min(1, where?.far || 0)), wander, pan: where?.pan || 0 });
     foley.from({ ...(where || {}), loose: !TUNED.has(name), first }, () => make(foley, ...args));
   }]));
 
@@ -412,6 +432,11 @@ export function createAudioEngine(getSettings) {
       ducked = Boolean(active);
       syncVolume();
     },
+    /** A film is on: its own sound and nothing else. No music, no weather, no room, until it is over. */
+    film(on) {
+      filming = Boolean(on);
+      syncVolume();
+    },
     /** Everything rests for a moment. Overlapping rests end with the last one. */
     hush(seconds = 0.75) {
       hushes += 1;
@@ -452,12 +477,13 @@ export function createAudioEngine(getSettings) {
         rainGain = ctx.createGain();
         rainGain.gain.value = 0;
         rainGain.connect(bedGain);
-        startBed(ctx, "rain", rainGain);
+        if (!real.play(LOOPS.rain, rainGain, { loud: 1.2, loop: true })) startBed(ctx, "rain", rainGain);
       }
       rainGain.gain.setTargetAtTime(next, ctx.currentTime, 0.6);
     },
     /** What the noises echo off. */
     setRoom(name) {
+      roomName = name;
       if (ensureContext()) foley.room(name);
     },
     /** Somebody talks: a short mumble in their own voice, under the words on the screen. */
@@ -467,10 +493,27 @@ export function createAudioEngine(getSettings) {
       if (!c || s.muted || !(s.dialogueVolume ?? 1)) return;
       const voice = VOICES[who] || VOICES.somebody;
       const id = ++saying;
+      speaking?.stop();
+      speaking = null;
+      const said = SPOKEN[wordsOf(words)];
+      if (said && real.has(said)) {
+        speaking = real.play(said, voiceGain, { loud: 1 });
+        softly(0.4, real.buffer(said).duration + 0.2);
+        return;
+      }
+      if (who === "dexter") real.play("bark_1", voiceGain, { loud: 0.5, wander: 0.06 });
       for (const [when, n, long] of mumble(words, voice)) setTimeout(() => id === saying && !paused && blip(voice, n, long), when * 1000);
     },
     quiet() {
       saying += 1;
+      speaking?.stop();
+      speaking = null;
+    },
+    /** One recorded noise by name, if it is there: a crowd, a whale's breath, a howl. True if it played. */
+    real(name, o = {}) {
+      if (!ensureContext() || getSettings()?.muted) return false;
+      const take = real.pick([name, ...[2, 3].map((n) => name.replace(/_1$/, `_${n}`))]);
+      return Boolean(take && real.play(take, name.startsWith("say_") ? voiceGain : sfxGain, o));
     },
     /** The place gets louder as it blows harder. */
     setWind(amount = 1) {
@@ -485,17 +528,21 @@ export function createAudioEngine(getSettings) {
       if (name && !ensureContext()) return;
       stopBed?.();
       bedName = name;
-      stopBed = name ? startBed(ctx, name, bedGain) : null;
+      const loop = LOOPS[name];
+      if (loop && real.has(loop)) {
+        const bed = real.play(loop, bedGain, { loud: 1, loop: true });
+        stopBed = () => bed.stop(1.2);
+      } else stopBed = name ? startBed(ctx, name, bedGain) : null;
     },
     syncVolume,
     setBgmTheme,
     /** Gets tunes ready before they are wanted, and lets go of the ones that are done with. */
     preload(names) {
-      const keep = new Set([currentTrackId]);
+      const keep = new Set([MUSIC_TRACKS[currentTrackId]?.path]);
       for (const name of names) {
         const track = resolveTrackForTheme(name);
         if (!track) continue;
-        keep.add(track.id);
+        keep.add(track.path);
         loadTrackBuffer(track);
       }
       for (const id of decodedBuffers.keys()) if (!keep.has(id)) decodedBuffers.delete(id);

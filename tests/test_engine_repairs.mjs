@@ -108,7 +108,7 @@ test("slick walls give no wall-slide; ordinary walls still do", () => {
 test("the exit has one open/closed answer", () => {
   const level = { goal: { requiresBoss: true } };
   assert.equal(isGoalOpen(level, null), false);
-  assert.equal(isGoalOpen(level, { defeated: true }), true);
+  assert.equal(isGoalOpen(level, { passed: true }), true);
   assert.equal(isGoalOpen({ goal: {} }), true);
   assert.equal(isGoalOpen({}), false);
 });

@@ -3,7 +3,7 @@
  * bear sitting down. About one visit in five something goes by that nobody explains.
  */
 import { hash } from "./pieces.js";
-import { drawSheet, loopCell } from "./sheets.js";
+import { drawSheet, loopCell, picture } from "./sheets.js";
 
 const HERON = 0, ELK = 4, BEAR = 8, EAGLE = 12, ORCA = 16, DEER = 20;
 /**
@@ -16,10 +16,27 @@ const WHERE = {
   owl1: [[DEER, 330], [ELK, 520], [EAGLE, 700, 90]], owl3: [[HERON, 520], [ELK, 940], [DEER, 1400]], bay: [[ORCA, 900], [HERON, 1560], [ORCA, 2300]],
 };
 const DEPTH = 0.5;
+const FLIES = new Set([EAGLE, ORCA]);
+
+const firm = (p) => !p.oneWay && !p.kind && !p.push && !p.glide && !p.hidden && !p.brittle && !p.wall && !p.requiresReveal && p.w > 150;
+/** The real ground under somebody standing in our own part of the picture, or the nearest there is. */
+export function footing(level, x) {
+  const floors = level.platforms.filter((p) => firm(p) && p.y >= level.ground - 4);
+  if (!floors.length) return null;
+  const off = (p) => Math.max(p.x + 70 - x, x - (p.x + p.w - 70), 0);
+  const p = floors.reduce((a, b) => (off(b) < off(a) ? b : a));
+  return { x: Math.max(p.x + 70, Math.min(p.x + p.w - 70, x)), y: p.y };
+}
 
 export function createWild(level, chance = Math.random()) {
   return {
-    list: (WHERE[level.key] || []).map(([kind, x, high, depth = DEPTH], i) => ({ kind, x, high, depth, seed: i * 3.7 + x * 0.01, away: 0, dir: i % 2 ? -1 : 1 })),
+    list: (WHERE[level.key] || []).map(([kind, x, high, depth = DEPTH], i) => {
+      const a = { kind, x, high, depth, seed: i * 3.7 + x * 0.01, away: 0, dir: i % 2 ? -1 : 1 };
+      // Nobody stands on nothing. Close by they use our ground; far away they bring a bank of their own.
+      if (depth === 1 && !FLIES.has(kind)) Object.assign(a, footing(level, x));
+      else if (!FLIES.has(kind)) a.bank = x;
+      return a;
+    }),
     rare: chance < 0.2 && RARE[level.levelId] ? { t: -4 - chance * 60 } : null,
   };
 }
@@ -33,11 +50,35 @@ export function stepWild(state, dt) {
     if (loud && near && !a.away && a.kind !== ORCA) a.away = 0.001;
     if (a.away) {
       a.away += dt;
-      a.x += a.dir * (a.kind === EAGLE ? 120 : a.kind === BEAR ? 54 : 96) * dt;
-      if (a.kind === HERON) a.high = Math.min(190, (a.high || 0) + 60 * dt);
+      a.x += a.dir * (a.kind === EAGLE ? 120 : a.kind === BEAR ? 40 : a.kind === HERON ? 24 : 70) * dt;
     } else if (a.kind === EAGLE) a.x += Math.cos(state.elapsed * 0.35 + a.seed) * 26 * dt;
   }
-  if (w.rare) w.rare.t += dt;
+  if (w.rare) stepRare(state, w.rare, dt);
+}
+
+/** They only set off where there is something to walk along the whole way, and they get to the end of it. */
+const RARE_FAR = 1000;
+const RARE_PACE = 52;
+function stepRare(state, r, dt) {
+  const { level, camera } = state;
+  if (r.t < 0) return void (r.t = Math.min(0, r.t + dt));
+  if (r.x === undefined) {
+    const x = camera.x + 730;
+    const sky = level.levelId === "trestle";
+    const wet = level.levelId === "river" || level.levelId === "epilogue";
+    const on = sky ? { y: level.ground } : wet ? (level.water || []).map((q) => ({ x: q.x, w: q.w, y: q.y + 4 })).find((q) => q.x <= x - RARE_FAR + 500 && q.x + q.w >= x) : level.platforms.find((p) => firm(p) && p.y === level.ground && p.x <= x - RARE_FAR && p.x + p.w >= x + 40);
+    if (!on) return;
+    Object.assign(r, { x, y: on.y, end: Math.max(x - RARE_FAR, (on.x ?? 0) + 40) });
+  }
+  r.t += dt;
+  r.x -= RARE_PACE * dt;
+}
+
+/** One close by, with its feet in the shallows. When he comes near it catches a fish, so he can see how it's done. */
+export function drawHeron(ctx, x, y, t, near = false, west = false) {
+  const u = near ? (t * 0.9) % 4 : (t * 0.35 + x * 0.001) % 4;
+  const cell = near ? (u < 1 ? 0 : u < 1.8 ? 2 : u < 3.4 ? 3 : 0) : u < 2.6 ? 0 : u < 3.4 ? 2 : 0;
+  drawSheet(ctx, "ss_wild_far", HERON + cell, x, y, { flip: west, scale: 1.25 });
 }
 
 /** Which picture, given what it is up to. Everybody has a routine. */
@@ -59,8 +100,12 @@ export function drawWild(ctx, state, cam, t, vw, haze) {
   const base = Math.min(level.ground, level.key === "owl1" ? 1024 : level.ground) - cam.y;
   for (const a of w.list) {
     const x = a.x - cam.x * a.depth;
-    if (x < -90 || x > vw + 90 || a.away > 5) continue;
-    let y = a.high ? base - a.high : base + 1;
+    if (x < -90 || x > vw + 90 || a.away > 1.3) continue;
+    let y = a.high ? base - a.high : a.depth === 1 && a.y ? a.y - cam.y + 1 : base + 1;
+    if (a.bank !== undefined) {
+      y -= RISE; // clear of the river, where there is one
+      drawBank(ctx, a.bank - cam.x * a.depth, base - RISE, a.seed, haze);
+    }
     let cell = routine(a, calm ? 0 : t);
     if (a.kind === ORCA) {
       // Up, over and gone, every so often.
@@ -76,13 +121,72 @@ export function drawWild(ctx, state, cam, t, vw, haze) {
       ctx.restore();
       continue;
     }
-    drawSheet(ctx, "ss_wild_far", cell, x, y, { flip: a.dir < 0, alpha: a.away ? Math.max(0, 1 - a.away / 5) : 0.94, flat: undefined });
+    drawSheet(ctx, "ss_wild_far", cell, x, y, { flip: a.dir < 0, alpha: a.away ? Math.max(0, 1.3 - a.away) / 1.3 : 0.94, flat: undefined });
     if (haze && !a.away) drawSheet(ctx, "ss_wild_far", cell, x, y, { flip: a.dir < 0, flat: haze, alpha: 0.26 });
   }
-  if (w.rare && w.rare.t > 0 && w.rare.t < 16) {
-    const x = vw + 80 - (w.rare.t / 16) * (vw + 180);
-    RARE[level.levelId](ctx, x, base, t, calm);
+  const r = w.rare;
+  if (r?.x !== undefined && r.x > r.end) {
+    const x = r.x - cam.x;
+    ctx.save();
+    ctx.globalAlpha *= Math.min(1, (r.x - r.end) / 50); // gone behind something, not off the end of it
+    if (x > -110 && x < vw + 110) RARE[level.levelId](ctx, x, r.y - cam.y, t, calm);
+    ctx.restore();
   }
+}
+
+/* ---------- Something to stand on ---------- */
+let bank = null;
+const RISE = 12;
+const BANK = { w: 300, h: 150, top: 14 };
+/** Real turf and real stones, cut to a rise with sloping sides. Made once. */
+function bankArt() {
+  if (bank) return bank;
+  const strips = picture("terrain_strips");
+  if (!strips) return null;
+  const c = Object.assign(document.createElement("canvas"), { width: BANK.w, height: BANK.h });
+  const g = c.getContext("2d");
+  const half = BANK.w / 2;
+  for (let x = 0; x < BANK.w; x += 2) {
+    const d = Math.abs(x - half) / half;
+    const y = BANK.top + Math.round((d < 0.5 ? 0 : ((d - 0.5) * 2) ** 2 * 74) / 2) * 2;
+    for (let k = y + 18; k < BANK.h; k += 31) g.drawImage(strips, x % 244 + 6, 33, 2, 31, x, k, 2, 31);
+    g.drawImage(strips, x % 244 + 6, 0, 2, 32, x, y - 8, 2, 32);
+  }
+  // It goes down into the haze, not to an edge.
+  g.globalCompositeOperation = "destination-in";
+  const fade = g.createLinearGradient(0, 60, 0, BANK.h);
+  fade.addColorStop(0, "#000");
+  fade.addColorStop(1, "rgba(0, 0, 0, 0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, BANK.w, BANK.h);
+  g.globalCompositeOperation = "source-atop";
+  g.fillStyle = "rgba(20, 24, 40, 0.18)";
+  g.fillRect(0, 0, BANK.w, BANK.h);
+  return (bank = c);
+}
+function drawBank(ctx, x, y, seed, haze) {
+  const art = bankArt();
+  if (!art) return;
+  const left = Math.round(x - BANK.w / 2);
+  const top = Math.round(y - BANK.top);
+  ctx.drawImage(art, left, top);
+  for (const [i, [dx, cell]] of [[-62, 9], [-40, 6], [58, 17], [80, 1]].entries()) drawSheet(ctx, "ss_details_wild", (cell + (Math.floor(seed) % 2) * (i === 1 ? 6 : 0)), x + dx, y + (Math.abs(dx) > 75 ? 4 : 2), {});
+  if (!haze) return;
+  ctx.save();
+  ctx.globalAlpha *= 0.26;
+  ctx.drawImage(hazed(art, haze), left, top);
+  ctx.restore();
+}
+let misty = null;
+function hazed(art, colour) {
+  if (misty) return misty;
+  misty = Object.assign(document.createElement("canvas"), { width: art.width, height: art.height });
+  const g = misty.getContext("2d");
+  g.drawImage(art, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  g.fillStyle = colour;
+  g.fillRect(0, 0, art.width, art.height);
+  return misty;
 }
 
 const bump = (t, calm) => (calm ? 0 : Math.abs(Math.sin(t * 6)) * 2);

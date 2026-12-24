@@ -2,11 +2,11 @@
 import { drawCast } from "../game/cast.js";
 import { named, spoken } from "../game/lettering.js";
 import { drawSheet, picture } from "../game/sheets.js";
+import { drawCrew } from "../game/crew.js";
 import { box, clamp, INK } from "./stage.js";
-import { SPOTS, THINGS } from "./fault.js";
+import { SPOTS, THINGS, WHALE_DOWN, WHALE_UP } from "./fault.js";
 
 const FLOOR = 278;
-const STAFF = ["spark_emp1", "spark_emp2_vest", "spark_emp3_tweed", "spark_emp4_bob"];
 const ROW = Object.fromEntries(THINGS.map((t, i) => [t.id, i]));
 const BRANCH = 122; // how far up the high things hang
 const CAT = 596;
@@ -30,13 +30,27 @@ export function stepView(v, s, dt, io) {
     if (e.type === "got") {
       v.shake = 0.25;
       io.rumble("thud");
-      sfx.voice("somebody", 0.8);
+      const said = { 0: ["say_ohno1", "say_sorry1"], 3: ["say_ohno4", "say_sorry4"] }[e.who]?.[(v.oops = (v.oops || 0) + 1) % 2]; // two of them have something to say
+      if (said) io.audio.real?.(said, { loud: 0.9 });
+      else sfx.voice("somebody", 0.8);
       if (e.thing === "banana") sfx.skid(), sfx.squelch();
       if (e.thing === "plank") sfx.creak(1), sfx.thud(1);
       if (e.thing === "bucket") sfx.splash(0.9), burst(e.x, FLOOR - 62, ["#8fd4f0", "#dff6ff", "#4aa3cf"], 26, 90);
       if (e.thing === "leaves") sfx.spring(0.9), sfx.thud(0.8), burst(e.x, FLOOR - 20, ["#e2762e", "#f2b13c", "#c9452c"], 18, 150);
       if (e.thing === "string") sfx.spring(0.3), sfx.thud(0.8), burst(e.x, FLOOR - 20, ["#4f9a4a", "#7cc36a"], 10);
       if (e.thing === "hive") sfx.smash(), sfx.coin(990), burst(e.x, FLOOR - 74, ["#ff5d6c", "#ffd447", "#45c8d8", "#7ad06a", "#c58bff"], 44, 130);
+    }
+    if (e.type === "all") {
+      v.shake = 0.6;
+      io.rumble("crash");
+      sfx.smash(), sfx.thud(1), sfx.spring(0.9), sfx.voice("somebody", 1);
+      for (const x of SPOTS) burst(x, FLOOR - 50, ["#ff5d6c", "#ffd447", "#45c8d8", "#e2762e", "#7ad06a"], 26, 190);
+    }
+    if (e.type === "whale") sfx.gust(), sfx.splash(1), v.shake = 0.4, io.rumble("swell");
+    if (e.type === "soaked") {
+      v.shake = 0.9;
+      sfx.boom?.(), sfx.splash(1), io.rumble("enormous");
+      for (let x = 60; x < 640; x += 60) burst(x, FLOOR - 140, ["#8fd4f0", "#dff6ff", "#4aa3cf"], 18, 160);
     }
     if (e.type === "after") sfx.purr();
   }
@@ -47,7 +61,7 @@ export function stepView(v, s, dt, io) {
     b.y = Math.min(FLOOR, b.y + b.vy * dt);
     if (b.y >= FLOOR) b.vx *= 0.8;
   }
-  v.bits = v.bits.filter((b) => b.t < 2.4).slice(-200);
+  v.bits = v.bits.filter((b) => b.t < 2.4).slice(-320);
 }
 
 /** One of the things, before, during and after. The pictures with somebody else's leg in them stay in the drawer. */
@@ -76,53 +90,35 @@ function drawThing(ctx, thing, x, sprung, o = {}) {
   return put(u < 0.7 ? 2 : 3);
 }
 
+const WHO = ["presenter", "junior", "elder", "colleague"];
+/** What each thing does to them, as [how it starts, how it carries on, how it ends]. */
+const HIT = {
+  banana: ["fall", "trip", "trip"], string: ["trip", "trip", "trip"], plank: ["gasp", "despair", "despair"],
+  bucket: ["gasp", "wet", "wet"], leaves: ["up", "fall", "sticky"], hive: ["gasp", "despair", "despair"],
+};
 function drawStaff(ctx, v, p, calm) {
-  const img = picture(STAFF[p.who]);
-  if (!img || p.x < -60 || p.x > 700) return;
+  if (p.x < -60 || p.x > 700) return;
   const thing = p.got === null ? null : THINGS[p.got].id;
   let dx = 0;
   let up = 0;
-  let turn = 0;
-  let squash = 1;
-  const step = p.x * 0.14;
-  if (p.state === "walk" && !p.looking) {
-    up = Math.abs(Math.sin(step)) * 3;
-    turn = calm ? 0 : Math.sin(step) * 0.05;
-  } else if (p.state === "got") {
+  let pose = p.looking ? "talk" : p.state === "walk" ? "walk" : "stand";
+  let once = false;
+  let time = p.state === "walk" ? p.x / 34 : v.t;
+  if (p.state === "got") {
     const u = p.t;
-    const rise = clamp((u - 0.95) / 0.35);
-    if (thing === "banana" || thing === "string") {
-      const way = thing === "banana" ? -1 : 1;
-      const k = clamp(u / 0.34);
-      turn = way * (Math.PI / 2) * k * (1 - rise);
-      up = Math.sin(k * Math.PI) * 26 + (k >= 1 ? 12 * (1 - rise) : 12 * k);
-      dx = way * 10 * k * (1 - rise);
-    } else if (thing === "plank") {
-      turn = -0.42 * Math.sin(clamp(u / 0.9) * Math.PI) + (u > 0.3 ? Math.sin(u * 9) * 0.07 : 0);
-    } else if (thing === "bucket") {
-      squash = 1 - 0.14 * Math.sin(clamp(u / 0.3) * Math.PI);
-      dx = calm || u < 0.5 ? 0 : Math.round(Math.sin(u * 50)) * 1.5;
-    } else if (thing === "leaves") {
-      const k = clamp((u - 0.08) / 0.62);
-      up = Math.sin(k * Math.PI) * 58;
-      turn = calm ? 0 : k * Math.PI * 2;
-    } else squash = 1 + 0.06 * Math.sin(u * 20) * Math.max(0, 1 - u);
-  }
+    const kind = HIT[thing] || ["gasp", "despair", "despair"];
+    pose = kind[u < 0.34 ? 0 : u < 1.1 ? 1 : 2];
+    if (pose === "trip") [once, time] = [true, u * 1.15];
+    else time = u;
+    if (thing === "banana") up = Math.sin(clamp(u / 0.34) * Math.PI) * 26;
+    if (thing === "leaves") up = Math.sin(clamp((u - 0.08) / 0.62) * Math.PI) * 58;
+    if (thing === "bucket" && u > 0.5 && !calm) dx = Math.round(Math.sin(u * 50)) * 1.5;
+  } else if (p.wet && p.state === "walk") pose = "squelch";
   if (p.x > -30 && p.x < 670) box(ctx, "rgba(8, 12, 24, 0.35)", p.x + dx - 15, FLOOR - 1, 30, 3);
-  ctx.save();
-  ctx.translate(Math.round(p.x + dx), Math.round(FLOOR + 1 - up - 32));
-  ctx.rotate(turn);
-  ctx.scale(1, squash);
-  ctx.drawImage(img, -32, -32, 64, 64);
-  // What they'll be explaining at the office.
+  drawCrew(ctx, { id: WHO[p.who], x: p.x + dx, y: FLOOR + 1 - up, face: 1, pose, once }, calm && !once ? 0 : time);
   const t = v.t * 3 + p.who;
-  if (thing === "banana") drawSheet(ctx, "ss_mw_traps", 3, 0, -20, { scale: 0.7 });
-  if (thing === "leaves") for (const [x, y, c] of [[-9, -24, "#e2762e"], [5, -28, "#f2b13c"], [-13, -2, "#c9452c"], [9, 6, "#e2762e"]]) box(ctx, INK, x - 1, y - 1, 6, 5), box(ctx, c, x, y, 4, 3);
-  if (thing === "string") for (const y of [10, 14, 18]) box(ctx, INK, -12, y, 24, 3), box(ctx, "#c09a62", -12, y, 24, 2);
-  if (thing === "hive") for (let i = 0; i < 12; i++) box(ctx, ["#ff5d6c", "#ffd447", "#45c8d8", "#7ad06a"][i % 4], ((i * 37) % 30) - 15, ((i * 23) % 46) - 30, 3, 3);
-  ctx.restore();
+  // What they'll be explaining at the office.
   if (thing === "bucket" && p.t > 0.2) for (let i = 0; i < 4; i++) box(ctx, "#8fd4f0", p.x - 12 + i * 8, FLOOR - 50 + ((t * 14 + i * 17) % 48), 2, 4);
-  // Seeing stars is for later.
   if (thing === "plank" && !calm) for (let i = 0; i < 3; i++) {
     const a = t * 1.6 + i * 2.1;
     box(ctx, INK, p.x + Math.cos(a) * 17 - 2, FLOOR - 70 + Math.sin(a) * 5 - 2, 6, 6);
@@ -146,6 +142,13 @@ export function drawView(ctx, bundle, v, s, { calm, closing = 0 }) {
   ctx.translate(0, jolt);
   if (bg) ctx.drawImage(bg, 0, 0, 640, 360);
   else box(ctx, "#7fb2d8", 0, 0, 640, 360);
+  if (s.phase === "all" && s.phaseT > WHALE_UP) {
+    const u = s.phaseT - WHALE_UP;
+    const len = WHALE_DOWN - WHALE_UP;
+    const cell = u < len ? Math.min(5, Math.floor((u / len) * 6)) : 6;
+    const up = u < len ? Math.sin((u / len) * Math.PI) * 60 : 0;
+    drawSheet(ctx, "ss_whale_breach", cell, 300 + u * 22, FLOOR - 14 - up, { scale: 1.5, alpha: clamp((len + 1.3 - u) * 2) });
+  }
   const setting = s.phase === "set";
   for (const [i, x] of SPOTS.entries()) {
     const n = s.laid[i];

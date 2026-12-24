@@ -27,7 +27,7 @@ export function notesFor(level, { boss = null, highTime = 0, lowTime = 0 } = {})
   if (level.coins?.length) notes[`fish:${key}`] = fish;
   const mess = (level.loose || []).filter((it) => it.state || it.reshelved).length;
   if (level.loose?.length) notes[`mess:${key}`] = mess;
-  if (boss && boss.kind !== "owl" && (boss.passed || boss.defeated)) notes[boss.kind] = boss.passed ? "passed" : "beaten";
+  if (boss && boss.kind !== "owl" && boss.passed) notes[boss.kind] = "passed";
   if (level.shelterBelowY && highTime + lowTime > 5) notes[`path:${key}`] = lowTime > highTime ? "low" : "high";
   if (level.resonator?.activated) notes.resonator = "lit";
   return notes;

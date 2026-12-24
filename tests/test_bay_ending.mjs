@@ -8,5 +8,5 @@ test("the ending plays every time he reaches the end of the Bay, not only the fi
   const i = src.indexOf("const atTheEnd");
   assert.ok(i > 0);
   assert.doesNotMatch(src.slice(i, i + 700), /stingerSeen/);
-  assert.match(src.slice(i, i + 200), /allBayPrincipalsSeen\(greeted\)/);
+  assert.match(src.slice(i, i + 500), /allBayPrincipalsSeen\(greeted\)/);
 });

@@ -9,7 +9,7 @@ const LIGHT = "brightness(0.74) saturate(0.9) hue-rotate(8deg)";
 const SPLASH = ["#dff5ee", "#9fd8c4", "#5fa68c"];
 
 export function createView() {
-  return { t: 0, cam: { x: 0, y: 0 }, shown: {}, bits: [], step: 0, aimT: 0, tip: 0, raft: 0, emT: 0, shake: 0 };
+  return { t: 0, cam: { x: 0, y: 0 }, shown: {}, bits: [], step: 0, aimT: 0, tip: 0, raft: 0, emT: 0, shake: 0, run: 0, jam: 0 };
 }
 
 function wantedX(s) {
@@ -70,11 +70,35 @@ export function stepView(v, s, dt, io) {
       sfx.checkpoint();
       for (let i = 0; i < 6; i++) burst(v.bits, C.at(e.g, 0) + i * 50, GROUND - 4, 5, ["#ffe08a", "#fff6d8"], { speed: 46, g: -20, life: 1 });
     } else if (e.type === "over") sfx.flourish("river");
+    if (e.type === "emberover" && e.bank === 2) v.run = 0.001; // the salmon have been waiting for a bridge to jump
   }
-  // While she goes over, each log gives a little under her.
+  if (v.run) {
+    const was = v.run;
+    v.run += dt;
+    for (let i = 0; i < SALMON; i++) {
+      const up = i * 0.21 + 0.3;
+      for (const [at, k] of [[up, 0], [up + LEAP, 1]]) if (was < at && v.run >= at) {
+        const f = fish(i);
+        burst(v.bits, k ? f.to : f.from, WATER, 16, SPLASH, { speed: 170, flat: 1.2 });
+        if (i % 2 === k) sfx.splash(0.5);
+      }
+    }
+    if (v.run > SALMON * 0.21 + LEAP + 1) v.run = 0;
+  }
   if (s.phase === "end") {
+    // What it was built for. Everything the river has been saving up, all at once, underneath.
+    const was = v.jam;
+    v.jam += dt;
+    const past = (at) => was < at && v.jam >= at;
+    if (past(0.5)) sfx.rumble?.(1), sfx.creak(0.8), io.rumble("swell");
+    if (past(1.5)) sfx.gust(), sfx.boom?.(), io.rumble("enormous");
+    for (const at of [1.8, 2.2, 2.7, 3.1, 3.6]) if (past(at)) sfx.thud(1), sfx.splash(1);
+    if (past(5)) sfx.creak(0.2);
+    const k = jamAt(v);
+    v.shake = Math.max(v.shake, k * 1.2);
+    if (k > 0.3) burst(v.bits, C.at(3, 0) + Math.random() * C.GAPS[3].cells * CELL, WATER - 30, 5, SPLASH, { speed: 230, flat: 0.8 });
     const before = v.raft;
-    v.raft = Math.min(1, v.raft + dt / 5);
+    if (v.jam > 4.6) v.raft = Math.min(1, v.raft + dt / 2.8);
     if (before < 1 && v.raft >= 1) {
       sfx.thud(0.5);
       burst(v.bits, C.BANKS[3].x - 6, WATER, 12, SPLASH, { speed: 90 });
@@ -86,6 +110,48 @@ export function stepView(v, s, dt, io) {
     if (B?.g === 2) burst(v.bits, C.at(2, B.c) - 26, WATER - 4, 2, SPLASH, { speed: 50, vy: -30 });
   }
   stepBits(v.bits, dt);
+}
+
+const SALMON = 17;
+const LEAP = 1.15;
+/** Up one side of the bridge and down the other, each a bit different. */
+const fish = (i) => {
+  const w = C.GAPS[2].cells * CELL;
+  const from = C.at(2, 0) + 40 + hash(i * 3) * (w - 150);
+  return { from, to: from + 60 + hash(i * 5) * 50, high: 120 + hash(i * 7) * 90 };
+};
+const jamAt = (v) => clamp((v.jam - 1.2) / 0.5) * clamp((4.6 - v.jam) / 1.1);
+
+function salmon(ctx, v, cam) {
+  if (!v.run) return;
+  for (let i = 0; i < SALMON; i++) {
+    const u = (v.run - i * 0.21 - 0.3) / LEAP;
+    if (u < 0 || u > 1) continue;
+    const f = fish(i);
+    drawSheet(ctx, "ss_salmon_leap", Math.min(6, Math.floor(u * 7)), f.from + (f.to - f.from) * u - cam.x, WATER + 24 - Math.sin(u * Math.PI) * f.high, { scale: 1.1 });
+  }
+}
+function logJam(ctx, v, cam, front) {
+  const k = jamAt(v);
+  if (!k) return;
+  const x0 = C.at(3, 0) - cam.x;
+  const w = C.GAPS[3].cells * CELL;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, front ? GROUND + 20 : 0, w, VH);
+  ctx.clip();
+  const top = WATER - 34 * k;
+  ctx.fillStyle = front ? "rgba(46, 116, 94, 0.62)" : "#3c8468";
+  ctx.beginPath();
+  ctx.moveTo(x0, VH);
+  for (let i = 0; i <= w; i += 8) ctx.lineTo(x0 + i, top + (front ? 12 : 0) + Math.sin(i * 0.05 - v.jam * 9) * 6 + Math.sin(i * 0.13 - v.jam * 14) * 3);
+  ctx.lineTo(x0 + w, VH);
+  ctx.fill();
+  for (let i = front ? 0 : 1; i < 16; i += 2) {
+    const at = ((hash(i * 3) * (w + 200) + v.jam * (330 + hash(i) * 150)) % (w + 200)) - 130;
+    drawLog(ctx, i % 3, x0 + at, top + (front ? 22 : 2) + hash(i * 7) * 22 + Math.sin(v.jam * 8 + i) * 5, 70 + hash(i * 5) * 50, { turn: Math.sin(v.jam * 6 + i * 2) * 0.24 });
+  }
+  ctx.restore();
 }
 
 /** Where a piece is drawn: left end and top for logs, middle and foot for the rest. */
@@ -214,7 +280,8 @@ function bones(ctx, x, y) {
 }
 
 export function drawView(ctx, bundle, v, s, o) {
-  const cam = { x: Math.round(v.cam.x), y: 0 };
+  const jolt = o.calm ? 0 : v.shake;
+  const cam = { x: Math.round(v.cam.x + Math.sin(v.t * 61) * jolt * 2), y: 0 };
   const t = o.calm ? v.t * 0.35 : v.t;
   plate(ctx, "ss_mw_bank", cam.x * 0.22 + 40, { bark: bundle.images.spark_cedar_bark, shade: 0.5 });
   const haze = ctx.createLinearGradient(0, 120, 0, GROUND);
@@ -235,6 +302,7 @@ export function drawView(ctx, bundle, v, s, o) {
   }
   const strips = bundle.images.terrain_strips;
   for (const b of C.BANKS) drawEarth(ctx, strips, b.x, b.x + b.w, cam, () => GROUND, LIGHT);
+  logJam(ctx, v, cam, false);
   for (const id of ["B", "F", "W"]) {
     const p = v.shown[id];
     if (p && s.hold !== id) drawPiece(ctx, id, p.x - cam.x, p.y, 0);
@@ -244,6 +312,7 @@ export function drawView(ctx, bundle, v, s, o) {
     if (p && s.hold !== id) drawPiece(ctx, id, p.x - cam.x, p.y, p.sag || 0);
   }
   for (const g of [1, 2, 3]) water(ctx, s, g, cam, t + 7, true, o.calm);
+  logJam(ctx, v, cam, true);
   for (let i = 0; i < 4; i++) drawLantern(ctx, C.BANKS[i].x + (i ? 24 : 16) - cam.x, GROUND, s.ember.bank >= i, v.t);
 
   // The far side: what he left there.
@@ -277,6 +346,7 @@ export function drawView(ctx, bundle, v, s, o) {
   contactShadow(ctx, s.x - cam.x, GROUND, 34);
   if (s.hold) drawPiece(ctx, s.hold, v.shown[s.hold].x - cam.x, v.shown[s.hold].y + (s.vx ? Math.abs(Math.sin(v.step * 3.1)) * 2 : 0), 0);
   drawCast(ctx, "dexter", s.vx ? (s.hold ? "walk" : "run") : s.phase === "end" ? "idle" : "idle", s.vx ? v.step * 0.62 : v.t, s.x - cam.x, GROUND, { flip: s.face < 0 });
+  salmon(ctx, v, cam);
   drawGhost(ctx, s, v, cam);
   drawBits(ctx, v.bits, cam);
 

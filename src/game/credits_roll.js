@@ -6,32 +6,28 @@ import { named, spoken } from "./lettering.js";
 import { drawCast } from "./cast.js";
 import { fishTotal, messMade } from "./left_behind.js";
 import { box } from "./pieces.js";
-import { drawSheet, loopCell } from "./sheets.js";
+import { drawSheet, loopCell, picture } from "./sheets.js";
+import { CREW, drawCrew } from "./crew.js";
 
 const I = "#1c1626";
 const GAP = 236;
 const SPEED = 62;
 /** [what it says, small print, how to draw them at x, y] */
 const FOLK = [
-  ["Four people from the office", "Still going to the meeting", (c, x, y, t) => [0, 1, 2, 3].forEach((i) => office(c, x - 54 + i * 36, y, i, t))],
+  ["Four people from the office", "Still going to the meeting", (c, x, y, t) => [0, 1, 2, 3].forEach((i) => office(c, x - 66 + i * 44, y, i, t))],
   ["Somebody in a small house", "Has moved it six times", (c, x, y, t) => drawCast(c, "fairy", "idle", t, x, y, { scaleX: 1.5, scaleY: 1.5 })],
-  ["Dexter", "Was never worried", (c, x, y, t) => drawCast(c, "dexter", "idle", t, x, y, { scaleX: 1.5, scaleY: 1.5 })],
-  ["Ember", "Was worried twice", (c, x, y, t) => drawCast(c, "ember", "idle", t, x, y, { scaleX: 1.5, scaleY: 1.5 })],
+  ["Dexter", "Was never worried", (c, x, y, t) => drawSheet(c, "ss_dexter_work", t % 6 < 4 ? 24 + (Math.floor(t * 1.5) % 2) * 4 : 30, x, y)],
+  ["Ember", "Was worried twice", (c, x, y, t) => drawSheet(c, "ss_ember_work", loopCell(24, 5, 2, t), x, y)],
   ["The Eggplant Otter", "Is going to bed", (c, x, y, t) => drawSheet(c, "ss_otter_moves", loopCell(0, 4, 3, t), x, y)],
   ["The Maple Syrup Squirrel", "Has a towel now", (c, x, y, t) => drawSheet(c, "ss_squirrel_attacks", t % 4 < 2.6 ? 15 : 14, x, y)],
   ["A duckling", "Is in charge", (c, x, y, t) => drawSheet(c, "ss_duckling", loopCell(0, 4, 5, t), x, y, { scale: 2 })],
-  ["The Crystalline Owl", "Would like its feathers back", (c, x, y, t) => drawSheet(c, "ss_owl_ground", loopCell(0, 4, 2, t), x, y)],
-  ["Nobody", "Nobody saw anybody", (c, x, y, t) => drawCast(c, "timbit", "idle", t, x, y - 18 + Math.sin(t * 2) * 5, { scaleX: 1.5, scaleY: 1.5 })],
+  ["The Crystalline Owl", "Has its feather back", (c, x, y, t) => drawSheet(c, "ss_owl_ground", [4, 4, 5, 4, 7, 7, 6][Math.floor(t * 1.4) % 7], x, y)],
+  ["Nobody", "Nobody saw anybody", (c, x, y, t) => drawSheet(c, "ss_timbit_whale", loopCell(0, 6, 5, t), x, y - 18 + Math.sin(t * 2) * 5)],
   ["Smudge", "Did not attend", (c, x, y, t) => drawCast(c, "smudge", t % 5 < 3 ? "idle_groom" : "sit", t % 5, x, y, { scaleX: 2, scaleY: 2 })],
+  ["All three of them", "Home by dark", (c, x, y, t) => drawSheet(c, "ss_reunion", t % 5 < 2.5 ? 3 : 11, x, y)],
 ];
-/** Four coats and four haircuts, checking four watches. */
-function office(ctx, x, y, i, t) {
-  const nod = Math.floor(t * 1.5 + i * 0.7) % 4 === 0 ? 1 : 0;
-  const b = (c, ax, ay, w, h) => box(ctx, c, Math.round(x + ax), Math.round(y + ay), w, h);
-  b(I, -10, -52 + nod, 20, 46); b(["#3d5a8c", "#6b4a7a", "#4a6a4e", "#7a4a3a"][i], -9, -34 + nod, 18, 24); b(["#e3b48c", "#a8714a", "#f0c8a0", "#c98d62"][i], -7, -50 + nod, 14, 15);
-  b(["#2a1c14", "#d8a24a", "#5a3520", "#8a8f98"][i], -8, -54 + nod, 16, 6); b(I, -3, -44 + nod, 2, 2); b(I, 3, -44 + nod, 2, 2); b("#fbf3df", -2, -34 + nod, 4, 12);
-  b(I, -8, -10, 6, 11); b(I, 2, -10, 6, 11); if (Math.floor(t + i) % 4 === 0) { b(I, 6, -36, 12, 6); b("#ffd447", 13, -35, 4, 4); }
-}
+/** Late, all four of them. */
+const office = (ctx, x, y, i, t) => drawCrew(ctx, { id: CREW[i], x, y, face: 1, pose: ["despair", "walk", "run", "point"][i] }, t);
 export const createRoll = (save, calm = false) => {
   const c = save.progress.campaign;
   const d = c.deeds || {};
@@ -48,7 +44,23 @@ export function stepRoll(roll, dt) {
   roll.t += dt;
   return roll.t >= rollLasts(roll);
 }
+/** Where each of them is now: a painting behind whoever is going past. */
+const LATER = [[0, "ss_credit_cafe"], [1, "ss_bay_after"], [2, "ss_credit_boat"], [3, "ss_credit_ember"], [4, "ss_credit_otter"], [5, "ss_credit_squirrel"], [7, "ss_credit_owl"], [8, "ss_credit_timbit"], [9, "ss_credit_window"], [FOLK.length + 0.6, "ss_key_art"]];
+function drawLater(ctx, roll, vw, vh) {
+  const at = roll.calm ? Math.floor(roll.t / 1.8) + 0.5 : (roll.t * SPEED - 110 + 60) / GAP; // who is about in the middle
+  LATER.forEach(([from, id], i) => {
+    const img = picture(id);
+    const a = Math.min(1, Math.max(0, (at - from + (i ? 0.2 : 9)) * 2.5));
+    if (!img || a <= 0 || at > (LATER[i + 1]?.[0] ?? 99) + 0.4) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    const w = Math.max(vw, img.width * (vh / img.height)); // the wide ones hang off both ends
+    ctx.drawImage(img, Math.round((vw - w) / 2), 0, Math.round(w), vh);
+    ctx.restore();
+  });
+}
 export function drawRoll(ctx, roll, vw, vh) {
+  drawLater(ctx, roll, vw, vh);
   const y = vh - 26;
   const words = (s, x, ay, size, color, weight = "bold") => {
     ctx.font = weight === "900" ? named(size > 16 ? 24 : 12) : spoken(size, weight);

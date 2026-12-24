@@ -8,9 +8,12 @@ import { drawCast } from "./cast.js";
 import { wallInReach } from "./gimmicks.js";
 import { drawDrip, drawFoam } from "./effects.js";
 import { hop } from "./feel.js";
-import { drawHeron, inked } from "./ink.js";
+import { inked } from "./ink.js";
+import { drawHeron } from "./wildlife.js";
 import { drawBird } from "./small_birds.js";
 import { drawSheet } from "./sheets.js";
+import { CREW, drawCrew } from "./crew.js";
+import { column } from "./painted.js";
 import { box, hash, poly, standArt } from "./pieces.js";
 import { backPieces, drawLowBar, frontPieces } from "./set_pieces.js";
 import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
@@ -46,6 +49,7 @@ export function drawProps(ctx, art, state, cam, t, front) {
     const x = p.x - cam.x;
     if (x < -140 || x > VW + 140) continue;
     const base = propBase(level, p) - cam.y;
+    if (p.draw === "perch" && column(ctx, "snag", x - 11, base - p.h, 22, p.h)) continue;
     if (p.draw === "perch") {
       box(ctx, INK, x - 5, base - p.h, 10, p.h);
       box(ctx, "#8d8378", x - 3, base - p.h, 6, p.h);
@@ -68,6 +72,9 @@ export function drawProps(ctx, art, state, cam, t, front) {
       box(ctx, "#5e7480", x - 2, base - 6, 3, p.post - cam.y - base + 6);
       box(ctx, INK, x - 10, p.post - cam.y - 5, 20, 5);
     }
+    // The four from the meeting, in person.
+    const one = /^spark_emp(\d)/.exec(p.img || "");
+    if (one && drawCrew(ctx, { id: CREW[one[1] - 1], x, y: base, face: 1, pose: state.feel?.landed?.t < 0.6 && Math.abs(state.player.x - p.x) < 200 ? "gasp" : p.breathe % 2 ? "shrug" : "stand" }, t + p.breathe)) continue;
     const breathe = p.breathe === undefined ? 1 : 1 + Math.sin(t * 2.4 + p.breathe * 1.7) * 0.012;
     if (p.id === "copier") {
       const busy = level.platforms.some((q) => q.rise?.on);
@@ -90,10 +97,12 @@ export function drawProps(ctx, art, state, cam, t, front) {
 }
 
 function drawSignal(ctx, level, state, p, x, base, art) {
-  standArt(ctx, art[p.img], x, base, p.h);
   const lane = level.hazards.find((h) => h.kind === "traffic" && h.x > p.x && h.x < p.x + 80);
+  const { active, soon } = lane ? hazardPhase(lane, state.elapsed) : {};
+  const red = active || (soon && Math.floor(state.elapsed * 5) % 2);
+  if (drawSheet(ctx, "ss_signals", !lane ? 6 : red ? 4 : soon ? 6 : 5, x, base, { scale: 1.2 })) return;
+  standArt(ctx, art[p.img], x, base, p.h);
   if (!lane) return;
-  const { active, soon } = hazardPhase(lane, state.elapsed);
   const y = base - p.h + 9;
   if (active || (soon && Math.floor(state.elapsed * 5) % 2)) {
     box(ctx, "#ff5a48", x - 6, y + 2, 12, 11);
@@ -180,6 +189,10 @@ export function drawLoose(ctx, level, cam, feel) {
     // Not touched yet, and he is right there looking at it: it rocks a little.
     if (it.kind === "mug" && !it.state && !feel?.reducedMotion && feel?.nose && Math.abs(feel.nose - it.x) < 120) ctx.rotate(Math.sin(feel.stillClock * 9) * 0.07 * Math.max(0, Math.sin(feel.stillClock * 1.7)));
     if (drawLooseRoom(ctx, it)) {
+      ctx.restore();
+      continue;
+    }
+    if (it.kind === "mug" && drawSheet(ctx, "ss_food", 19, 0, 0, {})) {
       ctx.restore();
       continue;
     }
@@ -627,20 +640,20 @@ const behind = {
     for (let i = 0; i < 5; i++) {
       // One goes, and then the rest notice.
       const v = Math.max(0, u - [0.24, 0, 0.12, 0.36, 0.5][i]);
-      let px = x + i * 15 - 30 + v * (60 + i * 22);
+      let px = x + i * 19 - 38 + v * (60 + i * 22);
       let py = y - v * (90 + i * 24) + (v ? Math.sin(v * 3 + i) * 6 : 0);
       if (m.to) {
         // These ones have somewhere to be, and take the long way so he can see where.
         const k = Math.min(1, v / 2.6);
-        px = x + i * 15 - 30 + (m.to.x - m.x) * k;
+        px = x + i * 19 - 38 + (m.to.x - m.x) * k;
         py = y + (m.to.y - m.y) * k - Math.sin(k * Math.PI) * (26 + i * 5);
       }
-      drawBird(ctx, px, py, { flying: v ? 1 : 0, facing: v || i % 2 ? 1 : -1, t, seed: i + 2, scale: 1.5, grey: true });
+      drawBird(ctx, px, py, { flying: v ? 1 : 0, facing: v || i % 2 ? 1 : -1, t, seed: i + 2, scale: 0.9 });
     }
   },
   heron(ctx, m, x, y, t, state) {
     // It looks at him if he comes close. It does not think much of him.
-    drawHeron(ctx, x, y + 2, Math.abs(state.player.x - m.x) < 90 && state.player.x < m.x);
+    drawHeron(ctx, x, y + 2, t, Math.abs(state.player.x - m.x) < 110, state.player.x < m.x);
   },
   falls(ctx, m, x, y, t) {
     for (let i = 0; i < 9; i++) {
@@ -739,7 +752,7 @@ const behind = {
     m.u += ((f || soon ? 1 : 0) - m.u) * 0.07;
     for (let i = 0; i < 6; i++) {
       const up = m.u * (50 + i * 16);
-      const px = x + i * 15 - 36 + ((i * 7) % 5) + m.u * Math.sin(t * 1.4 + i * 2) * 40;
+      const px = x + i * 20 - 50 + ((i * 7) % 5) + m.u * Math.sin(t * 1.4 + i * 2) * 40;
       drawBird(ctx, px, y - 26 - up, { flying: m.u, facing: m.u > 0.1 ? Math.sign(Math.cos(t * 1.4 + i * 2)) || 1 : i % 3 ? 1 : -1, t, seed: i });
     }
   },
@@ -786,11 +799,13 @@ const behind = {
   meeting(ctx, m, x, y) {
     box(ctx, INK, x - 4, y - 4, 188, 92);
     box(ctx, "#f3dfb4", x, y, 180, 84);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, 180, 56);
+    ctx.clip();
+    for (let i = 0; i < 4; i++) drawSheet(ctx, "ss_mw_crowd_a", [13, 9, 1, 5][i], x + 36 + i * 36, y + 76, {});
+    ctx.restore();
     box(ctx, "#7a4322", x + 26, y + 54, 128, 8);
-    for (let i = 0; i < 5; i++) {
-      box(ctx, "#4b3f4c", x + 34 + i * 25, y + 26, 13, 28);
-      box(ctx, "#4b3f4c", x + 36 + i * 25, y + 14, 10, 11);
-    }
     for (const d of [60, 120]) box(ctx, INK, x + d, y, 3, 84);
   },
 };
@@ -816,7 +831,7 @@ const inFront = {
     ctx.restore();
   },
   box(ctx, m, x, y, t, state, art) {
-    const open = Boolean(state.boss?.passed || state.boss?.defeated) && Math.abs(state.player.x - m.x) < 220;
+    const open = Boolean(state.boss?.passed) && Math.abs(state.player.x - m.x) < 220;
     standArt(ctx, open ? art.spark_donut_open : art.spark_donut_closed, x, y, open ? 44 : 30);
   },
 };

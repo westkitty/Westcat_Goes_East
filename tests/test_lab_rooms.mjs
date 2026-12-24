@@ -211,7 +211,11 @@ test("the coworker flash is drawn on screen, not just simulated", async () => {
     get: (o, k) => (k === "drawImage" ? (img) => drawn.push(img) : k in o ? o[k] : () => ({ width: 0 })),
     set: (o, k, v) => ((o[k] = v), true),
   });
-  const images = { spark_emp1: "a", spark_emp2_vest: "b", spark_emp3_tweed: "c", spark_emp4_bob: "d" };
+  const { loadSheets } = await import("../src/game/sheets.js");
+  const { assets } = JSON.parse(readFileSync(new URL("../assets/manifest.json", import.meta.url), "utf8"));
+  const ids = Object.keys(assets).filter((id) => /^ss_coworker_\d/.test(id));
+  const images = Object.fromEntries(ids.map((id) => [id, id]));
+  loadSheets(images, assets);
   drawFlash(ctx, { images }, getRoom("break"), flashAt(1, { high: true }));
-  assert.deepEqual(drawn.filter((d) => typeof d === "string").sort(), ["a", "b", "c", "d"]);
+  assert.deepEqual([...new Set(drawn.filter((d) => typeof d === "string").map((d) => d.slice(0, 13)))].sort(), ["ss_coworker_1", "ss_coworker_2", "ss_coworker_3", "ss_coworker_4"]);
 });

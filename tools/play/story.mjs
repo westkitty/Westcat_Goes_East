@@ -51,7 +51,7 @@ await check("trees: Ember, then the flash of the four of them, then Level 5", as
   for (let i = 0; i < 11; i++) { if ((await mode()) !== "interlude") break; await past(); await sleep(350); if (i === 3 || i === 7) await shot(`ember-${i}`); }
   await sleep(3000);
   await shot("ember-end");
-  await until(async () => { const m = await mode(); if (m === "interlude") await hold("ArrowRight", 400); return m === "limbs"; }, 30);
+  await until(async () => { const m = await mode(); if (m === "interlude") await hold("ArrowRight", 400); if (m === "cutaway") await press("Enter", 300); return m === "limbs"; }, 40);
   await turnAll();
   if ((await run("return window.__GAME_STATUS__.levelId")) !== "trestle") throw new Error("not at the trestle");
 });
@@ -68,7 +68,7 @@ await check("the fall: Timbit, then the film, then the third part of the mountai
   await past();
   await sleep(2500);
   await shot("timbit-storm");
-  await past();
+  for (let i = 0; i < 4 && (await mode()) === "interlude"; i++) { await past(); await sleep(1500); }
   await until(async () => (await mode()) === "cutaway", 25);
   await sleep(900);
   await shot("timbit-film");

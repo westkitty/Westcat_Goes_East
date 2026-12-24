@@ -1,4 +1,5 @@
 /** Plain-shape drawing for the test rooms. Only the characters are finished art. */
+import { drawCrew } from "../game/crew.js";
 import { wallInReach } from "../game/gimmicks.js";
 import { drawCast, hasCast } from "../game/cast.js";
 import { drawPuffs } from "../game/feel.js";
@@ -354,42 +355,8 @@ export function drawHud(ctx, state) {
 
 /* ---------- The four coworkers ---------- */
 
-const FACES = { presenter: "spark_emp1", junior: "spark_emp2_vest", elder: "spark_emp3_tweed", colleague: "spark_emp4_bob" };
-
-export function drawCoworker(ctx, art, a, t) {
-  const img = art.images?.[FACES[a.id]];
-  if (!img) return;
-  const beat = t * 15 + a.x * 0.02;
-  let lift = 0;
-  let turn = 0;
-  let sx = 1;
-  let sy = 1;
-  if (a.pose === "walk") {
-    lift = Math.abs(Math.sin(beat)) * 4;
-    turn = Math.sin(beat) * 0.09;
-  } else if (a.pose === "hop") {
-    turn = 0.16;
-    sy = 1.06;
-  } else if (a.pose === "fall") {
-    turn = Math.sin(t * 16) * 0.32;
-    sy = 1.1;
-    sx = 0.94;
-  } else if (a.pose === "climb") {
-    lift = Math.sin(t * 14) * 2;
-    turn = Math.sin(t * 7) * 0.08;
-  } else if (a.pose === "cheer") {
-    lift = Math.abs(Math.sin(t * 9 + a.x)) * 9;
-  } else if (a.pose === "squash") {
-    sx = 1.24;
-    sy = 0.5;
-  } else sy = 1 + Math.sin(t * 4 + a.x) * 0.02;
-  ctx.save();
-  ctx.translate(Math.round(a.x), Math.round(a.y + 1 - lift));
-  ctx.rotate(turn * a.face);
-  ctx.scale(sx * a.face, sy);
-  ctx.drawImage(img, -32, -63, 64, 64);
-  ctx.restore();
-}
+/** Kept under this name because every scene already asks for them by it. */
+export const drawCoworker = (ctx, _art, a, t) => drawCrew(ctx, a, t);
 
 export function drawFlash(ctx, art, room, frame) {
   const cam = FLASH_CAMERA;

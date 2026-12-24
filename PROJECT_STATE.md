@@ -16,7 +16,7 @@
 - `src/ui/keybinds.js`: which keys do what.
 - `src/levels/`: `level1_office.js` .. `level7_bay.js` (6 numbered levels + Cowichan Bay epilogue), `index.js`.
 - `src/ui/storage.js`: Schema v2 save manager with raw v1 backup (`westcat_goes_east_save_v1_backup`), practice isolation, corrupt/conflict/quota protection.
-- `assets/manifest.json`: 444 SHA-256 verified assets.
+- `assets/manifest.json`: 585 SHA-256 verified assets.
 - `docs/`: `MEDIA_CONSUMER_LEDGER.md`, `AUDIO_LOOP_AUDIT.md`, `DUNCAN_ROUTE_REGISTER.md`, `PROVENANCE.md` (origins still to confirm before release).
 
 ## Memory, syrup and best run (2026-12-23)
@@ -68,4 +68,14 @@ Andrew asked for all 25 suggestions. Nothing was bought, recorded or generated; 
 DualShock 4 over Bluetooth, checked against how the Mac app's window reports it (standard order, 17 buttons, rumble).
 - Left stick or D-pad moves, Cross jumps and chooses, Square or Circle yowls (Circle is Back), L1/R1/L2/R2/Triangle dash, flicking the right stick dashes that way, Options, Share or the touchpad pause.
 - `tools/mac_app/main.swift` passes on the touchpad click (web pages never see it) and asks macOS to leave Share alone. The PS button stays with macOS.
-- Switching the controller off mid-level pauses. Settings with a list can be changed from the controller.
+- **DualShock 4:** Switching the controller off mid-level pauses. Settings with a list can be changed from the controller.
+
+## Round 3 Bug Sweep & Release Check (2026-12-23)
+- **QA Reports:** `docs/qa/BUG_SWEEP_REPORT.md`, `docs/qa/BUG_LEDGER.md`, `docs/qa/COVERAGE.md`.
+- **Repairs:** `WGE-BUG-013` (`app.js`: reset `journal` and `bossDefeated` on `startNewCampaignRun`), `WGE-BUG-014` (`src/engine/input.js`: latch <16 ms key taps until `poll()`), `WGE-BUG-015` (`src/engine/foley.js`: `NOISES.entrance` triangle wave).
+- **Verified Counts:** `444` manifest assets, `578` Node tests (`575` baseline + `3` in `tests/test_sweep_round3.mjs`), `8` Python tests, Chrome helpers (`look`, `story`, `menus`, `one`, `fault`, `sound`, `tough`, `press`) passing, and WebKit `footprint -p` `188–290 MB` (`p50 = 17 ms`) post-fix. Not yet played by a person.
+
+## Third delivery (2026-12-23)
+- Painted pieces, 16 story films with their own sound, recorded sounds and voices, and the whale song are in. The ending is the long pier and the whale.
+- Checked: 585 manifest assets, 585 Node tests, 8 Python tests, every checkpoint and the ending looked at in Chrome. Not played start to finish by a person, and nothing listened to.
+- Waiting: the Knot-hole room, and about 20 smaller sheets listed under NOT_DRAWN in `src/engine/asset_groups.js`.

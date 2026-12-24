@@ -1964,3 +1964,18 @@ h2, .stage-banner, .companion-cue, .intro-caption, .btn { text-wrap: balance; }
 @media (max-width: 720px) and (orientation: portrait) {
   .found-row > :nth-child(4) { grid-column: 2; }
 }
+
+/* Who is talking, beside what they say */
+.cue-portrait.cue-face { width: 46px; height: 38px; margin: -6px 8px -6px -2px; border-radius: 0; }
+
+/* The third delivery's rooms, behind the menus they belong to */
+#screen-options::before, #screen-extras::before, #screen-shelf::before, #screen-levels::before, #screen-pause::before, #screen-slots::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; image-rendering: pixelated; background: center / cover no-repeat; opacity: 0.9;
+}
+#screen-options, #screen-extras, #screen-shelf, #screen-levels, #screen-pause, #screen-slots { isolation: isolate; }
+#screen-options::before { background-image: url("./assets/third/menu_desk.png"); }
+#screen-extras::before, #screen-shelf::before { background-image: url("./assets/third/menu_cedar.png"); }
+#screen-levels::before, #screen-slots::before { background-image: url("./assets/third/menu_station.png"); }
+#screen-pause::before { background-image: url("./assets/third/menu_pier.png"); opacity: 0.55; }
+.shelf-card { position: relative; }
+.shelf-badge { position: absolute; top: 4px; right: 4px; width: 46px; height: 44px; image-rendering: pixelated; }

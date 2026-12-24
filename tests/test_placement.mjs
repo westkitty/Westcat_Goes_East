@@ -3,6 +3,7 @@ import test from "node:test";
 import { BAY_PRINCIPALS } from "../src/game/epilogue.js";
 import { EDGE, FLOAT, footY, placeCast, standX } from "../src/game/placement.js";
 import { cloneLevel, LEVELS } from "../src/levels/index.js";
+import { createWild } from "../src/game/wildlife.js";
 
 const sections = LEVELS.flatMap((l) => l.sections.map((s) => [`${l.levelId}-${s.index}`, placeCast(cloneLevel(s))]));
 
@@ -61,4 +62,16 @@ test("everything standing on the ground really is, including the people at the B
     assert.ok(n.x > 100 && n.x < bay.goal.x - 60);
     if (i) assert.ok(n.x - BAY_PRINCIPALS[i - 1].x >= 160, "room to talk to each of them");
   });
+});
+
+test("no animal stands on nothing", () => {
+  const under = (s, x, y) => s.platforms.some((p) => !p.hidden && x >= p.x - 2 && x <= p.x + p.w + 2 && Math.abs(p.y - y) <= 3);
+  for (const l of LEVELS) for (const s of l.sections) {
+    for (const m of s.marks || []) if (["heron", "pigeons"].includes(m.kind)) assert.ok(under(s, m.x, m.y), `${s.key} ${m.kind} at ${m.x},${m.y}`);
+    for (const a of createWild({ ...s, levelId: l.levelId }, 1).list) {
+      if (a.high || a.kind === 16) continue; // eagles fly, and the orca has the sea
+      if (a.depth === 1) assert.ok(under(s, a.x, a.y), `${s.key} animal at ${a.x}`);
+      else assert.equal(a.bank, a.x, `${s.key} brings its own bank`);
+    }
+  }
 });

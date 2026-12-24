@@ -1,6 +1,7 @@
 /** How the clouds look and sound. The rules are in clouds.js. */
+import { loopCell } from "../game/sheets.js";
 import * as K from "./clouds.js";
-import { box, burst, cellOf, clamp, curtain, drawBits, drawCast, drawSheet, drawTitle, ease, glow, hash, INK, plate, shaded, stepBits, VH, VW } from "./stage.js";
+import { box, burst, cellOf, clamp, curtain, drawBits, drawCast, drawSheet, drawTitle, ease, glow, hash, INK, plate, shaded, stepBits, thought, VH, VW } from "./stage.js";
 
 const ROW = { fish: 0, chair: 1, donkey: 2, teapot: 3, cat: 4, doughnut: 5 };
 const FLUFF = ["#ffffff", "#f1e9ff", "#d8cdf0"];
@@ -19,7 +20,10 @@ export function stepView(v, s, dt, io) {
   v.part = s.part;
   let tx;
   let ty;
-  if (s.part === 2) {
+  if (s.part === 4) {
+    tx = s.whale.x - 250;
+    ty = s.whale.state === "dive" ? v.cam.y : s.whale.y - 236;
+  } else if (s.part === 2) {
     tx = K.SKY - 40;
     ty = 78;
   } else {
@@ -34,8 +38,12 @@ export function stepView(v, s, dt, io) {
       ty = s.cat.y - 214;
     }
   }
-  tx = clamp(tx, s.part === 3 ? 60 : 0, s.part === 3 ? K.STORM_START : K.SKY + 300);
-  ty = clamp(ty, 0, 250);
+  if (s.part !== 4) tx = clamp(tx, s.part === 3 ? 60 : 0, s.part === 3 ? K.STORM_START : K.SKY + 300);
+  ty = clamp(ty, s.part === 4 && s.whale.state === "leap" ? -190 : 0, 250);
+  if (jump && v.t > 0.1) v.puff = 1;
+  v.puff = Math.max(0, (v.puff || 0) - dt * 1.1);
+  // Half way through the storm, one long soft light behind the rain, and what is standing in it.
+  if (s.part === 3 && p.x < 2060) v.lit = (v.lit || 0) + dt;
   v.cam.x += (tx - v.cam.x) * (jump ? 1 : Math.min(1, dt * (s.phase === "end" ? 5 : 3.4)));
   v.cam.y += (ty - v.cam.y) * (jump ? 1 : Math.min(1, dt * 3));
 
@@ -55,6 +63,21 @@ export function stepView(v, s, dt, io) {
     else if (e.type === "sit") sfx.spring(0.3);
     else if (e.type === "off") sfx.jump(false);
     else if (e.type === "hook") sfx.clink(3);
+    else if (e.type === "ring") {
+      sfx.coin(e.i);
+      sfx.whoosh(0.6);
+      burst(v.bits, e.x, e.y, 26, FLUFF, { speed: 150, g: 0, life: 0.9, size: 5 });
+      io.rumble("spring");
+    } else if (e.type === "whale") {
+      if (e.state === "ride") sfx.whoosh(1), io.audio.real?.("say_whee", { loud: 1.6 });
+      else {
+        burst(v.bits, s.whale.x + 60, e.state === "leap" ? 380 : 330, 90, FLUFF, { speed: 300, g: 60, life: 1.6, size: 7 });
+        sfx.gust();
+        sfx.boom?.();
+        v.shake = 1.2;
+        io.rumble("enormous");
+      }
+    }
     else if (e.type === "nudge") sfx.thud(0.25);
     else if (e.type === "soft") {
       sfx.land(0.2);
@@ -196,6 +219,59 @@ function things(ctx, s, v, cam, storm) {
   }
 }
 
+/** The same whale who turns up at the end, in cloud. */
+const CLOUDY = "saturate(0) contrast(0.5) brightness(1.62) sepia(0.2) hue-rotate(205deg) saturate(1.5)";
+function theWhale(ctx, s, v, cam, calm) {
+  const { whale: w } = s;
+  K.RINGS.forEach((r, i) => {
+    const x = r.x - cam.x;
+    if (x < -90 || x > VW + 90) return;
+    const been = w.through.includes(i);
+    if (!been) glow(ctx, x, r.y - cam.y, 80, "rgba(255, 220, 150, 0.4)", 0.7 + Math.sin(v.t * 3 + i) * 0.2);
+    drawSheet(ctx, "ss_mw_shapes", 17, x, r.y - cam.y + 62, { scale: 2.3, alpha: been ? 0.35 : 1 });
+  });
+  const sheet = shaded("ss_whale_breach", CLOUDY);
+  const level = w.state === "ride" || w.state === "form";
+  const cell = w.state === "leap" ? (w.t < 0.8 ? 3 : 4) : w.state === "dive" ? 5 : 4;
+  const turn = level ? clamp(w.vy / 620, -0.3, 0.3) + (calm ? 0 : Math.sin(v.t * 2.2) * 0.04) + 0.12 : 0;
+  const x = w.x - cam.x;
+  const y = w.y - cam.y;
+  // Bits of her come off as she goes. She is a cloud.
+  for (let i = 0; i < 9; i++) {
+    const u = (hash(i) + v.t * 0.5) % 1;
+    drawSheet(ctx, "ss_mw_shapes", [0, 6, 9, 15][i % 4], x - 130 - u * 230, y + 30 + (hash(i * 3) - 0.5) * 120, { scale: 0.9 - u * 0.5, alpha: 0.7 * (1 - u) });
+  }
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.rotate(turn);
+  if (!drawSheet(ctx, "ss_whale_cloud", w.state === "leap" ? 9 : w.state === "dive" ? 3 : loopCell(0, 4, 4, v.t), 0, 172, { scale: 2.4, air: true })) cellOf(ctx, sheet, "ss_whale_breach", cell, 0, 172, { scale: 2 });
+  ctx.restore();
+  // Where she goes in, and where she comes out: the cloud gets out of the way.
+  const at = w.state === "dive" && w.t > 0.45 ? w.t - 0.45 : w.state === "leap" && w.t < 1.3 ? w.t : -1;
+  if (at >= 0) for (let i = 0; i < 26; i++) {
+    const u = clamp(at / 1.3);
+    const a = (i / 25) * Math.PI;
+    const far = (120 + hash(i) * 190) * Math.sqrt(u);
+    drawSheet(ctx, "ss_mw_shapes", [0, 6, 9, 15][i % 4], x + 40 - Math.cos(a) * far * 1.3, VH + 40 - Math.sin(a) * far + u * u * 90, { scale: 1.1 + hash(i * 3), alpha: 1 - u * u });
+  }
+  if (w.state === "form") for (let i = 0; i < 14; i++) {
+    const u = clamp(w.t / K.FORM);
+    drawSheet(ctx, "ss_mw_shapes", [0, 6, 9, 15][i % 4], x - 230 + i * 36, y + 60 + hash(i) * 60, { scale: 1.6, alpha: 1 - u * u });
+  }
+}
+
+/** From him to Smudge, along the top. Nothing to read. */
+function theWay(ctx, s, v) {
+  const { p } = s;
+  const far = s.part === 1 ? 0.4 * clamp(p.x / K.SKY) : s.part === 4 ? 0.4 + 0.2 * clamp(s.whale.x / K.RIDE) : s.part === 2 ? 0.6 + 0.05 * s.face.n : 0.75 + 0.25 * clamp((K.STORM_START - p.x) / (K.STORM_START - 560));
+  const [x0, x1, y] = [214, 426, 17];
+  box(ctx, INK, x0 - 2, y - 2, x1 - x0 + 4, 6);
+  box(ctx, "#fbf3df", x0, y, x1 - x0, 2);
+  box(ctx, "#ff9fc8", x0, y, (x1 - x0) * far, 2);
+  drawCast(ctx, "smudge", "sit", v.t, x1 + 12, y + 13, { flip: true, scaleX: 0.5, scaleY: 0.5 });
+  drawCast(ctx, "timbit", "idle", v.t, x0 + (x1 - x0) * far, y + 1, { scaleX: 0.5, scaleY: 0.5 });
+}
+
 const FACE_CELL = { asleep: 1, wake: 2, in: 4, hold: 5, blow: 6, rest: 7, tickled: 8, sneeze: 9 };
 function theFace(ctx, s, v, cam, calm) {
   const f = s.face;
@@ -259,17 +335,22 @@ export function drawView(ctx, bundle, v, s, o) {
   else if (storm) plate(ctx, "ss_mw_storm", (K.STORM_START - cam.x) * -0.12 + 420);
   else {
     plate(ctx, "ss_mw_bright", cam.x * 0.13);
-    const deep = clamp((cam.x - (K.SKY - 760)) / 500);
+    const deep = s.part === 4 ? clamp((cam.x - (K.RIDE - 900)) / 600) : 0;
     if (deep) plate(ctx, "ss_mw_deep", 100, { alpha: deep });
   }
-  if (!storm && s.part === 1) for (let i = 0; i < 4; i++) {
+  if (!storm && s.part !== 2) for (let i = 0; i < 4; i++) {
     const x = (((i * 310 + v.t * 30 - cam.x * 0.4) % 1240) + 1240) % 1240 - 60;
     drawSheet(ctx, "ss_mw_sky_things", 6 + (Math.floor(v.t * 8 + i) % 6), x, 90 + i * 47 - cam.y * 0.3, { scale: 0.5, alpha: 0.7 });
   }
   if (storm) {
     // The last of the light is where he's going.
     glow(ctx, 70, 250, 240, "rgba(255, 150, 70, 0.2)");
-    if (v.wing < 1.5) drawSheet(ctx, "ss_owl_flight", Math.min(7, Math.floor(v.wing * 6)), 360, 330 + v.wing * 26, { flat: "#0b1020", alpha: 0.7 * clamp((1.5 - v.wing) * 1.6), scale: 3.2 });
+    const lit = Math.sin(clamp((v.lit || 0) / 3.4) * Math.PI);
+    if (lit > 0.01) {
+      glow(ctx, 250, 170, 420, "rgba(190, 214, 255, 0.85)", lit);
+      drawSheet(ctx, "ss_owl_flight", [8, 9, 10, 9][Math.floor(v.lit * 2.4) % 4], 250, 400, { flat: "#101a34", alpha: lit, scale: 3.6 });
+      drawSheet(ctx, "ss_owl_flight", [8, 9, 10, 9][Math.floor(v.lit * 2.4) % 4], 250, 400, { alpha: lit * 0.4, scale: 3.6 });
+    }
   }
   windLines(ctx, s, v, cam, storm, o.calm);
   for (const w of K.walls(s)) {
@@ -283,10 +364,17 @@ export function drawView(ctx, bundle, v, s, o) {
     for (const b of s.branches) drawSheet(ctx, "ss_mw_sky_things", 12 + (Math.floor(b.turn * 2) % 6), b.x - cam.x, b.y - cam.y + 22, {});
     for (let i = 0; i < 4; i++) drawSheet(ctx, "ss_mw_sky_things", 24 + ((Math.floor(v.t * 7) + i) % 6), ((i * 211 + v.t * 90 - cam.x) % 900 + 900) % 900 - 100, 70 + i * 80, { alpha: 0.7 });
   }
+  if (s.part === 4) theWhale(ctx, s, v, cam, o.calm);
   if (s.part === 2) theFace(ctx, s, v, cam, o.calm);
 
   // Somebody small.
-  if (storm && s.cat.seen > 0.02) {
+  if (storm && v.wing < 3) {
+    // This is how he came to be falling: the Owl shook him off the mountain.
+    const u = clamp(v.wing / 3);
+    drawSheet(ctx, "ss_owl_flight", [0, 1, 2, 5][Math.floor(v.wing * 6) % 4], 330 + u * u * 420, 270 - u * u * 190, { scale: 1.9, alpha: clamp((3 - v.wing) * 2) });
+    const f = clamp((v.wing - 0.5) / 1.8);
+    if (f < 1) drawCast(ctx, "smudge", "fall", v.t, 250 - f * 260, 250 - Math.sin(f * 2.2) * 60 + f * f * 170, { cell: 1 + (Math.floor(v.t * 6) % 3), rotation: o.calm ? 0.2 : -f * 5 });
+  } else if (storm && s.cat.seen > 0.02) {
     const { cat } = s;
     const [cx, cy] = [cat.x - cam.x, cat.y - cam.y];
     glow(ctx, cx, cy, 60, "rgba(255, 230, 190, 0.35)", cat.seen);
@@ -322,6 +410,9 @@ export function drawView(ctx, bundle, v, s, o) {
     ctx.stroke();
   }
   if (v.flash) box(ctx, `rgba(200, 224, 255, ${(v.flash * 0.4).toFixed(2)})`, 0, 0, VW, VH);
+  if (v.puff) box(ctx, `rgba(${storm ? "64, 78, 112" : "241, 236, 255"}, ${ease(clamp(v.puff)).toFixed(2)})`, 0, 0, VW, VH);
+  if (s.part === 1 && v.t > 3.6 && v.t < 10) thought(ctx, px + 4, py - 34, (x, y) => drawCast(ctx, "smudge", "sit", v.t, x, y + 14, { scaleX: 0.55, scaleY: 0.55 }));
+  if (v.t > 4) theWay(ctx, s, v);
   if (s.part === 1) drawTitle(ctx, v.t, "A few minutes earlier", "somewhere above all this");
   curtain(ctx, Math.max(1 - v.t / 0.9, s.phase === "end" ? ease(clamp((s.phaseT - 0.75) / 0.4)) : 0, o.closing || 0));
 }

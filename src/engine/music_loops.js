@@ -112,12 +112,20 @@ song("two_floors", "13", "Two Floors", 150, 25.6, 0.57);
 song("unappointed", "14", "The Unappointed", 96, 40, 0.46);
 song("everybody", "15", "Everybody Loves Smudge", 84, 45.714, 0.575);
 song("office_hours", "16", "Boss Office Hours", 168, 22.857, 0.55);
+/**
+ * The walk down the long pier, and then the whale. One recording: it goes round until he sets the
+ * whale off, and then it is picked up just before its own two silent beats, so the crash lands on the leap.
+ */
+const SUNRISE = { path: "./assets/music/17_Whale_at_Sunrise.mp3", title: "Whale at Sunrise", bpm: 133.6, key: "G", duration: 65.89, gain: 0.8 };
+MUSIC_TRACKS.pier = { id: "pier", ...SUNRISE, first: 0.427, loopStart: 0.427, loopEnd: 36.177 };
+MUSIC_TRACKS.sunrise = { id: "sunrise", ...SUNRISE, first: 38.844, loopStart: 38.844, loopEnd: 60.482 };
+export const SUNRISE_HIT = 38.844;
 Object.assign(MUSIC_TRACKS.bay, { title: "Window Seat" });
 
 /** Quieter parts of a level play the older recording, so a short song never wears thin. */
 const SECOND_TUNE = {
   office2: "office", duncan2: "downtown", duncan4: "downtown", duncan6: "downtown", river3: "river", river5: "river",
-  trees3: "trees", trestle3: "trestle", trestle5: "trestle", owl3: "owl_approach",
+  trees3: "trees", trestle3: "trestle", trestle5: "everybody", owl3: "owl_approach",
 };
 export const tuneFor = (level) => SECOND_TUNE[level.key] || level.bgm;
 /** The storm keeps the older, darker boss tune. Everybody else gets office hours. */

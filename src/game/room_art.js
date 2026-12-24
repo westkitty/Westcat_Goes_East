@@ -2,6 +2,8 @@
  * How the rooms that have their own rule look. Finished art where there is any,
  * plain drawn shapes where there is not. No rules here.
  */
+import { drawSheet } from "./sheets.js";
+import { hasStrip, strip } from "./painted.js";
 import { reportsTower } from "./wonder_art.js";
 import { drawCast } from "./cast.js";
 import { inked } from "./ink.js";
@@ -96,7 +98,17 @@ function wetAwning(ctx, art, p, x, y, t, state) {
 function amberClock(ctx, p, x, y, t) {
   const held = p.solidNow !== false;
   const drop = held ? (p.warningNow ? Math.sin(t * 40) * 1.5 : 0) : 15;
+  if (hasStrip("cedar3")) {
+    ctx.save();
+    ctx.translate(x, y + drop * 0.4);
+    if (!held) ctx.rotate(0.13);
+    ctx.globalAlpha = held ? 1 : 0.75;
+    strip(ctx, held ? "cedar3" : "cedar0", 0, 0, p.w, { over: 8, seed: p.x });
+    ctx.restore();
+    if (held) for (let i = 0; i < 3; i++) box(ctx, "#ffb63d", x + 16 + i * 28, y + drop * 0.4 + 14, 3, 5 + hash(p.x + i) * 8);
+  }
   const tone = held ? ["#8a4305", "#e8890c", "#ffd06a"] : ["#33241b", "#5b4232", "#7d5f47"];
+  if (!hasStrip("cedar3")) {
   ctx.save();
   ctx.translate(x, y + drop * 0.4);
   if (!held) ctx.rotate(0.13);
@@ -107,6 +119,7 @@ function amberClock(ctx, p, x, y, t) {
   box(ctx, tone[2], 0, 0, p.w, 3);
   if (held) for (let i = 0; i < 4; i++) box(ctx, "#ffb63d", 10 + i * 22, 10, 4, 6 + hash(p.x + i) * 9);
   ctx.restore();
+  }
   // The next drip, on its way down. It lands exactly when the limb sets.
   const c = wrap(t + p.phase, p.period) / p.period;
   const u = (c - p.duty) / (1 - p.duty);
@@ -132,6 +145,7 @@ function tarp(ctx, p, x, y, t) {
 function paperBoat(ctx, p, x, y, t) {
   const bob = Math.sin(t * 1.6) * 1.5;
   const mid = x + p.w / 2;
+  if (drawSheet(ctx, "ss_boats", 8, mid, y + 26 + bob, { scale: Math.max(1, p.w / 88) })) return;
   const yy = y + bob;
   poly(ctx, INK, [mid - 28, yy + 2], [mid, yy - 40], [mid + 28, yy + 2]);
   poly(ctx, "#efe6cf", [mid - 25, yy + 1], [mid, yy - 36], [mid, yy + 1]);

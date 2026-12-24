@@ -37,7 +37,7 @@ export const BAY_PRINCIPALS = [
     id: "bay_duncan_tee",
     x: 1210,
     y: 260,
-    speaker: "Pink-Shirt Local",
+    speaker: "Local with a Skateboard",
     line: "Love the pink GET SMUDGED wall in Duncan—and the E&N Station postcard!",
     spriteFrame: 5,
   },
@@ -45,7 +45,7 @@ export const BAY_PRINCIPALS = [
     id: "bay_river_otter",
     x: 1700,
     y: 260,
-    speaker: "Kayaker",
+    speaker: "Dog Walker",
     line: "You made it past that russet otter in red briefs waving an eggplant?!",
     spriteFrame: 5,
   },
@@ -53,21 +53,21 @@ export const BAY_PRINCIPALS = [
     id: "bay_trees_syrup",
     x: 2160,
     y: 260,
-    speaker: "Syrup Vendor",
+    speaker: "Somebody with a Plant",
     line: "Maple syrup shortage up at Koksilah—apparently a sticky squirrel claimed the cedar!",
     spriteFrame: 5,
   },
   {
     id: "bay_trestle_owl",
-    x: 4780,
+    x: 4560,
     y: 260,
-    speaker: "Trail Hiker",
+    speaker: "Lady with a Trolley",
     line: "I swear I saw a cat underneath Kinsol Trestle—and didn't an owl carry you off Tzouhalem?",
     spriteFrame: 5,
   },
   {
     id: "bay_fairy",
-    x: 5200,
+    x: 6760,
     y: 260,
     speaker: "Fairy",
     line: "Made it, Smudge.",
@@ -75,7 +75,7 @@ export const BAY_PRINCIPALS = [
   },
   {
     id: "bay_timbits_photo",
-    x: 5640,
+    x: 7640,
     y: 260,
     speaker: "Photographer",
     line: "Smile beside your doughnut box, Smudge! (The photo shows only empty space beside him.)",
@@ -85,7 +85,7 @@ export const BAY_PRINCIPALS = [
 ];
 
 /** Both last pictures are real places from the game, exactly as he left them. */
-export const STINGER_VIEWS = { waterfront: { levelIndex: 6, camX: 5280 }, tzouhalem: { levelIndex: 5, camX: 0 } };
+export const STINGER_VIEWS = { waterfront: { levelIndex: 6, camX: 7200 }, tzouhalem: { levelIndex: 5, camX: 0 } };
 
 export const STRANDED_FINAL_LINE = "Dude, what the fuck?";
 

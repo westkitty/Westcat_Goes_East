@@ -1,7 +1,7 @@
 /**
- * Bosses can be beaten or got past. Getting past uses the level's own gimmick, and the
- * boss's own attack opens the way. Hits still work: enough of them end it too.
- *   boss.passed   the gimmick did it       boss.defeated   hits did it
+ * Bosses are got past, never beaten: they have all the health in the world. Getting past uses the
+ * level's own gimmick, and the boss's own attack opens the way. A hit only knocks him off his stride.
+ *   boss.passed   the gimmick did it
  */
 import { biting, stagger } from "./boss_brains.js";
 
@@ -20,18 +20,11 @@ function otter(level, boss, player, events) {
   if (!sail) return;
   const g = sail.glide;
   const away = g.leg > 0;
-  // The raft comes in when he has had enough of showing off. Knock him out and nobody is left to blow.
-  const wanted = !boss.defeated && (boss.round || 0) >= 3;
+  // The raft comes in when he has had enough of showing off.
+  const wanted = (boss.round || 0) >= 3;
   if (wanted && sail.hidden) {
     sail.hidden = false;
     events.push({ type: "raftIn", x: sail.x + sail.w / 2, y: sail.y });
-  }
-  if (boss.defeated && !away) {
-    sail.hidden = true;
-    for (const p of level.platforms) if (p.ferry && p.hidden) {
-      p.hidden = false;
-      events.push({ type: "raftIn", x: p.x + p.w / 2, y: p.y, small: true });
-    }
   }
   const riding = player.onGround && player.standingPlatform === sail;
   if (!g.freed && riding && boss.state === "breath" && boss.phase === "act") {
@@ -49,7 +42,7 @@ function otter(level, boss, player, events) {
     player.standingPlatform = sail;
     events.push({ type: "scooped", x: player.x + 14, y: sail.y });
   }
-  if (!boss.defeated && player.onGround && player.x > boss.passX) pass(boss, events, "blown");
+  if (player.onGround && player.x > boss.passX) pass(boss, events, "blown");
 }
 
 /** The squirrel's own rushes bend, break and bind the way up. */
@@ -65,7 +58,6 @@ function squirrel(level, boss, player, dt, events) {
     }
     events.push({ type: "limb", x: p.x + p.w / 2, y: p.y, how: t.how });
   };
-  if (boss.defeated) return boss.tiers.forEach(open);
   if (boss.climb) {
     boss.climb.t += dt / 0.7;
     const t = Math.min(1, boss.climb.t);
@@ -134,14 +126,6 @@ function owl(level, world, boss, player, dt, events) {
   }
   if (boss.passX && player.onGround && player.x > boss.passX) pass(boss, events, "weathered");
   if (events.some((e) => e.type === "enormous")) pass(boss, events, "missed");
-  if (boss.defeated && o.state !== "beaten" && o.state !== "landed") {
-    o.state = "beaten";
-    o.target = null;
-    for (const w of level.platforms) if (w.wall && !w.hidden) {
-      w.hidden = true;
-      events.push({ type: "smash", x: w.x, y: w.y + w.h / 2, wall: w });
-    }
-  }
   boss.x = o.x - boss.w / 2;
   boss.y = o.y - boss.h / 2;
 }
@@ -153,12 +137,11 @@ export function stepBossPass(level, world, boss, player, dt, events) {
   else owl(level, world, boss, player, dt, events);
 }
 
-/** Coming down on him counts for two against the otter and the squirrel, a yowl for one. True when that was the last. */
+/** Landing on the otter or the squirrel winds him; a yowl only annoys him. True when it counted. */
 export const stompWorth = (boss) => (boss.kind === "owl" ? 1 : 2);
 export function hitBoss(boss, world, damage = 1) {
   // One opening, one hit: no bouncing on the same boss until it is over.
-  if (boss.defeated || boss.passed || boss.landed || boss.climb || boss.glued || boss.hurtTimer > 0) return false;
-  boss.hp -= damage;
+  if (boss.passed || boss.landed || boss.climb || boss.glued || boss.hurtTimer > 0) return false;
   boss.hurtTimer = 0.5;
   const o = world.owl;
   if (o && o.state !== "beaten") {
@@ -166,12 +149,12 @@ export function hitBoss(boss, world, damage = 1) {
     o.timer = 1.4;
     o.target = null;
   } else if (!o && damage > 1) stagger(boss);
-  return boss.hp <= 0;
+  return true;
 }
 
 /** Is it possible to be hurt by touching the boss right now? */
 export function bossBites(boss, world) {
-  if (boss.passed || boss.defeated || boss.climb || boss.landed) return false;
+  if (boss.passed || boss.climb || boss.landed) return false;
   if (world.owl) return false; // its dives do their own hurting
   return biting(boss);
 }

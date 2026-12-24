@@ -176,7 +176,8 @@ function dive(level, s, player, dt, events, world) {
 }
 
 /* ---------- The Whale: { at } ---------- */
-export const WHALE = { up: 0.9, down: 2.5, wet: 2.75, end: 6.5 };
+/** The sea lights up, all of it; then up, over, and down; then everything comes down again; then the tail. */
+export const WHALE = { up: 2.6, down: 5.3, wet: 5.6, tail: 10, end: 13.6, hold: 210 };
 function whale(level, s, player, dt, events) {
   if (s.t === undefined) {
     if (player.x < s.at) return;
@@ -187,10 +188,17 @@ function whale(level, s, player, dt, events) {
   const was = s.t;
   if (was > WHALE.end) return;
   s.t += dt;
+  // He would like to see this. He would never say so.
+  if (s.t < WHALE.down + 2.4 && player.x > s.at + WHALE.hold) Object.assign(player, { x: s.at + WHALE.hold, vx: Math.min(0, player.vx) });
+  // The one with the camera is waiting for the last of it too.
+  else if (s.t < WHALE.tail + 1 && player.x > s.at + 350) Object.assign(player, { x: s.at + 350, vx: Math.min(0, player.vx) });
   const passes = (at) => was < at && s.t >= at;
-  if (passes(WHALE.up)) events.push({ type: "whaleUp", x: s.from + 200, y: 200 });
-  if (passes(WHALE.down)) events.push({ type: "whaleDown", x: s.from + 260, y: 250 });
+  if (passes(1.1)) events.push({ type: "whaleClose", x: s.at + 230, y: 250 });
+  if (passes(WHALE.up)) events.push({ type: "whaleUp", x: s.at + 230, y: 200 });
+  if (passes(WHALE.down)) events.push({ type: "whaleDown", x: s.at + 230, y: 250 });
   if (passes(WHALE.wet)) events.push({ type: "whaleRain", x: player.x, y: player.y });
+  for (let i = 0; i < 8; i++) if (passes(WHALE.down + 0.45 + i * 0.32)) events.push({ type: "whaleSpout", x: s.at + 230 + (i % 2 ? 1 : -1) * (120 + i * 52), y: 300, i });
+  if (passes(WHALE.tail)) events.push({ type: "whaleTail", x: s.at + 380, y: 250 });
 }
 
 const RULES = { domino, caboose, flood, fogtrain, whale, eclipse, dive };

@@ -1,11 +1,13 @@
 /** Six toys, and the shop at the Bay that takes fish for them. */
 import { box } from "./pieces.js";
+import { drawSheet } from "./sheets.js";
 import { sway } from "./sway.js";
 
 const I = "#1c1626";
 /** Stands at x, y. `t` lets it fidget. */
 export function drawToy(ctx, id, x, y, t = 0) {
   const b = (c, ax, ay, w, h) => box(ctx, c, Math.round(x + ax), Math.round(y + ay), w, h);
+  if (drawSheet(ctx, "ss_toys", ["ball", "mouse", "duck", "bus", "whale", "fish"].indexOf(id), x, y, {})) return;
   if (id === "ball") {
     b(I, -7, -13, 14, 13); b(I, -8, -11, 16, 9); b("#d8453c", -6, -12, 12, 11); b("#fbf3df", -6, -8, 12, 3); b("#ff8f7a", -4, -11, 4, 2); b("#a3213c", -4, -3, 9, 2);
   } else if (id === "mouse") {
@@ -49,13 +51,24 @@ export function drawShop(ctx, state, cam, vw, t) {
   if (x < -80 || x > vw + 80) return;
   const y = Math.round(state.level.ground - cam.y);
   const b = (c, ax, ay, w, h) => box(ctx, c, x + ax, y + ay, w, h);
+  if (drawSheet(ctx, "ss_stall", state.shop?.shut || state.shop?.wait > 0.3 ? 2 : 1, x, y + 2, {})) {
+    const has = state.saveRef?.progress?.collection?.toys || [];
+    ["ball", "duck", "mouse"].forEach((id, i) => !has.includes(id) && drawToy(ctx, id, x + 34 + i * 18, y - 2, t));
+    drawSheet(ctx, "ss_food", 23, x + 48, y - 52, { scale: 0.6 }); // what it takes, on the sign
+    return;
+  }
   b(I, -46, -78, 4, 78); b(I, 42, -78, 4, 78);
   b(I, -50, -90, 100, 16);
   for (let i = 0; i < 8; i++) b(i % 2 ? "#fbf3df" : "#d8453c", -48 + i * 12, -88, 12, 12);
   b(I, -46, -26, 92, 26); b("#a5622f", -44, -24, 88, 22); b("#c98549", -44, -24, 88, 4); b("#7d4522", -44, -8, 88, 2);
-  // Somebody in a hat, who only takes fish.
+  // Somebody in a hat, who only takes fish. Behind the counter, so there is no more of him than that.
   const nod = state.settings.reducedMotion ? 0 : Math.round(sway(2));
-  b(I, -9, -57 + nod, 18, 32); b("#4a6a4e", -8, -44 + nod, 16, 19); b("#c98d62", -7, -56 + nod, 14, 13); b(I, -3, -51 + nod, 2, 2); b(I, 4, -51 + nod, 2, 2); b("#e9dec2", -6, -47 + nod, 13, 5); b(I, -12, -60 + nod, 24, 5); b("#ffd447", -8, -66 + nod, 16, 7);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - 42, y - 76, 84, 50);
+  ctx.clip();
+  drawSheet(ctx, "ss_mw_crowd_b", 12, x, y - 3 + nod, {});
+  ctx.restore();
   const has = state.saveRef?.progress?.collection?.toys || [];
   ["ball", "duck", "mouse"].forEach((id, i) => !has.includes(id) && drawToy(ctx, id, x - 30 + i * 30, y - 24, t));
   b(I, -24, -112, 48, 18); b("#fbf3df", -22, -110, 44, 14); b("#d8453c", -11, -106, 13, 6); b("#d8453c", -16, -107, 4, 8); b(I, -1, -104, 1, 1); b("#3d5a8c", 6, -104, 6, 2); b("#3d5a8c", 10, -106, 2, 6); // fish, this way

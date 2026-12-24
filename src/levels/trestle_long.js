@@ -296,19 +296,22 @@ export const TRESTLE_SECTIONS = [
       r.quiet("trestle", 800, D, { up: true });
     }],
   ]),
-  section({ index: 5, key: "trestle5", name: "East Bluff", role: "Where, precisely?", scene: "bluff", exit: "trail", resonator: { x: 304, y: 268, w: 28, h: 36 } }, [
-    ["East bluff", 1120, (r) => {
+  section({ index: 5, key: "trestle5", name: "East Bluff", role: "Where, precisely?", scene: "bluff", exit: "trail", resonator: { x: 304, y: 204, w: 28, h: 100 } }, [
+    // The Owl's stone. There is no bridge until he touches it, and then the Owl's feather is on his back.
+    ["East bluff", 1440, (r) => {
       r.floor(0, 448);
-      r.floor(528, 592);
-      r.gap(448, 80);
+      r.floor(784, 656);
+      r.gap(448, 336);
       r.cp("cp_trestle_bluff", 48);
-      r.ledge(416, 224, 128, { requiresReveal: true, look: "astral" });
-      r.fish([440, 194], [480, 194], [520, 194]);
-      r.block(760, 272, 32, 32, { id: "owlpost", look: "stump", slick: true });
-      r.cast("owl_npc", 0, 0, "\"Where, precisely, are you going?\" (Smudge watches a leaf.)", { on: "owlpost" });
-      r.mark("leaf", 660, 180);
-      r.mark("swell", 0, 0, { w: 1120 });
-      r.sign(260, "Something old. You could touch it. (Yowl)");
+      for (const [x, y] of [[456, 272], [568, 240], [680, 272]]) {
+        r.ledge(x, y, 96, { requiresReveal: true, look: "astral" });
+        r.fish([x + 40, y - 30]);
+      }
+      r.block(1010, 272, 32, 32, { id: "owlpost", look: "stump", slick: true });
+      r.cast("owl_npc", 0, 0, "\"That is my feather. It's on your back. Where, precisely, are you going with it?\" (Smudge watches a leaf.)", { on: "owlpost" });
+      r.mark("leaf", 900, 180);
+      r.mark("swell", 0, 0, { w: 1440 });
+      r.sign(200, "The Owl's stone. No bridge. Touch the stone.");
     }],
   ]),
 ];

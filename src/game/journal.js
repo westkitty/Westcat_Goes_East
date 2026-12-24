@@ -47,17 +47,17 @@ export function recordLegComplete(journal, levelId) {
 export function getNextObjective(level, section) {
   if (!level || !section) return "Continue east across the Cowichan Valley.";
   if (section.boss?.kind === "otter") {
-    return "Get past the Eggplant Otter: stand on the root raft while he puffs, and his own cloud blows you across. (Pouncing on him works too.)";
+    return "Get past the Eggplant Otter: stand on the root raft while he puffs, and his own cloud blows you across.";
   }
   if (section.boss?.kind === "squirrel") {
-    return "Get past the Maple Syrup Squirrel: it charges where you stand, so let it break the pale limbs, and mind the syrup drips. (Pouncing on it works too.)";
+    return "Get past the Maple Syrup Squirrel: it charges where you stand, so let it break the pale limbs, and mind the syrup drips.";
   }
   if (section.boss?.kind === "owl") {
-    return ["The Crystalline Owl dives where you stand. Stand by something breakable, then don't. (Pouncing on it while it's dazed works too.)", "Keep going east. The Crystalline Owl cannot stop you.", "Just walk past the Crystalline Owl."][(section.boss.round || 1) - 1];
+    return ["The Crystalline Owl wants its feather back, and dives where you stand. Stand by something breakable, then don't.", "Keep going east. The Crystalline Owl cannot stop you.", "Walk past the Crystalline Owl. Its feather will find its own way home."][(section.boss.round || 1) - 1];
   }
   if (section.boss) return "Get past the boss to continue.";
   if (section.resonator && !section.resonator.activated) {
-    return "Something old is humming. Touch it, or yowl at it, and see.";
+    return "There's no bridge here. Touch the old stone. It belongs to the Owl.";
   }
   const relic = (section.collectibles || []).find((c) => c.kind === "relic" && !c.collected);
   if (relic) {

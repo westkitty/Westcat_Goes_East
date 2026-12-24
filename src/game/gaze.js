@@ -18,7 +18,7 @@ export function whereToLook(state) {
     const score = d - pull;
     if (!best || score < best.score) best = { kind, dx: x - cx, dy: y - cy, d, score };
   };
-  if (boss?.active && !boss.defeated && !boss.passed) see("threat", boss.x + boss.w / 2, boss.y + boss.h / 2, 160, 420);
+  if (boss?.active && !boss.passed) see("threat", boss.x + boss.w / 2, boss.y + boss.h / 2, 160, 420);
   for (const e of level.enemies || []) if (e.alive !== false) see(e.kind === "beetle" ? "somebody" : "threat", e.x + e.w / 2, e.y + e.h / 2, 60);
   // Whoever is talking gets looked at.
   for (const c of level.companions || []) {

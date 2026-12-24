@@ -182,7 +182,7 @@ export function stagger(boss) {
 }
 
 export function stepBrain(boss, level, player, shots, dt, elapsed, events = []) {
-  if (!boss?.active || boss.defeated || boss.passed || !(boss.kind in ROUNDS)) return;
+  if (!boss?.active || boss.passed || !(boss.kind in ROUNDS)) return;
   boss.baseY ??= boss.y;
   boss.animTime = (boss.animTime || 0) + dt;
   if (boss.hurtTimer > 0) boss.hurtTimer = Math.max(0, boss.hurtTimer - dt);

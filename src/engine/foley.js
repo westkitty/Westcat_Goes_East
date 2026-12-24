@@ -389,5 +389,5 @@ export const NOISES = {
   /** Breathing in, for exactly as long as the warning lasts. */
   inhale: (p, seconds = 0.6) => { p.air(300, seconds, { loud: 0.06, to: 1900, rise: seconds * 0.85, q: 2.2 }); p.tone(120, seconds, { type: "triangle", loud: 0.025, to: 260, rise: seconds * 0.8 }); },
   /** A boss arriving: one low note under two that don't agree with it. */
-  entrance: (p, who = "otter") => { const low = { otter: 82, squirrel: 110, owl: 65 }[who] || 82; p.tone(low, 1.5, { type: "sawtooth", loud: 0.05, rise: 0.03 }); p.tone(low * 1.5, 1.4, { type: "triangle", loud: 0.09, when: 0.12 }); p.tone(low * 2.12, 1.2, { type: "triangle", loud: 0.07, when: 0.24 }); p.hit("hollow", low * 2, 0.2); },
+  entrance: (p, who = "otter") => { const low = { otter: 82, squirrel: 110, owl: 65 }[who] || 82; p.tone(low, 1.5, { type: "triangle", loud: 0.05, rise: 0.03 }); p.tone(low * 1.5, 1.4, { type: "triangle", loud: 0.09, when: 0.12 }); p.tone(low * 2.12, 1.2, { type: "triangle", loud: 0.07, when: 0.24 }); p.hit("hollow", low * 2, 0.2); },
 };
