@@ -10,10 +10,16 @@ import { box } from "./pieces.js";
 /** Which part of each place it is in, and how far along. */
 export const YARN = { office1: 700, duncan2: 300, river3: 210, trees2: 180, trestle1: 420, owl3: 260, bay: 250 };
 const R = 11;
+/** Where his bed goes, out past the whale and everybody watching it. The last ball only has to get that far. */
+export const BED_X = 7905;
+const endOf = (level) => (level.key === "bay" ? BED_X : level.goal.x + 16);
+export const yarnsIn = (left = {}) => new Set(Object.keys(left).filter((k) => k.startsWith("yarn:") && left[k] === "yes")).size;
+export const YARNS = Object.keys(YARN).length;
 
 export function createYarn(level, won = false) {
   const x = YARN[level.key];
   if (x === undefined) return null;
+  if (won && level.key === "bay") return null; // it is in the bed, or waiting to be
   if (won) return { x: level.goal.x - 60, y: groundAt(level, level.goal.x - 60, level.goal.y), done: 9, cell: 7, thread: [] };
   return { x, y: groundAt(level, x, 0) - 40, vx: 0, vy: 0, turn: 0, done: 0, away: 0, thread: [], start: x };
 }
@@ -24,8 +30,8 @@ function groundAt(level, x, from) {
 }
 
 /** What it is for, said the first time he is beside it in each place, and shorter once he knows. */
-const TOLD = "(A ball of yarn! Bat it all the way to the way out. There are ten fish in it.)";
-const AGAIN = "(More yarn. All the way to the way out: ten more fish.)";
+const TOLD = "(A ball of yarn! Bat it all the way to the way out. Seven of these would make a BED.)";
+const AGAIN = "(More yarn. All the way to the way out. I am making a bed.)";
 const MARKS = [[0.25, "KEEP GOING!"], [0.5, "HALF WAY!"], [0.75, "NEARLY THERE!"]];
 
 export function stepYarn(state, dt, { sfx, rumble, say, knows, learnt }) {
@@ -46,7 +52,7 @@ export function stepYarn(state, dt, { sfx, rumble, say, knows, learnt }) {
     say({ who: "smudge", speaker: "Smudge, thinking", line: knows ? AGAIN : TOLD });
     learnt?.();
   }
-  const gone = (y.x - y.start) / Math.max(1, level.goal.x - y.start);
+  const gone = (y.x - y.start) / Math.max(1, endOf(level) - y.start);
   const mark = MARKS[y.mark || 0];
   if (mark && gone >= mark[0]) {
     y.mark = (y.mark || 0) + 1;
@@ -104,15 +110,16 @@ export function stepYarn(state, dt, { sfx, rumble, say, knows, learnt }) {
     addFx(state, "plip", y.x, Math.min(y.y, level.height - 20), {});
     return;
   }
-  if (Math.abs(y.x - (level.goal.x + 16)) < 40) {
+  if (Math.abs(y.x - endOf(level)) < 40) {
     y.done = 0.001;
     y.thread = y.thread.slice(-60);
     for (let i = 0; i < 3; i++) addFx(state, "star", y.x + (i - 1) * 26, y.y - 14 - i * 6, { scale: 0.8 });
     sfx.powerup();
     rumble("spring");
     state.coins += 10;
-    state.popups.push({ text: "ALL THE WAY! +10 FISH", x: y.x, y: y.y - 34, vy: -18, life: 2.4, maxLife: 2.4, color: "#ff8f8f" });
-    state.onYarn?.();
+    const n = state.onYarn?.();
+    if (n >= YARNS && level.key === "bay") return; // the bed says it better
+    state.popups.push({ text: n ? `ALL THE WAY! ${n} OF ${YARNS} FOR THE BED` : "ALL THE WAY! +10 FISH", x: y.x, y: y.y - 34, vy: -18, life: 2.4, maxLife: 2.4, color: "#ff8f8f" });
   }
 }
 

@@ -6,7 +6,7 @@ From two spoken recordings. Status is filled in as each is built.
 |---|---|---|---|
 | 1 | Office | No Bigfoots in the office; they are to be found later | Built; covered by a test |
 | 2 | Craig Street | The drainpipe has to be against a building | Built; seen in the browser |
-| 3 | Yarn | Does it do anything? Make it do something you can see | Built; checked in the code, not yet looked at in play |
+| 3 | Yarn | Does it do anything? Make it do something you can see | Built and seen in play: seven balls taken all the way make his heated yarn bed at the end of the pier |
 | 4 | Craig Street kitchen | The parakeet somewhere more visible than the kitchen floor | Built; seen in the browser |
 | 5 | Dash power-up | A s'more instead, with a reason it powers him up | Built; checked in the code, not yet looked at in play |
 | 6 | Plaza | Bryan next to a bus stop | Built; seen in the browser |

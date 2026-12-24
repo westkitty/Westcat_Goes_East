@@ -699,6 +699,14 @@
   "columns": 4,
   "rows": 4
  },
+ "ss_yarn_bed_back": {
+  "path": "assets/showstoppers/yarn_bed_back.png",
+  "kind": "still"
+ },
+ "ss_yarn_bed_front": {
+  "path": "assets/showstoppers/yarn_bed_front.png",
+  "kind": "still"
+ },
  "ss_yarn": {
   "path": "assets/showstoppers/yarn.png",
   "kind": "spritesheet",

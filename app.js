@@ -14,7 +14,8 @@ import { stepShop } from "./src/game/toys.js";
 import { boop } from "./src/ui/secret_menu.js";
 import { onHisNose } from "./src/game/title_life.js";
 import { bringForward, finished, medalFor, MOMENTS, nextSticker, onShow, stepMoments, TOYS, watchHim } from "./src/game/rewards.js";
-import { createYarn, stepYarn } from "./src/game/yarn.js";
+import { createYarn, stepYarn, yarnsIn } from "./src/game/yarn.js";
+import { createBed, stepBed } from "./src/game/yarn_bed.js";
 import { stepWild } from "./src/game/wildlife.js";
 import { stepExtras } from "./src/game/extras.js";
 import { stepViews } from "./src/game/views.js";
@@ -758,7 +759,9 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     if (practiceMode) return;
     save.progress.campaign.left[`yarn:${level.levelId}`] = "yes";
     persistSave();
+    return yarnsIn(save.progress.campaign.left);
   };
+  gameState.bed = createBed(level, yarnsIn(left));
   if (run.trouble?.at !== `${level.key}:${gameState.respawnId}`) run.trouble = { at: `${level.key}:${gameState.respawnId}`, n: 0 };
   if (!carry?.kept) playtest.note("start", level.key);
   gameState.world.footing = { ...spawn, home: { ...spawn } };
@@ -2575,6 +2578,7 @@ function updateGame(dt) {
     knows: save.progress.campaign?.left?.["said:yarn"],
     learnt: practiceMode ? null : () => (save.progress.campaign.left["said:yarn"] = "yes"),
   });
+  stepBed(state, dt, { sfx: audio.sfx, rumble: inputManager.rumble, say: showCompanionCue, yarns: yarnsIn(save.progress.campaign?.left) });
   stepFeel(state.feel, player, input, dt, audio, {
     beat: 120 / (audio.beat?.().bpm || 100),
     wet: state.wet,

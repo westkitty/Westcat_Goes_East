@@ -75,7 +75,7 @@ export function feelLand(feel, p, force, audio) {
 }
 
 /** Runs once per step, after movement. */
-const HARD = { desk: "wood", table: "wood", counter: "wood", drawer: "wood", crate: "wood", bench: "wood", boardwalk: "dock", timber: "wood", deck: "wood", wood: "wood", board: "wood", iron: "metal", vent: "metal", cabinet: "metal", lift: "metal", bus: "metal", rock: "stone", limb: "wood", file: "metal", feather: "metal", awning: "carpet", chair: "carpet", syrup: "syrup" };
+const HARD = { desk: "wood", table: "wood", counter: "wood", drawer: "wood", crate: "wood", bench: "wood", boardwalk: "dock", timber: "wood", deck: "wood", wood: "wood", board: "wood", iron: "metal", vent: "metal", cabinet: "metal", lift: "metal", bus: "metal", rock: "stone", limb: "wood", file: "metal", feather: "metal", awning: "carpet", yarnbed: "carpet", chair: "carpet", syrup: "syrup" };
 const UNDERFOOT = { office: "carpet", office_break: "wood", office_hall: "carpet", downtown: "brick", station: "brick", river: "moss", marsh: "moss", trees: "moss", canopy: "wood", trestle: "wood", bluff: "moss", tzouhalem: "stone", prevost: "stone", estuary: "sand", bay: "dock" };
 export const underfoot = (feel, platform) => (platform?.log ? "wood" : HARD[platform?.look] || UNDERFOOT[feel.scene] || "stone");
 

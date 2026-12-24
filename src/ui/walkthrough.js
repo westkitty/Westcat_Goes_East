@@ -31,7 +31,7 @@ export const WALK = {
   owl1: "The Owl dives at wherever you are standing. Stand by the wall that's in the way, then don't be there. Its stuck feathers are steps.",
   owl2: "Just keep going east. It breaks the trees for you. Hide from the gusts, run between the flashes, and then hold on.",
   owl3: "Timbit puts him down. The Owl tries once more and sits down, tired. Walk past, and the feather floats home.",
-  bay: "Everybody is pleased to see him. Sit in front of the fish shop to spend fish on toys. Then all the way down the long pier, where the two of them are waiting, and look at the sea.",
+  bay: "Everybody is pleased to see him. Sit in front of the fish shop to spend fish on toys. Then all the way down the long pier, where the two of them are waiting, and look at the sea. If all seven balls of yarn went the whole way, his heated yarn bed is at the very end, past everybody. Hop in and hold still.",
 };
 /** The parts in between, when it is somebody else's turn. */
 export const BETWEEN = [

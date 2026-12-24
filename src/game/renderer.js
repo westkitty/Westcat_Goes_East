@@ -12,6 +12,7 @@ import { named } from "./lettering.js";
 import { drawShop } from "./toys.js";
 import { drawPeek, drawPosters, drawStrays } from "./strays.js";
 import { drawYarn } from "./yarn.js";
+import { drawBed, drawBedFront } from "./yarn_bed.js";
 import { drawPostcard } from "./postcard.js";
 import { drawLitter, drawWild, drawWindows } from "./wildlife.js";
 import { drawExtras, drawRiverParty } from "./extras.js";
@@ -534,6 +535,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawExtras(ctx, state, cam, elapsed, vw, vh);
   drawStreetLamps(ctx, state, cam, vw);
   drawMarks(ctx, art, state, cam, elapsed, "ground");
+  drawBed(ctx, state, cam, elapsed);
   drawYarn(ctx, state, cam);
   drawFlags(ctx, state, cam, elapsed);
   drawLoose(ctx, level, cam, feel);
@@ -854,6 +856,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
         rotation: lean,
       });
     }
+    drawBedFront(ctx, state, cam);
     if (feel) drawNap(ctx, feel, px + player.w * 0.5, py);
   }
   if (state.crash) drawCrash(ctx, state, cam, elapsed);

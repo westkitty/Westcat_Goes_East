@@ -785,7 +785,7 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
   if (p.push) return looseThing(ctx, p, x, y, t, level), true;
   if (p.feather) return p.feather.stuck || p.feather.t !== undefined ? (feather(ctx, p, x, y, t, art), true) : true;
   if (p.wall) return p.hidden || wall(ctx, p, x, y, targeted, t, level, art, vh), true;
-  if (p.hidden) return true;
+  if (p.hidden || p.look === "yarnbed") return true; // yarn_bed.js paints that one
   const last = state.bounces?.get(p);
   const bounce = last === undefined ? 1 : (state.elapsed - last) / 0.3;
   if (drawPainted(ctx, state, p, x, y + (p.oneWay && !p.glide ? platformDip(feel, p) : 0), t, vh, bounce)) return true;

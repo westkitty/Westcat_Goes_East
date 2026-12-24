@@ -7,6 +7,8 @@ import { stepPlayerPhysics } from "../src/engine/physics.js";
 import { ADORING, EXTRAS, nextLine } from "../src/game/extras.js";
 import { createPlayer } from "../src/game/entities.js";
 import { SET_DOWN, startSetDown, stepSetDown } from "../src/game/set_down.js";
+import { createBed, stepBed } from "../src/game/yarn_bed.js";
+import { yarnsIn } from "../src/game/yarn.js";
 import { speechOf } from "../src/game/staging.js";
 import { LEVELS } from "../src/levels/index.js";
 import { boop, BOOPS } from "../src/ui/secret_menu.js";
@@ -98,4 +100,24 @@ test("every vine ends at a branch, and holding Up puts him on top of it", () => 
 
 test("every boss with an entrance has something to say in it", () => {
   for (const boss of [{ kind: "otter" }, { kind: "squirrel" }, { kind: "owl", round: 1 }, { kind: "owl", round: 2 }]) assert.ok(speechOf(boss)?.line, boss.kind);
+});
+
+test("seven balls of yarn make the heated bed, and fewer leave a sign saying how many", () => {
+  const bay = () => structuredClone(LEVELS.flatMap((l) => l.sections || [l]).find((s) => s.key === "bay"));
+  const mute = new Proxy({}, { get: () => () => {} });
+  const level = bay();
+  const state = { level, bed: createBed(level, 6), player: { x: 0, y: 0, w: 28, h: 30, hp: 3, maxHp: 9, onGround: true }, feel: { still: 0 }, popups: [], effects: { fx: [], pieces: [], n: 0 }, companionCueTimer: 0 };
+  const said = [];
+  const step = (yarns) => stepBed(state, 1 / 60, { sfx: mute, rumble() {}, say: (c) => said.push(c.line), yarns });
+  assert.ok(level.signs.some((s) => /6 of 7/.test(s.text)));
+  step(6);
+  assert.equal(state.bed.seat, undefined);
+  step(7);
+  assert.ok(level.platforms.includes(state.bed.seat));
+  assert.ok(!level.signs.some((s) => /HEATED YARN BED/.test(s.text)));
+  state.player.standingPlatform = state.bed.seat;
+  for (let i = 0; i < 60 * 4; i++) state.feel.still += 1 / 60, step(7);
+  assert.equal(state.player.hp, 9);
+  assert.match(said[0], /HEATED/);
+  assert.equal(yarnsIn({ "yarn:river": "yes", "yarn:bay": "yes", "said:yarn": "yes" }), 2);
 });

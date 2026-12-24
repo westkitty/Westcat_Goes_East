@@ -9,7 +9,7 @@ const RULES = [
   // The third delivery, by the first place each is seen
   [2, /^ss_(shopkeepers|pets|forest_animals|crow|raincoats|alley|bookshop|rooftops|shopfronts|street_traffic|signals)$/], [3, /^ss_(shore_animals|heron|valley_(spring|summer|autumn)|stilts)$/],
   [4, /^ss_(inside_cedar|counting_house)$/], [5, /^ss_(trestle_far|owl_stone)$/], [6, /^ss_(valley_snow|mountain_storm|owl_carry|owl_giant|smudge_carried|whale_cloud|gull)$/],
-  [7, /^ss_(owl_story|otter_after|squirrel_after|whale_\w+|pier_\w+|band|dancers|sea_giants|fireworks|party|bay_after|credit_\w+|key_art|reunion|timbit_whale|dexter_work|ember_work)$/],
+  [7, /^ss_(owl_story|otter_after|squirrel_after|whale_\w+|pier_\w+|band|dancers|sea_giants|fireworks|party|bay_after|yarn_bed_\w+|credit_\w+|key_art|reunion|timbit_whale|dexter_work|ember_work)$/],
   [3, /^spark_cedar_(bark|near)$/], // a level early, for the riverbank
   // The Meanwhile parts come with the level before them.
   [2, /^ss_mw_(crowd_b|goose)$/], [3, /^ss_mw_card_dexter$/], [4, /^ss_mw_card_ember$/], [6, /^ss_mw_card_timbit$/], [3, /^ss_mw_(bank|logs|supports|leftovers)$/], [2, /^ss_mw_obstacles$/], [4, /^ss_mw_(gully|roads|slope|machines|cedar)$/], [4, /^spark_kinsol_mid_v2$/],

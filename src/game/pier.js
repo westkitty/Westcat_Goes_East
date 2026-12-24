@@ -10,7 +10,7 @@ import { drawSheet, loopCell, picture } from "./sheets.js";
 import { WHALE } from "./showstoppers.js";
 import { named } from "./lettering.js";
 
-export const PIER = { from: 4640, to: 7840, join: 4760 };
+export const PIER = { from: 4640, to: 8160, join: 4760 };
 /** In the order they come. `id` is somebody who was standing about in the town until now. */
 const BEHIND = [
   { id: "bay_trestle_owl", street: 3 }, { street: 0, id: "bay_celebrity" }, { crowd: "a", row: 5 }, { crew: 0, id: "bay_employee" }, { crew: 1 }, { street: 4, id: "bay_river_otter" }, { crowd: "b", row: 5 },

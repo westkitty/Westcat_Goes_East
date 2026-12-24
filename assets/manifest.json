@@ -3961,6 +3961,18 @@
       "columns": 4,
       "rows": 4
     },
+    "ss_yarn_bed_back": {
+      "path": "assets/showstoppers/yarn_bed_back.png",
+      "kind": "still",
+      "bytes": 14228,
+      "sha256": "83283fde369f858a32278c6e70117adac7e519ec944e0b665bb123071758451a"
+    },
+    "ss_yarn_bed_front": {
+      "path": "assets/showstoppers/yarn_bed_front.png",
+      "kind": "still",
+      "bytes": 4706,
+      "sha256": "fbda26948db064976790bb378ea33f83dd3b0a9c05c42a04ab391a0f9584e2da"
+    },
     "ss_yarn": {
       "path": "assets/showstoppers/yarn.png",
       "kind": "spritesheet",
