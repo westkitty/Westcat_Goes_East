@@ -98,11 +98,14 @@ export function buttonImg(action, h = hands, face = faceOf(action, h)) {
 }
 
 /** "Hold Jump to go higher" as pieces: words, and the buttons that belong in front of them. */
-const NAMED = /(?<!Double |Air |The )\b(Jump|Dash|Yowl|Run)\b|\(X\)/g;
+const NAMED = /\b(Jump|Dash|Yowl|Run)\b|\(X\)/g;
+/** "Double Jump" is a thing he can do, not a button. Checked by hand: a look-behind stops the whole game opening on early macOS 13. */
+const NOT_A_BUTTON = /(Double|Air|The) $/;
 export function pieces(text) {
   const out = [];
   let from = 0;
   for (const m of text.matchAll(NAMED)) {
+    if (m[1] && NOT_A_BUTTON.test(text.slice(0, m.index))) continue;
     if (m.index > from) out.push({ text: text.slice(from, m.index) });
     out.push({ action: m[1] ? m[1].toLowerCase() : "yowl" });
     from = m[1] ? m.index : m.index + m[0].length;

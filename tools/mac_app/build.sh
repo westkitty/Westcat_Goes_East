@@ -15,7 +15,9 @@ mkdir -p "${app}/Contents/MacOS" "${app}/Contents/Resources/game" "${work}/icon.
 cp "${root}/index.html" "${root}/styles.css" "${root}/app.js" "${app}/Contents/Resources/game/"
 cp -R "${root}/src" "${root}/assets" "${app}/Contents/Resources/game/"
 
-swiftc -O "${here}/main.swift" -o "${app}/Contents/MacOS/WestCat"
+# Built for the oldest macOS the Info.plist below promises. Without this it only opens on a Mac as new as this one.
+oldest="13.0"
+swiftc -O -target "arm64-apple-macos${oldest}" "${here}/main.swift" -o "${app}/Contents/MacOS/WestCat"
 swiftc "${here}/icon.swift" -o "${work}/icon"
 "${work}/icon" "${root}/assets/showstoppers/cover_background.png" "${root}/assets/ui/westcat_portrait.png" "${work}/icon.png"
 for s in 16 32 128 256 512; do
@@ -36,13 +38,15 @@ cat > "${app}/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>6.0</string>
   <key>CFBundleVersion</key><string>1</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>${oldest}</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>GCSupportsControllerUserInteraction</key><true/>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 PLIST
+built="$(otool -l "${app}/Contents/MacOS/WestCat" | awk '$1 == "minos" {print $2}')"
+[[ "${built}" == "${oldest}" ]] || { echo "Built for macOS ${built}, not ${oldest}." >&2; exit 1; }
 codesign --force --sign - "${app}"
 
 # Only ever replaces an earlier build of this same app.
