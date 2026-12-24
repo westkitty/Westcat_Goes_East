@@ -48,7 +48,7 @@ Zero draft `Score/` files, zero `primeb` / `Human_speaking` takes, and zero remo
 | `film_start`, `film_after_l1`, `film_timbit_catch`, `film_stamp` | `assets/media/start.mp4`, `after_L1.mp4`, `timbit_catch.mp4` | `src/game/cutaways.js` (`ev_start_film`, `ev_after_l1`, `ev_prevost_gust`) |
 | `biz_03`, `biz_05`, `biz_07`, `biz_08`, `biz_10` | `assets/media/business/*.mp4` | `src/game/cutaways.js` (`ev_l4_business`, `ev_l5_business`, `ev_l3_business`, `ev_l6_business_owl`, `ev_bay_boardwalk`) |
 | `biz_01`, `biz_02`, `biz_04`, `biz_06`, `biz_09` (+ above 5) | `assets/media/business/*.mp4` | `src/game/cutaways.js` (`EXTRAS_SEARCH_SHORT_CLIPS` 10-clip Search Short in Extras) |
-| `still_boardroom_fallback`, `still_search_*`, `still_start_*`, `still_after_l1_*`, `still_timbit_catch_*`, `still_stamp_logo` | `assets/media/stills/*.jpg` | `src/game/cutaways.js` (`ev_l2_search_collapse` + timed-still fallback) |
+| `still_boardroom_fallback`, `still_search_*`, `still_start_*`, `still_after_l1_*`, `still_timbit_catch_*`, `still_stamp_logo`, `still_signoff` | `assets/media/stills/*.jpg` | `src/game/cutaways.js` (`ev_l2_search_collapse` + timed-still fallback) |
 
 ## Added on 2026-12-23
 - Songs 09 to 16: `src/engine/music_loops.js`, chosen per place by the level data. Song 15 is also under the trailer.

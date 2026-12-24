@@ -171,3 +171,14 @@ test("nobody in the credits is home while it is still snowing on them", async ()
   assert.ok(!/Home by dark|Was never worried/.test(roll));
   assert.match(roll, /Is still on the mountain[\s\S]*Home by spring/);
 });
+
+test("the ending goes roll, dedication, sign-off, credits, and the opening stamp is still the first one", async () => {
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const body = (name) => app.slice(app.indexOf(`function ${name}(`), app.indexOf("\n}", app.indexOf(`function ${name}(`)));
+  assert.match(app, /startRoll\(showDedication\)/);
+  assert.match(app.slice(app.indexOf('if (mode === "dedication")')).slice(0, 200), /showSignoff\(\)/);
+  assert.match(body("leaveSignoff"), /showLastCredits\(\)/);
+  assert.match(body("showSignoff"), /setBgmTheme\("silence"/);
+  assert.match(body("playStamp"), /media\/stamp\.mp4/);
+});

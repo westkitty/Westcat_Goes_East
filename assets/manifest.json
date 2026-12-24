@@ -659,6 +659,12 @@
       "bytes": 1169844,
       "sha256": "57ab0404e66c606b89cbd0ea413d40a0ad4ead3dfe4001d2ea882467eaa3243b"
     },
+    "film_signoff": {
+      "path": "assets/media/signoff.mp4",
+      "kind": "video",
+      "bytes": 617975,
+      "sha256": "8f0f78102162e92ebdaa83cc0b029b0fa1ee2ac224760a96caf5ae6cb3b022ce"
+    },
     "film_timbit_catch": {
       "path": "assets/media/timbit_catch.mp4",
       "kind": "video",
@@ -886,6 +892,12 @@
       "kind": "still",
       "bytes": 20959,
       "sha256": "0bbf62147ab760914668df63aa536e910ca0950183a90d87f11029b354b61ffb"
+    },
+    "still_signoff": {
+      "path": "assets/media/stills/signoff.jpg",
+      "kind": "page_picture",
+      "bytes": 73011,
+      "sha256": "9f53d14a5fb568599657362c7d9b4ae9622ae131147485b12863e2cfc79794f4"
     },
     "still_timbit_catch_01": {
       "path": "assets/media/stills/timbit_catch_01.jpg",

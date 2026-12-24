@@ -129,6 +129,7 @@ ASSET_SPECS = {
     "title_nameplate": {"path": "assets/title/nameplate.png", "kind": "ui"},
     "title_smudge_chair": {"path": "assets/title/smudge_chair.png", "kind": "spritesheet", "cellWidth": 102, "cellHeight": 80, "columns": 11, "rows": 3},
     "film_stamp": {"path": "assets/media/stamp.mp4", "kind": "video"},
+    "film_signoff": {"path": "assets/media/signoff.mp4", "kind": "video"},
     "film_timbit_catch": {"path": "assets/media/timbit_catch.mp4", "kind": "video"},
     "biz_01": {"path": "assets/media/business/01_climbing_4s.mp4", "kind": "video"},
     "biz_02": {"path": "assets/media/business/02_branches_4s.mp4", "kind": "video"},
@@ -158,6 +159,7 @@ ASSET_SPECS = {
     "still_after_l1_02": {"path": "assets/media/stills/after_l1_02.jpg", "kind": "still"},
     "still_after_l1_03": {"path": "assets/media/stills/after_l1_03.jpg", "kind": "still"},
     "still_stamp_logo": {"path": "assets/media/stills/stamp_logo.jpg", "kind": "still"},
+    "still_signoff": {"path": "assets/media/stills/signoff.jpg", "kind": "page_picture"},
     "still_timbit_catch_01": {"path": "assets/media/stills/timbit_catch_01.jpg", "kind": "still"},
     "still_timbit_catch_02": {"path": "assets/media/stills/timbit_catch_02.jpg", "kind": "still"},
     # Big moments, filmed from the game itself

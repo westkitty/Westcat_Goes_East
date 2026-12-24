@@ -154,9 +154,9 @@ Statuses: PASS, PARTIAL (built; part of the check needs a person or a real devic
 
 | Command | Result |
 |---|---|
-| `node --test tests/test_*.mjs` | 603 of 603 |
+| `node --test tests/test_*.mjs` | 604 of 604 |
 | `python3 -m unittest discover -s tests` | 8 of 8 |
-| `python3 tools/build_manifest.py` | 593 files verified |
+| `python3 tools/build_manifest.py` | 595 files verified |
 | `node tools/play/sound.mjs` | 4 of 4 |
 | `node tools/play/story.mjs` | 5 of 5 |
 | `node tools/play/ending.mjs` | Pier to credits, and sounds: both ok |
@@ -185,5 +185,6 @@ There is no build step for the browser game.
 | 7 | The last line had two names and one voice | Dexter says it | Seen |
 | 8 | Two company names | Developed by Stinky Weasel Entertainment, a division of Stinky Weasel Productions | Test, Seen |
 | 9 | No dedication | Its own screen after everybody goes past, until a button is pressed. In the credits as well once the ending has been seen | Test, Seen |
+| 9b | No sign-off from the company | The last shot of Andrew's new logo film plays after the dedication. The opening stamp is unchanged | Seen |
 | 10 | Office posters over windows and the fridge | On clear wall, and they stay put when the view widens | Seen |
 | 11 | Testing tools in Settings | Hidden. Shift+T with Settings open shows them | Seen |

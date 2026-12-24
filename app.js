@@ -194,6 +194,9 @@ const els = {
   tutorial: document.getElementById("screen-tutorial"),
   credits: document.getElementById("screen-credits"),
   dedication: document.getElementById("screen-dedication"),
+  signoff: document.getElementById("screen-signoff"),
+  signoffVideo: document.getElementById("signoff-video"),
+  signoffStill: document.getElementById("signoff-still"),
   creditsNote: document.getElementById("credits-epilogue-note"),
   btnCreditsWaterfront: document.getElementById("btn-credits-waterfront"),
   loading: document.getElementById("screen-loading"),
@@ -358,6 +361,7 @@ function showOverlay(targetEl) {
     els.tutorial,
     els.credits,
     els.dedication,
+    els.signoff,
     els.loading,
     els.pause,
   ];
@@ -1676,6 +1680,42 @@ function showDedication() {
   beginScene();
 }
 
+/** Whose it all was: the last thing before the lights come up. If the film can't be played, its picture is shown. */
+let signoffT = 0;
+function showSignoff() {
+  mode = "signoff";
+  signoffT = 0;
+  audio.setBgmTheme("silence", { saveOffset: false });
+  showOverlay(els.signoff);
+  beginScene();
+  const v = els.signoffVideo;
+  const still = () => {
+    if (mode !== "signoff") return;
+    v.classList.add("hidden");
+    els.signoffStill.classList.remove("hidden");
+  };
+  if (save.settings.reducedMotion) return still();
+  els.signoffStill.classList.add("hidden");
+  v.src = "./assets/media/signoff.mp4";
+  v.volume = Math.max(0, Math.min(1, save.settings.volume ?? 0.65));
+  v.muted = Boolean(save.settings.muted);
+  v.onended = leaveSignoff;
+  v.onerror = still;
+  v.classList.remove("hidden");
+  v.play().catch(still);
+}
+function leaveSignoff() {
+  if (mode !== "signoff") return;
+  const v = els.signoffVideo;
+  v.onended = v.onerror = null;
+  v.pause();
+  v.removeAttribute("src");
+  v.load();
+  v.classList.add("hidden");
+  els.signoffStill.classList.add("hidden");
+  showLastCredits();
+}
+
 function showLastCredits() {
   roll = null;
   showPress(null);
@@ -1739,7 +1779,7 @@ window.addEventListener("keydown", (e) => { if (mode === "results" && e.code ===
 document.addEventListener("pointerdown", () => { titleState.t0 = titleState.t; }); // not bored while somebody is here
 
 /* ---------- Scenes wait for him ---------- */
-const SCENES = new Set(["cutaway", "limbs", "flight", "stinger", "roll", "dedication"]);
+const SCENES = new Set(["cutaway", "limbs", "flight", "stinger", "roll", "dedication", "signoff"]);
 let scenePress = false; // a fresh press since last asked
 let sceneHeld = false; // Enter, Space or a finger, still down
 let sceneFresh = false; // the press that got him here doesn't count
@@ -2099,8 +2139,15 @@ function updateGame(dt) {
     dedicationT += dt;
     if (stepScene(dt, dedicationT > 3)) {
       showPress(null);
-      showLastCredits();
+      showSignoff();
     }
+    return;
+  }
+
+  if (mode === "signoff") {
+    signoffT += dt;
+    const still = els.signoffVideo.classList.contains("hidden");
+    if (askScene(dt) || signoffT > (still ? 3 : 8)) leaveSignoff();
     return;
   }
 
@@ -2951,6 +2998,7 @@ const loop = createGameLoop({
     if (paused && reason === "visibility") {
       audio.pauseAll();
       if (mode === "stamp") els.stampVideo.pause();
+      if (mode === "signoff") els.signoffVideo.pause();
       if (mode === "cutaway" && els.cutawayVideo && !els.cutawayVideo.paused) {
         els.cutawayVideo.pause();
       }
@@ -2959,6 +3007,7 @@ const loop = createGameLoop({
       }
     } else if (!paused) {
       audio.resumeAll();
+      if (mode === "signoff" && els.signoffVideo.src) els.signoffVideo.play().catch(() => {});
       if (mode === "stamp" && stamp && !stamp.asked && els.stampVideo.src) els.stampVideo.play().catch(() => {});
       if (mode === "cutaway" && cutawayState && !cutawayState.fallbackMode && !cutawayState.waiting && els.cutawayVideo?.paused) {
         els.cutawayVideo.play().catch(() => {});
