@@ -7,6 +7,7 @@ import { stepPlayerPhysics } from "../src/engine/physics.js";
 import { ADORING, EXTRAS, nextLine } from "../src/game/extras.js";
 import { createPlayer } from "../src/game/entities.js";
 import { SET_DOWN, startSetDown, stepSetDown } from "../src/game/set_down.js";
+import { speechOf } from "../src/game/staging.js";
 import { LEVELS } from "../src/levels/index.js";
 import { boop, BOOPS } from "../src/ui/secret_menu.js";
 import { BETWEEN, WALK } from "../src/ui/walkthrough.js";
@@ -93,4 +94,8 @@ test("every vine ends at a branch, and holding Up puts him on top of it", () => 
     for (let i = 0; i < 60 * 8; i++) stepPlayerPhysics(player, { moveX: 0, moveY: -1 }, trees, 1 / 60);
     assert.ok(Math.abs(player.y + player.h - l.y) < 2 && player.onGround, `${l.x}: ${player.y + player.h} ${l.y}`);
   }
+});
+
+test("every boss with an entrance has something to say in it", () => {
+  for (const boss of [{ kind: "otter" }, { kind: "squirrel" }, { kind: "owl", round: 1 }, { kind: "owl", round: 2 }]) assert.ok(speechOf(boss)?.line, boss.kind);
 });

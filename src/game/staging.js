@@ -21,6 +21,7 @@ const BILLING = {
 /** What each of them has to say about it, said to his face, with the picture held until it has been said. */
 const SPEECH = {
   otter: { who: "otter", speaker: "The Eggplant Otter", line: "\"Hey! You need to get out of here! This is a private meeting!\"" },
+  squirrel: { who: "squirrel", speaker: "The Maple Syrup Squirrel", line: "\"That was MY tap! That was MY syrup! Now NOBODY leaves this tree!\"" },
   owl1: { who: "owl_npc", speaker: "The Owl", line: "\"I only want my feather. It makes the bridges. It's on YOUR back.\"" },
   owl2: { who: "owl_npc", speaker: "The Owl", line: "\"You broke my trees. You took my feather. You haven't even NOTICED!\"" },
 };
