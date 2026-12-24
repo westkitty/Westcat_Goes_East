@@ -884,35 +884,83 @@ h2 {
 .v6-title {
   background: transparent;
   justify-content: flex-end;
-  padding-bottom: 10px;
+  padding: 0;
   pointer-events: none;
 }
 
 .v6-title-dock {
-  width: min(94%, 600px);
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
+  padding: 40px 12px 10px;
+  background: linear-gradient(to top, rgba(28, 14, 10, 0.82), rgba(28, 14, 10, 0.55) 55%, rgba(28, 14, 10, 0));
   pointer-events: auto;
+  animation: title-up 0.7s ease-out both;
 }
 
+.calm .v6-title-dock { animation: none; }
+
+@keyframes title-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Words on the floor of the room, one row, with the light under the one he is on. */
 .v6-menu-actions {
-  background: rgba(11, 16, 32, 0.90);
-  border: 1px solid rgba(248, 250, 252, 0.16);
-  border-radius: 10px;
-  padding: 8px 12px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+  flex-wrap: nowrap;
   justify-content: center;
+  align-items: flex-end;
+  gap: 1.6rem;
+  margin: 0;
 }
 
 .v6-menu-actions .btn {
   min-height: 44px;
   min-width: 44px;
   position: relative;
+  padding: 6px 4px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #f7ead2;
+  font-size: 1.2rem;
+  white-space: nowrap;
+  text-shadow: 2px 0 #1c0e0a, -2px 0 #1c0e0a, 0 2px #1c0e0a, 0 -2px #1c0e0a, 2px 2px #1c0e0a, -2px 2px #1c0e0a, 2px -2px #1c0e0a, -2px -2px #1c0e0a;
 }
 
-.v6-menu-actions .btn:focus-visible,
+.v6-menu-actions .btn small {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -7px);
+  font-size: 0.8rem;
+  color: #ffd98a;
+}
+
+.v6-menu-actions .btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 3px;
+  background: linear-gradient(to right, transparent, #ffe7a8 25%, #fff 50%, #ffe7a8 75%, transparent);
+  box-shadow: 0 0 10px 1px rgba(255, 200, 110, 0.75);
+  opacity: 0;
+  transform: scaleX(0.3);
+  transition: opacity 0.16s ease-out, transform 0.16s ease-out;
+}
+
+.v6-menu-actions .btn:focus,
+.v6-menu-actions .btn:hover { color: #fff; transform: none; }
+.v6-menu-actions .btn:focus::after,
+.v6-menu-actions .btn:hover::after { opacity: 1; transform: none; }
+.v6-menu-actions .btn:hover:not(:focus)::after { opacity: 0.5; }
+.overlay-screen .v6-menu-actions .btn:focus-visible { outline: 3px solid transparent !important; box-shadow: none; animation: none; }
+
 .modal-card .btn:focus-visible {
   outline: 3px solid #fef08a;
   outline-offset: 2px;
@@ -1014,6 +1062,8 @@ h2 {
     padding: 10px 8px;
     background: #0b1020;
   }
+  .v6-menu-actions { flex-wrap: wrap; column-gap: 1.3rem; row-gap: 4px; }
+  .v6-menu-actions .btn { font-size: 1.05rem; }
   .v6-title-dock {
     width: 100%;
   }

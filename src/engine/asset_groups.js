@@ -63,6 +63,8 @@ export const NOT_DRAWN = new Set([
   "ss_bubbles", "ss_coworker_faces", "ss_fairy_home", "ss_fx_feather", "ss_fx_joy", "ss_fx_paws", "ss_lanterns", "ss_lifts", "ss_meters", "ss_night_wings", "ss_office_hand", "ss_office_meeting", "ss_owl_shadow",
   "ss_paper_things", "ss_raft", "ss_treasures", "ss_water", "ss_weather", "ss_whale_wall", "ss_wordmark", "ss_rain_hollow", // that one is for the Knot-hole, when its turn comes
 
+  // The first title, painted over by Andrew's film (its room is still the break room's)
+  "spark_title_nameplate", "spark_title_sun", "spark_wordmark_primary", "spark_wordmark_alt",
   "ss_postcard_1",
   "ss_postcard_6",
   // Round the edge of the screen, by their addresses

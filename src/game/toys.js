@@ -24,7 +24,7 @@ export function drawToy(ctx, id, x, y, t = 0) {
     b(I, -23, -20, 8, 20); b("#e07f4a", -22, -18, 6, 6); b("#f0a35c", -22, -8, 6, 6);
   }
 }
-export const TOY_SPOTS = { ball: [150, 247], mouse: [186, 246], duck: [216, 245], bus: [336, 247], whale: [164, 236], fish: [324, 238] };
+export const TOY_SPOTS = { ball: [404, 286], mouse: [190, 247], duck: [219, 245], bus: [510, 246], whale: [480, 238], fish: [160, 243] };
 
 /* ---------- The fish shop ---------- */
 /** One stall at the market. Sit in front of it and it opens. */

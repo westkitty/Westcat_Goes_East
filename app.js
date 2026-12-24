@@ -106,7 +106,7 @@ import { createResults, drawResults, stepResults } from "./src/game/results.js";
 import { secretHint, SECRETS, secretMissed, secretsFound, stepSecret } from "./src/game/secrets.js";
 import { attachStrays, minutesNow, previously, stepStrays } from "./src/game/strays.js";
 import { fishLeft, has, keep, keepMedal } from "./src/game/collection.js";
-import { boredNoise, COVER_FOR } from "./src/game/title_life.js";
+import { boredNoise, COVER_FOR, FILM_FOR, MELT, MENU_AT } from "./src/game/title_life.js";
 import { drawJourney, drawTrailMap, stepJourney } from "./src/game/trail_map.js";
 import { createPace } from "./src/engine/pace.js";
 import { createChecks } from "./src/ui/checks.js";
@@ -525,7 +525,7 @@ function refreshTitleMenu() {
   els.btnPlay.classList.toggle("hidden", valid);
   if (valid) {
     const lvl = LEVELS[target.levelIndex];
-    els.btnContinue.textContent = `Continue (${save.progress.campaign.interlude?.now ? "Meanwhile" : lvl.name})`;
+    els.btnContinue.innerHTML = `Continue <small>${save.progress.campaign.interlude?.now ? "Meanwhile" : plainName(lvl)}</small>`;
     els.btnContinue.focus();
   } else {
     els.btnPlay.focus();
@@ -959,6 +959,7 @@ const beginAgain = (journey = 1) => {
   audio.unlock();
   // Four questions, once, before the first journey anybody starts here.
   if (!save.settings.setUp && !hasCommittedSave(save)) return openSetup(() => beginAgain(journey));
+  if (mode === "title") els.confirmNew.classList.add("hidden"); // so that he can be seen going
   startTitleTransition(titleState, Boolean(save.settings.reducedMotion), () => showOpeningCard(() => startNewCampaignRun(journey)));
 };
 
@@ -1780,6 +1781,7 @@ function leaveStamp(broken = false) {
   stamp = { t: 0, then, calm };
   inputManager.clearAll();
   titleState.cover = 0;
+  titleState.film = undefined; // not known yet: black till it is
   if (broken || calm) return then();
   mode = "tvoff";
   showOverlay(null);
@@ -1803,12 +1805,88 @@ function stepStamp(dt) {
 }
 
 const TITLE_NOISE = { paw: () => audio.sfx.clink(1), floor: () => audio.sfx.thud(0.35), back: () => audio.sfx.thud(0.2) };
+/** The title film. Its own sound, and nothing else, until it is over or somebody presses something. */
+let titleFilm = null;
+let titleFilmStuck = 0;
+function startTitleFilm() {
+  titleState.film = null;
+  if (save.settings.reducedMotion || save.settings.highContrast) return titleMusic();
+  const v = titleFilm = document.createElement("video");
+  v.playsInline = true;
+  v.preload = "auto";
+  v.src = "./assets/media/title.mp4";
+  v.volume = Math.max(0, Math.min(1, save.settings.volume ?? 0.65));
+  v.muted = Boolean(save.settings.muted);
+  v.onerror = () => endTitleFilm();
+  titleFilmStuck = 0;
+  titleState.film = v;
+  audio.film(true);
+  v.play().catch((err) => {
+    if (titleFilm !== v) return;
+    if (err?.name !== "NotAllowedError") return endTitleFilm();
+    v.muted = true; // no sound before the first press, says the browser. The picture can still move.
+    v.play().catch(() => endTitleFilm());
+  });
+}
+function endTitleFilm() {
+  const v = titleFilm;
+  if (!v) return;
+  titleFilm = null;
+  v.onerror = null;
+  v.pause();
+  audio.film(false);
+  titleMusic();
+  titleState.cover = Math.max(titleState.cover, FILM_FOR - MELT); // the last picture melts into the room
+  if (!els.title.classList.contains("is-cover")) return;
+  els.title.classList.remove("is-cover");
+  menuUp();
+}
+function menuUp() {
+  inputManager.clearAll();
+  refreshTitleMenu();
+}
+/** True until there is something to press. */
+function stepTitleFilm(dt) {
+  if (titleState.cover >= FILM_FOR) return false;
+  const before = titleState.cover;
+  const v = titleFilm;
+  if (!v) {
+    titleState.cover += dt;
+    if (titleState.cover >= FILM_FOR) {
+      titleState.film.removeAttribute("src");
+      titleState.film = null;
+      titleState.t = titleState.t0 = 0;
+      titleState.cover = Infinity;
+    }
+    return false;
+  }
+  titleFilmStuck = v.currentTime > before ? 0 : titleFilmStuck + dt;
+  titleState.cover = Math.max(before, v.currentTime);
+  const waiting = titleState.cover < MENU_AT;
+  if (waiting) {
+    const pad = inputManager.poll();
+    if (before > 0.4 && (titleState.poked || pad.jumpPressed || pad.confirmPressed || pad.pausePressed || pad.cancelPressed)) {
+      endTitleFilm();
+      return true;
+    }
+  } else if (before < MENU_AT) {
+    els.title.classList.remove("is-cover");
+    menuUp();
+  }
+  if (v.ended || titleState.cover >= FILM_FOR - MELT || titleFilmStuck > 3 || titleState.transitioning || !els.corrupt.classList.contains("hidden")) endTitleFilm();
+  return waiting && Boolean(titleFilm);
+}
+
 /** The front of the box, for a few seconds or until he has seen enough of it. True while it is up. */
 function stepCover(dt) {
+  if (titleState.cover === 0 && !titleState.film) {
+    titleState.poked = false;
+    startTitleFilm();
+  }
+  if (titleState.film) return stepTitleFilm(dt);
   if (!(titleState.cover < COVER_FOR)) return false;
   const opens = COVER_FOR - 0.5;
   const before = titleState.cover;
-  if (before === 0) titleState.poked = false;
   titleState.cover += dt;
   const pad = inputManager.poll();
   if (before > 0.4 && before < opens && (titleState.poked || pad.jumpPressed || pad.confirmPressed || pad.pausePressed || pad.cancelPressed)) titleState.cover = opens;
@@ -2964,7 +3042,7 @@ function stepStickerNote(dt) {
     if (stickerUp <= 0) els.stickerNote.classList.add("hidden");
     return;
   }
-  if (mode === "title" && titleState.cover < COVER_FOR) return;
+  if (mode === "title" && (titleState.film || titleState.cover < COVER_FOR)) return;
   stickerRest -= dt;
   if (stickerRest > 0 || practiceMode || !["playing", "title"].includes(mode) || !bundle?.images.ss_stickers || (mode === "title" ? els.title.classList.contains("hidden") : gameState?.postcard || gameState?.entrance)) return;
   stickerRest = 1.5;
@@ -3879,7 +3957,7 @@ function bindUI() {
 function openTitle(corrupt) {
   mode = "title";
   els.title.classList.toggle("is-cover", !corrupt && titleState.cover < COVER_FOR - 0.5); // nothing to press behind the cover
-  titleMusic(); // heard at once where that is allowed, otherwise from the first click or key
+  if (titleState.cover !== 0) titleMusic(); // otherwise after the film. Heard at once where that is allowed, or from the first click or key
   showOverlay(els.title);
   refreshTitleMenu();
   if (corrupt) {

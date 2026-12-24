@@ -607,6 +607,40 @@
       "bytes": 5573796,
       "sha256": "50e081618cf1cf6e995fd2f76c9e6031c5d519b6f4c8063653f34c0ecc85d07a"
     },
+    "film_title": {
+      "path": "assets/media/title.mp4",
+      "kind": "video",
+      "bytes": 2837769,
+      "sha256": "87e7bf251c2499431ed6a02a3317aca563fe0fba40f19cd85169e07422e3f100"
+    },
+    "title_room": {
+      "path": "assets/title/room.png",
+      "kind": "background",
+      "bytes": 345188,
+      "sha256": "945ef312042a1509b1002aee4feb967a517644f6cc12adf0555352c255989f93"
+    },
+    "title_wordmark": {
+      "path": "assets/title/wordmark.png",
+      "kind": "ui",
+      "bytes": 38757,
+      "sha256": "383d0aa4918f45c237d2bfd3a68dd9fe05f1696a391768f7548df999cd011f52"
+    },
+    "title_nameplate": {
+      "path": "assets/title/nameplate.png",
+      "kind": "ui",
+      "bytes": 2782,
+      "sha256": "31d2609caa4473c2fddc9415d1251f9a11c0f43d1b6d7493c41807e95575630f"
+    },
+    "title_smudge_chair": {
+      "path": "assets/title/smudge_chair.png",
+      "kind": "spritesheet",
+      "bytes": 413936,
+      "sha256": "069c62d51bcab46f81810e2c0c16651ff3ea8d38a246376340ac71915758ffd9",
+      "cellWidth": 102,
+      "cellHeight": 80,
+      "columns": 11,
+      "rows": 3
+    },
     "film_stamp": {
       "path": "assets/media/stamp.mp4",
       "kind": "video",
