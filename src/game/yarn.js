@@ -23,7 +23,12 @@ function groundAt(level, x, from) {
   return under.length ? Math.min(...under.map((q) => q.y)) : level.ground;
 }
 
-export function stepYarn(state, dt, { sfx, rumble }) {
+/** What it is for, said the first time he is beside it in each place, and shorter once he knows. */
+const TOLD = "(A ball of yarn! Bat it all the way to the way out. There are ten fish in it.)";
+const AGAIN = "(More yarn. All the way to the way out: ten more fish.)";
+const MARKS = [[0.25, "KEEP GOING!"], [0.5, "HALF WAY!"], [0.75, "NEARLY THERE!"]];
+
+export function stepYarn(state, dt, { sfx, rumble, say, knows, learnt }) {
   const y = state.yarn;
   if (!y) return;
   const { player: p, level } = state;
@@ -34,6 +39,19 @@ export function stepYarn(state, dt, { sfx, rumble }) {
     const safe = state.world?.footing || p;
     Object.assign(y, { x: safe.x + 14 + p.facing * 34, y: safe.y - 30, vx: p.facing * 30, vy: -120, thread: [] });
     addFx(state, "puff", y.x, y.y, { scale: 0.5 });
+  }
+  if (say && !y.told && !(state.companionCueTimer > 0) && Math.abs(y.x - p.x - 14) < 110 && Math.abs(y.y - p.y - p.h) < 90) {
+    y.told = true;
+    state.companionCueTimer = knows ? 4 : 6;
+    say({ who: "smudge", speaker: "Smudge, thinking", line: knows ? AGAIN : TOLD });
+    learnt?.();
+  }
+  const gone = (y.x - y.start) / Math.max(1, level.goal.x - y.start);
+  const mark = MARKS[y.mark || 0];
+  if (mark && gone >= mark[0]) {
+    y.mark = (y.mark || 0) + 1;
+    sfx.coin?.(y.mark * 2);
+    state.popups.push({ text: mark[1], x: y.x, y: y.y - 34, vy: -18, life: 1.6, maxLife: 1.6, color: "#ff8f8f" });
   }
   const dx = y.x - (p.x + 14);
   const dy = y.y - R - (p.y + 16);
@@ -93,7 +111,7 @@ export function stepYarn(state, dt, { sfx, rumble }) {
     sfx.powerup();
     rumble("spring");
     state.coins += 10;
-    state.popups.push({ text: "ALL OF IT. +10", x: y.x, y: y.y - 34, vy: -18, life: 2.4, maxLife: 2.4, color: "#ff8f8f" });
+    state.popups.push({ text: "ALL THE WAY! +10 FISH", x: y.x, y: y.y - 34, vy: -18, life: 2.4, maxLife: 2.4, color: "#ff8f8f" });
     state.onYarn?.();
   }
 }

@@ -10,7 +10,7 @@
 
 import { startBed } from "./ambience.js";
 import { createFoley, mumble, NOISES, VOICES } from "./foley.js";
-import { createRecordings, LOCALS, LOOPS, RECORDED, SPOKEN, wordsOf } from "./recordings.js";
+import { createRecordings, LOCALS, LOOPS, RECORDED } from "./recordings.js";
 import { isBossTune, MUSIC_TRACKS, resolveTrackForTheme } from "./music_loops.js";
 
 /** The ones that mean something is about to happen, or just did. Everything else steps back for them. */
@@ -31,7 +31,6 @@ export function createAudioEngine(getSettings) {
   let real = null; // the recorded ones
   let roomName = null;
   let nextCall = 12;
-  let speaking = null;
   let guard = null;
   let makeup = null;
   let hold = null;
@@ -493,27 +492,17 @@ export function createAudioEngine(getSettings) {
       if (!c || s.muted || !(s.dialogueVolume ?? 1)) return;
       const voice = VOICES[who] || VOICES.somebody;
       const id = ++saying;
-      speaking?.stop();
-      speaking = null;
-      const said = SPOKEN[wordsOf(words)];
-      if (said && real.has(said)) {
-        speaking = real.play(said, voiceGain, { loud: 1 });
-        softly(0.4, real.buffer(said).duration + 0.2);
-        return;
-      }
       if (who === "dexter") real.play("bark_1", voiceGain, { loud: 0.5, wander: 0.06 });
       for (const [when, n, long] of mumble(words, voice)) setTimeout(() => id === saying && !paused && blip(voice, n, long), when * 1000);
     },
     quiet() {
       saying += 1;
-      speaking?.stop();
-      speaking = null;
     },
     /** One recorded noise by name, if it is there: a crowd, a whale's breath, a howl. True if it played. */
     real(name, o = {}) {
       if (!ensureContext() || getSettings()?.muted) return false;
       const take = real.pick([name, ...[2, 3].map((n) => name.replace(/_1$/, `_${n}`))]);
-      return Boolean(take && real.play(take, name.startsWith("say_") ? voiceGain : sfxGain, o));
+      return Boolean(take && real.play(take, sfxGain, o));
     },
     /** The place gets louder as it blows harder. */
     setWind(amount = 1) {

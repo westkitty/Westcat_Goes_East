@@ -1,4 +1,5 @@
 /** Six toys, and the shop at the Bay that takes fish for them. */
+import { named } from "./lettering.js";
 import { box } from "./pieces.js";
 import { drawSheet } from "./sheets.js";
 import { sway } from "./sway.js";
@@ -31,9 +32,14 @@ export const TOY_SPOTS = { ball: [404, 286], mouse: [190, 247], duck: [219, 245]
 export const SHOP = { key: "bay", x: 2050 };
 const near = (state) => state.level.key === SHOP.key && Math.abs(state.player.x + 14 - SHOP.x) < 40 && Math.abs(state.player.y + state.player.h - state.level.ground) < 8;
 /** True on the step it opens. It won't open twice until he has walked away. */
-export function stepShop(state, dt) {
+const TOLD = "The fish shop! Sit still in front of it, and swap your fish for toys.";
+export function stepShop(state, dt, tell = null) {
   if (state.level.key !== SHOP.key) return false;
   const s = (state.shop ??= { wait: 0, shut: false });
+  if (tell && !s.told && Math.abs(state.player.x + 14 - SHOP.x) < 190) {
+    s.told = true;
+    tell(TOLD);
+  }
   if (!near(state)) {
     s.wait = 0;
     s.shut = false;
@@ -55,6 +61,22 @@ export function drawShop(ctx, state, cam, vw, t) {
     const has = state.saveRef?.progress?.collection?.toys || [];
     ["ball", "duck", "mouse"].forEach((id, i) => !has.includes(id) && drawToy(ctx, id, x + 34 + i * 18, y - 2, t));
     drawSheet(ctx, "ss_food", 23, x + 48, y - 52, { scale: 0.6 }); // what it takes, on the sign
+    // The board over the top, on two posts, and an arrow to where he sits.
+    b(I, -66, -128, 5, 128); b(I, 62, -128, 5, 128); b("#8a5a34", -65, -127, 3, 126); b("#8a5a34", 63, -127, 3, 126);
+    b(I, -76, -134, 152, 36); b("#f4ead2", -74, -132, 148, 32); b("#d8453c", -74, -132, 148, 4); b("#d8453c", -74, -104, 148, 4);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#a3213c";
+    ctx.font = named(18);
+    ctx.fillText("FISH SHOP", x, y - 110);
+    if (!state.shop?.shut) {
+      const hop = state.settings.reducedMotion ? 0 : Math.round(Math.abs(Math.sin(t * 3)) * 5);
+      ctx.font = named(12);
+      for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { ctx.fillStyle = I; ctx.fillText("SIT HERE", x + ox, y - 144 - hop + oy); }
+      ctx.fillStyle = "#ffd447";
+      ctx.fillText("SIT HERE", x, y - 144 - hop);
+    }
+    ctx.restore();
     return;
   }
   b(I, -46, -78, 4, 78); b(I, 42, -78, 4, 78);

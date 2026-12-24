@@ -235,9 +235,15 @@ export const RIVER_SECTIONS = [
       r.arc(140, 1180, 246, 18, 14);
       r.sign(52, "Don't stop.");
     }],
-    ["The bend", 800, (r) => {
-      r.floor(0, 800);
-      r.quiet("river", 800, undefined, { up: true, scene: "beached" });
+    ["The bend", 1240, (r) => {
+      // The river comes round once more, and there they are in the middle of it, going round and round.
+      r.floor(0, 480);
+      r.shallow(480, 380); // he can paddle: nothing in a quiet room hurts
+      r.log("cedar", 500, 300, 96);
+      r.log("cedar", 744, 300, 96);
+      r.floor(860, 380);
+      r.arc(560, 780, 236, 26, 7);
+      r.quiet("river", 1240, undefined, { up: true, scene: "bailing" });
     }],
   ]),
   section({ index: 5, key: "river5", name: "The Log Jam", role: "Find the one", scene: "river", pullBacks: [{ from: 560, full: 760, hold: 1180, to: 1420, most: 1.5, up: true }], exit: "trail", wet: true }, [

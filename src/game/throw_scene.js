@@ -59,6 +59,8 @@ function react(scene, event, audio, vibrate) {
     audio.setBgmTheme("bay", { saveOffset: false });
     showCard(scene.feel, 4, "Top of the Tree", `${run.coins} of ${run.fish.length} fish`);
     audio.sfx.land(1);
+    // Somebody, somewhere down there, saw that.
+    audio.real?.("clap_1", { loud: 0.45, when: 0.5 });
   }
 }
 
@@ -97,7 +99,7 @@ export function stepThrowScene(scene, pad, dt, audio, vibrate) {
 export function renderThrowScene(ctx, images, scene, alpha) {
   drawThrow(ctx, images, scene, alpha);
   if (scene.hint) {
-    ctx.font = spoken(12);
+    ctx.font = spoken(18);
     ctx.textAlign = "center";
     const w = ctx.measureText(scene.hint).width + 22;
     ctx.fillStyle = "#1c1626";

@@ -847,8 +847,8 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
 
 export function drawLadder(ctx, lad, x, y, t) {
   if (lad.look === "vine") {
-    // It goes on up out of the picture, because it is hanging from something.
-    if (drawVine(ctx, x + lad.w / 2, Math.min(y, -20), y + lad.h, t, lad.x)) return;
+    // Tied to a branch, or going on up out of the picture. Either way it is hanging from something.
+    if (drawVine(ctx, x + lad.w / 2, lad.tied ? y + 4 : Math.min(y, -20), y + lad.h, t, lad.x)) return;
     const sway = (d) => Math.sin(t * 1.6 + lad.x + d * 0.02) * 3 * (d / lad.h);
     for (const off of [5, 13]) {
       ctx.strokeStyle = INK;
@@ -897,7 +897,7 @@ const DOORS = {
 };
 
 /** [shut, open, how high the arrow hangs] */
-const WAYS = { corridor: [0, 1, 100], daylight: [0, 1, 100], street: [2, 3, 88], trail: [5, 5, 106], hollow: [7, 7, 106], crown: [5, 5, 106], ridge: [13, 13, 96], storm: [10, 11, 92], shore: [14, 14, 106] };
+const WAYS = { corridor: [0, 1, 100], daylight: [0, 1, 100], street: [2, 3, 88], trail: [5, 5, 106], hollow: [5, 5, 106], crown: [5, 5, 106], ridge: [13, 13, 96], storm: [10, 11, 92], shore: [14, 14, 106] };
 function drawWay(ctx, cx, top, open, beat) {
   // A plain arrow, east.
   const sx = cx - 19;
@@ -983,6 +983,7 @@ export function drawPickup(ctx, art, pk, x, y, t, tile) {
   ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   ctx.restore();
   if (!big) return tile(pk.kind, cx - 12, cy - 12, 24);
+  if (pk.kind === "airDash" && drawSheet(ctx, "ss_secrets_first", 27, cx, cy + 20)) return; // a s'more, already glowing
   standArt(ctx, art.spark_relic_set, cx, cy + 15, 30);
   const wing = Math.round(Math.sin(t * 6) * 2);
   if (pk.kind === "doubleJump") for (const d of [0, 7]) line(ctx, "#ffffff", 3, [cx - 7, cy - 18 - d + wing], [cx, cy - 24 - d + wing], [cx + 7, cy - 18 - d + wing]);

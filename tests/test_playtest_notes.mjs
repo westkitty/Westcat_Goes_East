@@ -1,0 +1,96 @@
+/** Andrew's play-through of 24 December 2026, note by note: what can be checked without looking. */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import { FILES } from "../src/engine/recordings.js";
+import { stepPlayerPhysics } from "../src/engine/physics.js";
+import { ADORING, EXTRAS, nextLine } from "../src/game/extras.js";
+import { createPlayer } from "../src/game/entities.js";
+import { SET_DOWN, startSetDown, stepSetDown } from "../src/game/set_down.js";
+import { LEVELS } from "../src/levels/index.js";
+import { boop, BOOPS } from "../src/ui/secret_menu.js";
+import { BETWEEN, WALK } from "../src/ui/walkthrough.js";
+
+const all = LEVELS.flatMap((l) => l.sections);
+const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+
+test("nobody's recorded voice is in the game", () => {
+  assert.ok(!FILES.some((f) => f.startsWith("say_")));
+  assert.ok(!fs.readdirSync(new URL("../assets/sounds/", import.meta.url)).some((f) => f.startsWith("say_")));
+});
+
+test("everything that throws him throws him somewhere, wet or dry", () => {
+  for (const s of all) for (const p of s.platforms.filter((q) => q.spring && !q.kind && !q.glide)) for (const wet of [true, false]) {
+    const q = structuredClone(p);
+    if (!wet) q.dumped = true;
+    const player = createPlayer({ x: q.x + q.w / 2 - 14, y: q.y - 40 }, { airDash: true, doubleJump: true });
+    for (let i = 0; i < 60; i++) stepPlayerPhysics(player, { moveX: 0, moveY: 0 }, { ...s, platforms: [q] }, 1 / 60);
+    assert.ok(Number.isFinite(player.y) && Number.isFinite(player.vy), `${s.key} ${p.look} ${p.x}`);
+  }
+});
+
+test("the rainbow is only for the last street", () => {
+  const with_ = all.filter((s) => s.platforms.some((p) => p.opensSky)).map((s) => s.key);
+  assert.deepEqual(with_, ["duncan5"]);
+});
+
+test("Andrew, Bryan and the Bigfoots are only where they are wanted", () => {
+  const who = (re) => Object.entries(EXTRAS).filter(([, list]) => list.some(([id]) => re.test(id))).map(([key]) => key);
+  assert.ok(!who(/bigfoot/).some((k) => k.startsWith("office")));
+  assert.ok(!who(/andrew|bryan/).some((k) => /^(trees|owl)/.test(k)));
+});
+
+test("they never run out of nice things to say, and don't repeat themselves", () => {
+  assert.ok(new Set(ADORING).size >= 20);
+  const recent = [];
+  const left = {};
+  for (let i = 0; i < 10; i++) {
+    const line = nextLine(left, recent, () => 0.3);
+    assert.ok(line);
+    recent.push(line);
+  }
+  assert.equal(new Set(recent).size, recent.length);
+});
+
+test("five presses on his nose, and not five in an afternoon", () => {
+  const quick = {};
+  const got = Array.from({ length: BOOPS }, (_, i) => boop(quick, i * 0.3));
+  assert.deepEqual(got, [false, false, false, false, true]);
+  const slow = {};
+  assert.ok(!Array.from({ length: 12 }, (_, i) => boop(slow, i * 5)).some(Boolean));
+});
+
+test("the walkthrough has every part of every level in it, and the three in between", () => {
+  assert.deepEqual(Object.keys(WALK).sort(), all.map((s) => s.key).sort());
+  assert.deepEqual(BETWEEN.map(([id]) => id), ["dexter", "ember", "timbit"]);
+});
+
+test("the estuary begins with him being put down, and waits for the Owl to finish", () => {
+  const state = { player: { x: 64, w: 28 }, world: { owl: {} }, settings: {} };
+  const said = [];
+  startSetDown(state);
+  assert.equal(state.hideCat, true);
+  let n = 0;
+  while (stepSetDown(state, 1 / 60, false, (cue) => said.push(cue)) && n < 60 * 60) n += 1;
+  assert.equal(state.hideCat, false);
+  assert.match(said[0].line, /very tired/);
+  assert.equal(said.at(-1), null);
+  assert.ok(n / 60 > SET_DOWN.talk + SET_DOWN.off + 3.5 && n / 60 < 20, `${n / 60}`);
+  assert.equal(state.setDown, null);
+});
+
+test("the credits are only on the menu now", () => {
+  assert.ok(!/showLastCredits/.test(app));
+});
+
+test("every vine ends at a branch, and holding Up puts him on top of it", () => {
+  const trees = all.find((s) => s.key === "trees3");
+  const tied = trees.ladders.filter((l) => l.look === "vine");
+  assert.equal(tied.length, 4);
+  for (const l of tied) {
+    assert.ok(l.tied && trees.platforms.some((p) => p.y === l.y && p.x < l.x && p.x + p.w > l.x + l.w), `${l.x}`);
+    const player = createPlayer({ x: l.x - 4, y: l.y + 300 }, {});
+    for (let i = 0; i < 60 * 8; i++) stepPlayerPhysics(player, { moveX: 0, moveY: -1 }, trees, 1 / 60);
+    assert.ok(Math.abs(player.y + player.h - l.y) < 2 && player.onGround, `${l.x}: ${player.y + player.h} ${l.y}`);
+  }
+});

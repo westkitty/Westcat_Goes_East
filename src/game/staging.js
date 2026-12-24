@@ -6,6 +6,7 @@
 import { named } from "./lettering.js";
 import { drawSheet, picture } from "./sheets.js";
 import { cueView } from "./director.js";
+import { readingTime } from "../ui/reading.js";
 
 const INK = "#1c1626";
 export const ENTRANCE = 3.1;
@@ -17,8 +18,17 @@ const BILLING = {
   owl1: ["THE CRYSTALLINE OWL", "You have its feather on your back."],
   owl2: ["THE CRYSTALLINE OWL", "It still wants its feather."],
 };
+/** What each of them has to say about it, said to his face, with the picture held until it has been said. */
+const SPEECH = {
+  otter: { who: "otter", speaker: "The Eggplant Otter", line: "\"Hey! You need to get out of here! This is a private meeting!\"" },
+  owl1: { who: "owl_npc", speaker: "The Owl", line: "\"I only want my feather. It makes the bridges. It's on YOUR back.\"" },
+  owl2: { who: "owl_npc", speaker: "The Owl", line: "\"You broke my trees. You took my feather. You haven't even NOTICED!\"" },
+};
+const HOLD_AT = 1.75;
 const AGAIN = { otter: "Oh. You. He's been practising.", squirrel: "He remembers. He wrote it down.", owl: "About the feather. Again." };
-const billingFor = (boss) => BILLING[boss.kind === "owl" ? `owl${boss.round || 1}` : boss.kind];
+const nameOf = (boss) => (boss.kind === "owl" ? `owl${boss.round || 1}` : boss.kind);
+const billingFor = (boss) => BILLING[nameOf(boss)];
+export const speechOf = (boss) => SPEECH[nameOf(boss)] || null;
 export const metKey = (boss) => `met:${boss.kind === "owl" ? `owl${boss.round || 1}` : boss.kind}`;
 
 /** Has he come far enough to be introduced? Once per visit, on his feet, with the boss about to matter. */
@@ -27,7 +37,7 @@ export function readyForEntrance(state) {
   if (state.introduced || !boss?.active || boss.passed || level.quiet || !billingFor(boss)) return false;
   if (state.elapsed < 0.7 || !player.onGround) return false;
   if (state.world?.owl?.unseen) return false; // it is busy being an eclipse
-  if (boss.kind !== "owl") return Math.abs(boss.x + boss.w / 2 - player.x) < 470;
+  if (boss.kind !== "owl") return Math.abs(boss.x + boss.w / 2 - player.x) < (boss.kind === "otter" ? 760 : 470); // the otter has something to say the moment he walks in
   // The Owl comes to him. Wait until it is properly in the picture.
   if (player.x < (state.owlTune ?? 0)) return false;
   const x = boss.x + boss.w / 2 - state.camera.x;
@@ -50,10 +60,26 @@ export function startEntrance(state, seenBefore) {
 }
 
 const smooth = (u) => u * u * (3 - 2 * u);
+/** Is he waiting for somebody to finish talking? */
+export const heldForWords = (state) => Boolean(state.entrance?.saidFor > 0.6 && !state.entrance.spoken);
 /** Returns true while the entrance has the floor. A press moves it along once he has seen it before. */
-export function stepEntrance(state, dt, pressed) {
+export function stepEntrance(state, dt, pressed, say = null) {
   const e = state.entrance;
   if (!e) return false;
+  const words = say && !e.spoken ? speechOf(state.boss) : null;
+  if (words && (e.t + dt >= HOLD_AT || (pressed && e.seenBefore && e.t > SKIP_AFTER))) {
+    e.t = HOLD_AT;
+    if (e.saidFor === undefined) {
+      e.saidFor = 0;
+      pressed = false;
+      say(words);
+    }
+    e.saidFor += dt;
+    if (e.saidFor < readingTime(words.line, 3) && !(pressed && e.saidFor > 0.6)) return true;
+    e.spoken = true;
+    pressed = false;
+    say(null);
+  }
   e.t += dt;
   if (pressed && e.seenBefore && e.t > SKIP_AFTER && e.t < ENTRANCE - 0.35) e.t = ENTRANCE - 0.35;
   const go = smooth(Math.min(1, e.t / 0.45));
@@ -116,7 +142,7 @@ export function drawEntrance(ctx, state, vw, vh) {
   const drop = calm ? 1 : Math.max(0, Math.min(1, (e.t - 0.55) / 0.24));
   if (drop > 0) {
     const settle = calm ? 0 : Math.exp(-(e.t - 0.79) * 5) * Math.sin((e.t - 0.79) * 17) * (drop >= 1 ? 1 : 0);
-    ctx.translate(vw / 2, -70 + drop * drop * 72 - (1 - u) * 90 * (e.t > 2 ? 1 : 0));
+    ctx.translate(vw / 2, -70 + drop * drop * 72 - (1 - u) * 90 * (e.t > 2 ? 1 : 0) - Math.min(1, (e.saidFor || 0) / 0.25) * 170); // and out of the way of the words
     ctx.rotate(settle * 0.035);
     for (const x of [-140, 140]) {
       ctx.fillStyle = INK;

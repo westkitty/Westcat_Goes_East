@@ -134,11 +134,8 @@ export function drawLookout(ctx, when, t, place = null) {
     for (const [who, x, dy] of [["dexter", 318, 0], ["ember", 386, -3]]) {
       const [px, y] = img ? [x, 270 + dy] : [x - 180 - cam.x, 304];
       contactShadow(ctx, px, y);
+      // Nothing settles on them. They have been brushing it off.
       drawCast(ctx, who, when === "night" && who === "ember" ? "sleep" : "idle", t, px, y, {});
-      if (when !== "snow") continue;
-      // It has been settling on them for some time.
-      ctx.fillStyle = "#f4f8fc";
-      for (const [dx, up, dw] of who === "dexter" ? [[-13, 21, 17], [5, 30, 12]] : [[-17, 32, 10], [3, 34, 13]]) ctx.fillRect(Math.round(px + dx), Math.round(y - up), dw, 3);
     }
   };
   if (img) friends({ x: 0 });
@@ -183,7 +180,7 @@ export function renderStinger(ctx, stinger, bundle, vw = 640, vh = 360, place = 
     ctx.strokeStyle = "#fde047";
     ctx.strokeRect(140.5, 150.5, 359, 39);
     ctx.fillStyle = "#fde047";
-    ctx.font = spoken(12);
+    ctx.font = spoken(18);
     ctx.textAlign = "center";
     ctx.fillText(`Dexter: "${STRANDED_FINAL_LINE}"`, vw * 0.5, 175);
   }

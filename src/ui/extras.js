@@ -5,6 +5,7 @@
 import { shape } from "../engine/tint.js";
 import { loadAlbum, dropPhoto } from "../game/album.js";
 import { MAKING_OF } from "./making_of.js";
+import { secretPage } from "./secret_menu.js";
 import { CUTAWAY_EVENTS } from "../game/cutaways.js";
 import { FILM_NAMES } from "../game/story_films.js";
 import { drawSheet, picture } from "../game/sheets.js";
@@ -201,6 +202,9 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
       return [say("From the fish shop at the Bay. They go on the big table."), grid(TOYS.map((t) => { const ok = has.includes(t.id); return card(toyPic(t, ok), ok ? t.name : "?", ok ? t.line : `${t.price} fish`, { dark: !ok }); }))];
     }],
   };
+
+  // Not on any list. See src/ui/secret_menu.js.
+  PAGES.secret = ["Behind His Nose", () => secretPage({ el, card, grid, heading, levels, actions, audio, again: () => open_("secret") })];
 
   function open_(page) {
     now = page;

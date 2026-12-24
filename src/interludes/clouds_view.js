@@ -70,7 +70,7 @@ export function stepView(v, s, dt, io) {
       burst(v.bits, e.x, e.y, 26, FLUFF, { speed: 150, g: 0, life: 0.9, size: 5 });
       io.rumble("spring");
     } else if (e.type === "whale") {
-      if (e.state === "ride") sfx.whoosh(1), io.audio.real?.("say_whee", { loud: 1.6 });
+      if (e.state === "ride") sfx.whoosh(1), io.audio.say?.("timbit", "Whee!");
       else {
         burst(v.bits, s.whale.x + 60, e.state === "leap" ? 380 : 330, 90, FLUFF, { speed: 300, g: 60, life: 1.6, size: 7 });
         sfx.gust();

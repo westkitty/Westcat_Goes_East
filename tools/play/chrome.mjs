@@ -105,5 +105,12 @@ export function finish() {
   console.log(`${results.filter(([ok]) => ok).length} of ${results.length}. Pictures in ${OUT}`);
   process.exit(results.every(([ok]) => ok) ? 0 : 1);
 }
+// A profile is over a hundred megabytes, and nobody wants it afterwards.
+process.on("exit", () => {
+  chrome.kill("SIGKILL");
+  try {
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+  } catch { /* still letting go of it */ }
+});
 process.on("uncaughtException", (e) => { console.log(e.stack); chrome.kill(); process.exit(1); });
 

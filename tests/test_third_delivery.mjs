@@ -4,7 +4,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { BAY_FILM, BUSINESS_AFTER, ENTRANCE_FILM, FAMILY_AFTER, FILM_NAMES, LEAVING_FILM, STORY_FILMS, WHALE_FILM } from "../src/game/story_films.js";
 import { stepNeighbours } from "../src/game/neighbours.js";
-import { FILES, SPOKEN, wordsOf } from "../src/engine/recordings.js";
+import { FILES } from "../src/engine/recordings.js";
 import { MUSIC_TRACKS, SUNRISE_HIT } from "../src/engine/music_loops.js";
 import { WHALE } from "../src/game/showstoppers.js";
 import { cloneLevel, LEVELS } from "../src/levels/index.js";
@@ -37,9 +37,9 @@ test("nobody about the place is standing on nothing", () => {
   assert.ok(n > 60, `${n} of them`);
 });
 
-test("every recorded sound is there, and spoken lines are looked up by their words", () => {
+test("every recorded sound is there, and nobody's voice is one of them", () => {
   for (const f of FILES) assert.ok(here(`assets/sounds/${f}.mp3`), f);
-  assert.equal(SPOKEN[wordsOf("Dude, what the fuck?")], "say_dude");
+  assert.ok(!FILES.some((f) => f.startsWith("say_")));
 });
 
 test("the whale's song has room before the hit for however late he sets it off", () => {

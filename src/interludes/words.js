@@ -1,7 +1,7 @@
 /** Everything anybody says in the Meanwhile parts. "d" is Dexter, "e" is Ember. */
 export const WORDS = {
   dexter: {
-    begin: [["d", "Wonderful. He's taken the only reasonable way across."], ["e", "I cannot believe that S'mores Cat just went ahead."], ["d", "Fine. We'll build another one."]],
+    begin: [["e", "That S'mores Cat went on ahead without us!"], ["d", "Then we'd better catch up with him."], ["e", "Dexter, build us a bridge. I don't want to get wet."], ["d", "...Fine. Pass me a log."]],
     "bad:low": [["e", "That end's in the river."]],
     "bad:round": [["e", "That's a ball. You've put it on a ball."]],
     "bad:short": [["e", "Close. The way the sea is close."]],
@@ -55,7 +55,7 @@ export const WORDS = {
 };
 /** The one line at the top that says what to press. {act} and friends become the buttons in his hands. */
 export const ASKS = {
-  dexter: { walk: "(X) picks things up", place: "Walk to the edge. (X) puts it there. Push on to choose another place", undo: "Dash takes the last thing back", again: "The logs you need are the ones you walked on" },
+  dexter: { walk: "Smudge is on the other side. Build a bridge. (X) picks things up", place: "Walk to the edge. (X) puts it there. Push on to choose another place", undo: "Dash takes the last thing back", again: "The logs you need are the ones you walked on" },
   ember: { together: "Ember and Dexter have to work together to catch up with Smudge.", act: "(X) swats. Walls are for jumping off", lesson: "Press Down ↓ and Dexter stops", lesson2: "Press Down ↓ again and Dexter goes", call: "Down ↓ stops Dexter. Down ↓ again sends him on", hill: "When he walks, the hill moves" },
   fault: { set: "Left and Right: where. Up and Down: what. (X) leaves it there. Dash takes it back", send: "(X): here they come", again: "(X): again. Dash: that's enough" },
   timbit: {

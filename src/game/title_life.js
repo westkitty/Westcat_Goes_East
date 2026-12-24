@@ -240,3 +240,11 @@ export function drawOutNote(ctx, x, y) {
   ctx.fillText("Gone East", 0, 4);
   ctx.restore();
 }
+
+/** Where his nose is on the title, in the chair or up on the table. A bit bigger than it looks, to be fair to fingers. */
+export function onHisNose(s, x, y) {
+  if (!s || s.transitioning) return false;
+  const act = boredom(s.t - (s.t0 || 0))?.act;
+  if (act) return Math.abs(x - act.x) < 40 && y > TABLE_Y - 62 && y < TABLE_Y;
+  return Math.hypot(x - CHAIR.x - 49, y - CHAIR.y - 33) < 20;
+}

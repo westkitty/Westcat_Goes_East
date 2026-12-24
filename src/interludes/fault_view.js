@@ -30,9 +30,7 @@ export function stepView(v, s, dt, io) {
     if (e.type === "got") {
       v.shake = 0.25;
       io.rumble("thud");
-      const said = { 0: ["say_ohno1", "say_sorry1"], 3: ["say_ohno4", "say_sorry4"] }[e.who]?.[(v.oops = (v.oops || 0) + 1) % 2]; // two of them have something to say
-      if (said) io.audio.real?.(said, { loud: 0.9 });
-      else sfx.voice("somebody", 0.8);
+      sfx.voice("somebody", 0.8);
       if (e.thing === "banana") sfx.skid(), sfx.squelch();
       if (e.thing === "plank") sfx.creak(1), sfx.thud(1);
       if (e.thing === "bucket") sfx.splash(0.9), burst(e.x, FLOOR - 62, ["#8fd4f0", "#dff6ff", "#4aa3cf"], 26, 90);

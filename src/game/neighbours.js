@@ -4,11 +4,13 @@
  */
 import { isPlatformSolid } from "../engine/physics.js";
 import { contactShadow } from "./companions.js";
+import { box } from "./pieces.js";
 import { drawSheet, loopCell, picture } from "./sheets.js";
 
 /** sheet, [what it mostly does], [what it does when he makes a noise], pictures a second, shadow */
 const WHO = {
   dog: ["ss_pets", [0, 1, 0, 0, 2, 0], [2, 3], 1.6, 40], greycat: ["ss_pets", [6, 7, 6, 8], [10], 0.8, 34], pigeon: ["ss_pets", [12, 13, 12, 14], [15, 16], 2, 24], parrot: ["ss_pets", [18, 19, 18, 20], [21, 22], 1.4, 30],
+  cafebird: ["ss_pets", [18, 19, 18, 20], [21, 22], 1.4, 0, 1.6, 92],
   bookseller: ["ss_shopkeepers", [0, 0, 1, 5], [2, 3], 0.9, 26], fishmonger: ["ss_shopkeepers", [6, 6, 7, 11], [8, 9], 0.9, 26], barista: ["ss_shopkeepers", [12, 13, 12, 17], [14, 15], 0.9, 26], skipper: ["ss_shopkeepers", [18, 18, 19, 23], [20, 21], 0.9, 26],
   elk: ["ss_forest_animals", [0, 0, 1, 2, 2, 0], [1], 0.6, 54], deer: ["ss_forest_animals", [6, 8, 8, 6, 7], [7], 0.7, 40], bear: ["ss_forest_animals", [12, 13, 14, 14], [13], 0.5, 58], raccoon: ["ss_forest_animals", [18, 19, 18, 20], [21, 22], 1.4, 46], marmot: ["ss_forest_animals", [24, 25, 24, 26], [27], 1.2, 40],
   seal: ["ss_shore_animals", [0, 0, 1, 3], [2, 4], 0.8, 34], duck: ["ss_shore_animals", [12, 13, 12, 15], [14, 16], 1.5, 24], pelican: ["ss_shore_animals", [18, 19, 18, 20], [21, 22], 0.9, 20],
@@ -22,13 +24,13 @@ const WHO = {
 const HERE = {
   office2: [["The tidy person", 300, "copier"], ["Break room", 420, "mouse"]], office3: [["The door", 260, "mouse", true]],
   duncan1: [["The station", 330, "pigeon"], ["The station", 372, "pigeon", true], ["Station Street", 260, "dog"], ["The bookshop", 300, "bookseller"], ["The bookshop", 420, "greycat"]],
-  duncan2: [["Everybody's crossing", 260, "pigeon"], ["Through the café", 300, "barista"], ["Through the café", 520, "parrot", true], ["Closing time", 240, "greycat"]],
+  duncan2: [["Everybody's crossing", 260, "pigeon"], ["Through the café", 300, "barista"], ["Through the café", 470, "cafebird", true], ["Closing time", 240, "greycat"]],
   duncan3: [["The plaza", 330, "pigeon"], ["The plaza", 374, "pigeon"], ["The long block", 300, "fishmonger"], ["The long block", 900, "dog", true], ["The wrong alley", 200, "raccoon"]],
   duncan4: [["The bus", 480, "yellowcoat"], ["The bus", 526, "redcoat", true]], duncan5: [["Rooftops", 420, "pigeon"], ["Full of rain", 300, "greencoat"], ["The whole street", 300, "crow"]], duncan6: [["The alley", 300, "raccoon"], ["Out of town", 160, "crow"]],
   river1: [["The marsh", 420, "duck"], ["The marsh", 468, "duck", true], ["The marsh", 640, "frog"], ["First ride", 700, "heron", true]],
   river2: [["The fork", 120, "raccoon"], ["Frog commute", 90, "frog"], ["Frog commute", 130, "frog", true], ["Bad choices", 110, "snail"], ["Ember on the other end", 660, "marmot"]],
   river3: [["The rail bed", 420, "handcar"], ["The rail bed", 640, "deer"], ["The second sky", 500, "heron"]],
-  river4: [["Under the branches", 200, "slug"], ["The eddy", 160, "duck"], ["The salmon run", 120, "bear"], ["The bend", 300, "elk", true], ["Foam garden", 100, "frog"]],
+  river4: [["Under the branches", 200, "slug"], ["The eddy", 160, "duck"], ["The salmon run", 120, "bear"], ["Foam garden", 100, "frog"]],
   river5: [["Log jam", 120, "raccoon"], ["A big breath", 160, "marmot", true]], river6: [["The far bank", 860, "deer"], ["The far bank", 980, "duck"]],
   trees1: [["The cedar", 220, "slug"], ["The bow", 300, "deer", true]], trees3: [["The hollow trunk", 260, "beetle"], ["Swing pair", 460, "snail"]],
   trees4: [["Syrup", 380, "beetle"], ["The pantry", 220, "mouse"], ["Which one?", 200, "raccoon"], ["The nest", 200, "crow"], ["Above the cedars", 300, "crow", true]],
@@ -76,11 +78,17 @@ export function drawNeighbours(ctx, state, cam, vw) {
   for (const n of state.neighbours || []) {
     const x = n.x - cam.x;
     if (x < -90 || x > vw + 90) continue;
-    const [sheet, rest, jump, fps, shade] = WHO[n.who];
+    const [sheet, rest, jump, fps, shade, scale = 1, up = 0] = WHO[n.who];
     const list = n.startled ? jump : rest;
     const y = n.y - cam.y;
     if (shade) contactShadow(ctx, x, y, shade * 0.8, 0.8);
-    drawSheet(ctx, sheet, list[Math.floor(n.t * (n.startled ? Math.max(4, fps) : fps)) % list.length], x, y, { flip: n.left });
+    if (up) {
+      // Up on a shelf of its own, on two brackets, where nobody can miss it.
+      box(ctx, "#1c1626", x - 42, y - up - 1, 84, 9);
+      box(ctx, "#b57c4a", x - 40, y - up + 1, 80, 5);
+      for (const d of [-32, 28]) box(ctx, "#1c1626", x + d, y - up + 8, 4, 10);
+    }
+    drawSheet(ctx, sheet, list[Math.floor(n.t * (n.startled ? Math.max(4, fps) : fps)) % list.length], x, y - up, { flip: n.left, scale });
   }
 }
 

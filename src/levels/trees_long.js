@@ -132,7 +132,11 @@ export const TREES_SECTIONS = [
     ["The vines", 768, (r) => {
       r.cp("cp_trees_vines", 8, 960);
       r.limb(96, 960, 128);
-      r.ladder(270, 800, 170, "vine");
+      r.ladder(270, 330, 640, "vine", true);
+      r.limb(226, 330, 112);
+      // All the way up, and to the left: nobody would think of looking.
+      r.limb(60, 360, 204);
+      r.fish([90, 322], [120, 316], [150, 322], [180, 316], [210, 322]);
       r.limb(320, 816, 112);
       r.block(480, 640, 32, 240, { look: "trunk" });
       r.limb(400, 736, 64);
@@ -144,9 +148,15 @@ export const TREES_SECTIONS = [
     // Three long vines over open air, evenly spaced. Wherever he lets go, there is vine enough below to catch.
     ["Vine to vine", 688, (r) => {
       r.gap(0, 528, 1, "pit", 1000);
-      r.ladder(100, 420, 330, "vine");
-      r.ladder(236, 390, 350, "vine");
-      r.ladder(372, 380, 350, "vine");
+      r.ladder(100, 110, 640, "vine", true);
+      r.ladder(236, 110, 630, "vine", true);
+      r.ladder(372, 110, 620, "vine", true);
+      r.mark("trunk", 20, 0, { w: 60, seed: 3, slim: true });
+      r.limb(76, 110, 350, { grows: 1, reach: 6 }); // one long bough, and all three hang from it
+      r.limb(-150, 150, 244);
+      r.mark("treetopcake", -120, 150, { w: 120 });
+      r.pickup("heart", -60, 112);
+      r.fish([-10, 112], [20, 106], [50, 112], [150, 330], [286, 300], [422, 330]);
       r.block(528, 640, 160, 440, { look: "trunk" });
       r.fish([110, 540], [178, 500], [246, 520], [314, 480], [382, 500], [460, 500], [540, 590]);
       r.sign(-70, "Jump from vine to vine. He grabs on by himself.", 640);
@@ -245,6 +255,7 @@ export const TREES_SECTIONS = [
       r.limb(0, 160, 480);
       r.mark("nest", 232, 160);
       r.fish([200, 118], [240, 112], [280, 118]);
+      r.sign(70, "The Owl's nest. Private. Whatever you find here belongs to the Owl.", 160);
     }],
     // His own tap, his own syrup, all of it at once. Down and round and round, and then up.
     ["The syrup flood", 1620, (r) => {

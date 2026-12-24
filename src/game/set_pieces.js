@@ -5,6 +5,7 @@
 import { drawOwlShadow } from "./owl_shadow.js";
 import { drawLog } from "../interludes/stage.js";
 import { sway as nod } from "./sway.js";
+import { named } from "./lettering.js";
 import { drawBark } from "./bark.js";
 import { drawBird } from "./small_birds.js";
 import { box, hash, poly } from "./pieces.js";
@@ -174,10 +175,38 @@ export const backPieces = {
     for (const dx of [2, m.w - 4]) box(ctx, INK, x + dx, Math.max(0, y), 4, Math.min(VH, y + m.h) - Math.max(0, y));
   },
 
+  /** The building that the drainpipe belongs to. */
+  shopwall(ctx, m, x, y) {
+    drawSheet(ctx, "ss_shopfronts", m.cell, x + m.w / 2, y + 2);
+  },
+  busstop(ctx, m, x, y) {
+    drawSheet(ctx, "ss_notice_board", 0, x + 43, y + 2);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#3d2414";
+    ctx.font = named(12);
+    ctx.fillText("BUS STOP", x + 43, y - 52);
+    ctx.fillStyle = "#a3213c";
+    ctx.fillText("NUMBER 7", x + 43, y - 38);
+  },
+  /** Right up at the top of a vine, where nobody would think of going. */
+  treetopcake(ctx, m, x, y, t) {
+    drawSheet(ctx, "ss_party", 9, x + 74, y - 2 + Math.round(Math.sin(t * 1.4) * 2));
+    drawSheet(ctx, "ss_party", 2, x + 30, y + 1);
+  },
+
   /* ---------- Cedar ---------- */
   nest(ctx, m, x, y, t) {
     // Its own nest, out of the painting of where it lives, and one feather in it, taller than he is.
+    // Feathers all along the branch, so there's no mistaking whose it is.
+    [[-206, 0.9], [-158, 2.2], [150, 1.2], [196, 2.6]].forEach(([dx, r], i) => drawSheet(ctx, "ss_owl_props", i % 2 ? 0 : 2, x + dx, y + 10, { scale: 0.6, rotation: r, air: true }));
     drawSheet(ctx, "ss_owl_nest", 0, x - 5, y + 9);
+    box(ctx, INK, x - 71, y - 26, 132, 22);
+    box(ctx, "#8a5a34", x - 69, y - 24, 128, 18);
+    box(ctx, "#b57c4a", x - 69, y - 24, 128, 2);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fff3cf";
+    ctx.font = named(12);
+    ctx.fillText("THE OWL'S NEST", x - 5, y - 11);
     drawSheet(ctx, "ss_owl_props", 2, x + 42, y - 44, { scale: 1.5, rotation: 0.42 + Math.sin(t * 1.1) * 0.05, air: true });
   },
   lowtree(ctx, m, x, y, t, state, art) {

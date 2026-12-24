@@ -16,15 +16,15 @@ const INK = "#1c1626";
 const [SHOE, CASE, PHONE, TIE] = [0, 4, 8, 12];
 /** [room, x, picture, words, look for the floor below this height] */
 export const BELONGINGS = {
-  office2: [["The tidy person", 660, SHOE, "(A shoe. Somebody left in a hurry, on one foot.)"]],
+  office2: [["The tidy person", 660, SHOE, "(A shoe. One of them set off after Smudge in a hurry, on one foot.)"]],
   office3: [["The door", 90, PHONE, "\"Your call is important to us. You are number nine in the queue.\"", 700]],
   duncan2: [["Closing time", 120, CASE, "(A briefcase. The agenda is locked inside. So is the key.)"]],
-  duncan4: [["Two buses", 160, TIE, "(A tie. Somebody is starting to enjoy this.)"]],
+  duncan4: [["Two buses", 160, TIE, "(One of the four from the office has taken off a tie. They're starting to enjoy this.)"]],
   duncan5: [["Full of rain", 470, PHONE + 1, "\"You are number eight in the queue.\" (It's been dropped. It's still on hold.)"]],
   river2: [["Changing logs", 100, SHOE + 1, "(The same shoe. It got here before he did.)"]],
   river4: [["The rapids", 60, PHONE + 2, "(Under water, faintly) \"You are number four in the queue.\""]],
   river5: [["A big breath", 40, CASE + 1, "(The same briefcase. They've tried opening it with a rock.)"]],
-  trees2: [["Two ways to break it", 60, TIE + 1, "(The tie got up the tree. The person didn't.)"]],
+  trees2: [["Two ways to break it", 60, TIE + 1, "(Their tie got up the tree. They didn't.)"]],
   trees4: [["The pantry", 110, SHOE + 2, "(The shoe has put down roots.)", 1000]],
   trestle1: [["The whole bridge", 700, CASE + 2, "(Open at last. Every page says \"see over\".)"]],
   trestle3: [["Second pier", 130, TIE + 2, "(They've started marking the way with ties. It's the way they came.)"]],
@@ -144,7 +144,7 @@ export function stepStrays(state, dt, say, { sfx, campaign, keep }) {
     it.told = true;
     deed(state, "found_lost");
     if (it.cell >= PHONE && it.cell < TIE) sfx.alarm?.();
-    return void speak({ who: "smudge", speaker: "Lost property", line: it.text }, 4.6);
+    return void speak({ who: "smudge", speaker: "The office people dropped this", line: it.text }, 4.6);
   }
   for (const b of level.boards || []) {
     if (b.told || Math.abs(mid - b.x) > 46 || Math.abs(feet - b.y) > 60) continue;

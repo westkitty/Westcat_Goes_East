@@ -2,7 +2,7 @@
  * How a level finishes: somebody there, doing something about what has just happened, and a reason
  * to go on. All finished art, all standing on the floor of the room, none of it solid.
  *   shocked   the office, after the walls went down
- *   beached   the four of them, bailing out a boat that isn't in the river
+ *   bailing   the four of them in a leaking boat in the river, and half the forest watching
  *   lastStop  Duncan turns out to see him off, and points at the bus
  *   mural     two people who have just seen the pink wall
  *   hoard     the squirrel, caught with his own syrup. He goes up; so must Smudge.
@@ -97,18 +97,37 @@ function perched(ctx, m, x, y, t, state) {
   });
 }
 
-/** They found a boat. It isn't in the river. They're bailing it out anyway. */
-function beached(ctx, m, x, y, t) {
-  contactShadow(ctx, x + 470, y, 96, 0.8);
-  drawTogether(ctx, "bailing", x + 470, y + 1 - (Math.floor(t * 2.2) % 2));
+/** They found a boat. It is in the river, and so is a good deal of the river in the boat. Everybody else came to look. */
+const LOOKERS = [["ss_forest_animals", [0, 0, 1, 2, 2, 0], 66, false], ["ss_forest_animals", [6, 8, 8, 7], 150, false], ["ss_forest_animals", [7, 6, 6, 8], 206, true], ["ss_forest_animals", [18, 19, 18, 20], 330, false],
+  ["ss_heron", [0, 0, 1, 3], 440, false], ["ss_forest_animals", [12, 13, 14, 14, 12], 906, true], ["ss_forest_animals", [6, 7, 8, 8], 1010, true], ["ss_forest_animals", [24, 25, 24, 26], 1076, true], ["ss_forest_animals", [0, 1, 0, 2], 1160, true]];
+function bailing(ctx, m, x, y, t, state) {
+  const calm = state.settings?.reducedMotion;
+  LOOKERS.forEach(([id, cells, dx, left], i) => {
+    contactShadow(ctx, x + dx, y, id === "ss_heron" ? 20 : 40, 0.8);
+    drawSheet(ctx, id, cells[Math.floor(t * 0.7 + i * 1.3) % cells.length], x + dx, y + 1, { flip: left });
+  });
+  const water = y + 8;
+  // Salmon going home, past all of this, one after another.
   for (let i = 0; i < 6; i++) {
-    const u = (t * 1.1 + i / 6) % 1;
-    ctx.fillStyle = i % 2 ? "#eafaff" : "#7cc8e6";
-    ctx.fillRect(Math.round(x + 520 + u * 46 + i * 2), Math.round(y - 40 - Math.sin(u * Math.PI) * 22 + u * 38), 3, 3);
+    const u = calm ? 0.5 : (t * 0.42 + i / 6 + (i % 2) * 0.07) % 1;
+    if (u > 0.5) continue;
+    const k = u * 2;
+    drawSheet(ctx, "ss_salmon_leap", Math.min(6, Math.floor(k * 7)), x + 500 + ((i * 137) % 260) + k * 70, water + 26 - Math.sin(k * Math.PI) * (90 + (i % 3) * 26));
   }
+  // Round and round, and up and down.
+  const go = calm ? 0 : t * 0.5;
+  const bx = x + 670 + Math.sin(go) * 34;
+  const by = water + 6 + (calm ? 0 : Math.sin(t * 2.1) * 2);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x + 480, y - 300, 380, 300 + 16);
+  ctx.clip();
+  drawTogether(ctx, "bailing", bx, by - (Math.floor(t * 2.2) % 2), { flip: Math.cos(go) < 0 });
+  for (let i = 0; i < 3; i++) drawSheet(ctx, "ss_shore_animals", [12, 13, 12, 15][Math.floor(t + i) % 4], x + 520 + ((t * 11 + i * 110) % 330), water + 9 + Math.sin(t * 2 + i) * 1.5);
+  ctx.restore();
 }
 
-export const ENDINGS = { shocked, beached, lastStop, mural, hoard, drift, perched };
+export const ENDINGS = { shocked, bailing, lastStop, mural, hoard, drift, perched };
 export function drawEnding(ctx, m, x, y, t, state) {
   ENDINGS[m.scene]?.(ctx, m, x, y, t, state);
 }

@@ -11,6 +11,8 @@ import { createExtras } from "./src/ui/extras.js";
 import { drawSheet } from "./src/game/sheets.js";
 import { createRoll, drawRoll, stepRoll } from "./src/game/credits_roll.js";
 import { stepShop } from "./src/game/toys.js";
+import { boop } from "./src/ui/secret_menu.js";
+import { onHisNose } from "./src/game/title_life.js";
 import { bringForward, finished, medalFor, MOMENTS, nextSticker, onShow, stepMoments, TOYS, watchHim } from "./src/game/rewards.js";
 import { createYarn, stepYarn } from "./src/game/yarn.js";
 import { stepWild } from "./src/game/wildlife.js";
@@ -35,7 +37,7 @@ import { shotHits, stepBrain, stepGoo } from "./src/game/boss_brains.js";
 import { bossBites, hitBoss, stepBossPass, stompWorth } from "./src/game/boss_pass.js";
 import { newPicture, paintBetween, remember, softenHelp } from "./src/game/between.js";
 import { createCamera, getCameraOffset, overTheEdge, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
-import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./src/game/feel.js";
+import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepCurtain, stepFeel } from "./src/game/feel.js";
 import { bedFor } from "./src/engine/ambience.js";
 import { bossTune, MUSIC_TRACKS, SUNRISE_HIT, tuneFor } from "./src/engine/music_loops.js";
 import { createGust, drawGust, stepGust } from "./src/game/gust.js";
@@ -104,7 +106,8 @@ import { CURTAIN_NOISE } from "./src/game/curtains.js";
 import { createPilot, GIVE_UP, steer } from "./src/game/one_button.js";
 import { lightOf } from "./src/engine/films.js";
 import { stepHangs } from "./src/game/hang.js";
-import { arrive, closeness, drawEntrance, leanIn, metKey, readyForEntrance, startEntrance, stepArrival, stepEntrance } from "./src/game/staging.js";
+import { arrive, closeness, drawEntrance, leanIn, metKey, readyForEntrance, startEntrance, stepArrival, heldForWords, stepEntrance } from "./src/game/staging.js";
+import { startSetDown, stepSetDown } from "./src/game/set_down.js";
 import { ghostAt, loadRecords, newRun, openTrail, settleRun, traceRun, writeRecords } from "./src/game/records.js";
 import { createResults, drawResults, stepResults } from "./src/game/results.js";
 import { secretHint, SECRETS, secretMissed, secretsFound, stepSecret } from "./src/game/secrets.js";
@@ -598,6 +601,8 @@ const BOSS_HINTS = {
   squirrel: "Maple Syrup Squirrel · Stand where you want him to crash",
   owl: ["The Owl · Stand by something breakable. Then don't", "The Owl · Keep going east", "The Owl · Just walk past"],
 };
+/** Long enough to be read, tried, and read again. */
+const BOSS_HINT_STAYS = 14;
 const bossHint = (boss) => (boss.kind === "owl" ? BOSS_HINTS.owl[boss.round - 1] : BOSS_HINTS[boss.kind]);
 
 /** Pictures come level by level. If this one's aren't here yet, say so, fetch them, then carry on. */
@@ -808,6 +813,10 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     showStageBanner(level.sectionName);
   }
   if (!carry?.kept) filmOnTheWayIn(level);
+  if (level.key === "owl3" && !carry?.kept && !checkpointId) {
+    startSetDown(gameState);
+    hideStageBanner();
+  }
 }
 
 /**
@@ -989,6 +998,8 @@ function finishCutaway() {
 function syncCutawayCaption() {
   if (!cutawayState) return;
   const cap = getActiveCaption(cutawayState.def, cutawayState.t);
+  if (cap?.say && cutawayState.said !== cap) audio.say("somebody", cap.text);
+  cutawayState.said = cap;
   if (els.cutawaySpeaker) {
     els.cutawaySpeaker.textContent = cap?.speaker || "";
   }
@@ -1742,24 +1753,20 @@ function leaveSignoff() {
   v.load();
   v.classList.add("hidden");
   els.signoffStill.classList.add("hidden");
-  showLastCredits();
+  backToTitle();
 }
 
-function showLastCredits() {
+/** It is over, and here is the title again. The credits are in the menu, for anybody who wants them. */
+function backToTitle() {
   roll = null;
   showPress(null);
-  mode = "credits";
-  const knocked = messMade(save.progress.campaign.left);
-  showWhoFor();
-  const line = document.getElementById("credits-knocked");
-  line.classList.toggle("hidden", !knocked);
-  line.textContent = `Things knocked over: ${knocked}`;
+  mode = "title";
+  inputManager.clearAll();
   hideStageBanner();
-  audio.setBgmTheme("trees", { saveOffset: false });
-  els.creditsNote?.classList.remove("hidden");
-  els.btnCreditsWaterfront?.classList.remove("hidden");
-  showOverlay(els.credits);
-  els.btnCreditsWaterfront?.focus();
+  titleMusic();
+  titleState.t0 = titleState.t;
+  refreshTitleMenu();
+  showOverlay(els.title);
 }
 
 /** A quiet word when somebody has been going round in circles. Never before, never twice in a row. */
@@ -1813,6 +1820,7 @@ let scenePress = false; // a fresh press since last asked
 let sceneHeld = false; // Enter, Space or a finger, still down
 let sceneFresh = false; // the press that got him here doesn't count
 let sceneHold = 0;
+let sceneAsk = null;
 let hintFor = 0;
 const onButton = (e) => e.target?.closest?.("button");
 window.addEventListener("keydown", (e) => {
@@ -1873,7 +1881,7 @@ const OWL_LOOK = 2.8;
 
 /** One rule for every scene: a tap turns it once it has finished, and holding goes past it. */
 function stepScene(dt, waiting) {
-  const ask = askScene(dt);
+  const ask = (sceneAsk = askScene(dt));
   if (ask === "press" && !waiting) hintFor = 1.8;
   hintFor = Math.max(0, hintFor - dt);
   showPress(waiting ? "next" : hintFor > 0 ? "hold" : null);
@@ -2095,7 +2103,12 @@ function updateGame(dt) {
 
   if (mode === "cutaway" && cutawayState) {
     if (stepScene(dt, readyToTurn(cutawayState))) {
-      if (turnCutaway(cutawayState)) finishCutaway();
+      const turned = turnCutaway(cutawayState);
+      if (cutawayState.def.pages && !turned && sceneAsk === "press") {
+        audio.sfx.paper();
+        return;
+      }
+      if (turned) finishCutaway();
       else if (skipCutaway(cutawayState)) {
         searchShortQueue = null;
         finishCutaway();
@@ -2243,11 +2256,26 @@ function updateGame(dt) {
     } else showPress(state.postcard.t > 0.6 ? "skip" : null);
     return;
   }
+  if (state.setDown) {
+    const pad = inputManager.poll();
+    state.elapsed += dt;
+    stepCurtain(state.feel, dt);
+    if (!stepSetDown(state, dt, pad.jumpPressed || pad.confirmPressed || pad.cancelPressed || pad.yowlPressed, showCompanionCue, audio.sfx)) {
+      inputManager.clearAll?.();
+      showPress(null);
+      showStageBanner(bossHint(boss), BOSS_HINT_STAYS);
+    } else showPress(state.setDown.saidFor > 0.6 && !state.setDown.spoken ? "next" : null);
+    camera.x = camera.prevX = Math.max(0, player.x - 170);
+    syncHud();
+    return;
+  }
   if (state.entrance) {
     const pad = inputManager.poll();
-    if (!stepEntrance(state, dt, pad.jumpPressed || pad.confirmPressed || pad.cancelPressed || pad.yowlPressed)) {
+    const held = stepEntrance(state, dt, pad.jumpPressed || pad.confirmPressed || pad.cancelPressed || pad.yowlPressed, showCompanionCue);
+    showPress(heldForWords(state) ? "next" : null);
+    if (!held) {
       inputManager.clearAll?.();
-      showStageBanner(bossHint(boss), 4.5);
+      showStageBanner(bossHint(boss), BOSS_HINT_STAYS);
     }
     return;
   }
@@ -2520,7 +2548,7 @@ function updateGame(dt) {
   if (watchHim(state, dt)) persistSave();
   if (!practiceMode) {
     if (stepMoments(state, save)) persistSave();
-    if (stepShop(state, dt)) return openShop();
+    if (stepShop(state, dt, (text) => showStageBanner(text, 7))) return openShop();
   }
   // The breath fills the sail, and the song goes with it until the far bank.
   if (events.some((e) => e.type === "sail")) playSong("escape", { saveOffset: false });
@@ -2536,10 +2564,17 @@ function updateGame(dt) {
   stepAntics(state, input, dt, events, { audio, rumble: inputManager.rumble, stroke });
   stepStreet(state, dt, audio);
   stepWild(state, dt);
-  stepExtras(state, dt);
+  stepExtras(state, dt, showCompanionCue, {
+    left: save.progress.campaign?.left,
+    keep: practiceMode ? null : (id) => (save.progress.campaign.left[id] = "yes"),
+  });
   stepLamps(state, dt, audio.sfx);
   stepViews(state, dt);
-  stepYarn(state, dt, { sfx: audio.sfx, rumble: inputManager.rumble });
+  stepYarn(state, dt, {
+    sfx: audio.sfx, rumble: inputManager.rumble, say: showCompanionCue,
+    knows: save.progress.campaign?.left?.["said:yarn"],
+    learnt: practiceMode ? null : () => (save.progress.campaign.left["said:yarn"] = "yes"),
+  });
   stepFeel(state.feel, player, input, dt, audio, {
     beat: 120 / (audio.beat?.().bpm || 100),
     wet: state.wet,
@@ -2783,7 +2818,9 @@ function updateGame(dt) {
       } else if (pk.kind === "airDash") {
         player.abilities.airDash = true;
         if (!practiceMode) save.progress.abilities.airDash = true;
-        showStageBanner("Air Dash! In mid-air, press Dash", 4);
+        showStageBanner("A s'more! In mid-air, press Dash", 5);
+        state.companionCueTimer = 7;
+        showCompanionCue({ who: "smudge", speaker: "Smudge, thinking", line: "(A s'more. There's a reason they call him the legendary S'mores Cat. With this much sugar in him he can dash in mid-air.)" });
       } else if (pk.kind === "doubleJump") {
         player.abilities.doubleJump = true;
         player.airJumpsLeft = 1;
@@ -3290,9 +3327,12 @@ const extras = createExtras({
       const cp = at && LEVELS[l].sections[s].checkpoints.find((c) => c.id === at);
       goVisit({ kind: "again", page: "harder", all: true, tricky: true, at: cp ? { x: cp.x, y: cp.y } : null, name: LEVELS[l].sections[s].boss.name, record: `again_${id}` }, l, s);
     },
-    meanwhile(id) {
+    go(l, s) {
+      goVisit({ kind: "place", page: "secret", all: true }, l, s);
+    },
+    meanwhile(id, page = "meanwhile") {
       startPractice();
-      visit = { kind: "meanwhile", page: "meanwhile" };
+      visit = { kind: "meanwhile", page };
       goMeanwhile(id, endVisit);
     },
     film(id) {
@@ -3782,6 +3822,18 @@ function bindUI() {
     resume();
   });
 
+  // His nose. Five times.
+  const boops = {};
+  canvas.addEventListener("pointerdown", (e) => {
+    if (mode !== "title" || els.title.classList.contains("hidden") || els.title.classList.contains("is-cover")) return;
+    const r = canvas.getBoundingClientRect();
+    if (!onHisNose(titleState, ((e.clientX - r.left) / r.width) * VIEW_W, ((e.clientY - r.top) / r.height) * VIEW_H)) return;
+    audio.unlock();
+    audio.sfx.coin((boops.at?.length || 0) % 6);
+    if (!boop(boops, performance.now() / 1000)) return;
+    audio.sfx.powerup();
+    openShelf("secret");
+  });
   let extrasFocus = "btn-levels";
   els.extras.addEventListener("click", (e) => {
     if (e.target.id?.startsWith("btn-")) extrasFocus = e.target.id;
@@ -3915,8 +3967,13 @@ function bindUI() {
   document.getElementById("btn-tutorial").addEventListener("click", () => showOverlay(els.tutorial));
   document.getElementById("btn-credits").addEventListener("click", () => {
     lastModalReturnFocusId = "btn-credits";
-    els.creditsNote?.classList.add("hidden");
-    els.btnCreditsWaterfront?.classList.add("hidden");
+    const beenThere = Boolean(save.progress.campaign?.creditsReached);
+    els.creditsNote?.classList.toggle("hidden", !beenThere);
+    els.btnCreditsWaterfront?.classList.toggle("hidden", !beenThere);
+    const knocked = messMade(save.progress.campaign?.left);
+    const line = document.getElementById("credits-knocked");
+    line.classList.toggle("hidden", !knocked);
+    line.textContent = `Things knocked over: ${knocked}`;
     showWhoFor();
     showOverlay(els.credits);
   });
@@ -3939,6 +3996,11 @@ function bindUI() {
         resumePlay();
       } else if (btn.dataset.close === "screen-shelf" || ["screen-levels", "screen-skins", "screen-tutorial"].includes(btn.dataset.close)) {
         if (btn.dataset.close === "screen-shelf") titleMusic();
+        if (btn.dataset.close === "screen-shelf" && extras.page === "secret") {
+          showOverlay(els.title);
+          refreshTitleMenu();
+          return;
+        }
         showOverlay(els.extras);
         document.getElementById(extrasFocus)?.focus();
       } else if (mode === "paused") {

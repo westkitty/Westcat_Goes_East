@@ -97,7 +97,7 @@ test("the Owl stands on the ground to throw, or flies: it never stands on nothin
 });
 
 test("the rainbow opens once, holds the street for a moment, and does not touch how he was moving", () => {
-  const level = { platforms: [{ x: 100, y: 200, w: 90, holds: 3, dumped: true }] };
+  const level = { platforms: [{ x: 100, y: 200, w: 90, holds: 3, dumped: true, opensSky: true }] };
   const state = { level, player: { vx: 222, vy: -91, x: 40 } };
   let opened = 0;
   let held = 0;
@@ -153,7 +153,7 @@ test("the words to Bryan are exactly the ones Andrew wrote", async () => {
   const { readFileSync } = await import("node:fs");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const card = html.slice(html.indexOf('id="dedication"'), html.indexOf("</section>", html.indexOf('id="dedication"')));
-  for (const words of ["for bryan - my brother", "Thank you for being there for me in my afterlife. I'm so glad I get to share it with you.", '<s>"rusty"</s><span>Andrew</span>']) assert.ok(card.includes(words), words);
+  for (const words of ["for bryan - my brother", "thank you for being there for me in my afterlife. i'm so glad i get to share it with you.", '<s>"rusty"</s><span>andrew</span>']) assert.ok(card.includes(words), words);
   assert.match(html, /Stinky Weasel Entertainment, a division of Stinky Weasel Productions/);
 });
 
@@ -172,13 +172,13 @@ test("nobody in the credits is home while it is still snowing on them", async ()
   assert.match(roll, /Is still on the mountain[\s\S]*Home by spring/);
 });
 
-test("the ending goes roll, dedication, sign-off, credits, and the opening stamp is still the first one", async () => {
+test("the ending goes roll, dedication, sign-off, title, and the opening stamp is still the first one", async () => {
   const { readFileSync } = await import("node:fs");
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const body = (name) => app.slice(app.indexOf(`function ${name}(`), app.indexOf("\n}", app.indexOf(`function ${name}(`)));
   assert.match(app, /startRoll\(showDedication\)/);
   assert.match(app.slice(app.indexOf('if (mode === "dedication")')).slice(0, 200), /showSignoff\(\)/);
-  assert.match(body("leaveSignoff"), /showLastCredits\(\)/);
+  assert.match(body("leaveSignoff"), /backToTitle\(\)/);
   assert.match(body("showSignoff"), /setBgmTheme\("silence"/);
   assert.match(body("playStamp"), /media\/stamp\.mp4/);
 });

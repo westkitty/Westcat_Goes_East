@@ -20,7 +20,7 @@ export const RINGS = Array.from({ length: 11 }, (_, i) => ({ x: 860 + i * 360, y
 export const FORM = 2.6;
 export const DIVE = 1.3;
 export const LEAP = 2.8;
-const SEAT = 122; // how far above the middle of her he sits
+const SEAT = 84; // how far above the middle of her he sits
 const newWhale = () => ({ state: "form", t: 0, x: 320, y: 640, vy: 0, fast: 0, through: [] });
 
 /** What each cloud turns into. Same list in the sky and in the storm. */

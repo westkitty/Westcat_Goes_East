@@ -82,19 +82,18 @@ const VOICES = {
   ],
   duncan4: [["The bus", 400, "local", "Somebody in a yellow coat", "\"I can't believe he's here!\"", "yellowcoat"]],
   duncan6: [["Out of town", 90, "local", "Somebody in the street", "\"We've been smudged. It's the best thing on the block.\""]],
-  river4: [["The bend", 250, "smudge", "Smudge, thinking", "(They found a boat. It isn't in the river. He'd better get on.)"]],
-  trees4: [["Which one?", 90, "local", "A raccoon", "\"Careful up there. That squirrel's had far too much maple syrup.\"", "raccoon"]],
+  river4: [["The bend", 250, "smudge", "Smudge, thinking", "(They found a boat. They're going round and round in it. He'd better get on.)"]],
+  trees4: [["Which one?", 90, "local", "A raccoon", "\"Careful up there. That squirrel's had far too much maple syrup.\"", "raccoon"],
+    ["The nest", 150, "smudge", "Smudge, thinking", "(An owl's nest. Big. There's a blue feather in it, and it glows. Nobody's home.)"],
+    ["Above the cedars", 120, "smudge", "Smudge, thinking", "(Sticky all over. That's the syrup. Something blue has stuck to his back. He hasn't noticed.)"]],
   river6: [["The far bank", 640, "local", "A deer", "\"He's kind of a jerk, isn't he?\"", "deer"], ["The otter", 330, "smudge", "Smudge, thinking", "(An otter, in red swimming briefs, waving an eggplant. He's in the way. Not for long.)"]],
   owl1: [
-    ["Stand here", 40, "owl_npc", "The Owl", "\"I only want my feather. It makes the bridges. It's on YOUR back.\""],
     ["The old perches", 120, "owl_npc", "The Owl", "\"Hold still. WHERE are you GOING with it?\" (Smudge looks at a beetle.)"],
   ],
   owl2: [
-    ["Loose rock", 90, "owl_npc", "The Owl", "\"You broke my trees. You took my feather. You haven't even NOTICED!\""],
     ["Wingbeats", 60, "owl_npc", "The Owl", "\"It's BLUE! It GLOWS! It's right BEHIND you!\""],
   ],
   owl3: [
-    ["One last try", 40, "owl_npc", "The Owl", "\"Please. I'm very tired. I only want my feather.\""],
     ["Walk past", 40, "owl_npc", "The Owl", "\"...But where ARE you going?\""],
     ["Walk past", 250, "smudge", "Smudge, thinking", "(East. He was going east.)"],
   ],

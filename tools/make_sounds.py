@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Small, level, game-ready copies of the recorded sounds and voices. The originals are only read.
-usage: make_sounds.py <sounds folder> <voices folder>"""
+"""Small, level, game-ready copies of the recorded sounds. The originals are only read.
+usage: make_sounds.py <sounds folder>"""
 import subprocess
 import sys
 from pathlib import Path
@@ -26,7 +26,6 @@ SOUNDS = {
     "clap_1": ("crowd_clap_01", 7, -21), "clap_2": ("crowd_clap_02", 7, -21), "blow_1": ("whale_blowhole_01", 6, -18),
 }
 LOOPS = {"loop_forest": ("wind_in_tall_trees_01", -30), "loop_wind": ("high_mountain_wind_01", -28), "loop_rain": ("rain_on_roof_01", -30)}
-VOICES = ["ohno1", "ohno4", "sorry1", "sorry4", "whee", "quarterly", "owl1", "owl2", "owl3", "owl4", "owl5", "dude"]
 TRIM = "silenceremove=start_periods=1:start_threshold=-48dB"
 
 
@@ -43,7 +42,7 @@ def make(src, name, chain, level, rate="72k"):
 
 
 def main():
-    sounds, voices = Path(sys.argv[1]), Path(sys.argv[2])
+    sounds = Path(sys.argv[1])
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (src, keep, level) in SOUNDS.items():
         fade = min(0.6, keep * 0.2)
@@ -56,8 +55,6 @@ def main():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(sounds / f"{src}.wav"), "-filter_complex", a, str(mid)], check=True)
         make(mid, name, "anull", level)
         mid.unlink()
-    for name in VOICES:
-        make(voices / f"{name}.wav", f"say_{name}", f"{TRIM},highpass=f=70", -17, "96k")
 
 
 main()

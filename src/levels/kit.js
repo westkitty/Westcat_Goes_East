@@ -57,7 +57,8 @@ function growTrees(s) {
       s.marks.push({ kind: "trunk", x: k.x, y: 0, w: k.w, seed: Math.round(k.x) % 7, slim: true });
     }
     if (!k) {
-      p.grows = 1; // out of the wall of the tree he is inside
+      p.grows = 1;
+      p.hung = true; // inside a tree: on creepers, from the roof
       continue;
     }
     const [l, r] = [k.x, k.x + k.w];
@@ -130,7 +131,8 @@ function tools(s, ox) {
       add({ id, x: ox + x, y, w, h, slick: true, look, push: { dir: 1, speed: 74, ...push, ...(push.edge !== undefined && { edge: ox + push.edge }), ...(push.stopX !== undefined && { stopX: ox + push.stopX }), ...(push.to && { to: { x: ox + push.to[0], y: push.to[1] } }) }, ...extra }),
     glide: (id, look, x, y, w, path, speed, extra = {}) =>
       add({ id, x: ox + x, y, w, h: 18, oneWay: true, look, glide: { speed, path: [[ox + x, y], ...path.map(([a, b]) => [ox + a, b])], ...(extra.glide || {}) }, ...extra.platform }),
-    ladder: (x, y, h, look) => s.ladders.push({ x: ox + x, y, w: 20, h, look }),
+    /** `tied`: hanging from the branch at its top, which he can climb out on. */
+    ladder: (x, y, h, look, tied) => s.ladders.push({ x: ox + x, y, w: 20, h, look, ...(tied && { tied }) }),
     commuter: (rides, jumpTimer = 1.2, extra = {}) => s.enemies.push({ kind: "frog", rides: rides.map(String), at: 0, jumpTimer, x: 0, y: 0, w: 28, h: 28, ...extra }),
     gap: (x, w, cost = 1, look = "pit", y = g) => {
       s.softFalls.push({ x: ox + x + 4, y: y + 30, w: w - 8, h: 90, cost, dry: look === "pit" });

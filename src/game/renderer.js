@@ -57,9 +57,10 @@ import { resolvePlayerAnimation } from "./entities.js";
 import { BAY_PRINCIPALS } from "./epilogue.js";
 import { drawFeather } from "./feather.js";
 import { drawCrash } from "./owl_crash.js";
+import { drawSetDown } from "./set_down.js";
 import { drawNeighbours, drawVistas } from "./neighbours.js";
 import { drawRainbow } from "./rainbow.js";
-import { drawCompany, drawFireworks, drawPier, joined } from "./pier.js";
+import { drawCompany, drawFireworks, drawLove, drawPier, joined } from "./pier.js";
 import { drawTownsperson } from "./townsfolk.js";
 import { drawFairyEncounters, drawFairySprite } from "./fairies.js";
 import {
@@ -856,6 +857,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
     if (feel) drawNap(ctx, feel, px + player.w * 0.5, py);
   }
   if (state.crash) drawCrash(ctx, state, cam, elapsed);
+  if (state.setDown) drawSetDown(ctx, state, cam, elapsed);
+  drawLove(ctx, state, vw);
   if (state.featherHome !== undefined && blinkHide) drawFeather(ctx, state, cam, 0, 0, elapsed, drawGlow);
   drawDuck(ctx, state, cam, elapsed);
   if (state.struck) drawStruck(ctx, state, px + player.w * 0.5, py + player.h, elapsed);
@@ -932,14 +935,19 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
   // 14. What the sign beside him says
   for (const s of state.entrance || state.photo || state.antics?.dream ? [] : level.signs || []) {
-    const by = !(state.feel?.card && s.y - cam.y < 190) && Math.abs(player.x - s.x) < 75 && s.y - cam.y <= vh - 24 && s.y - cam.y >= -10;
+    const by = !state.feel?.card && Math.abs(player.x - s.x) < 75 && s.y - cam.y <= vh - 24 && s.y - cam.y >= -10;
     s.up = settings.reducedMotion ? Number(by) : Math.max(0, Math.min(1, (s.up || 0) + (by ? 7.2 : -9.6) * sincePicture()));
     if (!s.up) continue;
     const sx = Math.round(s.x - cam.x);
     const sy = Math.round(s.y - cam.y);
     ctx.save();
-    ctx.font = named(12);
     const said = pieces(s.text);
+    // As big as the rest of the words along the top, unless it is a very long one.
+    ctx.font = named(18);
+    const big = said.reduce((n, q) => n + (q.action ? 40 : ctx.measureText(q.text).width), 12) < vw - 40;
+    const face = named(big ? 18 : 12);
+    const tall = big ? 26 : 20;
+    ctx.font = face;
     const wide = (q) => (q.action ? 0 : ctx.measureText(q.text).width);
     let tw = 12;
     ctx.globalAlpha = 0; // once to see how wide it is
@@ -949,18 +957,18 @@ function paintGame(ctx, bundle, state, alpha, z) {
     const bx = Math.round((vw - tw) * 0.5);
     const top = Math.round(Math.max(32, (state.wordsEnd?.() || 0) + 4) - (1 - s.up) * 6);
     ctx.fillStyle = "rgba(12, 18, 34, 0.94)";
-    ctx.fillRect(bx, top, Math.round(tw), 20);
+    ctx.fillRect(bx, top, Math.round(tw), tall);
     ctx.strokeStyle = "#45e0d0";
     ctx.lineWidth = 1;
-    ctx.strokeRect(bx + 0.5, top + 0.5, Math.round(tw) - 1, 19);
+    ctx.strokeRect(bx + 0.5, top + 0.5, Math.round(tw) - 1, tall - 1);
     let at = bx + 6;
     for (const q of said) {
-      if (q.action) at += drawButton(ctx, q.action, at, top + 3) + 4;
+      if (q.action) at += drawButton(ctx, q.action, at, top + tall / 2 - 7) + 4;
       else {
         ctx.fillStyle = "#f8fafc";
         ctx.textAlign = "left";
-        ctx.font = named(12);
-        ctx.fillText(q.text, Math.round(at), top + 14);
+        ctx.font = face;
+        ctx.fillText(q.text, Math.round(at), top + (big ? 19 : 14));
         at += wide(q);
       }
     }

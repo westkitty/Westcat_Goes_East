@@ -5,7 +5,7 @@
 import { drawHung } from "./logs.js";
 import { block, column, strip } from "./painted.js";
 import { drawSheet, picture } from "./sheets.js";
-import { drawCollar, growth } from "./bark.js";
+import { drawCollar, growth, drawVine } from "./bark.js";
 import { hash } from "./pieces.js";
 import { drawRock } from "./rock.js";
 import { isGreen } from "./ground.js";
@@ -64,6 +64,8 @@ const springs = (ctx, p, x, y) => {
 };
 
 const level4 = (level) => Boolean(level.key?.startsWith("trees"));
+/** Only where there is a trunk for it to come out of. */
+const onTrunk = (p, level) => (p.onTrunk ??= p.reach !== undefined || [...(level.marks || []).filter((m) => m.kind === "trunk"), ...level.platforms.filter((q) => q.look === "trunk")].some((k) => p.x < k.x + k.w + 12 && p.x + p.w > k.x - 12));
 const ROOT = { cedar0: 52, cedar2: 44, cedar3: 18 };
 function branch(ctx, state, p, x, y, t, bounce) {
   const shake = p.state === "cracking" ? Math.round(Math.sin(t * 60) * 2) : 0;
@@ -72,7 +74,15 @@ function branch(ctx, state, p, x, y, t, bounce) {
   const name = p.look === "amber" ? "cedar3" : p.look === "flex" ? "cedar4" : broken ? "cedar2" : p.look === "deadfall" ? "river4" : p.look === "bough" ? "cedar5" : "cedar0";
   const dir = growth(p, state.level);
   // It comes out of the trunk, so the end at the trunk is under the bark, never a sawn-off mouth in mid air.
-  const rooted = dir && level4(state.level) && !(broken && p.state === "lodged");
+  const rooted = dir && level4(state.level) && onTrunk(p, state.level) && !(broken && p.state === "lodged");
+  if (p.hung && !(broken && p.state === "lodged")) {
+    // Inside a hollow tree there is no trunk for it to grow from. It hangs from two creepers, like a swing.
+    for (const dx of [16, p.w - 18]) drawVine(ctx, x + dx, -20, y + 30, t, p.x + dx, 1);
+    if (!strip(ctx, name, x, y + shake, p.w, { flip: dir < 0, seed: grain(p), over: 4, end: 44 })) return false;
+    if (loose) crack(ctx, p, x, y + shake, t);
+    springs(ctx, p, x, y);
+    return true;
+  }
   const reach = rooted ? p.reach || 0 : 0;
   const ok = strip(ctx, name, x - (dir > 0 ? reach : 0), y + shake, p.w + reach, { flip: dir < 0, seed: grain(p), over: 4, end: 44, root: rooted ? ROOT[name] || 0 : 0, dip: p.look === "flex" ? sagging(bounce, 9) : null });
   if (!ok) return false;
@@ -114,12 +124,20 @@ function stack(ctx, name, p, x, y, each, wander = 0) {
   return true;
 }
 
+function footUnder(p, bx, w, level) {
+  const [a, b] = [p.x + bx, p.x + bx + w];
+  const tops = level.platforms.filter((q) => q !== p && !q.oneWay && !q.hidden && !q.kind && !q.push && q.w > 60 && q.y > p.y + 30 && q.x <= a && q.x + q.w >= b).map((q) => q.y);
+  return tops.length ? Math.min(...tops) - p.y + 12 : 2000;
+}
 function deck(ctx, p, x, y, level) {
   if (!picture("ss_platforms_trestle") || !picture("ss_walls")) return false;
-  const down = (level.ground ?? 304) - p.y;
   ctx.save();
   ctx.globalAlpha *= 0.8;
-  for (let bx = 18; bx < p.w - 40; bx += 132) if (x + bx > -90 && x + bx < 730) column(ctx, "frame", x + bx, y + 12, 62, Math.max(0, down - 12));
+  for (let bx = 18; bx < p.w - 40; bx += 132) if (x + bx > -90 && x + bx < 730) {
+    // All the way down: to whatever it stands on, and into it, or out of the bottom of the picture.
+    const down = ((p.feet ??= {})[bx] ??= footUnder(p, bx, 62, level));
+    column(ctx, "frame", x + bx, y + 12, 62, down - 12, 760);
+  }
   ctx.restore();
   return strip(ctx, "trestle4", x, y, p.w, { over: 2, seed: grain(p) });
 }

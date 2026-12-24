@@ -90,11 +90,15 @@ test("epilogue principal cast & exact stranded line", () => {
 
 test("a scene holds its last picture and its last words until somebody presses something", () => {
   const cs = createCutawayState("ev_l2_search_collapse", { fallbackMode: true });
-  for (let i = 0; i < 60 * 20; i++) assert.equal(stepCutawayState(cs, 1 / 60, null), false);
-  assert.equal(readyToTurn(cs), true);
-  assert.match(getActiveCaption(cs.def, cs.t).text, /Need the cat/);
-  assert.equal(turnCutaway(cs), true);
-  assert.equal(turnCutaway(cs), false);
+  // Three pictures, and every one of them waits, however long he looks at it.
+  for (const page of [0, 1, 2]) {
+    for (let i = 0; i < 60 * 20; i++) assert.equal(stepCutawayState(cs, 1 / 60, null), false);
+    const { start, end } = cs.def.stills[page];
+    assert.ok(cs.t >= start - 0.01 && cs.t <= end + 0.01, `picture ${page + 1}: ${cs.t}`);
+    assert.equal(readyToTurn(cs), true);
+    assert.match(getActiveCaption(cs.def, cs.t).text, /Need the cat/);
+    turnCutaway(cs);
+  }
   const early = createCutawayState("ev_after_l1", { fallbackMode: true });
   stepCutawayState(early, 1, null);
   assert.equal(turnCutaway(early), false); // a tap never cuts a film short

@@ -114,6 +114,37 @@ export function stepView(v, s, dt, io) {
 
 const SALMON = 17;
 const LEAP = 1.15;
+/** Not only for the big run: all day long, somebody is always on the way up past them. Behind everything, and a bit pale. */
+function alwaysSalmon(ctx, cam, t, calm) {
+  if (calm) return;
+  for (let i = 0; i < 12; i++) {
+    const g = 1 + (i % 3);
+    const w = C.GAPS[g].cells * CELL;
+    const u = ((t * 0.3 + hash(i * 11)) % 1) * 3.2;
+    if (u > 1) continue;
+    const from = C.at(g, 0) + 16 + hash(i * 5) * (w - 90);
+    const x = from + u * 56 - cam.x;
+    if (x < -50 || x > VW + 50) continue;
+    ctx.globalAlpha = 0.82;
+    drawSheet(ctx, "ss_salmon_leap", Math.min(6, Math.floor(u * 7)), x, WATER + 16 - Math.sin(u * Math.PI) * (70 + hash(i * 7) * 62), { scale: 0.8 });
+    ctx.globalAlpha = 1;
+  }
+}
+/** Everybody who lives along here, up the far side: [sheet, cells, how fast, x, how far up, flip]. They look at a different thing every few seconds. */
+const LOCALS = [
+  ["ss_forest_animals", [0, 0, 1, 2, 2], 0.5, 210, true], ["ss_bigfoot_plain_1", [0, 0, 1, 0, 29, 30, 29, 30], 1.6, 316, true], ["ss_forest_animals", [18, 19, 18, 20], 1.1, 440, false],
+  ["ss_forest_animals", [12, 13, 14, 14, 14], 0.5, 850, true], ["ss_forest_animals", [24, 25, 24, 26], 1, 1000, false],
+  ["ss_bigfoot_plain_2", [0, 0, 1, 0, 29, 30, 29, 30], 1.6, 1640, false], ["ss_forest_animals", [6, 7, 8, 8], 0.6, 1750, true],
+  ["ss_forest_animals", [18, 20, 18, 19], 1.2, 2230, true], ["ss_forest_animals", [0, 2, 2, 1], 0.5, 2400, true],
+];
+function locals(ctx, cam, t) {
+  LOCALS.forEach(([id, cells, rate, wx, flip], i) => {
+    const x = wx - cam.x;
+    if (x < -70 || x > VW + 70) return;
+    contactShadow(ctx, x, GROUND, 40);
+    drawSheet(ctx, id, cells[Math.floor(t * rate + i * 1.7) % cells.length], x, GROUND + 1, { flip });
+  });
+}
 /** Up one side of the bridge and down the other, each a bit different. */
 const fish = (i) => {
   const w = C.GAPS[2].cells * CELL;
@@ -348,6 +379,7 @@ export function drawView(ctx, bundle, v, s, o) {
   ctx.fillStyle = haze;
   ctx.fillRect(0, 120, VW, 240);
 
+  alwaysSalmon(ctx, cam, t, o.calm);
   for (const g of [1, 2, 3]) {
     water(ctx, s, g, cam, t, false, o.calm);
     for (const [c, kind] of Object.entries(C.ROCKS[g])) {
@@ -361,6 +393,7 @@ export function drawView(ctx, bundle, v, s, o) {
   const strips = bundle.images.terrain_strips;
   for (const b of C.BANKS) drawEarth(ctx, strips, b.x, b.x + b.w, cam, () => GROUND, LIGHT);
   alongTheRiver(ctx, s, cam, t, o.calm);
+  locals(ctx, cam, t);
   logJam(ctx, v, cam, false);
   for (const id of ["B", "F", "W"]) {
     const p = v.shown[id];
@@ -409,7 +442,7 @@ export function drawView(ctx, bundle, v, s, o) {
   drawGhost(ctx, s, v, cam);
   drawBits(ctx, v.bits, cam);
 
-  if (s.phase === "play" && s.idle > 14 && !s.hold && !s.vx) thought(ctx, s.x - cam.x, GROUND - 56, (x, y) => drawLog(ctx, 0, x - 16, y - 4, 32));
+  if (s.phase === "play" && s.idle > 7 && !s.hold && !s.vx) thought(ctx, s.x - cam.x, GROUND - 56, (x, y) => drawLog(ctx, 0, x - 16, y - 4, 32));
   // Evening light from up the valley.
   glow(ctx, VW * 0.55, 60, 260, "rgba(255, 226, 170, 0.16)");
   drawTitle(ctx, v.t, "Meanwhile", "back at the river");

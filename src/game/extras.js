@@ -1,10 +1,11 @@
 /**
  * People you might miss. Two friends making the same trip, never in the same place at the same time
  * until the end of the pier; and a number of large hairy gentlemen who would rather you said nothing.
- * Nobody here speaks, nobody is solid, and everybody has both feet on something.
+ * The two friends always have something nice to say to him. Nobody is solid, and everybody has both feet on something.
  */
 import { contactShadow } from "./companions.js";
 import { drawSheet, loopCell } from "./sheets.js";
+import { readingTime } from "../ui/reading.js";
 
 /**
  * Where: [who, x, what they do, where the floor is if not the lowest, how far they may wander].
@@ -12,27 +13,26 @@ import { drawSheet, loopCell } from "./sheets.js";
  * look: a hand over the eyes. shy: "you saw nothing". slip: gone, before anybody can say so.
  */
 export const EXTRAS = {
-  office1: [["bigfoot_pajama", 3310, "nap"]],
-  office2: [["bigfoot_chef", 2640, "sit"]],
   duncan1: [["andrew_1", 1400, "stroll", 304, 210]],
   duncan2: [["bigfoot_tourist", 1300, "wave"]],
-  duncan3: [["bryan_1", 3930, "sit"]],
-  duncan4: [["bigfoot_skater", 780, "sit"]],
+  duncan4: [["bigfoot_skater", 780, "sit"], ["bryan_1", 1690, "look"]], // by the bus stop, looking up the road for it
   duncan5: [["bigfoot_catfan", 4510, "wave"]],
   river1: [["bryan_1", 1006, "look"]],
   river2: [["bigfoot_rainy", 1904, "wave"], ["andrew_2", 4480, "wave"]],
+  duncan6: [["bigfoot_chef", 960, "sit"]],
+  river3: [["bigfoot_pajama", 700, "nap"]],
   river4: [["bigfoot_plain_2", 5227, "shy"], ["bryan_2", 8350, "wave"], ["bigfoot_plain_1", 9050, "slip", 304, 130]],
   river5: [["bigfoot_ranger", 1470, "wave"]],
   trees1: [["bigfoot_plain_3", 760, "slip", 1024, 170], ["bigfoot_gardener", 1150, "shy"]],
-  trees2: [["bigfoot_lumberjack", 2560, "sit"], ["andrew_3", 3000, "sit"]],
-  trees4: [["bryan_3", 3522, "sit", 880], ["bigfoot_plain_4", 3890, "shy", 880]],
+  trees2: [["bigfoot_lumberjack", 2560, "sit"]],
+  trees4: [["bigfoot_plain_4", 3890, "shy", 880]],
   trestle1: [["bigfoot_plain_5", 3500, "slip", 304, 110], ["andrew_2", 3810, "wave", 192]],
   trestle2: [["bryan_2", 2200, "stroll", 304, 180]],
   trestle3: [["bigfoot_plain_6", 3340, "sit", 304]],
   trestle4: [["andrew_1", 4300, "look", 192]],
-  trestle5: [["bryan_3", 1200, "sit"]],
-  owl1: [["andrew_3", 2600, "stroll", 304, 170], ["bigfoot_plain_7", 6460, "slip", 304, 170]],
-  owl2: [["bigfoot_yeti", 7000, "wave"], ["bryan_1", 8470, "nap"]],
+  trestle5: [["bryan_3", 300, "wave"]],
+  owl1: [["bigfoot_plain_7", 6460, "slip", 304, 170]],
+  owl2: [["bigfoot_yeti", 7000, "wave"]],
   bay: [["andrew_3", 600, "stroll", 304, 110], ["bigfoot_gardener", 1950, "wave"], ["bryan_1", 2430, "sit"]],
 };
 export const NEAR = 120;
@@ -51,6 +51,41 @@ export function floorAt(level, x, y) {
   return under.length ? under.reduce((a, b) => (b.y > a.y ? b : a)) : null;
 }
 
+/* ---------- What the two of them say to him ---------- */
+/** Something only one of them says, in one place, the first time. */
+const FIRST = { trestle5: "Watch out for owls." };
+export const ADORING = [
+  "Oh, I love Smudge.", "So good to see you, Smudge!", "Smudge, you're the best.", "Everybody loves you, Smudge.", "I adore you. You're my best friend.",
+  "There he is! There's my guy!", "Look at that face. Look at it!", "You're doing amazing, Smudge.", "Best cat in the whole valley.", "I'd follow you anywhere, Smudge.",
+  "Did you get even more handsome?", "Hi, buddy! Hi! Hi!", "You make every day better, you know that?", "I told everybody I know you.", "Those eyes. Every time.",
+  "Smudge! You made my whole week.", "I saved you a snack. I ate it. I'm sorry. I love you.", "Nobody does it like you, Smudge.", "You're a legend. I mean it.", "Proud of you, little man.",
+  "Go get 'em, Smudge!", "I knew it was you. I'd know that tail anywhere.", "Is it possible to love a cat this much? Yes.", "You're my favourite. Don't tell the others.", "Take care of yourself out there, okay?",
+  "My heart. My actual heart.", "Smudge! Over here! It's me!", "You're even fluffier in person.", "I'd give you the whole ocean if you wanted it.", "Everything's better when you turn up.",
+];
+/** One he hasn't heard; when he has heard them all, any but the last dozen. */
+export function nextLine(left = {}, recent = [], random = Math.random) {
+  const all = ADORING.map((_, i) => i);
+  const fresh = all.filter((i) => !left[`said:love:${i}`] && !recent.includes(i));
+  const from = fresh.length ? fresh : all.filter((i) => !recent.includes(i));
+  return from[Math.floor(random() * from.length)];
+}
+const recent = [];
+function speakTo(state, e, say, left, keep) {
+  const first = FIRST[state.level.key];
+  let line = first;
+  if (!first || e.spoke) {
+    const i = nextLine(left, recent);
+    recent.push(i);
+    if (recent.length > 12) recent.shift();
+    keep?.(`said:love:${i}`);
+    line = ADORING[i];
+  }
+  e.spoke = true;
+  e.quiet = 7;
+  state.companionCueTimer = readingTime(line, 3);
+  say({ who: "local", speaker: e.who.startsWith("andrew") ? "Andrew" : "Bryan", line: `"${line}"` });
+}
+
 export function createExtras(level) {
   const list = [];
   for (const [who, x, does, y, room = 0] of EXTRAS[level.key] || []) {
@@ -60,7 +95,7 @@ export function createExtras(level) {
   return list;
 }
 
-export function stepExtras(state, dt) {
+export function stepExtras(state, dt, say, { left, keep } = {}) {
   const list = (state.extras ??= createExtras(state.level));
   const p = state.player;
   const mid = p.x + p.w / 2;
@@ -69,6 +104,12 @@ export function stepExtras(state, dt) {
     const close = Math.abs(d) < NEAR && Math.abs(p.y + p.h - e.y) < 110;
     e.near = close ? e.near + dt : 0;
     if (e.near) e.face = d < 0 ? -1 : 1;
+    e.quiet = Math.max(0, (e.quiet || 0) - dt);
+    if (!close) e.told = false;
+    else if (say && !big(e.who) && !e.told && !e.quiet && !(state.companionCueTimer > 0) && !state.leaving) {
+      e.told = true;
+      speakTo(state, e, say, left, keep);
+    }
     if (e.near && !e.met) e.met = state.elapsed + 0.001;
     if (e.does === "slip" && e.met && state.elapsed - e.met > 0.7) {
       // Away from him if there is room that way, and he is gone before the end of the floor.
@@ -234,9 +275,36 @@ function fans(ctx, state, cam, list, y, t, vw, here) {
   });
 }
 
+/** All the way down the last stretch: they swim along with the raft, and every so often one can't contain itself. */
+const SWIM = [[-250, 0], [-176, 0.9], [-108, 2.1], [150, 1.5], [214, 0.4], [284, 2.7]];
+function swimmers(ctx, state, cam, t) {
+  const raft = state.level.platforms.find((p) => p.id === "sail");
+  if (!raft || !(raft.glide?.leg > 0) || raft.x > 4170) return;
+  const calm = state.settings?.reducedMotion;
+  const water = state.level.ground - cam.y + 8;
+  SWIM.forEach(([off, seed], i) => {
+    const wx = raft.x + raft.w / 2 + off + (calm ? 0 : Math.sin(t * 1.1 + seed * 3) * 22);
+    if (wx < 1030 || wx > 4290) return;
+    const u = calm ? 1 : ((t + seed * 1.7) % 4.2) / 1.1; // one leap each, every four seconds
+    const up = u < 1 ? Math.sin(u * Math.PI) * 74 : 0;
+    const [id, cell] = u < 1 ? (i % 2 ? ["ss_squirtle_2", u < 0.5 ? 9 : 10] : ["ss_squirtle_4", 24 + (Math.floor(t * 6) % 4)]) : ["ss_squirtle_3", [8, 9, 10, 9][Math.floor(t * 6 + i) % 4]];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, 4000, water + 2);
+    ctx.clip();
+    drawSheet(ctx, id, cell, wx - cam.x, water + 13 - up + (calm ? 0 : Math.sin(t * 3 + seed) * 2));
+    ctx.restore();
+    const wet = u < 0.12 || (u > 0.9 && u < 1.15);
+    ctx.fillStyle = "#e6fbff";
+    for (let k = 0; k < (wet ? 7 : 3); k++) ctx.fillRect(Math.round(wx - cam.x - 20 + k * (wet ? 6 : 5) - (wet ? 0 : 8)), Math.round(water - (wet ? 4 + ((k * 7) % 13) : 1)), wet ? 3 : 5, wet ? 3 : 2);
+  });
+}
+
 export function drawRiverParty(ctx, state, cam, t, vw) {
   const { level, player } = state;
-  if (level.key !== "river6" || cam.x + vw < 4960) return;
+  if (level.key !== "river6") return;
+  swimmers(ctx, state, cam, t);
+  if (cam.x + vw < 4960) return;
   const y = level.ground - cam.y + 1;
   for (const [id, cell, x] of THINGS) drawSheet(ctx, id, cell, x - cam.x, y, {});
   fans(ctx, state, cam, RIVER_FANS, y, t, vw, player.x > 4780);

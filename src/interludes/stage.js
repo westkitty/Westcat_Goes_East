@@ -247,7 +247,7 @@ export function drawTitle(ctx, t, word, under, wide) {
   ctx.fillText(word, VW / 2 + 2, 188);
   ctx.fillStyle = "#fbf3df";
   ctx.fillText(word, VW / 2, 186);
-  ctx.font = named(12);
+  ctx.font = named(18);
   ctx.fillStyle = "#e8c37a";
   ctx.fillText(under, VW / 2, 210);
   ctx.restore();

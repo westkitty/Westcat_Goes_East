@@ -92,7 +92,7 @@ export function drawTraffic(ctx, state, cam, t, vw) {
     const left = i === 1;
     const x = left ? vw + 90 - u * (vw + 900) : u * (vw + 900) - 90;
     if (x < -90 || x > vw + 90) continue;
-    const row = (n * 3 + i * 2) % 5;
+    const row = [0, 1, 4, 1, 0][(n * 3 + i * 2) % 5]; // no far-off bus or doughnut van: beside the real Number 7 they only look tiny
     const y = level.ground - cam.y - 3 - i * 3 + (Math.sin(t * 13) > 0.6 ? -1 : 0);
     drawSheet(ctx, "ss_street_traffic", row * 2, x, y, { flip: left });
     drawSheet(ctx, "ss_street_traffic", row * 2, x, y, { flip: left, flat: "#aab6c0", alpha: 0.34 }); // further off

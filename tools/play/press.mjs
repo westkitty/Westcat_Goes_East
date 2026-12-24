@@ -4,7 +4,7 @@ await check("every move shows within three pictures of the press", async () => {
   await open({ levelId: "downtown", interlude: { now: null, done: ["dexter", "ember", "timbit"] } }, { levelIndex: 1, sectionIndex: 0 });
   await goOn();
   await until(async () => { if ((await mode()) === "playing") return true; await press("Enter", 300); return false; }, 40);
-  await sleep(5000);
+  await sleep(7500); // the postcard has gone by itself
   const late = [];
   for (const [name, code, what] of [["walk", "ArrowRight", "x"], ["jump", "Space", "y"], ["crouch", "ArrowDown", "low"], ["yowl", "KeyX", "yowls"]]) for (let i = 0; i < 4; i++) {
     const n = await run(`const look = () => window.__GAME_STATUS__.${what}; const was = look(); let frames = 0;

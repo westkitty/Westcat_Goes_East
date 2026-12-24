@@ -42,7 +42,7 @@ export function drawLimbFlash(ctx, bundle, flash, makePlace, calm) {
     for (const a of frame.actors) drawCoworker(ctx, bundle, { ...a, x: a.x + dx - cam.x, y: a.y + dy }, t);
   });
   ctx.restore();
-  ctx.font = spoken(14);
+  ctx.font = spoken(20);
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   const w = Math.ceil(ctx.measureText(FLASH_LINE).width) + 24;

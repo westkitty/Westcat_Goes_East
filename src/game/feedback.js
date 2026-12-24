@@ -84,7 +84,7 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
       case "lock": sfx.warn(); break;
       case "burst":
         sfx.smash();
-        if (e.look === "reports" && !state.quarterly) state.quarterly = audio.real?.("say_quarterly", { loud: 0.8, when: 0.4 }) || true;
+        if (e.look === "reports" && !state.quarterly) state.quarterly = true, audio.say?.("somebody", "Quarterly!");
         if (e.look === "reports") moment(e, 0.16, 0.05), (state.hitstop = Math.max(state.hitstop, 0.05));
         shake(5, 0.22);
         rumble("thud");
@@ -188,7 +188,7 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
       case "whaleDown": sfx.smash(); sfx.splash(1); sfx.thunder(1); shake(18, 1.3); rumble("enormous"); state.finale = true; audio.real?.("clap_1", { loud: 0.8, when: 2.4 }); audio.real?.("howl_1", { loud: 0.5, when: 3.2 }); for (let i = 0; i < 12; i++) fx("splash", { x: e.x - 440 + i * 80, y: 304 }, { scale: 2.6, wait: Math.abs(i - 6) * 0.06 }); break;
       case "whaleSpout": sfx.splash(0.9); shake(4, 0.25); rumble("roll"); fx("splash", { x: e.x, y: 304 }, { scale: 2.2 }); break;
       case "whaleTail": sfx.whale(); sfx.splash(0.5); break;
-      case "whaleRain": sfx.splash(0.8); audio.real?.("say_ohno4", { loud: 0.7, when: 0.5 }); audio.real?.("say_sorry1", { loud: 0.7, when: 1.6 }); state.soaked = 0.01; break;
+      case "whaleRain": sfx.splash(0.8); audio.say?.("somebody", "Oh no!"); state.soaked = 0.01; break;
       case "crystalThrow": sfx.whoosh(0.5); break;
       case "crystalBreak": scar(state, "ss_owl_props", 4, e.x, e.y + 3); sfx.clink(3); fx("crystal", e); pieces("crystal", e, 3, { up: 110, force: 160 }); break;
       case "crystalHome": moment(e, 0.33, 0.06); sfx.stomp(3); fx("crystal", e, { scale: 1.6 }); fx("flower", e); break;

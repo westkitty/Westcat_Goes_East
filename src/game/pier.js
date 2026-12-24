@@ -8,6 +8,7 @@ import { contactShadow } from "./companions.js";
 import { drawPierExtras, drawPierFans, stepMeeting } from "./extras.js";
 import { drawSheet, loopCell, picture } from "./sheets.js";
 import { WHALE } from "./showstoppers.js";
+import { named } from "./lettering.js";
 
 export const PIER = { from: 4640, to: 7840, join: 4760 };
 /** In the order they come. `id` is somebody who was standing about in the town until now. */
@@ -187,4 +188,37 @@ export function drawCompany(ctx, state, cam, t) {
   const box = 7718 - cam.x;
   w.x += ((box - x < 170 ? box : x - 54) - w.x) * 0.06;
   drawCast(ctx, "timbit", "idle", t, w.x, y - 62 + Math.sin(t * 2.6) * 5, { alpha: 0.92 });
+}
+
+/** What all of this has been about. It comes up once she is down, and it stays. */
+export const LOVE = { words: "We love you Smudge", at: WHALE.down + 1.8 };
+export function drawLove(ctx, state, vw) {
+  if (state.level.key !== "bay" || state.photo) return;
+  const t = whaleOf(state.level)?.t;
+  if (t === undefined || t < LOVE.at) return;
+  const since = t - LOVE.at;
+  const calm = state.settings?.reducedMotion;
+  const y = Math.round(vw * 0.17);
+  const size = 36;
+  const gap = 1;
+  ctx.save();
+  ctx.font = named(size);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  const wide = [...LOVE.words].reduce((w, c) => w + ctx.measureText(c).width + gap, 0);
+  let x = Math.round((vw - wide) / 2);
+  [...LOVE.words].forEach((c, i) => {
+    // A letter at a time, each with its own small hop, and then the whole line keeps breathing.
+    const u = calm ? 1 : Math.max(0, Math.min(1, (since - i * 0.07) / 0.3));
+    if (u > 0) {
+      const up = calm ? 0 : Math.round((1 - u) * 26 - Math.sin(u * Math.PI) * 10 + Math.sin(t * 2.6 + i * 0.5) * 2);
+      ctx.globalAlpha = u;
+      ctx.fillStyle = "#1c1626";
+      for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [2, 4], [-2, 4]]) ctx.fillText(c, x + ox, y + up + oy);
+      ctx.fillStyle = ["#fff3cf", "#ffd447", "#ffb0d4"][i % 3];
+      ctx.fillText(c, x, y + up);
+    }
+    x += Math.round(ctx.measureText(c).width) + gap;
+  });
+  ctx.restore();
 }

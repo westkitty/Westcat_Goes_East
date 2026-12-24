@@ -1,5 +1,5 @@
 /**
- * The real ones: recorded noises and voices, a small file each. Anything not here, or not yet
+ * The real ones: recorded noises, a small file each. Nobody's voice is among them: people here only mumble. Anything not here, or not yet
  * down, is made from scratch by foley.js as before, so nothing ever waits for a file.
  */
 const takes = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${i + 1}`);
@@ -15,17 +15,10 @@ export const LOCALS = {
   river: ["frog_1", "frog_2", "otter_1", "goose_1"], marsh: ["frog_1", "frog_2", "goose_2"], trees: ["squirrel_1", "crow_1", "squirrel_2"], canopy: ["crow_2", "squirrel_2", "crow_3"], hollow: ["hoot_1"],
   trestle: ["crow_1", "crow_3"], bluff: ["crow_2"], tzouhalem: ["crow_1", "hoot_1"], prevost: ["hoot_1"], estuary: ["gull_1", "gull_2"], bay: ["gull_1", "gull_2", "gull_3"],
 };
-/** Lines somebody has actually said out loud, by the words alone. */
-export const SPOKEN = {
-  "i only want my feather it makes the bridges its on your back": "say_owl1", "you broke my trees you took my feather you havent even noticed": "say_owl2",
-  "its blue it glows its right behind you": "say_owl3", "please im very tired i only want my feather": "say_owl4", "but where are you going": "say_owl5",
-  "dude what the fuck": "say_dude", "whee": "say_whee", "quarterly": "say_quarterly", "oh no": "say_ohno1", "oh no four": "say_ohno4", "sorry": "say_sorry1", "sorry four": "say_sorry4",
-};
-export const wordsOf = (line) => String(line || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z]+/g, " ").trim();
 export const LOOPS = { forest: "loop_forest", wind: "loop_wind", storm: "loop_wind", rain: "loop_rain" };
 export const FILES = [...new Set([
   ...Object.values(STEPS).flat(), ...takes("thunder", 3), ...takes("purr", 3), ...takes("meow", 3), ...takes("paper", 3), ...takes("clang", 3),
-  "get_smudged_1", "bark_1", "howl_1", ...takes("clap", 2), "blow_1", ...Object.values(LOCALS).flat(), ...Object.values(SPOKEN), ...Object.values(LOOPS),
+  "get_smudged_1", "bark_1", "howl_1", ...takes("clap", 2), "blow_1", ...Object.values(LOCALS).flat(), ...Object.values(LOOPS),
 ])];
 export const pathOf = (name) => `./assets/sounds/${name}.mp3`;
 

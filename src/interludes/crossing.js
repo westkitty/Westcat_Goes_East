@@ -453,7 +453,7 @@ export function stepCrossing(s, input, dt) {
   const score = [1, 2, 3].reduce((n, g) => n + (whole(s, g) ? 10 : spansIn(s, g).filter((q) => sound(s, q)).length), 0) + s.ember.bank * 100;
   s.idle = score > s.best ? 0 : s.idle + dt;
   s.best = Math.max(s.best, score);
-  if (s.idle > [38, 40, 45][s.hints]) {
+  if (s.idle > [24, 30, 36][s.hints]) {
     s.idle = 0;
     tell(s, "hint", { g: crossingNow(s), n: s.hints });
     s.hints++;

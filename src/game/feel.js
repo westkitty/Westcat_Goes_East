@@ -171,11 +171,15 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
     dip.t += dt;
     if (dip.t > 0.4) feel.dips.delete(platform);
   }
+  stepCurtain(feel, dt);
+  if (feel.card && (feel.card.t += dt) > feel.card.seconds) feel.card = null;
+}
+/** The curtain and nothing else, for when he is being carried in and the rest is waiting. */
+export function stepCurtain(feel, dt) {
   // A new place hands its biggest pictures over in the first few frames, and that can catch. The curtain waits for them.
   const { iris } = feel;
   iris.waited = (iris.waited || 0) + dt;
   if (!(iris.dir > 0 && iris.drawn < 8 && iris.waited < 0.4)) iris.t = Math.min(1, iris.t + dt / IRIS_SECONDS);
-  if (feel.card && (feel.card.t += dt) > feel.card.seconds) feel.card = null;
 }
 
 /** Where his head goes. It waits a beat before moving, the way heads do. */
@@ -295,7 +299,7 @@ function drawCard(ctx, card, vh, reducedMotion) {
   const inT = reducedMotion ? 1 : ease(Math.min(1, card.t / 0.45));
   const out = Math.min(1, Math.max(0, (card.t - card.seconds + 0.4) / 0.4));
   const x = Math.round(28 - (1 - inT) * 60);
-  const y = 102; // clear of the hearts, on a phone too
+  const y = 128; // clear of the hearts and of anybody talking, on a phone too
   ctx.save();
   ctx.globalAlpha = inT * (1 - out);
   ctx.textAlign = "left";
@@ -308,7 +312,7 @@ function drawCard(ctx, card, vh, reducedMotion) {
     ctx.fillText(value, tx, ty);
   };
   // A soft dark band behind it, so it reads over anything.
-  const rows = 46 + (card.why ? 24 : 0) + (card.note ? 20 : 0);
+  const rows = 50 + (card.why ? 24 : 0) + (card.note ? 22 : 0);
   const band = ctx.createLinearGradient(0, 0, 500, 0);
   band.addColorStop(0, "rgba(20, 16, 34, 0.62)");
   band.addColorStop(0.62, "rgba(20, 16, 34, 0.4)");
@@ -320,9 +324,9 @@ function drawCard(ctx, card, vh, reducedMotion) {
   ctx.fillRect(x - 2, y + 10, Math.round(182 * inT) + 4, 7);
   ctx.fillStyle = "#ffd447";
   ctx.fillRect(x, y + 12, Math.round(182 * inT), 3);
-  text(named(12), card.place, x, y + 34, "#fff3cf");
-  if (card.why) text(spoken(13), card.why, x, y + 58, "#bff4ea");
-  if (card.note) text(spoken(11), card.note, x, y + (card.why ? 78 : 54), "#ffd447");
+  text(named(18), card.place, x, y + 38, "#fff3cf");
+  if (card.why) text(spoken(17), card.why, x, y + 61, "#bff4ea");
+  if (card.note) text(spoken(15), card.note, x, y + (card.why ? 83 : 58), "#ffd447");
   ctx.restore();
 }
 

@@ -61,7 +61,7 @@ export function getNextObjective(level, section) {
   }
   const relic = (section.collectibles || []).find((c) => c.kind === "relic" && !c.collected);
   if (relic) {
-    const relicName = relic.ability === "airDash" ? "Air Dash Relic" : "Double Jump Relic";
+    const relicName = relic.ability === "airDash" ? "S'more" : "Double Jump Relic";
     return `Climb the upper route to claim the ${relicName}, then reach the east exit.`;
   }
   return `Reach the east exit of ${section.name}.`;

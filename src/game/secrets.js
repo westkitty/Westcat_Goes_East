@@ -35,7 +35,7 @@ export const SECRETS = {
     { id: "cone", key: "trees4", x: 1860, y: 832, how: "yowl", sheet: C, row: 3, sound: "creak", clue: "Knock loudly on the top pantry shelf.", line: "Somebody lives in there. The rent is seeds." },
   ],
   trestle: [
-    { id: "button", key: "trestle1", x: 1750, y: 304, how: "touch", sheet: A, row: 4, sound: "uiPick", sign: true, clue: "There's a button. The sign says not to.", line: "It said not to. That was the whole reason." },
+    { id: "button", key: "trestle1", x: 1612, y: 304, how: "touch", sheet: A, row: 4, sound: "uiPick", sign: true, front: true, clue: "There's a button. The sign says not to.", line: "It said not to. That was the whole reason." },
     { id: "lantern", key: "trestle3", x: 1950, y: 192, how: "sit", sheet: B, row: 4, sound: "hum", clue: "An old lantern on the second pier. Wait by it.", line: "Every moth on the bridge has been waiting for this." },
     { id: "spikes", key: "trestle2", x: 3600, y: 1024, how: "touch", sheet: C, row: 4, sound: "clang", clue: "Climb all the way down through the timbers.", line: "Safety first. Safety also last." },
   ],

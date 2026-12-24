@@ -92,6 +92,7 @@ export const DOWNTOWN_SECTIONS = [
       r.bench(464);
       r.awning(536, 208, 2);
       r.ledge(704, 144, 112, { look: "canopy" });
+      r.mark("shopwall", 520, r.s.ground, { w: 216, cell: 1 }); // a drainpipe needs a building
       r.hazard("gutter", 600, 222, 30, 82, { cycle: { on: 0.9, off: 2.2, phase: 0 } });
       r.awning(848, 208, 2);
       r.hazard("traffic", 1056, 250, 128, 54, { cycle: { on: 1.9, off: 2.3, phase: 2.2 } });
@@ -132,7 +133,7 @@ export const DOWNTOWN_SECTIONS = [
       r.floor(576, 240);
       r.floor(976, 176);
       r.cp("cp_duncan_ccc", 48);
-      r.pickup("airDash", 216, 446, "Air Dash! Press it in mid-air");
+      r.pickup("airDash", 216, 446, "A s'more! Dash in mid-air");
       r.sign(300, "Jump, then dash.");
       r.gap(432, 144, 0, "trench");
       r.gap(816, 160, 1, "trench");
@@ -215,7 +216,7 @@ export const DOWNTOWN_SECTIONS = [
       r.s.catapult = { by: "caboose", vx: 260, vy: -430, to: r.x + 3230 };
       for (const x of [620, 1060, 1680, 2280]) r.arc(x, x + 130, 306, 30, 5);
       r.arc(2990, 3200, 330, 60, 7);
-      r.sign(90, "Do not board. Do not release brake. Do not, Smudge. Duck!");
+      r.sign(90, "Jump on the red caboose! It goes by itself. Shop signs hang over the track: jump off early or crouch (↓) under them.");
       r.pullBack(180, 330, 2700, 2960, 1.35);
     }],
     // Everything he has just come through, seen from the end of the line.
@@ -233,6 +234,7 @@ export const DOWNTOWN_SECTIONS = [
       r.gap(1264, 64);
       r.cp("cp_duncan_bus", 48);
       r.bench(136);
+      r.mark("busstop", 1566, r.s.ground, { w: 90 });
       for (const x of [-240, 500, 1240, 1980, 2720]) r.block(x, 236, 176, 60, { oneWay: true, look: "bus", kind: "drifting", vx: 118, minX: -240, maxX: 3460, spring: 560 });
       for (const x of [352, 704, 1072, 1440]) r.ledge(x, 128, 112, { look: "canopy" });
       for (const x of [400, 752, 1120, 1488]) r.fish([x - 24, 98], [x + 8, 98]);
@@ -311,6 +313,7 @@ export const DOWNTOWN_SECTIONS = [
       r.awning(640, 328, 2);
       r.awning(816, 328, 3);
       r.block(1000, 232, 160, 200, { look: "roof", bridge: true, oneWay: true });
+      r.mark("shopwall", 850, 424, { w: 216, cell: 2 });
       r.hazard("gutter", 940, 344, 30, 80, { cycle: { on: 0.9, off: 2.2, phase: 1 } });
       r.crate(420, 32, 48, undefined, "planter");
       r.crate(1230, 32, 48, undefined, "planter");
@@ -329,7 +332,7 @@ export const DOWNTOWN_SECTIONS = [
       for (let i = 0; i < 6; i++) {
         const x = 144 + i * 186;
         r.awning(x, 328, 2, 116);
-        Object.assign(r.s.platforms.at(-1), { look: "wetawning", spring: 520, holds: { wet: 520, dry: 560 } });
+        Object.assign(r.s.platforms.at(-1), { look: "wetawning", opensSky: true, spring: 520, holds: { wet: 520, dry: 560 } });
         r.arc(x + 88, x + 158, 166, 14, 4); // over the windows, not in them
       }
     }],

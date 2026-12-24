@@ -193,7 +193,18 @@ function drawTimbit(ctx, c, state, camX, camY, images = {}) {
   const stays = c.holds || c.stand === "air" || c.stand === "hang";
   if (c.triggered && c.metAt === undefined) c.metAt = elapsed;
   const following = c.triggered && !stays;
-  if (following) {
+  const wall = c.triggersGraffiti && c.triggered && level.marks?.find((m) => m.kind === "graffiti");
+  if (wall && Math.abs(player.x - wall.x - 100) < 620) {
+    // He can't keep still. Round and round the wall in big loops, right over Smudge, for as long as he is here.
+    const go = (elapsed - (c.metAt ?? elapsed)) * (state.settings?.reducedMotion ? 0.5 : 1.7);
+    const gx = wall.x + 110 + Math.sin(go) * 230;
+    const gy = wall.y + 62 + Math.sin(go * 2) * 66 + Math.sin(go * 0.63) * 18;
+    const pull = 1 - Math.exp(-dt * 7);
+    const before = spot.x;
+    spot.x += (gx - spot.x) * pull;
+    spot.y += (gy - spot.y) * pull;
+    if (dt) spot.vx = (spot.x - before) / dt;
+  } else if (following) {
     const side = player.facing > 0 ? -1 : 1;
     const gx = player.x + player.w / 2 + side * 54;
     const under = surfaceUnder(level, gx, player.y + player.h - 6);

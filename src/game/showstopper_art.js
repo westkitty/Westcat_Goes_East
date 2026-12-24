@@ -110,7 +110,6 @@ function dominoBack(ctx, m, x, y, t, state) {
 }
 
 /* ---------- 2. The Runaway Caboose ---------- */
-const NAMES = ["LOW", "HATS", "TEA", "MIND", "BREAD", "DUCK"];
 function cabooseBack(ctx, m, x, y, t, state) {
   const s = show(state, m);
   const p = state.level.platforms.find((q) => q.id === s.ride);
@@ -128,7 +127,7 @@ function cabooseBack(ctx, m, x, y, t, state) {
     if (i % 2) {
       const passed = far > at - 160;
       const lift = passed && !calmly(state) ? Math.abs(Math.sin(t * 9 + i)) * 3 : 0;
-      drawSheet(ctx, "ss_street_traffic", ((i >> 1) % 5) * 2 + (passed && far < at + 500 ? 1 : 0), bx, y - 8 - lift, { flip: i % 4 === 1 });
+      drawSheet(ctx, "ss_street_traffic", [0, 1, 4, 1, 0][(i >> 1) % 5] * 2 + (passed && far < at + 500 ? 1 : 0), bx, y - 8 - lift, { flip: i % 4 === 1 });
     } else {
       const row = (i >> 1) % 5;
       const d = at - far;
@@ -159,13 +158,14 @@ function cabooseFront(ctx, m, x, y, t, state) {
     ctx.rotate(calmly(state) ? 0 : swing);
     box(ctx, INK, -18, 0, 2, 42);
     box(ctx, INK, 16, 0, 2, 42);
-    box(ctx, INK, -25, 40, 50, b.h + 4);
-    box(ctx, ["#2f6f73", "#a3423c", "#3d5a8c", "#7b4b8c", "#8a5a34", "#c4553d"][i % 6], -23, 42, 46, b.h);
-    box(ctx, "rgba(255, 255, 255, 0.25)", -23, 42, 46, 3);
-    ctx.fillStyle = "#fff3cf";
-    ctx.font = named(12);
+    // Every one of them says the same thing, in the colours that mean it.
+    box(ctx, INK, -34, 40, 68, b.h + 4);
+    box(ctx, "#ffd447", -32, 42, 64, b.h);
+    for (let k = 0; k < 6; k++) for (const sy of [42, 42 + b.h - 7]) box(ctx, INK, -32 + k * 11 + (sy > 60 ? 5 : 0), sy, 6, 7);
+    ctx.fillStyle = INK;
+    ctx.font = named(18);
     ctx.textAlign = "center";
-    ctx.fillText(NAMES[i % 6], 0, 42 + b.h / 2 + 5);
+    ctx.fillText("DUCK!", 1, 42 + b.h / 2 + 6);
     ctx.restore();
   });
 }

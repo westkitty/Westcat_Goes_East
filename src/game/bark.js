@@ -52,26 +52,42 @@ export function growth(p, level) {
   return p.grows;
 }
 
-let knot = null;
-/** The swelling where a branch leaves its trunk. `x` is the very end of the branch, `dir` the way it grows. */
+const FLARE = { w: 46, up: 13, body: 24, down: 22 };
+let flare = null;
+/**
+ * Where a branch leaves its trunk: the bark of the tree swells out along it, above and below, and thins
+ * away into the branch. `x` is the end of the branch, which is 10 inside the trunk; `dir` the way it grows.
+ */
 export function drawCollar(ctx, x, y, dir) {
   const bark = picture("spark_cedar_bark");
   if (!bark) return;
-  if (!knot) {
-    knot = Object.assign(document.createElement("canvas"), { width: 26, height: 44 });
-    const g = knot.getContext("2d");
-    for (let r = 0; r < 44; r++) {
-      const v = (r + 0.5) / 22 - 1;
-      const half = Math.round(11 * Math.sqrt(1 - v * v));
+  const { w, up, body, down } = FLARE;
+  if (!flare) {
+    flare = Object.assign(document.createElement("canvas"), { width: w, height: up + body + down });
+    const g = flare.getContext("2d");
+    for (let c = 0; c < w; c++) {
+      const u = Math.max(0, (c - 12) / (w - 12));
+      const top = Math.round(up - up * (1 - u) ** 2.2);
+      const foot = Math.round(up + body + down * (1 - u) ** 2);
+      g.globalAlpha = Math.min(1, (1 - u) * 1.5);
+      g.drawImage(bark, 10 + c, 168, 1, foot - top, c, top, 1, foot - top);
+      // The same light as the side of the trunk, going over into the light on the branch.
+      g.fillStyle = `rgba(10, 6, 20, ${(0.5 * (1 - u)).toFixed(2)})`;
+      g.fillRect(c, top, 1, foot - top);
+      g.fillStyle = "rgba(255, 220, 160, 0.22)";
+      g.fillRect(c, top + 1, 1, 3);
+      g.fillStyle = `rgba(14, 8, 20, ${(0.45).toFixed(2)})`;
+      g.fillRect(c, foot - 6, 1, 6);
+      if (c < 9) continue; // open to the trunk: no line between the two of them
       g.fillStyle = INK;
-      g.fillRect(13 - half - 1, r, half * 2 + 2, 1);
-      if (r < 1 || r > 42) continue;
-      g.drawImage(bark, 14 - half + 1, 168 + r, half * 2 - 2, 1, 13 - half + 1, r, half * 2 - 2, 1);
-      g.fillStyle = v < -0.4 ? `rgba(255, 220, 160, ${(0.24 * (-v - 0.2)).toFixed(2)})` : `rgba(14, 8, 20, ${Math.max(0, v * 0.5).toFixed(2)})`;
-      g.fillRect(13 - half + 1, r, half * 2 - 2, 1);
+      if (u < 0.86) g.fillRect(c, top - 1, 1, 2), g.fillRect(c, foot - 1, 1, 2);
     }
   }
-  ctx.drawImage(knot, Math.round(x - 13 + dir * 4), Math.round(y - 7));
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y - 4 - up));
+  if (dir < 0) ctx.scale(-1, 1);
+  ctx.drawImage(flare, -2, 0);
+  ctx.restore();
 }
 
 /** One cedar vine, painted, from `y0` down to `y1` with its leaves trailing at the bottom. */

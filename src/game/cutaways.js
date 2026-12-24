@@ -26,9 +26,9 @@ export const CUTAWAY_EVENTS = {
       { start: 9.0, end: 12.0, imgId: "still_start_03" },
     ],
     captions: [
-      // Timed against the voice itself, which is quick and has finished by six seconds.
-      { start: 0.1, end: 3.0, speaker: "Human", text: "Smudge, this isn't really appropriate. We have the shareholders' meeting." },
-      { start: 3.0, end: 7.0, speaker: "Human", text: "This isn't really the time to go on an adventure, even if you're bored." },
+      // Typed and mumbled, like everybody else's. The film has no voice of its own.
+      { start: 0.1, end: 3.0, say: true, speaker: "Human", text: "Smudge, this isn't really appropriate. We have the shareholders' meeting." },
+      { start: 3.0, end: 7.0, say: true, speaker: "Human", text: "This isn't really the time to go on an adventure, even if you're bored." },
       { start: 10.2, end: 12.0, speaker: "", text: "[Water glass tips — Smudge drops onto the office floor]" },
     ],
   },
@@ -46,14 +46,15 @@ export const CUTAWAY_EVENTS = {
       { start: 7.0, end: 10.0, imgId: "still_after_l1_03" },
     ],
     captions: [
-      { start: 1.3, end: 3.8, speaker: "Human", text: "I'm sure he'll be back any minute." },
-      { start: 4.6, end: 6.4, speaker: "Human", text: "This isn't like him." },
-      { start: 7.0, end: 8.3, speaker: "Human", text: "Mostly." },
+      { start: 1.3, end: 3.8, say: true, speaker: "Human", text: "I'm sure he'll be back any minute." },
+      { start: 4.6, end: 6.4, say: true, speaker: "Human", text: "This isn't like him." },
+      { start: 7.0, end: 8.3, say: true, speaker: "Human", text: "Mostly." },
     ],
   },
   ev_l2_search_collapse: {
     id: "ev_l2_search_collapse",
     kind: "stills",
+    pages: true, // each picture waits to be turned, and the last one wants asking twice
     duration: 3.6,
     preserveAudio: false,
     music: "downtown",
@@ -145,7 +146,9 @@ export const CUTAWAY_EVENTS = {
     destinationLevelId: "epilogue",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_090" }],
     captions: [
-      { start: 0.0, end: 4.0, speaker: "Shareholders' meeting", text: "Found the cat." },
+      { start: 0.1, end: 1.4, say: true, speaker: "Business Business Inc.", text: "We made it!" },
+      { start: 1.4, end: 3.2, say: true, speaker: "Business Business Inc.", text: "We're safe!" },
+      { start: 3.2, end: 4.0, say: true, speaker: "Business Business Inc.", text: "Wait." },
     ],
   },
 };
@@ -229,6 +232,13 @@ export function stepCutawayState(cs, dt, videoEl = null) {
     if (videoEl.ended || cs.t >= cs.def.duration - 0.04) return over(cs);
     return false;
   }
+  if (cs.def.pages) {
+    // It never turns itself, so a press can't land on a picture that has only just come up.
+    cs.page ??= 0;
+    cs.pageT = (cs.pageT || 0) + dt;
+    cs.t = cs.def.stills[cs.page].start + 0.001;
+    return false;
+  }
   // A film with no picture of its own, that won't play, is simply not there.
   if (cs.videoFailed && !cs.def.stills?.length) return (cs.finished = true);
   cs.t = Math.min(cs.def.duration, cs.t + dt);
@@ -245,9 +255,22 @@ function over(cs) {
 }
 
 /** Is there anything left to see, or is it only waiting for him? Pictures may be turned as soon as they have been seen. */
-export const readyToTurn = (cs) => Boolean(cs && !cs.finished && (cs.waiting || (cs.def.passing && cs.t >= (cs.def.hold || 0))));
+export const PAGE_HOLD = 0.7;
+export const readyToTurn = (cs) => Boolean(cs && !cs.finished && (cs.def.pages ? (cs.pageT || 0) >= PAGE_HOLD : cs.waiting || (cs.def.passing && cs.t >= (cs.def.hold || 0))));
 export function turnCutaway(cs) {
   if (!readyToTurn(cs)) return false;
+  if (cs.def.pages) {
+    if (cs.page < cs.def.stills.length - 1) {
+      cs.page += 1;
+      cs.pageT = 0;
+      cs.t = cs.def.stills[cs.page].start + 0.001;
+      return false;
+    }
+    if (!cs.asked) {
+      cs.asked = true;
+      return false;
+    }
+  }
   cs.finished = true;
   return true;
 }
