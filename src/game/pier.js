@@ -5,7 +5,7 @@
 import { CREW, drawCrew } from "./crew.js";
 import { drawCast } from "./cast.js";
 import { contactShadow } from "./companions.js";
-import { drawPierExtras, stepMeeting } from "./extras.js";
+import { drawPierExtras, drawPierFans, stepMeeting } from "./extras.js";
 import { drawSheet, loopCell, picture } from "./sheets.js";
 import { WHALE } from "./showstoppers.js";
 
@@ -128,6 +128,7 @@ export function drawPier(ctx, state, cam, t, vw, art) {
     drawSheet(ctx, "ss_pier_crowd", i * 8 + (w === undefined ? (t + i * 1.3) % 6 > 5 ? 1 : 0 : w < WHALE.up ? 2 : w < WHALE.down ? 4 : [3, 4, 5, 4][(Math.floor(t * 3) + i) % 4]), x - cam.x, y - (w > WHALE.down + 1 ? glad * 5 : 0), {});
   }
   for (const q of [...(state.procession || [])].reverse()) if (see(q.x)) person(ctx, state, q, Math.round(q.x - cam.x), y, t);
+  drawPierFans(ctx, state, cam, y, t, vw);
 }
 
 /** The sea out there, with the mountains on the far side of it. How much of it shows is how far out he is. */

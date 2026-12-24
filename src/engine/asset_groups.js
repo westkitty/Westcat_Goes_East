@@ -4,7 +4,7 @@
  */
 const RULES = [
   // Andrew, Bryan and the Bigfoots, by the first place each is seen
-  [2, /^ss_(andrew_1|bryan_1|bigfoot_(tourist|skater|catfan))$/], [3, /^ss_(andrew_2|bryan_2|bigfoot_(rainy|ranger|plain_[12]))$/], [4, /^ss_(andrew_3|bryan_3|bigfoot_(gardener|lumberjack|plain_[34]))$/],
+  [2, /^ss_(andrew_1|bryan_1|bigfoot_(tourist|skater|catfan))$/], [3, /^ss_squirtle_\d$/], [7, /^ss_totodile_\d$/], [3, /^ss_(andrew_2|bryan_2|bigfoot_(rainy|ranger|plain_[12]))$/], [4, /^ss_(andrew_3|bryan_3|bigfoot_(gardener|lumberjack|plain_[34]))$/],
   [5, /^ss_bigfoot_plain_[56]$/], [6, /^ss_bigfoot_(yeti|plain_7)$/], [3, /^ss_party$/],
   // The third delivery, by the first place each is seen
   [2, /^ss_(shopkeepers|pets|forest_animals|crow|raincoats|alley|bookshop|rooftops|shopfronts|street_traffic|signals)$/], [3, /^ss_(shore_animals|heron|valley_(spring|summer|autumn)|stilts)$/],

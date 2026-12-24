@@ -182,5 +182,69 @@
   "cellHeight": 65,
   "columns": 8,
   "rows": 6
+ },
+ "ss_squirtle_1": {
+  "path": "assets/fourth/squirtle_1.png",
+  "kind": "spritesheet",
+  "cellWidth": 54,
+  "cellHeight": 47,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_squirtle_2": {
+  "path": "assets/fourth/squirtle_2.png",
+  "kind": "spritesheet",
+  "cellWidth": 68,
+  "cellHeight": 52,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_squirtle_3": {
+  "path": "assets/fourth/squirtle_3.png",
+  "kind": "spritesheet",
+  "cellWidth": 56,
+  "cellHeight": 48,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_squirtle_4": {
+  "path": "assets/fourth/squirtle_4.png",
+  "kind": "spritesheet",
+  "cellWidth": 60,
+  "cellHeight": 56,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_totodile_1": {
+  "path": "assets/fourth/totodile_1.png",
+  "kind": "spritesheet",
+  "cellWidth": 60,
+  "cellHeight": 52,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_totodile_2": {
+  "path": "assets/fourth/totodile_2.png",
+  "kind": "spritesheet",
+  "cellWidth": 76,
+  "cellHeight": 58,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_totodile_3": {
+  "path": "assets/fourth/totodile_3.png",
+  "kind": "spritesheet",
+  "cellWidth": 66,
+  "cellHeight": 56,
+  "columns": 8,
+  "rows": 6
+ },
+ "ss_totodile_4": {
+  "path": "assets/fourth/totodile_4.png",
+  "kind": "spritesheet",
+  "cellWidth": 70,
+  "cellHeight": 65,
+  "columns": 8,
+  "rows": 6
  }
 }

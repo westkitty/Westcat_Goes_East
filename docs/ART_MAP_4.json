@@ -136,5 +136,53 @@
   "folder": "Dec 24 - 08_41",
   "file": "Bryan_Sprite_Sheet_3_921bc008.jpg",
   "sha256": "f0cd13b8cadf4b2af78dd000e273449733b63b6dcb0073eca0dd8a352bea26b1"
+ },
+ {
+  "name": "squirtle_1",
+  "folder": "Dec 24 - 08_41",
+  "file": "Squirtle_Sprite_Sheet_8c287802.jpg",
+  "sha256": "ef299f7449d2b1a6527933b653a9316cc808e5007cef17665a16412eb731a8fc"
+ },
+ {
+  "name": "squirtle_2",
+  "folder": "Dec 24 - 08_41",
+  "file": "Squirtle_Expanded_Sprite_Sheet_1_7b132464.jpg",
+  "sha256": "bbf250eb4aefc861ac3f79d2f9f23a50606ace8f37f6af143cd9f28bf0d1f0e4"
+ },
+ {
+  "name": "squirtle_3",
+  "folder": "Dec 24 - 08_41",
+  "file": "Squirtle_Expanded_Sprite_Sheet_2_79b28ce1.jpg",
+  "sha256": "7c13392e39ad083031c3726105792c29df73cdf6a97926ea83556380e6b60f22"
+ },
+ {
+  "name": "squirtle_4",
+  "folder": "Dec 24 - 08_41",
+  "file": "Squirtle_Expanded_Sprite_Sheet_3_a24f38d2.jpg",
+  "sha256": "66a8c1072abe8459b1fd7608e888642680d896c47d5c72650a97407983fe7362"
+ },
+ {
+  "name": "totodile_1",
+  "folder": "Dec 24 - 08_41",
+  "file": "Totodile_Sprite_Sheet_b0311325.jpg",
+  "sha256": "3b1c65e02fab7990fd4035c3597224ff5f8d6de695c53063ab231d8072364e0e"
+ },
+ {
+  "name": "totodile_2",
+  "folder": "Dec 24 - 08_41",
+  "file": "Totodile_Expanded_Sprite_Sheet_1_162783f3.jpg",
+  "sha256": "8cbc45f04cc7063984a637e21788192c245b3fe3f733eaedba855c5ddffee4da"
+ },
+ {
+  "name": "totodile_3",
+  "folder": "Dec 24 - 08_41",
+  "file": "Totodile_Expanded_Sprite_Sheet_2_12d9e224.jpg",
+  "sha256": "9f09a5cbc8cda315ba90f2384a0c3f49fe21b6c359530a10236edb8008d3830e"
+ },
+ {
+  "name": "totodile_4",
+  "folder": "Dec 24 - 08_41",
+  "file": "Totodile_Expanded_Sprite_Sheet_3_5060300a.jpg",
+  "sha256": "4adb57678b2926ffbfd8db0e531d65487dd73f01867f526bd74018fc74a8db34"
  }
 ]

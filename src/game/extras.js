@@ -174,7 +174,14 @@ export function drawPierExtras(ctx, state, cam, y, t, vw, happy) {
     drawSheet(ctx, `ss_bigfoot_${who}`, happy || near ? (Math.floor(t * 4 + x) % 2 ? a : b) : (t + x) % 6 > 5 ? 22 : 16, x - cam.x, y - (happy && !calm ? glad(x, t) : 0), {});
   }
   friends(ctx, state, cam, y, t, calm);
-  party(ctx, state, cam, PIER_PARTY, y, t, vw, happy || state.meeting?.t > 2);
+  const here = happy || state.meeting?.t > 0;
+  fans(ctx, state, cam, PIER_FANS, y, t, vw, here);
+  party(ctx, state, cam, PIER_PARTY, y, t, vw, here);
+}
+
+/** These go in last, so that nobody stands in front of them. */
+export function drawPierFans(ctx, state, cam, y, t, vw) {
+  fans(ctx, state, cam, FRONT_FANS, y, t, vw, state.meeting?.t > 0);
 }
 
 /* ---------- The whole river turns out ---------- */
@@ -187,7 +194,7 @@ export const RIVER_PARTY = [
 const THINGS = [["ss_party", 0, 5232], ["ss_party", 8, 5090], ["ss_party", 16, 5378]];
 
 /** They came all this way for him, down the river and round by the sea. */
-const PIER_PARTY = [["ss_duckling", 4, 3, 7202, 5], ["ss_shore_animals", 12, 5, 7228, 4], ["ss_small_animals", 16, 2, 7350, 3], ["ss_duckling", 9, 1, 7368, 8], ["ss_shore_animals", 13, 4, 7396, 5], ["ss_small_animals", 8, 6, 7420, 7], ["ss_duckling", 14, 2, 7440, 6]];
+const PIER_PARTY = [["ss_shore_animals", 13, 4, 6992, 5], ["ss_duckling", 4, 3, 7022, 5], ["ss_duckling", 9, 1, 7040, 8], ["ss_small_animals", 16, 2, 7160, 3]];
 
 function party(ctx, state, cam, list, y, t, vw, here) {
   const calm = state.settings?.reducedMotion;
@@ -200,10 +207,38 @@ function party(ctx, state, cam, list, y, t, vw, here) {
   });
 }
 
+/* ---------- Two old friends of the family ---------- */
+/** What each one does about it, over and over: [pictures, how many a second, how high the hop]. */
+const JOY = {
+  wave: ["squirtle_1", [29, 30], 4, 0], cheer: ["squirtle_1", [11, 12], 3, 6], bubbles: ["squirtle_2", [20, 21, 22, 22, 16, 16], 3, 0], spin: ["squirtle_2", [34, 35, 36, 37, 35, 36, 37, 28, 16, 28], 7, 0],
+  jump: ["squirtle_2", [28, 9, 10, 16], 5, 0], laugh: ["squirtle_3", [22, 31, 39, 31], 4, 5], point: ["squirtle_3", [35, 36, 35, 39], 4, 0], dance: ["squirtle_4", [24, 25, 26, 27], 4, 4], peace: ["squirtle_4", [28, 28, 29, 27], 2, 3],
+  hello: ["totodile_1", [29, 30], 4, 0], leap: ["totodile_2", [28, 9, 10, 31], 5, 0], twirl: ["totodile_3", [27, 28, 29, 27, 28, 29, 39, 31, 39], 7, 0], jig: ["totodile_4", [24, 25, 26, 27, 28, 29], 4, 4],
+};
+/** They love that cat. [what they do, x] */
+export const RIVER_FANS = [["wave", 4976], ["dance", 5028], ["bubbles", 5082], ["laugh", 5164], ["spin", 5202], ["cheer", 5242], ["jump", 5282], ["peace", 5334], ["point", 5396]];
+export const PIER_FANS = [["wave", 7098], ["hello", 7140], ["bubbles", 7180]];
+/** Right beside the two friends, and in front of everybody, for the whale. */
+export const FRONT_FANS = [["dance", 7220], ["leap", 7362], ["cheer", 7404], ["twirl", 7446]];
+export const joyOf = (what) => JOY[what];
+
+function fans(ctx, state, cam, list, y, t, vw, here) {
+  const calm = state.settings?.reducedMotion;
+  list.forEach(([what, x], i) => {
+    const sx = x - cam.x;
+    if (sx < -50 || sx > vw + 50) return;
+    const [who, cells, rate, hop] = JOY[what];
+    // Until he gets here they stand and watch for him. After that there is no holding them.
+    const cell = !here ? 0 : calm ? cells[0] : cells[Math.floor(t * rate + i * 0.7) % cells.length];
+    contactShadow(ctx, sx, y, 24);
+    drawSheet(ctx, `ss_${who}`, cell, sx, y - (here && !calm ? Math.abs(Math.sin(t * 6 + i * 1.3)) * hop : 0), { flip: state.player.x < x });
+  });
+}
+
 export function drawRiverParty(ctx, state, cam, t, vw) {
   const { level, player } = state;
   if (level.key !== "river6" || cam.x + vw < 4960) return;
   const y = level.ground - cam.y + 1;
   for (const [id, cell, x] of THINGS) drawSheet(ctx, id, cell, x - cam.x, y, {});
+  fans(ctx, state, cam, RIVER_FANS, y, t, vw, player.x > 4780);
   party(ctx, state, cam, RIVER_PARTY, y, t, vw, player.x > 4780);
 }

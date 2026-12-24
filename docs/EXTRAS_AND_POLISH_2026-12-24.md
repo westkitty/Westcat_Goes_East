@@ -4,7 +4,7 @@
 - Andrew and Bryan are extras in the background, in the sprites Andrew supplied. They are never in the same place at the same time until the end pier, where they see each other, run together and cheer.
 - Seventeen Bigfoots are spread through the levels. All of them come to the pier at the end.
 - The river ends with a party: seals, ducks, ducklings, crabs and frogs. Animals of the game's own celebrate on the pier too.
-- Squirtle and Totodile are not in the game. They belong to Nintendo, and this page is public. The game's own animals have their places.
+- Squirtles celebrate at the river's end and on the pier, and Totodiles beside Andrew and Bryan on the pier, in the sprites Andrew supplied. They are Nintendo's characters, here for a private joke in a private gift. Take them out before this is ever public.
 - `docs/ART_MAP_4.json` lists every new sheet. `src/game/extras.js` says who stands where.
 
 ## What we took from other games
@@ -26,7 +26,7 @@
 - A new room could catch for up to a second as its curtain opened, because its biggest pictures are handed over in the first few frames. The curtain now waits for them. The worst frame seen in five rooms went from 1233 ms to 33 ms, on a busy machine.
 
 ## What was checked
-- 621 JavaScript tests and 8 Python tests.
+- 622 JavaScript tests and 8 Python tests.
 - A real browser, by script: title, menus, story, ending, sound, pier, missing files, and Not My Fault.
 - `tools/play/monkey.mjs` (new) hits random keys in all 29 rooms and looks for errors, bad numbers, a stopped clock and slow frames.
 

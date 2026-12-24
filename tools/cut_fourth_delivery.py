@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut the fourth delivery (Andrew, Bryan and the Bigfoots) into game art.
+"""Cut the fourth delivery (Andrew, Bryan, the Bigfoots, Squirtle and Totodile) into game art.
 
     python3 tools/cut_fourth_delivery.py [name ...]
 
@@ -22,7 +22,7 @@ SPECS = c.ROOT / "tools" / "fourth_assets.json"
 MAP = c.ROOT / "docs" / "ART_MAP_4.json"
 COLS, ROWS = 8, 6
 # How tall the first drawing in the third row (standing still) is in the game.
-TALL = {"andrew": 60, "bryan": 62, "bigfoot": 88}
+TALL = {"andrew": 60, "bryan": 62, "bigfoot": 88, "squirtle": 44, "totodile": 48}
 
 
 def open_picture(path: Path) -> tuple[np.ndarray, np.ndarray]:

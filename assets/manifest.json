@@ -5362,6 +5362,86 @@
       "cellHeight": 65,
       "columns": 8,
       "rows": 6
+    },
+    "ss_squirtle_1": {
+      "path": "assets/fourth/squirtle_1.png",
+      "kind": "spritesheet",
+      "bytes": 47080,
+      "sha256": "57e2c955f37451b5fb7a17a0ba1a56bdc809c3f1fcb1085ab34c6e6ef3c09479",
+      "cellWidth": 54,
+      "cellHeight": 47,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_squirtle_2": {
+      "path": "assets/fourth/squirtle_2.png",
+      "kind": "spritesheet",
+      "bytes": 50959,
+      "sha256": "c2cb08a4cf2646a3282f7ab16e9227a1bbed56eb3adbc458358bbbc4626f3158",
+      "cellWidth": 68,
+      "cellHeight": 52,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_squirtle_3": {
+      "path": "assets/fourth/squirtle_3.png",
+      "kind": "spritesheet",
+      "bytes": 47404,
+      "sha256": "e4af8bb47b85ac1d2584a4975a6682a9d8b3f55b4fd041bc6804257e623cfeef",
+      "cellWidth": 56,
+      "cellHeight": 48,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_squirtle_4": {
+      "path": "assets/fourth/squirtle_4.png",
+      "kind": "spritesheet",
+      "bytes": 51187,
+      "sha256": "cea238328b1fb6e1f8913037933ac47c2d248345be1419edccb94425783dcd70",
+      "cellWidth": 60,
+      "cellHeight": 56,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_totodile_1": {
+      "path": "assets/fourth/totodile_1.png",
+      "kind": "spritesheet",
+      "bytes": 61389,
+      "sha256": "11f3d4fb55e1228efaabdfb2a7cdc30f6d542ab197c3ea5f809ba216f758ca05",
+      "cellWidth": 60,
+      "cellHeight": 52,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_totodile_2": {
+      "path": "assets/fourth/totodile_2.png",
+      "kind": "spritesheet",
+      "bytes": 59710,
+      "sha256": "68836ede4f0724fcd3a335e64c6415a607c9bd117ebb729c1a40bd78da48923e",
+      "cellWidth": 76,
+      "cellHeight": 58,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_totodile_3": {
+      "path": "assets/fourth/totodile_3.png",
+      "kind": "spritesheet",
+      "bytes": 62880,
+      "sha256": "ebe20efb491cf9696b4022f67b732fa2901294d77272079703155d3321b9deff",
+      "cellWidth": 66,
+      "cellHeight": 56,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_totodile_4": {
+      "path": "assets/fourth/totodile_4.png",
+      "kind": "spritesheet",
+      "bytes": 67703,
+      "sha256": "b90fd06e08590224cfdbb9f848296cc2b6a69aec72c19a981f20189b9b91693f",
+      "cellWidth": 70,
+      "cellHeight": 65,
+      "columns": 8,
+      "rows": 6
     }
   }
 }

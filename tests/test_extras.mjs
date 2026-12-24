@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { LEVELS, cloneLevel } from "../src/levels/index.js";
-import { createExtras, EXTRAS, floorAt, MEET, poseOf, RIVER_PARTY, stepExtras, stepMeeting } from "../src/game/extras.js";
+import { createExtras, EXTRAS, floorAt, FRONT_FANS, joyOf, MEET, PIER_FANS, poseOf, RIVER_FANS, RIVER_PARTY, stepExtras, stepMeeting } from "../src/game/extras.js";
 import { groupOf, LAST_GROUP } from "../src/engine/asset_groups.js";
 import { PIER } from "../src/game/pier.js";
 
@@ -30,7 +30,7 @@ test("their pictures are here, and arrive no later than they do", () => {
 
 test("every Bigfoot delivered is somewhere, and so are both friends in every outfit", () => {
   const src = fs.readFileSync(new URL("../src/game/extras.js", import.meta.url), "utf8");
-  for (const id of Object.keys(assets).filter((k) => /^ss_(bigfoot|andrew|bryan)_/.test(k))) assert.ok(src.includes(`"${id.slice(3)}"`), id);
+  for (const id of Object.keys(assets).filter((k) => /^ss_(bigfoot|andrew|bryan|squirtle|totodile)_/.test(k))) assert.ok(src.includes(`"${id.slice(3)}"`), id);
 });
 
 test("the two friends are never in the same room before the Bay", () => {
@@ -63,4 +63,16 @@ test("they find each other at the end of the pier, on the pier", () => {
   for (let i = 0; i < 180; i++) stepMeeting(state, 1 / 60);
   assert.deepEqual([state.meeting.a, state.meeting.b], [MEET.a, MEET.b]);
   assert.ok(MEET.a > PIER.from && MEET.bryan < PIER.to);
+});
+
+test("Squirtles turn out for him on the river and the pier, with the Totodiles waiting at the pier", () => {
+  const river = rooms.find((r) => r.s.key === "river6").s;
+  for (const [list, group] of [[RIVER_FANS, 3], [PIER_FANS, 7], [FRONT_FANS, 7]]) for (const [what, x] of list) {
+    const [who, cells] = joyOf(what);
+    assert.ok(assets[`ss_${who}`] && groupOf(`ss_${who}`) <= group, who);
+    assert.ok(cells.every((c) => Number.isInteger(c) && c >= 0 && c < 48), what);
+    assert.ok(group === 3 ? floorAt(river, x) : x > PIER.from && x < PIER.to, `${what} at ${x}`);
+  }
+  assert.ok(RIVER_FANS.every(([w]) => joyOf(w)[0].startsWith("squirtle")));
+  for (const who of ["squirtle", "totodile"]) assert.ok(FRONT_FANS.some(([w]) => joyOf(w)[0].startsWith(who)), who);
 });
