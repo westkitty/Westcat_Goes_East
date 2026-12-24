@@ -4,11 +4,11 @@
 - **Branch:** `round1-test-rooms` (test copy; the branch is also on GitHub; the push address here is switched off on purpose)
 - **Owner:** Andrew Dolby (Stinky Weasel Productions)
 - **Status:** v6 Full Production Implementation plus the Ascension pass, all 47 of its rooms, the Second Pass, the Polish Pass the Showstopper Pass and the Meanwhile Pass below (test copy, not live)
-- **Date:** 2026-12-23
+- **Date:** 2026-12-24
 
 ## Architecture Summary
 - `index.html`, `styles.css`, `app.js`: Entry point, bespoke boardroom title dock, cutaway player, 9-HP HUD, Settings/Extras, and main 60Hz orchestrator.
-- `src/engine/`: `loop.js` (60Hz fixed-step), `input.js` (keyboard/gamepad/touch/haptics), `assets.js` (manifest loader), `physics.js`, `music_loops.js` (8 Round II track loop metadata), `audio.js` (WebAudio MP3 looper + 16-bit SFX), `ambience.js` (seven beds), `asset_groups.js` (what loads when, and what never does).
+- `src/engine/`: `loop.js` (60Hz fixed-step), `input.js` (keyboard/gamepad/touch/haptics), `assets.js` (manifest loader), `physics.js`, `music_loops.js` (the 8 approved tracks and two arrangements cut from them), `audio.js` (WebAudio MP3 looper + 16-bit SFX), `ambience.js` (seven beds), `asset_groups.js` (what loads when, and what never does).
 - `src/game/`: `title.js` (boardroom pixel-art title), `cutaways.js` (single transition/film owner + timed-still fallback), `bosses.js` (Eggplant Otter & Maple Syrup Squirrel), `epilogue.js` (Cowichan Bay principal cast & Tzouhalem stinger), `fairies.js` (6 active + legacy CCC migration, 9-HP atomic rescue), `companions.js`, `entities.js`, `backgrounds.js`, `renderer.js`, `camera.js` (including the pull-back views), `journal.js`, `left_behind.js` (what the save remembers), `set_pieces.js`, `limb_flash.js`, `flight.js`.
 - `src/game/room_rules.js`, `src/game/room_art.js`: rules and looks that belong to one or two rooms each (tested in `tests/test_room_rules.mjs`).
 - `src/game/soft_fall.js` (where he is put back, and the only places allowed), `level_stills.js` (a picture after every level), `story.js` (title-card lines, memos, far-off coworkers), `wonders.js` + `wonder_art.js` + `show.js` (the big moment in each level: rules, pictures, sound).
@@ -16,8 +16,21 @@
 - `src/ui/keybinds.js`: which keys do what.
 - `src/levels/`: `level1_office.js` .. `level7_bay.js` (6 numbered levels + Cowichan Bay epilogue), `index.js`.
 - `src/ui/storage.js`: Schema v2 save manager with raw v1 backup (`westcat_goes_east_save_v1_backup`), practice isolation, corrupt/conflict/quota protection.
-- `assets/manifest.json`: 585 SHA-256 verified assets.
+- `assets/manifest.json`: 593 SHA-256 verified assets.
 - `docs/`: `MEDIA_CONSUMER_LEDGER.md`, `AUDIO_LOOP_AUDIT.md`, `DUNCAN_ROUTE_REGISTER.md`, `PROVENANCE.md` (origins still to confirm before release).
+
+## Playthrough corrections (2026-12-24)
+Full list, evidence and what still needs a person: `docs/PLAYTHROUGH_CORRECTIONS.md`.
+- **Music rule:** only approved songs 01 to 08, and arrangements cut from them (18, 19 and `get_smudged_1`), ever play. All of it is meant to be a version of "Legendary S'mores Cat". Commit `720670a` had swapped in drafts 09 to 17; they stay in the folder, unused.
+- **Run:** hold R2, L2, V or L for 1.3 times the speed. Dash moved to Triangle and the shoulder buttons. He catches a vine by himself when he falls past one.
+- **Film order:** a boss's film and the Bay's play on arrival, before he can move, once a journey. The feather film is at the way out of 5-4. Timbit's whale film comes before the cloud; then a stop, a meow, and he hurries. End of 6-1: crash, both down, the Owl up first, film, flight.
+- **Words:** people in Duncan and at the Bay know who Smudge is. Smudge only thinks, in brackets. After the mountain: "Smudge will be back, right?" "He won't."
+- **Every level ends on a scene** (`src/game/endings.js`), never a bench or a pump.
+- **Never use** `film_dexter`: it is the wrong Dexter.
+- **Leave alone:** salmon, Timbit's reflection, the papers and ghost train, the whale.
+- **A moving piece keeps its own bit of the painting** (`grain` in `painted_pieces.js`). Picking it from where the piece is made logs flicker.
+- **Living characters take the room's light** (`relight` in `sheets.js`), except the Owl's colour, which stays blue.
+- Tests: `tests/test_corrections.mjs`.
 
 ## Memory, syrup and best run (2026-12-23)
 - **"The squirrel reset the game" was memory.** The slow pull-back at the end of Duncan baked a new full-size sky for every frame (over 1 GB) until macOS shut the page. Each sky is baked once now and stretched, and `scenery.js` keeps 24 layers at most. Same spot in WebKit: 1,511 MB before, 287 MB after. Never bake a picture at a size that changes from frame to frame.

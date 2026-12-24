@@ -23,16 +23,16 @@ const HERE = {
   office2: [["The tidy person", 300, "copier"], ["Break room", 420, "mouse"]], office3: [["The door", 260, "mouse", true]],
   duncan1: [["The station", 330, "pigeon"], ["The station", 372, "pigeon", true], ["Station Street", 260, "dog"], ["The bookshop", 300, "bookseller"], ["The bookshop", 420, "greycat"]],
   duncan2: [["Everybody's crossing", 260, "pigeon"], ["Through the café", 300, "barista"], ["Through the café", 520, "parrot", true], ["Closing time", 240, "greycat"]],
-  duncan3: [["The plaza", 330, "pigeon"], ["The plaza", 374, "pigeon"], ["The long block", 300, "fishmonger"], ["The long block", 900, "dog", true], ["The wrong alley", 200, "raccoon"], ["End of the line", 220, "skipper", true]],
+  duncan3: [["The plaza", 330, "pigeon"], ["The plaza", 374, "pigeon"], ["The long block", 300, "fishmonger"], ["The long block", 900, "dog", true], ["The wrong alley", 200, "raccoon"]],
   duncan4: [["The bus", 480, "yellowcoat"], ["The bus", 526, "redcoat", true]], duncan5: [["Rooftops", 420, "pigeon"], ["Full of rain", 300, "greencoat"], ["The whole street", 300, "crow"]], duncan6: [["The alley", 300, "raccoon"], ["Out of town", 160, "crow"]],
   river1: [["The marsh", 420, "duck"], ["The marsh", 468, "duck", true], ["The marsh", 640, "frog"], ["First ride", 700, "heron", true]],
-  river2: [["The fork", 120, "raccoon"], ["Frog commute", 90, "frog"], ["Frog commute", 130, "frog", true], ["Bad choices", 110, "snail"], ["Ember on the other end", 500, "marmot"]],
+  river2: [["The fork", 120, "raccoon"], ["Frog commute", 90, "frog"], ["Frog commute", 130, "frog", true], ["Bad choices", 110, "snail"], ["Ember on the other end", 660, "marmot"]],
   river3: [["The rail bed", 420, "handcar"], ["The rail bed", 640, "deer"], ["The second sky", 500, "heron"]],
   river4: [["Under the branches", 200, "slug"], ["The eddy", 160, "duck"], ["The salmon run", 120, "bear"], ["The bend", 300, "elk", true], ["Foam garden", 100, "frog"]],
-  river5: [["Log jam", 120, "raccoon"], ["A big breath", 160, "marmot", true]], river6: [["The far bank", 420, "deer"], ["The far bank", 620, "duck"]],
+  river5: [["Log jam", 120, "raccoon"], ["A big breath", 160, "marmot", true]], river6: [["The far bank", 860, "deer"], ["The far bank", 980, "duck"]],
   trees1: [["The cedar", 220, "slug"], ["The bow", 300, "deer", true]], trees3: [["The hollow trunk", 260, "beetle"], ["Swing pair", 460, "snail"]],
   trees4: [["Syrup", 380, "beetle"], ["The pantry", 220, "mouse"], ["Which one?", 200, "raccoon"], ["The nest", 200, "crow"], ["Above the cedars", 300, "crow", true]],
-  trestle1: [["The whole bridge, for real", 500, "crow"], ["The deck and the timbers", 300, "handcar"]], trestle2: [["First pier", 200, "crow"], ["Third pier", 260, "valve"]], trestle3: [["Second pier", 200, "crow", true]], trestle4: [["Nothing moving", 420, "crow"], ["The far side", 260, "marmot"]], trestle5: [["East bluff", 520, "elk"], ["East bluff", 820, "marmot", true]],
+  trestle1: [["The whole bridge, for real", 500, "crow"], ["The deck and the timbers", 300, "handcar"]], trestle2: [["First pier", 200, "crow"]], trestle3: [["Second pier", 200, "crow", true]], trestle4: [["Nothing moving", 420, "crow"], ["The far side", 260, "marmot"]], trestle5: [["East bluff", 520, "elk"], ["East bluff", 820, "marmot", true]],
   owl1: [["Ridge trail", 420, "marmot"], ["The climb", 160, "marmot"], ["The old perches", 300, "crow"], ["The enormous miss", 260, "deer", true]], owl2: [["Loose rock", 260, "marmot"], ["Juniper springs", 240, "beetle"], ["Give it back", 220, "crow"]],
   owl3: [["Set down", 460, "heron"], ["One last try", 420, "duck"], ["Two sets of prints", 380, "crab"], ["Two sets of prints", 470, "gull"], ["Walk past", 260, "deer", true]],
   bay: [["The gate", 460, "gull"], ["The gate", 505, "dog"], ["The shops", 380, "skipper"], ["The shops", 520, "greycat", true], ["The float", 200, "pelican"], ["The market", 260, "fishmonger"], ["The market", 420, "parrot"], ["The market", 560, "crab"], ["Paper boat", 100, "yellowcoat"], ["The long pier", 180, "grill"], ["The long pier", 300, "table"], ["The long pier", 900, "deckchair"], ["The long pier", 1180, "picnic"], ["The long pier", 1420, "seal"], ["The long pier", 1700, "guitar"], ["The end of the pier", 80, "pelican"], ["The end of the pier", 150, "presents"]],
@@ -89,7 +89,7 @@ const VIEWS = {
   office2: [["Break room", "ss_break_room"], ["The mail round", "ss_copy_room"], ["The tidy person", "ss_boardroom"]], office3: [["The elevator", "ss_lift_shaft", "tall"]],
   duncan1: [["The bookshop", "ss_bookshop"]], duncan3: [["The wrong alley", "ss_alley"]], duncan5: [["Rooftops", "ss_rooftops"]], duncan6: [["The alley", "ss_alley"]],
   river2: [["The fork", "ss_valley_spring"]], river3: [["The rail bed", "ss_valley_summer"]], river4: [["The bend", "ss_valley_autumn"]], river6: [["The far bank", "ss_stilts"]],
-  trees3: [["The hollow trunk", "ss_inside_cedar"]], trees4: [["The pantry", "ss_counting_house"]],
+  trees2: [["The knot-hole", "ss_inside_cedar", "here"], ["Rain hollow", "ss_rain_hollow", "here"]], trees3: [["The hollow trunk", "ss_inside_cedar"]], trees4: [["The pantry", "ss_counting_house"]],
   trestle5: [["East bluff", "ss_trestle_far"]], owl1: [["Ridge trail", "ss_valley_autumn"], ["The old perches", "ss_valley_snow"]], owl2: [["Dead pine", "ss_mountain_storm"], ["Ridge wind", "ss_mountain_storm"], ["Between the flashes", "ss_mountain_storm"]],
 };
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -106,6 +106,25 @@ export function drawVistas(ctx, state, cam, t, vw, vh, haze = null) {
     const w = img.width * k;
     const h = img.height * k;
     const u = clamp((cam.x - r.x + 200) / Math.max(1, r.w - vw + 400));
+    if (tall === "here") {
+      // This one is the room: it stays where the room is, and turns itself round to go on past the ends.
+      ctx.save();
+      ctx.globalAlpha = a * a * (3 - 2 * a);
+      const w0 = Math.round(img.width * Math.max(1, vh / 360));
+      const x0 = Math.round(r.x + (id === "ss_inside_cedar" ? (r.w - w0) / 2 : 0) - cam.x);
+      for (let i = Math.floor(-x0 / w0); x0 + i * w0 < vw; i++) {
+        ctx.save();
+        ctx.translate(x0 + i * w0 + (i % 2 ? w0 : 0), 0);
+        if (i % 2) ctx.scale(-1, 1);
+        ctx.drawImage(img, 0, vh - Math.max(vh, 360), w0, Math.max(vh, 360));
+        ctx.restore();
+      }
+      ctx.globalAlpha *= 0.16;
+      ctx.fillStyle = haze || "#b9c4c8";
+      ctx.fillRect(0, 0, vw, vh);
+      ctx.restore();
+      continue;
+    }
     const y = tall ? -(h - vh) * clamp(cam.y / Math.max(1, level.height - vh)) : vh - h;
     ctx.save();
     ctx.globalAlpha = a * a * (3 - 2 * a);

@@ -23,10 +23,12 @@ const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => { ws.onopen = r; });
 let n = 0;
 const waiting = new Map();
+let onPaused = null;
 export const errors = [];
 ws.onmessage = ({ data }) => {
   const m = JSON.parse(data);
   if (m.id) { waiting.get(m.id)(m); waiting.delete(m.id); }
+  if (m.method === "Fetch.requestPaused") onPaused?.(m.params.requestId);
   if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
   if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(m.params.args.map((a) => a.value || a.description).join(" "));
 };
@@ -42,7 +44,7 @@ export const shot = async (name) => {
   const { result } = await send("Page.captureScreenshot", { format: "jpeg", quality: 82 });
   fs.writeFileSync(path.join(OUT, `${name}.jpg`), Buffer.from(result.data, "base64"));
 };
-const CODES = { Enter: 13, Space: 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, KeyX: 88, KeyP: 80, ShiftLeft: 16 };
+const CODES = { Enter: 13, Space: 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, KeyX: 88, KeyP: 80, KeyV: 86, ShiftLeft: 16 };
 export const down = (code) => send("Input.dispatchKeyEvent", { type: "keyDown", code, key: code.replace("Key", "").replace("Space", " "), windowsVirtualKeyCode: CODES[code] });
 export const up = (code) => send("Input.dispatchKeyEvent", { type: "keyUp", code, key: code.replace("Key", "").replace("Space", " "), windowsVirtualKeyCode: CODES[code] });
 export const press = async (code, ms = 70) => { await down(code); await sleep(ms); await up(code); await sleep(90); };
@@ -56,6 +58,13 @@ export const until = async (what, sec = 20) => {
   await shot("stuck");
   throw new Error(`never happened (${await mode()}): ${what}`);
 };
+/** Opens a door into the running game for a test: window.__peek. The file itself, and what ships, are not touched. */
+export async function peek() {
+  const more = "\nwindow.__peek = { get s() { return gameState; }, get mode() { return mode; }, set mode(m) { mode = m; }, get save() { return save; }, get film() { return cutawayState; }, get audio() { return audio; }, get meanwhile() { return meanwhile; }, startLevel, settleBoss, showOverlay, els, snapCamera, loop, goVisit, endVisit, persistSave, goMeanwhile, startFlight, inputManager };\n";
+  await send("Fetch.enable", { patterns: [{ urlPattern: "*/app.js*", requestStage: "Request" }] });
+  const src = await fetch(`http://127.0.0.1:${PORT}/app.js`).then((r) => r.text());
+  onPaused = (id) => send("Fetch.fulfillRequest", { requestId: id, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "text/javascript" }], body: Buffer.from(src + more).toString("base64") });
+}
 /** Puts a journey in the save and opens the game at Continue. */
 export async function open(campaign, resume, more = "") {
   await send("Page.navigate", { url: `http://127.0.0.1:${PORT}/tools/play/room.html?blank` });

@@ -13,7 +13,7 @@ export const TABLE_Y = 243;
 export const PLATE = { x: 326, y: 236 };
 export const CHAIR = { x: 276, y: 146, over: 325 }; // the corner of his cells, and the middle of the seat
 export const HOME = 446;
-const STAND = 391; // near enough to reach the nameplate
+const STAND = 383; // near enough to reach the nameplate
 export const BORED_AFTER = 16;
 /** His cells in the chair: the tail going round, then from nose on the table up to sitting, then nobody. */
 export const SEAT = { sway: 21, nose: 21, glare: 24, up: 31, empty: 32 };

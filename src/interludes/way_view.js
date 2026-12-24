@@ -106,7 +106,7 @@ export function stepView(v, s, dt, io) {
       sfx.boom?.();
       sfx.thunder(0.7);
       v.shake = 1.4;
-      io.audio.setBgmTheme("office_hours", { saveOffset: false });
+      io.audio.setBgmTheme("boss", { saveOffset: false });
       io.rumble("roll");
     } else if (ev.type === "cedar") {
       sfx.creak(1);
@@ -245,6 +245,8 @@ export function drawView(ctx, bundle, v, s, o) {
   if (on(4296, 20)) box(ctx, "rgba(12, 8, 16, 0.5)", X(4300), Y(300), 6, 92);
   W.ROOMS.forEach((r, i) => i < 10 && on(r.x - 20, 40) && drawLantern(ctx, X(r.x - 16), Y(W.floorAt(r.x - 16)), s.room >= i, v.t));
   if (on(4830, 60)) for (let i = 0; i < 3; i++) box(ctx, "rgba(20, 12, 14, 0.7)", X(4870 + i * 15), Y(W.floorAt(4870)) + 1 + (i % 2) * 2, 6, 2);
+  v.camY = cam.y;
+  trail(ctx, s, v, X, on);
   machines(ctx, s, v, by, X, Y, on);
 
   if (on(4120, 670)) boardwalk(ctx, X, Y);
@@ -380,11 +382,19 @@ function trestle(ctx, v, a) {
     const w = VW;
     const h = (img.height / img.width) * w;
     ctx.drawImage(img, 0, Math.round(250 - h * 0.72), w, h);
-    box(ctx, "#33291f", 0, Math.round(250 - h * 0.72) + h - 2, VW, VH);
+    const foot = Math.round(250 - h * 0.72) + h - 2;
+    const deep = ctx.createLinearGradient(0, foot, 0, VH);
+    deep.addColorStop(0, "#5a4632");
+    deep.addColorStop(1, "#241c1c");
+    ctx.fillStyle = deep;
+    ctx.fillRect(0, foot, VW, VH);
   }
-  // There he goes.
-  drawCast(ctx, "smudge", "walk", v.t, 300 + Math.min(220, Math.max(0, v.viewT || 0) * 13), 144, { scaleX: 0.3, scaleY: 0.3 });
+  const sun = [300 + Math.min(220, (v.viewT || 0) * 13), 146];
+  const there = clamp(((v.viewT || 0) - 0.25) / 0.35); // not a moment before she says so
+  if (there) glow(ctx, sun[0], sun[1] - 10, 46, "rgba(255, 236, 170, 0.95)", there);
   box(ctx, "rgba(240, 163, 92, 0.18)", 0, 0, VW, VH);
+  // There he goes.
+  if (there) drawCast(ctx, "smudge", "walk", v.t, sun[0], sun[1], { scaleX: 0.5, scaleY: 0.5, alpha: there });
   ctx.restore();
 }
 
@@ -407,6 +417,59 @@ function machinesBehind(ctx, s, v, by, X, Y, on) {
     rope(ctx, X((l.x0 + l.x1) / 2), 0, X(l.x1 - 4), Y(312));
     drawLog(ctx, 3, X(l.x0) - 3, Y(312), 66);
   }
+}
+
+/**
+ * What a switch is for: a cable from it to the gate in Dexter's way, and a light on the gate's post.
+ * A red square while it's shut; a green arrow, and sparks running down the cable, once she has seen to it.
+ */
+function signal(ctx, from, gate, open, t) {
+  const [x, y] = from;
+  const [gx, gy] = gate;
+  const top = Math.min(y, gy) - 26;
+  const path = [[x, y], [x, top], [gx, top], [gx, gy]];
+  for (const [w, c] of [[6, INK], [2, open ? "#7ee08a" : "#d8483d"]]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    path.forEach(([px, py], i) => ctx[i ? "lineTo" : "moveTo"](px, py));
+    ctx.stroke();
+  }
+  const legs = path.slice(1).map((p, i) => Math.abs(p[0] - path[i][0]) + Math.abs(p[1] - path[i][1]));
+  const all = legs.reduce((a, b) => a + b, 0);
+  for (let n = 0; n < 3; n++) {
+    let far = open ? ((t * 0.7 + n / 3) % 1) * all : -1;
+    for (let i = 0; i < 3 && far >= 0; i++) {
+      if (far <= legs[i]) {
+        const u = far / Math.max(1, legs[i]);
+        box(ctx, "#f4ffe8", Math.round(path[i][0] + (path[i + 1][0] - path[i][0]) * u) - 2, Math.round(path[i][1] + (path[i + 1][1] - path[i][1]) * u) - 2, 5, 5);
+        break;
+      }
+      far -= legs[i];
+    }
+  }
+}
+function stoplight(ctx, x, y, open, t) {
+  glow(ctx, x, y - (open ? 40 : 55), 26 + Math.sin(t * 4) * 3, open ? "#6ef082" : "#ff5a46", 0.45);
+  drawSheet(ctx, "ss_signals", open ? 5 : 4, x, y);
+}
+
+/** Smudge has been in the syrup. It's on the ground all the way along, and so is some of what he had with it. */
+const CLUES = [[212, 4], [1130, 7], [1720, 4], [2712, 7], [3150, 4], [4080, 7], [5130, 4], [5820, 7]];
+function trail(ctx, s, v, X, on) {
+  for (let i = 0; i < 74; i++) {
+    const x = 70 + i * 82 + hash(i * 3) * 10;
+    if (!on(x, 60)) continue;
+    for (let n = 0; n < 3; n++) {
+      const px = x + n * 17;
+      const g = W.floorAt(px);
+      if (!Number.isFinite(g)) continue;
+      const py = Math.round(g - v.camY) + 5 + (n % 2) * 4;
+      for (const [dx, dy, w, h] of [[-3, 0, 7, 3], [-5, -2, 2, 2], [-1, -3, 2, 2], [3, -2, 2, 2]]) box(ctx, "#7a3a12", X(px) + dx, py + dy + 1, w, h), box(ctx, "#f0962e", X(px) + dx, py + dy, w, h);
+      if ((i + n) % 4 === Math.floor(v.t * 1.5) % 4) box(ctx, "#fff0b8", X(px) - 1, py, 2, 1);
+    }
+  }
+  for (const [x, cell] of CLUES) if (on(x, 60)) drawSheet(ctx, "ss_mw_leftovers", cell, X(x), Math.round(W.floorAt(x) - v.camY) + 2, { scale: 0.7 });
 }
 
 function machines(ctx, s, v, by, X, Y, on) {
@@ -442,8 +505,11 @@ function machines(ctx, s, v, by, X, Y, on) {
     drawSheet(ctx, "ss_mw_supports", 6, X(W.SAW.x), Y(LOW + 2), { scale: 0.9 });
     const l = by.saw;
     drawLog(ctx, 3, X(l.x0), Y(l.y0), Math.hypot(l.x1 - l.x0, l.y1 - l.y0), { turn: Math.atan2(l.y1 - l.y0, l.x1 - l.x0) });
+    signal(ctx, [X(1602), Y(426)], [X(1548), Y(LOW - 62)], s.on.latch3, v.t);
+    stoplight(ctx, X(1562), Y(451), s.on.latch3, v.t);
     latch("latch3", s.on.latch3);
     bar(ctx, X(1522), Y(LOW), s.on.latch3);
+    stoplight(ctx, X(1548), Y(LOW), s.on.latch3, v.t);
   }
   // 4: one branch
   if (on(1880, 360)) {
@@ -455,8 +521,11 @@ function machines(ctx, s, v, by, X, Y, on) {
       rope(ctx, X(W.SWATS[id].x), Y(W.SWATS[id].y), X(2012), Y(LOW - 90));
       latch(id, s.branchTo === 1);
     }
+    signal(ctx, [X(2216), Y(384)], [X(2248), Y(LOW - 62)], s.on.latch4, v.t);
+    stoplight(ctx, X(2198), Y(409), s.on.latch4, v.t);
     latch("latch4", s.on.latch4);
     bar(ctx, X(2222), Y(LOW), s.on.latch4);
+    stoplight(ctx, X(2248), Y(LOW), s.on.latch4, v.t);
   }
   // 5: two baskets
   if (on(2330, 300)) {
@@ -517,8 +586,14 @@ function machines(ctx, s, v, by, X, Y, on) {
   }
   // 8 and 9: the run, and the gate at the top of it
   for (const l of s.rolling) if (l.live && on(l.x - 20, 40)) drum(ctx, X(l.x), Y(l.y - 17), 17, l.turn);
-  if (on(4780, 60)) latch("latch9", s.on.latch9);
-  if (on(4440, 20)) bar(ctx, X(4458), Y(W.roadAt(4458)) + 10, s.on.latch9);
+  if (on(4440, 400)) {
+    const g = Y(W.roadAt(4458)) + 10;
+    signal(ctx, [X(4812), Y(214)], [X(4484), g - 62], s.on.latch9, v.t);
+    stoplight(ctx, X(4838), Y(W.floorAt(4838)) + 1, s.on.latch9, v.t);
+    latch("latch9", s.on.latch9);
+    bar(ctx, X(4458), g, s.on.latch9);
+    stoplight(ctx, X(4484), g, s.on.latch9, v.t);
+  }
   // 10: the dead cedar
   if (on(5380, 420)) {
     const c = s.cedar;

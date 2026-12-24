@@ -124,7 +124,7 @@ export function windAt(level, player, elapsed) {
 
 /* ---------- Bait: the Owl dives where you stood ---------- */
 
-const OWL = { hoverX: 170, hoverY: 205, radius: 13, skim: 170, rest: 1.1, lock: 0.4 };
+const OWL = { hoverX: 170, hoverY: 205, radius: 13, skim: 170, rest: 1.1, lock: 0.4, feet: 57 };
 
 export function createOwl() {
   return { state: "away", timer: 0, x: -80, y: 40, target: null, dives: 0, misses: 0 };
@@ -149,7 +149,13 @@ export function stepOwl(level, owl, player, dt, events = []) {
   const hover = { x: player.x + player.w / 2 - OWL.hoverX, y: Math.max(24, player.y + 15 - OWL.hoverY) };
   // Somewhere he can be answered back, it comes round in front and down to eye level.
   owl.ahead = Boolean(level.crystals && player.x > level.crystals.from - 160 && player.x < level.crystals.to);
-  if (owl.ahead) Object.assign(hover, { x: player.x + 250, y: Math.max(60, (level.ground ?? 304) - 104) });
+  if (owl.ahead) {
+    // It stands to throw, and flaps back a bit further on when he gets near.
+    if (owl.perch === undefined || owl.perch - player.x < 130 || owl.perch - player.x > 380) owl.perch = player.x + 250;
+    const off = Math.abs(owl.perch - owl.x);
+    Object.assign(hover, { x: owl.perch, y: (level.ground ?? 304) - OWL.feet - Math.min(70, off * 0.5) });
+  } else owl.perch = undefined;
+  owl.stands = owl.ahead && Math.abs(hover.x - owl.x) < 5 && Math.abs(hover.y - owl.y) < 4;
   const ease = (k) => {
     owl.x += (hover.x - owl.x) * Math.min(1, dt * k);
     owl.y += (hover.y - owl.y) * Math.min(1, dt * k);

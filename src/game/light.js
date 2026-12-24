@@ -45,7 +45,8 @@ export function besideLamp(lamp, draw) {
   lit = was;
 }
 
-const shapes = new WeakMap();
+const kept = []; // every picture made here
+let shapes = new WeakMap();
 /** The same picture as one flat colour, to lay over it thinly. Keeps the last few hours and forgets the rest. */
 export function shapeOf(pic, rgb) {
   if (!shapes.has(pic)) shapes.set(pic, new Map());
@@ -61,6 +62,7 @@ export function shapeOf(pic, rgb) {
   g.fillStyle = `rgb(${rgb})`;
   g.fillRect(0, 0, c.width, c.height);
   made.set(rgb, c);
+  kept.push(c);
   return c;
 }
 
@@ -98,7 +100,13 @@ export function drawBreath(ctx, level, x, y, dir, t, seed = 0) {
   }
 }
 
-const edges = new WeakMap();
+let edges = new WeakMap();
+/** Everybody from the last place is forgotten when the next one opens, or they would all be kept. */
+export function forgetLight() {
+  for (const c of kept.splice(0)) c.width = c.height = 0; // WebKit holds on to the pixels until it is told
+  shapes = new WeakMap();
+  edges = new WeakMap();
+}
 /** The bright edge for one picture, facing the light. Made once per picture, side and colour. */
 export function edgeOf(pic, flip = false) {
   if (!lit) return null;
@@ -124,8 +132,11 @@ export function edgeOf(pic, flip = false) {
   const out = layer(3);
   const g = out.getContext("2d");
   g.globalCompositeOperation = "destination-out";
-  g.drawImage(layer(1), 0, 0);
+  const thin = layer(1);
+  g.drawImage(thin, 0, 0);
+  thin.width = thin.height = 0;
   made.set(key, out);
+  kept.push(out);
   return out;
 }
 

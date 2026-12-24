@@ -9,7 +9,7 @@ function element() {
  const attrs=new Map(), classes=new Set();
  return { getAttribute:k=>attrs.get(k)??null,setAttribute:(k,v)=>attrs.set(k,String(v)),
   markupWrites:0,set innerHTML(v){this.markupWrites++; this.markup=v},style:{},
-  classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)} };
+  classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x),toggle:(x,on)=>on?classes.add(x):classes.delete(x)} };
 }
 test('the health meter is named, and no boss has a bar',()=>{
  assert.match(html,/<div id="hud-hearts"[^>]*role="meter"[^>]*aria-label="Health"/);

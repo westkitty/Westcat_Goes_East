@@ -1,3 +1,4 @@
+import { stepRainbow } from "./src/game/rainbow.js";
 import { createMeanwhile, drawMeanwhile, MEANWHILE_AFTER, partOf, stepMeanwhile } from "./src/interludes/index.js";
 import { picture } from "./src/game/sheets.js";
 import { loadLettering } from "./src/game/lettering.js";
@@ -81,7 +82,8 @@ import {
   recordSectionVisit,
 } from "./src/game/journal.js";
 import { reactToWorld } from "./src/game/feedback.js";
-import { BUSINESS_AFTER, ENTRANCE_FILM, FAMILY_AFTER } from "./src/game/story_films.js";
+import { crashAt, startCrash, stepCrash } from "./src/game/owl_crash.js";
+import { BAY_FILM, BUSINESS_AFTER, ENTRANCE_FILM, FAMILY_AFTER, LEAVING_FILM, WHALE_FILM } from "./src/game/story_films.js";
 import { joined, stepPier, whaleOf } from "./src/game/pier.js";
 import { WHALE } from "./src/game/showstoppers.js";
 import { createFlight, drawFlight, stepFlight } from "./src/game/flight.js";
@@ -191,6 +193,7 @@ const els = {
   corrupt: document.getElementById("screen-corrupt"),
   tutorial: document.getElementById("screen-tutorial"),
   credits: document.getElementById("screen-credits"),
+  dedication: document.getElementById("screen-dedication"),
   creditsNote: document.getElementById("credits-epilogue-note"),
   btnCreditsWaterfront: document.getElementById("btn-credits-waterfront"),
   loading: document.getElementById("screen-loading"),
@@ -236,6 +239,18 @@ let records = loadRecords();
 let mapOpen = 0; // how long the pause map has been up
 const pace = createPace();
 let practiceMode = false;
+/** The journey as it was before he went off to look at something. Whatever happens out there, this is what comes back. */
+let journeyKept = null;
+function startPractice() {
+  if (!practiceMode) journeyKept = structuredClone(save.progress);
+  practiceMode = true;
+}
+function endPractice() {
+  // His collection is the one thing a visit may add to.
+  if (practiceMode && journeyKept) save.progress = { ...journeyKept, collection: save.progress.collection };
+  journeyKept = null;
+  practiceMode = false;
+}
 let visit = null; // somewhere he went from Extras, and which page to put him back on
 let journey = null; // the wait between places: from, to, how long so far
 let photo = null; // looking through the camera
@@ -282,6 +297,7 @@ inputManager.bindTouchButton(document.getElementById("tc-up"), "up");
 inputManager.bindTouchButton(document.getElementById("tc-jump"), "jump");
 inputManager.bindTouchButton(document.getElementById("tc-yowl"), "yowl");
 inputManager.bindTouchButton(document.getElementById("tc-dash"), "dash");
+inputManager.bindTouchButton(document.getElementById("tc-run"), "run");
 
 function updateTitleDeviceHints() {
   if (els.openingHint) els.openingHint.textContent = beginLine();
@@ -341,6 +357,7 @@ function showOverlay(targetEl) {
     els.corrupt,
     els.tutorial,
     els.credits,
+    els.dedication,
     els.loading,
     els.pause,
   ];
@@ -410,14 +427,14 @@ function showCompanionCue(cue) {
     ? "spark_office_agenda"
     : null;
   const iconPath = iconKey && bundle?.manifest?.assets?.[iconKey]?.path;
-  const face = FACES[cue.who === "smudge" && cue.speaker !== "Smudge" ? "" : cue.who] || (/^Fairy/.test(cue.speaker) ? FACES.fairy : null);
+  const face = FACES[cue.who === "smudge" && !/^Smudge/.test(cue.speaker) ? "" : cue.who] || (/^Fairy/.test(cue.speaker) ? FACES.fairy : null);
   const portraitHtml = face ? `<canvas class="cue-portrait cue-face" width="74" height="60" aria-hidden="true"></canvas>` : iconPath ? `<img src="./${iconPath}" alt="" class="cue-portrait" aria-hidden="true">` : "";
   els.companionCue.innerHTML = `${portraitHtml}<span class="cue-speaker">${cue.speaker}:</span>${pieces(cue.line).length > 1 ? withButtons(cue.line) : cue.line}${visual}`;
   const small = face && els.companionCue.querySelector("canvas")?.getContext("2d");
   if (small) drawSheet(small, face[0], face[1] + moodOf(cue.line, face[2]), 37, 59, {});
   els.companionCue.classList.remove("hidden");
   if (cue.who === "secret") audio.quiet();
-  else if (cue.who !== "memo") audio.say(cue.who === "bay" || (cue.who === "smudge" && cue.speaker !== "Smudge") ? "somebody" : cue.who, cue.line);
+  else if (cue.who !== "memo") audio.say(cue.who === "bay" || cue.who === "local" || (cue.who === "smudge" && !/^Smudge/.test(cue.speaker)) ? "somebody" : cue.who, cue.line);
   else audio.sfx.paper();
 }
 
@@ -478,6 +495,8 @@ function syncHealthMeter(element, hp, maxHp) {
 function syncHud() {
   if (!gameState) return;
   const { player, level, score, coins, stageTimer } = gameState;
+  // Nothing in the Bay can hurt him, so nothing there counts.
+  els.hearts.classList.toggle("hidden", Boolean(level.isEpilogue));
   if (syncHealthMeter(els.hearts, player.hp, player.maxHp)) {
     els.hearts.innerHTML = Array.from(
       { length: player.maxHp },
@@ -667,7 +686,6 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     scriptedTransition: false,
     pendingAdvanceTimer: 0,
     pendingAdvanceAction: null,
-    pendingBayCutawayId: null,
     wordsEnd,
     saveRef: save,
     persistSaveFn: persistSave,
@@ -756,6 +774,29 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   } else {
     showStageBanner(level.sectionName);
   }
+  if (!carry?.kept) filmOnTheWayIn(level);
+}
+
+/**
+ * Some places open with a film: before he can move, and once each journey. It is only ticked off
+ * when it is over, so leaving halfway through and coming back shows it again, and a lantern never does.
+ */
+function filmOnTheWayIn(level) {
+  if (visit || practiceMode) return;
+  if (level.isEpilogue) {
+    if (save.progress.campaign.completedEventIds.includes(BAY_FILM)) return;
+    playCutaway(BAY_FILM, { onComplete: backToPlay(gameState) });
+    return;
+  }
+  const film = !level.quiet && ENTRANCE_FILM[level.boss?.kind];
+  const key = `intro:${level.boss?.kind}`;
+  if (!film || save.settings.reducedMotion || save.progress.campaign.left[key]) return;
+  const resume = backToPlay(gameState);
+  playFilm(film, () => {
+    save.progress.campaign.left[key] = "yes";
+    persistSave();
+    resume();
+  });
 }
 
 let songNow = null;
@@ -794,16 +835,14 @@ function playFilm(id, then) {
   playCutaway(id, { onComplete: then });
 }
 /** A film in the middle of a place: he is standing where he was when it is over. */
-function filmHere(id) {
-  const state = gameState;
-  playFilm(id, () => {
-    if (gameState !== state || !state) return;
-    mode = "playing";
-    showOverlay(null);
-    els.hud.classList.remove("hidden");
-    syncTouchControlsVisibility();
-  });
-}
+const filmHere = (id) => playFilm(id, backToPlay(gameState));
+const backToPlay = (state) => () => {
+  if (gameState !== state || !state) return;
+  mode = "playing";
+  showOverlay(null);
+  if (!state.postcard) els.hud.classList.remove("hidden");
+  syncTouchControlsVisibility();
+};
 
 function playCutaway(eventId, { practiceOnly = false, onComplete = null } = {}) {
   const cs = createCutawayState(eventId, {
@@ -964,7 +1003,7 @@ const beginAgain = (journey = 1) => {
 };
 
 function startNewCampaignRun(journey = 1) {
-  practiceMode = false;
+  endPractice();
   visit = null;
   bringForward(save);
   save.progress.unlockedLevel = 1;
@@ -994,8 +1033,6 @@ function triggerResonatorReveal(state) {
   audio.hush(0.75);
   audio.sfx?.swell?.();
   level.swellT = 0;
-  // Why there's a crystal in the stone, and why it matters: it is somebody's. We are shown whose.
-  if (!practiceMode && !has(save, "scenes", "film_film_feather")) state.featherFilm = 1.7;
   triggerShake(camera, 4, 0.35, save.settings.reducedMotion);
   rings.push({
     x: level.resonator.x + 16,
@@ -1007,8 +1044,8 @@ function triggerResonatorReveal(state) {
     color: "#45e0d0",
   });
   spawnParticles(particles, level.resonator.x + 16, level.resonator.y + level.resonator.h - 24, "#45e0d0", 24, 150);
-  spawnFloatingText(popups, level.resonator.x + 16, level.resonator.y + level.resonator.h - 74, "THE OWL'S FEATHER", "#45e0d0");
-  showStageBanner("The stone made a bridge. And something came off on him.", 4);
+  spawnFloatingText(popups, level.resonator.x + 16, level.resonator.y + level.resonator.h - 74, "THE FEATHER LIT IT", "#45e0d0");
+  showStageBanner("The Owl's feather on his back lit up the Owl's stone. And the stone made a bridge.", 4.5);
 }
 
 const TROT = { moveX: 0.55, moveY: 0, crouch: false, jumpPressed: false, jumpHeld: false, dashPressed: false, yowlPressed: false };
@@ -1187,9 +1224,9 @@ function settleBoss() {
     audio.say(boss.kind === "owl" ? "owl_npc" : boss.kind, "Oh.");
     const [speaker, line] = PARTING[boss.kind === "owl" ? "owl" : boss.kind];
     showCompanionCue({ who: "boss", speaker, line });
-    gameState.companionCueTimer = 4;
+    gameState.companionCueTimer = boss.kind === "otter" ? 3 : 4; // there is a deer waiting to speak
   }
-  gameState.wayOut = 5;
+  if (gameState.level.finaleRound !== 1) gameState.wayOut = 5;
 
   if (!practiceMode) {
     const key = `${level.levelId}_${level.sectionIndex}`;
@@ -1211,9 +1248,7 @@ function settleBoss() {
   }
   if (level.finaleRound === 1) {
     gameState.scriptedTransition = true;
-    showStageBanner("It can't get the feather off. So it takes all of him.", 3);
-    gameState.pendingAdvanceTimer = 1.5;
-    gameState.pendingAdvanceAction = "flight";
+    startCrash(gameState);
     return;
   }
   if (level.finaleRound === 2) {
@@ -1315,7 +1350,8 @@ const meanwhileIO = {
   /** How many of the twenty-four he has seen, this lot included. */
   count: (got) => {
     for (const g of got) keep(save, "scenes", g);
-    writeSave(save); // a visit writes nothing down by itself, and nothing else in the save has moved
+    // A visit writes nothing down but this: the journey goes in as it was before he set off.
+    writeSave(journeyKept ? { ...save, progress: { ...journeyKept, collection: save.progress.collection } } : save);
     return save.progress.collection.scenes.filter((g) => g.startsWith("fault_")).length;
   },
   keep: () => {
@@ -1330,6 +1366,19 @@ function updateMeanwhile(dt) {
   if (save.settings.oneButton && meanwhile.id !== "fault") pressOn(anyPress(pad));
   const done = stepMeanwhile(meanwhile, pad, dt * (save.settings.gameSpeed || 1), meanwhileIO);
   showPress(meanwhile.waiting && !meanwhile.over ? "next" : null);
+  if (meanwhile?.id === "timbit" && meanwhile.s.events.some((e) => e.type === "ridden")) {
+    const mine = meanwhile;
+    meanwhileIO.keep();
+    playFilm(WHALE_FILM, () => {
+      if (meanwhile !== mine) return;
+      mode = "interlude";
+      showOverlay(null);
+      inputManager.clearAll();
+      els.hud.classList.remove("hidden");
+      syncTouchControlsVisibility();
+    });
+    return;
+  }
   if (done) finishMeanwhile();
 }
 /** These want more than one button, so in one-button play each press carries the story on to the next bit instead. */
@@ -1356,7 +1405,8 @@ function finishMeanwhile() {
     persistSave();
   }
   if (practice) then();
-  else playFilm(FAMILY_AFTER[id], then);
+  else if (FAMILY_AFTER[id]) playFilm(FAMILY_AFTER[id], then);
+  else then();
 }
 function closeMeanwhile() {
   meanwhile = null;
@@ -1380,7 +1430,7 @@ function startThrowScene() {
   throwScene = createThrowScene(Boolean(save.settings.reducedMotion));
   els.hud.classList.add("hidden");
   showCompanionCue(null);
-  audio.setBgmTheme("sap", { resumeOffset: true });
+  audio.setBgmTheme("trees", { resumeOffset: true });
   syncTouchControlsVisibility();
 }
 
@@ -1412,7 +1462,7 @@ function heldToSkip(pad, dt) {
 const goneToSee = () => Boolean(visit && visit.kind !== "place");
 
 function goVisit(v, levelIndex, sectionIndex) {
-  practiceMode = true;
+  startPractice();
   visit = v;
   startLevel(levelIndex, sectionIndex);
 }
@@ -1422,7 +1472,7 @@ function endVisit() {
   const page = visit?.page;
   if (meanwhile) closeMeanwhile();
   mode = "title";
-  practiceMode = false;
+  endPractice();
   visit = null;
   loop.setPaused(false);
   hideStageBanner();
@@ -1462,6 +1512,12 @@ function showResults(card) {
 
 function completeSectionOrStage() {
   if (goneToSee()) return visitDone();
+  const film = LEAVING_FILM[gameState.level.key];
+  if (film && !gameState.filmOut) {
+    // Once, on his way out, and then on to wherever he was going.
+    gameState.filmOut = true;
+    return playFilm(film, completeSectionOrStage);
+  }
   rememberPlace();
   const levelMeta = LEVELS[currentLevelIndex];
   if (currentSectionIndex < levelMeta.sections.length - 1) {
@@ -1595,9 +1651,29 @@ function finishStrandedStinger() {
     recordContinueTarget(save.progress, LEVELS.length - 1, 0);
     persistSave();
   }
-  practiceMode = false;
+  endPractice();
   visit = null;
-  startRoll(showLastCredits);
+  startRoll(showDedication);
+}
+
+/** The same words again in the credits, once he has seen them where they belong. */
+function showWhoFor() {
+  const again = document.getElementById("credits-dedication");
+  const seen = Boolean(save.progress.campaign?.creditsReached);
+  again.classList.toggle("hidden", !seen);
+  again.innerHTML = seen ? document.getElementById("dedication").innerHTML : "";
+}
+
+/** Who it is for. It stays for as long as he likes. */
+let dedicationT = 0;
+function showDedication() {
+  roll = null;
+  mode = "dedication";
+  dedicationT = 0;
+  hideStageBanner();
+  els.hud.classList.add("hidden");
+  showOverlay(els.dedication);
+  beginScene();
 }
 
 function showLastCredits() {
@@ -1605,6 +1681,7 @@ function showLastCredits() {
   showPress(null);
   mode = "credits";
   const knocked = messMade(save.progress.campaign.left);
+  showWhoFor();
   const line = document.getElementById("credits-knocked");
   line.classList.toggle("hidden", !knocked);
   line.textContent = `Things knocked over: ${knocked}`;
@@ -1662,7 +1739,7 @@ window.addEventListener("keydown", (e) => { if (mode === "results" && e.code ===
 document.addEventListener("pointerdown", () => { titleState.t0 = titleState.t; }); // not bored while somebody is here
 
 /* ---------- Scenes wait for him ---------- */
-const SCENES = new Set(["cutaway", "limbs", "flight", "stinger"]);
+const SCENES = new Set(["cutaway", "limbs", "flight", "stinger", "roll", "dedication"]);
 let scenePress = false; // a fresh press since last asked
 let sceneHeld = false; // Enter, Space or a finger, still down
 let sceneFresh = false; // the press that got him here doesn't count
@@ -1721,6 +1798,9 @@ function showPress(what) {
   els.pressWord.textContent = { hold: "Hold to skip", skip: "Skip" }[what] || "Next";
 }
 els.pressOn.addEventListener("click", () => { scenePress = true; sceneFresh = true; });
+
+/** How long he and the Owl look at one another. */
+const OWL_LOOK = 2.8;
 
 /** One rule for every scene: a tap turns it once it has finished, and holding goes past it. */
 function stepScene(dt, waiting) {
@@ -2015,6 +2095,15 @@ function updateGame(dt) {
     return;
   }
 
+  if (mode === "dedication") {
+    dedicationT += dt;
+    if (stepScene(dt, dedicationT > 3)) {
+      showPress(null);
+      showLastCredits();
+    }
+    return;
+  }
+
   if (mode === "stinger" && stingerState) {
     // This one can't be hurried. It can only be left.
     const ask = askScene(dt);
@@ -2085,17 +2174,17 @@ function updateGame(dt) {
     }
     return;
   }
+  // An awning tips its water out and there is a rainbow: the street waits for it, once.
+  if (stepRainbow(state, dt, () => {
+    audio.sfx.fairy();
+    audio.sfx.powerup();
+    inputManager.rumble("thud");
+  })) return;
   if (state.hitstop > 0) {
     state.hitstop = Math.max(0, state.hitstop - dt);
     return;
   }
   if (readyForEntrance(state)) {
-    // The first time, a proper look at him. The introduction follows it.
-    const film = ENTRANCE_FILM[boss.kind];
-    if (film && !state.filmed && !practiceMode && !has(save, "scenes", `film_${film}`)) {
-      state.filmed = true;
-      return filmHere(film);
-    }
     startEntrance(state, Boolean(save.progress.campaign.left[metKey(boss)]));
     if (!practiceMode) {
       save.progress.campaign.left[metKey(boss)] = "yes";
@@ -2178,10 +2267,39 @@ function updateGame(dt) {
       const action = state.pendingAdvanceAction;
       state.pendingAdvanceAction = null;
       if (action === "visit") visitDone();
-      else if (action === "flight") playFilm("film_carried", startFlight);
       else if (action === "gust") startGust();
       return;
     }
+  }
+
+  if (state.crash) {
+    const over = stepCrash(state, dt, (what) => {
+      if (what === "land") {
+        audio.sfx.thud(1);
+        audio.sfx.land(1);
+        inputManager.rumble("crash");
+        triggerShake(camera, 8, 0.4, save.settings.reducedMotion);
+      } else if (what === "up") {
+        audio.sfx.voice?.("owl", 0.6);
+        showStageBanner("It can't get the feather off. So it takes all of him.", 3.6);
+      } else if (what === "lift") {
+        audio.sfx.gust();
+        audio.sfx.yowl();
+        inputManager.rumble("swell");
+      }
+    });
+    const { owl, cat } = crashAt(state.crash);
+    state.crashLook = Math.max(0, Math.min(state.level.width - 640, (cat.held ? state.crash.cat.to + 40 : (owl.x + cat.x) / 2) - 320));
+    camera.x += (state.crashLook - camera.x) * Math.min(1, dt * 3);
+    // The bits of rock finish coming down.
+    for (const pt of particles) Object.assign(pt, { x: pt.x + pt.vx * dt, y: pt.y + pt.vy * dt, vy: pt.vy + 240 * dt, life: pt.life - dt });
+    for (const rg of state.rings) Object.assign(rg, { r: rg.r + (rg.speed || 75) * dt, life: rg.life - dt });
+    for (const pop of popups) Object.assign(pop, { y: pop.y - 26 * dt, life: pop.life - dt });
+    state.particles = particles.filter((q) => q.life > 0);
+    state.rings = state.rings.filter((q) => q.life > 0);
+    state.popups = popups.filter((q) => q.life > 0);
+    if (over) playFilm("film_carried", startFlight);
+    return;
   }
 
   // The place moves first, then the cat in it
@@ -2199,7 +2317,6 @@ function updateGame(dt) {
   stepPier(state, dt, showCompanionCue);
   stepFeather(state, dt, showCompanionCue, audio.sfx);
   stepNeighbours(state, dt);
-  if (state.featherFilm > 0 && (state.featherFilm -= dt) <= 0) filmHere("film_feather");
   stepShow(state, dt, audio);
   stepGulls(state, dt);
   if (state.owlTune && player.x >= state.owlTune) {
@@ -2207,6 +2324,12 @@ function updateGame(dt) {
     if (canHit(boss)) playSong(bossTune(level), { saveOffset: false });
   }
   updateFairyEncounters(state, save, dt, persistSave, showCompanionCue);
+  if (state.fairyFound) {
+    state.fairyFound = false;
+    audio.sfx.fairy();
+    spawnParticles(particles, player.x + 14, player.y + 8, "#ffd9ea", 14, 90);
+    spawnParticles(particles, player.x + 14, player.y + 8, "#ffe08a", 10, 70);
+  }
 
   stepPlayerPhysics(player, input, level, dt, {
     airWind: save.settings.softWind || eased() ? assistWind(airWind) : airWind,
@@ -2320,6 +2443,8 @@ function updateGame(dt) {
     if (stepMoments(state, save)) persistSave();
     if (stepShop(state, dt)) return openShop();
   }
+  // The breath fills the sail, and the song goes with it until the far bank.
+  if (events.some((e) => e.type === "sail")) playSong("escape", { saveOffset: false });
   if (events.some((e) => e.type === "passed")) settleBoss();
   if (boss && events.some((e) => e.type === "crystalHome") && hitBoss(boss, world)) bossShrugged(boss);
   if (player.hp <= 0) {
@@ -2614,12 +2739,9 @@ function updateGame(dt) {
   if (level.isEpilogue) {
     // Fiddles all the way out. The song keeps its breath for the whale, and lands on the leap.
     const whale = whaleOf(level);
-    if (whale?.t !== undefined && state.pierTune !== 2) {
-      state.pierTune = 2;
+    if (whale?.t !== undefined && !state.pierTune) {
+      state.pierTune = true;
       audio.setBgmTheme("sunrise", { saveOffset: false, melt: 0.25, from: SUNRISE_HIT - Math.max(0, WHALE.up - whale.t) });
-    } else if (state.procession && !state.pierTune) {
-      state.pierTune = 1;
-      audio.setBgmTheme("pier", { saveOffset: false });
     }
     for (const npc of BAY_PRINCIPALS) {
       if (joined(state, npc.id)) continue;
@@ -2629,25 +2751,6 @@ function updateGame(dt) {
           : save.progress.campaign.bayPrincipalsSeen;
         const firstTime = !seen.includes(npc.id);
         if (firstTime) {
-          if (npc.triggersCutaway && !save.progress.campaign.completedEventIds.includes(npc.triggersCutaway)) {
-            if (state.pendingBayCutawayId === npc.id) return;
-            state.pendingBayCutawayId = npc.id;
-            playCutaway(npc.triggersCutaway, {
-              onComplete: () => {
-                state.pendingBayCutawayId = null;
-                if (!seen.includes(npc.id)) {
-                  seen.push(npc.id);
-                  if (!practiceMode) persistSave();
-                }
-                mode = "playing";
-                showOverlay(null);
-                els.hud.classList.remove("hidden");
-                state.lastBayNpcId = npc.id;
-                showCompanionCue({ who: "bay", speaker: npc.speaker, line: bayLine(npc, save.progress.campaign, save.progress.fairies) }); state.companionCueTimer = 7;
-              },
-            });
-            return;
-          }
           seen.push(npc.id);
           if (!practiceMode) persistSave();
         }
@@ -2674,7 +2777,13 @@ function updateGame(dt) {
 
   // Goal
   // When the Owl is about to carry him off, it does, even if he is already at the sign.
-  if (!state.leaving && !state.scriptedTransition && !level.isEpilogue && isGoalOpen(level, boss) && atGoal(level, player)) {
+  const arrived = !state.leaving && !state.scriptedTransition && !level.isEpilogue && isGoalOpen(level, boss) && atGoal(level, player);
+  // At the top of the squirrel's tree there is one more branch, and somebody on it, looking down. He looks up.
+  if ((arrived || state.lookedUp) && level.owlAbove && (state.lookedUp || 0) < OWL_LOOK) {
+    if (!state.lookedUp) Object.assign(state, { lookedUp: 0, lookX: player.x }), audio.real?.("hoot_1", { loud: 0.8, when: 0.9 });
+    state.lookedUp += dt;
+    Object.assign(player, { x: state.lookX, vx: 0 });
+  } else if (arrived || (level.owlAbove && state.lookedUp && !state.leaving)) {
     state.leaving = true;
     closeIris(state.feel);
     const [noise, much] = CURTAIN_NOISE[level.levelId] || ["whoosh", 0.4];
@@ -2714,7 +2823,7 @@ function updateGame(dt) {
 
   camera.maxY = level.views?.find((v) => player.x >= v.x && player.x < v.x + v.w)?.maxY;
   camera.steady = state.companionCueTimer > 0 || state.feel.card ? 0.3 : 1; // there are words to read
-  updateCamera(camera, player, dt, glance(state, secretHint(state)) || (save.settings.reducedMotion || player.standingPlatform?.glide ? null : overTheEdge(player, level.platforms)));
+  updateCamera(camera, player, dt, state.lookedUp ? { x: 0, y: -132 } : glance(state, secretHint(state)) || (save.settings.reducedMotion || player.standingPlatform?.glide ? null : overTheEdge(player, level.platforms)));
   // Backing away is a move, so Less motion leaves it out.
   const wide = save.settings.reducedMotion ? 1 : wantedView(level, player);
   state.view = (state.view || 1) + (wide - (state.view || 1)) * Math.min(1, dt * 2.2);
@@ -2856,6 +2965,11 @@ const loop = createGameLoop({
       }
     }
   },
+});
+
+// Somebody has clicked on another window. He waits where he is, and so does everything else.
+window.addEventListener("blur", () => {
+  if (inPlay() && !loop.isPaused()) loop.setPaused(true, "visibility");
 });
 
 /* ---------- Photographs ---------- */
@@ -3042,9 +3156,9 @@ function stepStickerNote(dt) {
     if (stickerUp <= 0) els.stickerNote.classList.add("hidden");
     return;
   }
-  if (mode === "title" && (titleState.film || titleState.cover < COVER_FOR)) return;
+  // Only while he is playing. Over the title it covered the menu.
   stickerRest -= dt;
-  if (stickerRest > 0 || practiceMode || !["playing", "title"].includes(mode) || !bundle?.images.ss_stickers || (mode === "title" ? els.title.classList.contains("hidden") : gameState?.postcard || gameState?.entrance)) return;
+  if (stickerRest > 0 || practiceMode || mode !== "playing" || !bundle?.images.ss_stickers || gameState?.postcard || gameState?.entrance) return;
   stickerRest = 1.5;
   const s = nextSticker(save);
   if (!s) return;
@@ -3073,7 +3187,7 @@ const extras = createExtras({
       const i = LEVELS.findIndex((l) => l.sections.some((s) => s.key === m.key));
       const sec = LEVELS[i].sections.findIndex((s) => s.key === m.key);
       const go = () => {
-        practiceMode = true;
+        startPractice();
         visit = { kind: "moment", page: "moments", all: true, at: m.scene ? null : { x: m.x, y: m.y } };
         if (m.scene === "throw") visitThrow(i);
         else startLevel(i, sec);
@@ -3089,12 +3203,12 @@ const extras = createExtras({
       goVisit({ kind: "again", page: "harder", all: true, tricky: true, at: cp ? { x: cp.x, y: cp.y } : null, name: LEVELS[l].sections[s].boss.name, record: `again_${id}` }, l, s);
     },
     meanwhile(id) {
-      practiceMode = true;
+      startPractice();
       visit = { kind: "meanwhile", page: "meanwhile" };
       goMeanwhile(id, endVisit);
     },
     film(id) {
-      practiceMode = true;
+      startPractice();
       visit = { kind: "film", page: "gallery" };
       const play = () => playCutaway(id, { practiceOnly: true, onComplete: endVisit });
       if (whenReady(LEVELS.length - 1, play)) play();
@@ -3161,7 +3275,7 @@ function populateLevels() {
       const btn = placeButton(0, "The Throw", "place-part");
       const fresh = btn.cloneNode(true);
       fresh.addEventListener("click", () => {
-        practiceMode = true;
+        startPractice();
         visit = { kind: "place", page: "levels" };
         if (whenReady(idx, () => fresh.click())) visitThrow(idx);
       });
@@ -3240,6 +3354,7 @@ function syncOptionControls() {
   document.getElementById("opt-ghost").checked = Boolean(s.pastRun);
   document.getElementById("opt-night").checked = Boolean(s.lateNight);
   document.getElementById("opt-playtest").checked = Boolean(s.playtest);
+  document.getElementById("opt-testing").classList.toggle("hidden", !s.playtest);
   document.getElementById("opt-detail").value = s.detail || "auto";
   document.getElementById("opt-touch").value = s.touchControls || "auto";
   document.getElementById("opt-touch-size").value = String(s.touchSize);
@@ -3468,7 +3583,7 @@ function playNextSearchShortClip() {
   if (!searchShortQueue || searchShortQueue.length === 0) {
     searchShortQueue = null;
     mode = "title";
-    practiceMode = false;
+    endPractice();
     titleMusic();
     showOverlay(els.extras);
     document.getElementById("btn-search-short")?.focus();
@@ -3548,7 +3663,7 @@ function bindUI() {
 
   els.btnContinue.addEventListener("click", () => {
     audio.unlock();
-    practiceMode = false;
+    endPractice();
     visit = null;
     const { levelIndex, sectionIndex, checkpointId } = resolveContinueTarget(save.progress);
     const recap = previously(LEVELS[levelIndex].levelId, save.progress.campaign?.left);
@@ -3661,12 +3776,12 @@ function bindUI() {
   });
 
   document.getElementById("btn-watch-opening").addEventListener("click", () => {
-    practiceMode = true;
+    startPractice();
     const film = () => playCutaway("ev_start_film", {
       practiceOnly: true,
       onComplete: () => {
         mode = "title";
-        practiceMode = false;
+        endPractice();
         titleMusic();
         showOverlay(els.extras);
         document.getElementById("btn-watch-opening")?.focus();
@@ -3676,7 +3791,7 @@ function bindUI() {
   });
 
   document.getElementById("btn-search-short").addEventListener("click", () => {
-    practiceMode = true;
+    startPractice();
     searchShortQueue = [...EXTRAS_SEARCH_SHORT_CLIPS];
     playNextSearchShortClip();
   });
@@ -3714,10 +3829,11 @@ function bindUI() {
     lastModalReturnFocusId = "btn-credits";
     els.creditsNote?.classList.add("hidden");
     els.btnCreditsWaterfront?.classList.add("hidden");
+    showWhoFor();
     showOverlay(els.credits);
   });
   els.btnCreditsWaterfront?.addEventListener("click", () => {
-    practiceMode = false;
+    endPractice();
     visit = null;
     startLevel(LEVELS.length - 1, 0);
   });
@@ -3778,7 +3894,7 @@ function bindUI() {
     if (visit) return endVisit();
     if (meanwhile) closeMeanwhile();
     mode = "title";
-    practiceMode = false;
+    endPractice();
     loop.setPaused(false);
     titleMusic();
     els.hud.classList.add("hidden");
@@ -3869,6 +3985,12 @@ function bindUI() {
     persistSave();
   });
   let checksFromTitle = false;
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "KeyT" || !e.shiftKey || els.options.classList.contains("hidden")) return;
+    const tools = document.getElementById("opt-testing");
+    tools.classList.toggle("hidden");
+    if (!tools.classList.contains("hidden")) tools.scrollIntoView({ block: "nearest" });
+  });
   document.getElementById("btn-checks").addEventListener("click", () => {
     checksFromTitle = mode === "title";
     checks.open(checksFromTitle);

@@ -16,15 +16,15 @@ const SPEED = 62;
 const FOLK = [
   ["Four people from the office", "Still going to the meeting", (c, x, y, t) => [0, 1, 2, 3].forEach((i) => office(c, x - 66 + i * 44, y, i, t))],
   ["Somebody in a small house", "Has moved it six times", (c, x, y, t) => drawCast(c, "fairy", "idle", t, x, y, { scaleX: 1.5, scaleY: 1.5 })],
-  ["Dexter", "Was never worried", (c, x, y, t) => drawSheet(c, "ss_dexter_work", t % 6 < 4 ? 24 + (Math.floor(t * 1.5) % 2) * 4 : 30, x, y)],
-  ["Ember", "Was worried twice", (c, x, y, t) => drawSheet(c, "ss_ember_work", loopCell(24, 5, 2, t), x, y)],
+  ["Dexter", "Is still on the mountain", (c, x, y, t) => drawSheet(c, "ss_dexter_work", t % 6 < 4 ? 24 + (Math.floor(t * 1.5) % 2) * 4 : 30, x, y)],
+  ["Ember", "Has some things to say", (c, x, y, t) => drawSheet(c, "ss_ember_work", loopCell(24, 5, 2, t), x, y)],
   ["The Eggplant Otter", "Is going to bed", (c, x, y, t) => drawSheet(c, "ss_otter_moves", loopCell(0, 4, 3, t), x, y)],
   ["The Maple Syrup Squirrel", "Has a towel now", (c, x, y, t) => drawSheet(c, "ss_squirrel_attacks", t % 4 < 2.6 ? 15 : 14, x, y)],
   ["A duckling", "Is in charge", (c, x, y, t) => drawSheet(c, "ss_duckling", loopCell(0, 4, 5, t), x, y, { scale: 2 })],
   ["The Crystalline Owl", "Has its feather back", (c, x, y, t) => drawSheet(c, "ss_owl_ground", [4, 4, 5, 4, 7, 7, 6][Math.floor(t * 1.4) % 7], x, y)],
-  ["Nobody", "Nobody saw anybody", (c, x, y, t) => drawSheet(c, "ss_timbit_whale", loopCell(0, 6, 5, t), x, y - 18 + Math.sin(t * 2) * 5)],
+  ["Timbit", "Nobody else saw a thing", (c, x, y, t) => drawSheet(c, "ss_timbit_whale", loopCell(0, 6, 5, t), x, y - 18 + Math.sin(t * 2) * 5)],
   ["Smudge", "Did not attend", (c, x, y, t) => drawCast(c, "smudge", t % 5 < 3 ? "idle_groom" : "sit", t % 5, x, y, { scaleX: 2, scaleY: 2 })],
-  ["All three of them", "Home by dark", (c, x, y, t) => drawSheet(c, "ss_reunion", t % 5 < 2.5 ? 3 : 11, x, y)],
+  ["All three of them", "Home by spring", (c, x, y, t) => drawSheet(c, "ss_reunion", t % 5 < 2.5 ? 3 : 11, x, y)],
 ];
 /** Late, all four of them. */
 const office = (ctx, x, y, i, t) => drawCrew(ctx, { id: CREW[i], x, y, face: 1, pose: ["despair", "walk", "run", "point"][i] }, t);

@@ -47,6 +47,7 @@ await check("Settings, and back to where he was", async () => {
 });
 await check("Checks, and clearing notes asks first", async () => {
   await click("btn-options");
+  await run(`document.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyT", shiftKey: true, bubbles: true }))`);
   await click("btn-checks");
   await look("checks");
   await click("btn-notes-clear");

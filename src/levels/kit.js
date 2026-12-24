@@ -24,12 +24,51 @@ export function section(info, rooms) {
   if (info.headroom) raise(s, info.headroom);
   s.marks.push(...structuredClone(TOUCHES[s.key] || []));
   s.width = at;
+  if (s.key?.startsWith("trees")) growTrees(s);
   height = s.height;
   s.softFalls.push({ x: -200, y: height + 6, w: at + 400, h: 90, cost: 1, dry: !s.wet });
   s.goal ||= {};
   s.goal = { x: at - 80, y: s.ground - 60, w: 32, h: 60, look: s.exit, ...s.goal };
   s.spawn ||= { x: s.checkpoints[0].x, y: s.checkpoints[0].y };
   return s;
+}
+
+/**
+ * Every branch comes out of a tree. One that crosses or nearly meets a trunk belongs to it; any other gets a
+ * trunk of its own standing behind it, on whichever side serves the most branches.
+ */
+const BRANCHES = new Set(["limb", "flex", "amber", "amberclock", "deadfall"]);
+const INDOORS = new Set(["The knot-hole", "The hollow trunk", "The pantry"]);
+const NEAR = 26;
+function growTrees(s) {
+  const inside = (p) => INDOORS.has(s.rooms.find((r) => p.x >= r.x && p.x < r.x + r.w)?.name);
+  const trunks = [
+    ...s.marks.filter((m) => m.kind === "trunk").map((m) => ({ x: m.x, w: m.w })),
+    ...s.platforms.filter((p) => p.look === "trunk" && p.h > 90).map((p) => ({ x: p.x, w: p.w, top: p.y, foot: p.y + p.h })),
+  ];
+  const meets = (p, k) => p.x < k.x + k.w + NEAR && p.x + p.w > k.x - NEAR && (k.top === undefined || (p.y > k.top && p.y < k.foot));
+  const limbs = s.platforms.filter((p) => BRANCHES.has(p.look) && !p.pair && !p.glide && p.w < 260).sort((a, b) => a.x - b.x);
+  for (const p of limbs) {
+    let k = trunks.find((q) => meets(p, q));
+    if (!k && !inside(p)) {
+      const sides = [{ x: p.x - 30, w: 56 }, { x: p.x + p.w - 26, w: 56 }].map((q) => ({ ...q, n: limbs.filter((o) => meets(o, q) && !trunks.some((z) => meets(o, z))).length }));
+      k = sides[1].n > sides[0].n ? sides[1] : sides[0];
+      trunks.push(k);
+      s.marks.push({ kind: "trunk", x: k.x, y: 0, w: k.w, seed: Math.round(k.x) % 7, slim: true });
+    }
+    if (!k) {
+      p.grows = 1; // out of the wall of the tree he is inside
+      continue;
+    }
+    const [l, r] = [k.x, k.x + k.w];
+    p.grows = p.x < l - 20 && p.x + p.w > r + 20 ? 0 : p.x + p.w / 2 < k.x + k.w / 2 ? -1 : 1;
+    p.reach = Math.max(0, p.grows > 0 ? p.x - r + 10 : p.grows < 0 ? l + 10 - p.x - p.w : 0);
+  }
+  // Pegs up the bark need some bark.
+  for (const q of s.ladders) if (q.look === "bark" && !trunks.some((k) => q.x >= k.x - 6 && q.x + q.w <= k.x + k.w + 6)) {
+    trunks.push({ x: q.x - 18, w: 56 });
+    s.marks.push({ kind: "trunk", x: q.x - 18, y: 0, w: 56, slim: true });
+  }
 }
 
 /** Rooms may be written upwards, into negative y. This moves the whole section down to fit. */
@@ -45,6 +84,9 @@ function raise(s, up) {
     if (p.glide) p.glide.path = p.glide.path.map(([x, y]) => [x, y + up]);
   }
   down(s.fairy, "y");
+  down(s.boss, "y", "baseY", "passY");
+  for (const tier of s.boss?.tiers || []) down(tier, "y");
+  down(s.owlAbove, "y");
   down(s.spawn, "y");
   down(s.goal, "y");
   for (const z of s.windZones || []) down(z, "below");
@@ -128,11 +170,11 @@ function tools(s, ox) {
     /** A painted picture of its own behind this stretch. */
     home: (img, x0, x1, extra = {}) => s.homes.push({ img, from: ox + x0, to: ox + x1, ...extra }),
     pullBack: (from, full, hold, to, most, extra = {}) => (s.pullBacks ||= []).push({ from: ox + from, full: ox + full, hold: ox + hold, to: ox + to, most, ...extra }),
-    /** Nothing in here can hurt him or needs doing. A bench, and one of the seven views. */
-    quiet: (place, w, y = g, { up = false, bench = true, back = 1.22 } = {}) => {
+    /** Nothing in here can hurt him. One of the seven views, and somebody in it: `scene` is from game/endings.js. */
+    quiet: (place, w, y = g, { up = false, scene = null, back = 1.22 } = {}) => {
       r.home(VIEWS[place], 0, w);
       s.quietRooms.push({ from: ox + 40, to: ox + w - 40 });
-      if (bench) r.bench(Math.round(w / 2) - 40, 80, y);
+      if (scene) r.mark("ending", 0, y, { scene, w });
       if (back > 1) r.pullBack(40, w * 0.4, w * 0.62, w - 30, back, up ? { up: true } : {});
     },
     /** Low mist that parts round him. */

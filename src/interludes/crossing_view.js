@@ -267,15 +267,73 @@ function outline(ctx, x, y, w, h, colour, whole, t) {
   ctx.restore();
 }
 
+/** One catfish, picked clean: whiskers, a grin, and every rib. */
+const CATFISH = [
+  "....................#.........",
+  "#......#..#..#..#..###........",
+  "##.....#..#..#..#.#####....##.",
+  ".##....#..#..#..#.##.###.##...",
+  "..##########################..",
+  ".##....#..#..#..#.#######.....",
+  "##.....#..#..#..#.##.#.#..##..",
+  "#......#..#..#..#..###......##",
+];
+function catfish(ctx, x, y, turn, flip) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  ctx.rotate(turn);
+  ctx.scale(flip ? -1 : 1, 1);
+  for (const [dx, dy, color] of [[-1, 0, INK], [1, 0, INK], [0, -1, INK], [0, 1, INK], [0, 0, "#f3ecd8"]]) {
+    ctx.fillStyle = color;
+    CATFISH.forEach((row, r) => [...row].forEach((c, i) => c === "#" && ctx.fillRect(-15 + i + dx, r - 8 + dy, 1, 1)));
+  }
+  ctx.restore();
+}
 function bones(ctx, x, y) {
-  for (let i = 0; i < 4; i++) {
-    const bx = x + i * 19;
-    const by = y - 3 - (i % 2);
-    box(ctx, INK, bx - 1, by - 1, 14, 4);
-    box(ctx, "#f3ecd8", bx, by, 12, 1);
-    for (let k = 0; k < 3; k++) box(ctx, "#f3ecd8", bx + 3 + k * 3, by - 2, 1, 5);
-    box(ctx, "#f3ecd8", bx + 11, by - 2, 4, 4);
-    box(ctx, INK, bx + 13, by - 1, 1, 1);
+  contactShadow(ctx, x, y, 92);
+  for (const [dx, up, turn, flip] of [[-30, 1, 0.05, 0], [28, 1, -0.06, 1], [-4, 1, 0, 0], [-18, 8, -0.16, 1], [16, 8, 0.2, 0], [0, 15, -0.08, 0]]) catfish(ctx, x + dx, y - up, turn, flip);
+  // and one paw print, right in front of it, so nobody has to wonder
+  for (const [dx, dy, w, h] of [[62, 0, 8, 3], [59, -3, 3, 2], [64, -4, 3, 2], [69, -3, 3, 2]]) box(ctx, "rgba(30, 20, 16, 0.75)", x + dx, y + 3 + dy, w, h);
+}
+
+/** Life going on behind the bridge building, all of it further off and quieter than the logs. */
+function alongTheRiver(ctx, s, cam, t, calm) {
+  // Somebody going home, high up and a long way back
+  for (let i = 0; i < 3; i++) {
+    const x = ((t * 17 + i * 34 + 200) % 900) - 120;
+    drawSheet(ctx, "ss_crow", 28 + (Math.floor(t * 6 + i) % 4), x, 74 + i * 9 + Math.sin(t * 0.8 + i) * 4, { scale: 0.5, alpha: 0.55 });
+  }
+  // Leaves coming down off the far trees
+  if (!calm) for (let i = 0; i < 9; i++) {
+    const u = (t * (0.07 + hash(i) * 0.05) + hash(i * 3)) % 1;
+    const x = ((hash(i * 7) * 800 - cam.x * 0.4 + Math.sin(t + i) * 16) % 700 + 700) % 700 - 30;
+    ctx.globalAlpha = Math.sin(u * Math.PI) * 0.7;
+    box(ctx, i % 2 ? "#d99a4a" : "#a9b45a", x, 60 + u * 190, 3, 2);
+    ctx.globalAlpha = 1;
+  }
+  // Two ducks who live here, a long way from the fast water
+  for (const [g, off, i] of [[1, 0, 0], [1, 0, 1], [3, 1, 2]]) {
+    const w = C.GAPS[g].cells * CELL - 90;
+    const go = (t * 9 + i * 34 + off * 60) % (w * 2);
+    const x = C.at(g, 0) + 45 + (go < w ? go : w * 2 - go) - cam.x;
+    if (x < -40 || x > VW + 40) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, VW, WATER + 1);
+    ctx.clip(); // paddling, so no feet
+    drawSheet(ctx, "ss_shore_animals", [12, 13, 12, 15][Math.floor(t * 0.8 + i) % 4], x, WATER + 9 + Math.sin(t * 2 + i) * 1.5, { flip: go >= w });
+    ctx.restore();
+  }
+  // The reeds along the edge of every bank lean about
+  for (const b of C.BANKS) for (const [dx, cell] of [[b.w - 16, 8], [9, 13]]) {
+    const x = b.x + dx - cam.x;
+    if (x > -40 && x < VW + 40) drawSheet(ctx, "ss_details_wild", cell, x, GROUND + 1, { rotation: calm ? 0 : Math.sin(t * 1.3 + b.x + dx) * 0.05 });
+  }
+  // and the heron, who has seen all this before
+  const hx = C.BANKS[1].x + 330 - cam.x;
+  if (hx > -40 && hx < VW + 40) {
+    contactShadow(ctx, hx, GROUND, 20);
+    drawSheet(ctx, "ss_heron", Math.abs(s.x - C.BANKS[1].x - 330) < 70 ? 5 : [0, 0, 1, 3][Math.floor(t * 0.7) % 4], hx, GROUND, { flip: true });
   }
 }
 
@@ -302,6 +360,7 @@ export function drawView(ctx, bundle, v, s, o) {
   }
   const strips = bundle.images.terrain_strips;
   for (const b of C.BANKS) drawEarth(ctx, strips, b.x, b.x + b.w, cam, () => GROUND, LIGHT);
+  alongTheRiver(ctx, s, cam, t, o.calm);
   logJam(ctx, v, cam, false);
   for (const id of ["B", "F", "W"]) {
     const p = v.shown[id];
@@ -317,7 +376,7 @@ export function drawView(ctx, bundle, v, s, o) {
 
   // The far side: what he left there.
   const far = C.BANKS[3].x - cam.x;
-  bones(ctx, far + 200, GROUND);
+  bones(ctx, far + 262, GROUND);
   for (let i = 0; i < 6; i++) box(ctx, "rgba(30, 20, 16, 0.6)", far + 148 + i * 34 - (i > 2 ? 30 : 0) + (i > 2 ? 110 : 0), GROUND + 1 + (i % 2) * 2, 5, 2);
   if (v.raft > 0) {
     const rx = far - 210 + ease(v.raft) * 150 + (v.raft >= 1 ? Math.sin(v.t * 2) * 2 : 0);

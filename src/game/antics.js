@@ -182,6 +182,7 @@ export function stepAntics(state, input, dt, events, { audio, rumble, stroke = 0
   // --- Turning up
   const busy = Math.abs(input.moveX) > 0.1 || input.jumpPressed || input.crouch || input.dashPressed || input.yowlPressed;
   feel.mood.show = null;
+  const patting = level.shows?.some((w) => w.paw > 0 && !w.turned);
   if (a.entry) {
     a.entry.t += dt * (busy ? 5 : 1);
     if (a.entry.t >= a.entry.seconds) a.entry = null;
@@ -193,6 +194,8 @@ export function stepAntics(state, input, dt, events, { audio, rumble, stroke = 0
 
   stepPetting(state, a, stroke, dt, { sfx, rumble, busy });
   stepSit(state, a, dt, { sfx, rumble, busy });
+  if (patting) feel.mood.show = "swat";
+  if (state.lookedUp && !state.leaving) feel.mood.show = "look_up";
   stepThoughts(state, a, dt, events, busy);
   if (a.duck?.met !== undefined) stepDuck(state, a.duck, dt, sfx, hurt);
   stepSprings(state, a, dt);

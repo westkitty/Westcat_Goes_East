@@ -2,6 +2,8 @@
  * Plays the December sheets. Every cell stands on the same line: `x, y` is where the feet go,
  * in the middle. The pictures are already at game size, one art pixel per screen pixel.
  */
+import { edgeOf, hourNow, lightNow, shapeOf } from "./light.js";
+
 let images = {};
 let meta = {};
 export function loadSheets(imgs, info) {
@@ -16,6 +18,27 @@ export const cellSize = (id) => ({ w: meta[id]?.cellWidth || 0, h: meta[id]?.cel
 /** Turns seconds into a cell: a looping run of cells, or one that stops on its last. */
 export const loopCell = (from, count, fps, t) => from + (Math.floor(Math.max(0, t) * fps) % count);
 export const onceCell = (from, count, fps, t) => from + Math.min(count - 1, Math.floor(Math.max(0, t) * fps));
+
+/** Anybody alive. They stand in the same light as he does, so nobody looks cut out and stuck on. */
+const LIVING = /^ss_(coworker_[1-4](_feel)?|coworkers_together|street_people|raincoats|shopkeepers|mw_crowd_[ab]|pier_crowd|dancers|band|pets|forest_animals|shore_animals|small_animals|crow|gull|heron|duckling|otter_(moves|attacks|after)|squirrel_(moves|attacks|after)|owl_(ground|flight|attacks|carry|story)|smudge_(carried|life))$/;
+export const isLiving = (id) => LIVING.test(id);
+/** The colour of the hour over them, and a thin bright edge on the side the light is. */
+function relight(ctx, img, flipped, blit, blue) {
+  const now = blue ? null : hourNow(); // the Owl is the blue one, whatever time it is
+  const full = ctx.globalAlpha;
+  if (now) {
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.globalAlpha = full * now.much;
+    blit(shapeOf(img, now.rgb));
+    ctx.globalCompositeOperation = "source-over";
+  }
+  const edge = edgeOf(img, flipped);
+  if (edge) {
+    ctx.globalAlpha = full * lightNow().much * 0.8;
+    blit(edge);
+  }
+  ctx.globalAlpha = full;
+}
 
 const tinted = new Map();
 /** The same sheet in one flat colour: for shadows and for the blink when something is hit. */
@@ -44,8 +67,11 @@ export function drawSheet(ctx, id, cell, x, y, o = {}) {
   const sy = Math.floor(cell / columns) * h;
   const kx = (o.flip ? -1 : 1) * (o.scaleX ?? 1) * (o.scale ?? 1);
   const ky = (o.scaleY ?? 1) * (o.scale ?? 1);
+  const lit = lightNow() && !o.flat && !o.flash && o.alpha === undefined && LIVING.test(id);
   if (kx === 1 && ky === 1 && !o.rotation && o.alpha === undefined) {
-    ctx.drawImage(img, sx, sy, w, h, Math.round(x - w / 2), Math.round(y - h + 1), w, h);
+    const blit = (from) => ctx.drawImage(from, sx, sy, w, h, Math.round(x - w / 2), Math.round(y - h + 1), w, h);
+    blit(img);
+    if (lit) relight(ctx, img, false, blit, id.startsWith("ss_owl"));
     return true;
   }
   ctx.save();
@@ -60,6 +86,7 @@ export function drawSheet(ctx, id, cell, x, y, o = {}) {
   }
   ctx.scale(kx, ky);
   ctx.drawImage(img, sx, sy, w, h, -Math.round(w / 2), 1 - h, w, h);
+  if (lit) relight(ctx, img, kx < 0, (from) => ctx.drawImage(from, sx, sy, w, h, -Math.round(w / 2), 1 - h, w, h), id.startsWith("ss_owl"));
   if (o.flash) {
     ctx.globalAlpha *= 0.75;
     ctx.drawImage(flat(id, "#ffffff"), sx, sy, w, h, -Math.round(w / 2), 1 - h, w, h);

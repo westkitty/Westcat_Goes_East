@@ -8,6 +8,7 @@ export const ACTIONS = [
   { id: "jump", name: "Jump", usual: ["Space", "ArrowUp", "KeyW", "KeyZ"] },
   { id: "yowl", name: "Yowl", usual: ["KeyX", "KeyJ", "Enter"] },
   { id: "dash", name: "Dash", usual: ["ShiftLeft", "ShiftRight", "KeyK", "KeyC"] },
+  { id: "run", name: "Run (hold)", usual: ["KeyV", "KeyL"] },
   { id: "pause", name: "Pause", usual: ["KeyP"] },
 ];
 const IDS = new Set(ACTIONS.map((a) => a.id));

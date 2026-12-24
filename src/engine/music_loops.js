@@ -1,5 +1,7 @@
 /**
  * Approved Round II Soundtrack Metadata & Audited Loop Boundaries.
+ * These eight, and arrangements cut from them, are the only music the game plays. The recordings
+ * numbered 09 to 17 stay in the folder and are used nowhere: they were never approved.
  * All 8 tracks are 48 kHz stereo MP3s with ~0.023021s (1105 samples) MP3 encoder priming.
  * bpm and first (where the first beat falls) were measured from the recordings; key picks the notes that agree with them.
  * loopStart skips priming/leading silence; loopEnd trims trailing fade/silence so joins are seamless.
@@ -96,41 +98,25 @@ export const MUSIC_TRACKS = {
   },
 };
 
-/**
- * The eight songs written for the game, one per place and one for the bosses. Each is a whole
- * number of bars, so it loops from its last sample to its first. They were mastered about 5 dB
- * hotter than the first eight, which is what `gain` is for.
- */
-const song = (id, n, title, bpm, duration, gain) => {
-  MUSIC_TRACKS[id] = { id, path: `./assets/music/${n}_${title.replaceAll(" ", "_")}.mp3`, title, bpm, duration, loopStart: 0, loopEnd: duration, exact: true, gain, first: 0, key: "D" };
+const NAMES = {
+  office: "Window Seat", downtown: "Sidewalk Syncopation", river: "Water Climbs the Branches", trees: "Water Climbs the Branches, higher", trestle: "Sidewalk Syncopation, higher",
+  owl_approach: "Eyes Above the Switchback", bay: "Window Seat, by the water", boss: "Eyes Above the Switchback, closer",
 };
-song("agenda", "09", "Agenda Adjourned", 104, 36.923, 0.6);
-song("footprints", "10", "Yellow Footprints", 128, 30, 0.54);
-song("currents", "11", "Current Affairs", 114, 33.684, 0.62);
-song("sap", "12", "Sap Rising", 144, 26.667, 0.58);
-song("two_floors", "13", "Two Floors", 150, 25.6, 0.57);
-song("unappointed", "14", "The Unappointed", 96, 40, 0.46);
-song("everybody", "15", "Everybody Loves Smudge", 84, 45.714, 0.575);
-song("office_hours", "16", "Boss Office Hours", 168, 22.857, 0.55);
-/**
- * The walk down the long pier, and then the whale. One recording: it goes round until he sets the
- * whale off, and then it is picked up just before its own two silent beats, so the crash lands on the leap.
- */
-const SUNRISE = { path: "./assets/music/17_Whale_at_Sunrise.mp3", title: "Whale at Sunrise", bpm: 133.6, key: "G", duration: 65.89, gain: 0.8 };
-MUSIC_TRACKS.pier = { id: "pier", ...SUNRISE, first: 0.427, loopStart: 0.427, loopEnd: 36.177 };
-MUSIC_TRACKS.sunrise = { id: "sunrise", ...SUNRISE, first: 38.844, loopStart: 38.844, loopEnd: 60.482 };
-export const SUNRISE_HIT = 38.844;
-Object.assign(MUSIC_TRACKS.bay, { title: "Window Seat" });
+for (const [id, title] of Object.entries(NAMES)) MUSIC_TRACKS[id].title = title;
 
-/** Quieter parts of a level play the older recording, so a short song never wears thin. */
-const SECOND_TUNE = {
-  office2: "office", duncan2: "downtown", duncan4: "downtown", duncan6: "downtown", river3: "river", river5: "river",
-  trees3: "trees", trestle3: "trestle", trestle5: "everybody", owl3: "owl_approach",
-};
-export const tuneFor = (level) => SECOND_TUNE[level.key] || level.bgm;
-/** The storm keeps the older, darker boss tune. Everybody else gets office hours. */
-export const bossTune = (level) => (level.finaleRound === 2 ? "boss" : "office_hours");
-export const isBossTune = (id) => id === "boss" || id === "office_hours";
+/**
+ * Two arrangements of those same recordings, made by tools/music/arrange.py and by nothing else:
+ * the run from the otter, and the whale. The whale's has a breath of silence before its first beat,
+ * so the crash lands on the leap however late he sets it off.
+ */
+MUSIC_TRACKS.escape = { id: "escape", title: "Eyes Above the Switchback, and RUN", path: "./assets/music/18_Boat_Escape.mp3", from: "owl_approach", bpm: 155.52, first: 0, key: "G", duration: 49.3827, loopStart: 0, loopEnd: 49.3827, exact: true };
+export const SUNRISE_HIT = 4.0101;
+MUSIC_TRACKS.sunrise = { id: "sunrise", title: "Window Seat, with whale", path: "./assets/music/19_Whale_at_the_Bay.mp3", from: "bay", bpm: 149.62, first: SUNRISE_HIT, key: "G", duration: 55.3402, loopStart: SUNRISE_HIT, loopEnd: 55.3402 };
+
+/** One song to a place, all the way through it. */
+export const tuneFor = (level) => level.bgm;
+export const bossTune = () => "boss";
+export const isBossTune = (id) => id === "boss" || id === "escape";
 
 export function resolveTrackForTheme(themeName) {
   if (!themeName || themeName === "none" || themeName === "silence") return null;

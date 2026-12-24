@@ -15,16 +15,14 @@ test("Owl Round 1 and Round 3 transitions use simulation-time pendingAdvanceTime
   assert.match(block, /pendingAdvanceAction/);
 });
 
-test("Cowichan Bay principal with triggersCutaway records completion only inside onComplete callback", () => {
+test("whoever he meets on the pier is written down once, and nobody stops him for a film there", () => {
   const bayStart = appSrc.indexOf("// Cowichan Bay Epilogue principal encounters");
   const bayEnd = appSrc.indexOf("// Goal", bayStart);
   assert.ok(bayStart >= 0 && bayEnd > bayStart);
   const block = appSrc.slice(bayStart, bayEnd);
-  const triggerIdx = block.indexOf("playCutaway(npc.triggersCutaway");
-  const onCompleteIdx = block.indexOf("onComplete:", triggerIdx);
-  const pushInTrigger = block.indexOf("seen.push(npc.id)", triggerIdx);
-  assert.ok(triggerIdx >= 0 && onCompleteIdx > triggerIdx && pushInTrigger > onCompleteIdx);
-  assert.match(block, /pendingBayCutawayId/);
+  assert.equal(block.match(/seen\.push\(npc\.id\)/g)?.length, 1);
+  assert.match(block, /if \(firstTime\)/);
+  assert.doesNotMatch(block, /triggersCutaway/);
 });
 
 test("ev_after_l1 Mostly caption ends at 8.3s per v6/v7 audio alignment", () => {

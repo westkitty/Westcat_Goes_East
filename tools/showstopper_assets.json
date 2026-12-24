@@ -151,6 +151,14 @@
   "path": "assets/showstoppers/home_owl.png",
   "kind": "still"
  },
+ "ss_owl_nest": {
+  "path": "assets/showstoppers/owl_nest.png",
+  "kind": "spritesheet",
+  "cellWidth": 233,
+  "cellHeight": 133,
+  "columns": 1,
+  "rows": 1
+ },
  "ss_home_squirrel": {
   "path": "assets/showstoppers/home_squirrel.png",
   "kind": "still"

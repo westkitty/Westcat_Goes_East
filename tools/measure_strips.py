@@ -30,8 +30,16 @@ for place in ("cedar", "trestle", "mountain", "office", "shore", "town", "river"
                 at = None if gap > 7 else at
         mid = c[:, x0 + (x1 - x0) // 4:x1 - (x1 - x0) // 4]
         top = int(np.median(mid.argmax(0))) + TOP.get(f"{place}{r}", 0)
-        out[f"{place}{r}"] = [x0, x1, top]
-lines = "".join(f'  {k}: [{v[0]}, {v[1]}, {v[2]}],\n' for k, v in out.items())
+        # Where the walking line really starts and stops: a rounded end that falls away is not somewhere to stand.
+        line = np.where(c[:, x0:x1].any(0), c[:, x0:x1].argmax(0), 99) - top
+        low = [np.median(line[max(0, i - 2):i + 3]) > 3 for i in range(len(line))]
+        reach = min(230, len(line) // 2)
+        l = max([i + 1 for i in range(reach) if low[i]] or [0])
+        e = min([i for i in range(len(line) - reach, len(line)) if low[i]] or [len(line)])
+        if f"{place}{r}" == "cedar1":  # broken all along, by design
+            l, e = 0, len(line)
+        out[f"{place}{r}"] = [x0, x1, top, x0 + l, x0 + e]
+lines = "".join(f'  {k}: [{v[0]}, {v[1]}, {v[2]}, {v[3]}, {v[4]}],\n' for k, v in out.items())
 (ROOT / "src" / "game" / "strip_data.js").write_text(
-    "/** Written by tools/measure_strips.py: [left end, right end, walking line] of each painted ledge. */\nexport const STRIPS = {\n" + lines + "};\n")
+    "/** Written by tools/measure_strips.py: [left end, right end, walking line, where it starts being level, where it stops] of each painted ledge. */\nexport const STRIPS = {\n" + lines + "};\n")
 print(out)

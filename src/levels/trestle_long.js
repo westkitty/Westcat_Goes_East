@@ -138,9 +138,9 @@ export const TRESTLE_SECTIONS = [
       r.block(0, D, 640, 420, { look: "pier" });
       r.cp("cp_trestle_bench", 64, D);
       r.mark("valley", 0, 0, { w: 640 });
-      r.bench(280, 72, D);
+      r.mark("ending", 0, D, { scene: "perched", w: 640 });
       r.mark("quiet", 230, D, { hush: 7 });
-      r.cast("timbit", 420, D - 20, "(He sits down. For once he hasn't got an idea.)");
+      r.cast("timbit", 420, D - 20, "(He points at the crows. They're waiting for the wind to drop. So wait. Then go.)");
       r.fish([300, 114]);
     }],
   ]),
@@ -293,11 +293,11 @@ export const TRESTLE_SECTIONS = [
       deck(r, 0, 800);
       r.floor(0, 800);
       [120, 400, 660].forEach((x) => bent(r, x));
-      r.quiet("trestle", 800, D, { up: true });
+      r.quiet("trestle", 800, D, { up: true, scene: "drift" });
     }],
   ]),
   section({ index: 5, key: "trestle5", name: "East Bluff", role: "Where, precisely?", scene: "bluff", exit: "trail", resonator: { x: 304, y: 204, w: 28, h: 100 } }, [
-    // The Owl's stone. There is no bridge until he touches it, and then the Owl's feather is on his back.
+    // The Owl's stone. There is no bridge until he brings the feather to it, on his back.
     ["East bluff", 1440, (r) => {
       r.floor(0, 448);
       r.floor(784, 656);
@@ -311,7 +311,7 @@ export const TRESTLE_SECTIONS = [
       r.cast("owl_npc", 0, 0, "\"That is my feather. It's on your back. Where, precisely, are you going with it?\" (Smudge watches a leaf.)", { on: "owlpost" });
       r.mark("leaf", 900, 180);
       r.mark("swell", 0, 0, { w: 1440 });
-      r.sign(200, "The Owl's stone. No bridge. Touch the stone.");
+      r.sign(200, "The Owl's stone. There's a gap in it, the shape of a feather.");
     }],
   ]),
 ];

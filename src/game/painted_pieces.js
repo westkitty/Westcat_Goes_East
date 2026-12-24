@@ -2,9 +2,10 @@
  * Which painted ledge goes where. Only the look: what holds him, breaks, sinks or bounces is decided
  * by the rules, and anything that has to be read at a glance (cracks, arrows, bands) is laid on top.
  */
+import { drawHung } from "./logs.js";
 import { block, column, strip } from "./painted.js";
 import { drawSheet, picture } from "./sheets.js";
-import { growth } from "./bark.js";
+import { drawCollar, growth } from "./bark.js";
 import { hash } from "./pieces.js";
 import { drawRock } from "./rock.js";
 import { isGreen } from "./ground.js";
@@ -29,6 +30,11 @@ function under(p, k, level) {
   for (const q of level.platforms) if (q !== p && !q.oneWay && !q.hidden && q.y > p.y + 4 && p.x + k > q.x && p.x + k < q.x + q.w) best = Math.min(best, q.y);
   return best - p.y;
 }
+/**
+ * Which stretch of the painting a piece is cut from. It is settled the first time it is drawn: taken
+ * from wherever it happens to be, a log that moves was a different log in every picture, and flickered.
+ */
+export const grain = (p) => (p.grain ??= Math.round(p.x));
 const footing = (p, level) => (p.painted ??= [under(p, 12, level), under(p, p.w - 12, level)]);
 
 function crack(ctx, p, x, y, t) {
@@ -55,14 +61,20 @@ const springs = (ctx, p, x, y) => {
   }
 };
 
+const level4 = (level) => Boolean(level.key?.startsWith("trees"));
+const ROOT = { cedar0: 52, cedar2: 44, cedar3: 18 };
 function branch(ctx, state, p, x, y, t, bounce) {
   const shake = p.state === "cracking" ? Math.round(Math.sin(t * 60) * 2) : 0;
   const broken = p.kind === "branch" && p.look !== "amber";
   const loose = broken && p.state !== "lodged";
-  const name = p.look === "amber" ? "cedar3" : p.look === "flex" ? "cedar1" : broken ? "cedar2" : p.look === "deadfall" ? "river4" : p.look === "bough" ? "cedar5" : "cedar0";
-  const flip = growth(p, state.level) < 0;
-  const ok = strip(ctx, name, x, y + shake, p.w, { flip, seed: p.x, over: 4, end: 44, dip: p.look === "flex" ? sagging(bounce, 9) : null });
+  const name = p.look === "amber" ? "cedar3" : p.look === "flex" ? "cedar4" : broken ? "cedar2" : p.look === "deadfall" ? "river4" : p.look === "bough" ? "cedar5" : "cedar0";
+  const dir = growth(p, state.level);
+  // It comes out of the trunk, so the end at the trunk is under the bark, never a sawn-off mouth in mid air.
+  const rooted = dir && level4(state.level) && !(broken && p.state === "lodged");
+  const reach = rooted ? p.reach || 0 : 0;
+  const ok = strip(ctx, name, x - (dir > 0 ? reach : 0), y + shake, p.w + reach, { flip: dir < 0, seed: grain(p), over: 4, end: 44, root: rooted ? ROOT[name] || 0 : 0, dip: p.look === "flex" ? sagging(bounce, 9) : null });
   if (!ok) return false;
+  if (rooted) drawCollar(ctx, dir > 0 ? x - reach : x + p.w + reach, y + shake, dir);
   if (loose) crack(ctx, p, x, y + shake, t);
   springs(ctx, p, x, y);
   return true;
@@ -95,7 +107,7 @@ function stack(ctx, name, p, x, y, each, wander = 0) {
   for (let i = n - 1; i >= 0; i--) {
     const at = y + i * each;
     if (at > 420 || at < -each - 30) continue;
-    strip(ctx, name, x + (i ? Math.round((hash(p.x + i * 31) - 0.5) * wander) : 0), at, p.w, { seed: p.x + i, deep: Math.min(each, p.h - i * each), end: 18 });
+    strip(ctx, name, x + (i ? Math.round((hash(grain(p) + i * 31) - 0.5) * wander) : 0), at, p.w, { seed: grain(p) + i, deep: Math.min(each, p.h - i * each), end: 18 });
   }
   return true;
 }
@@ -107,28 +119,39 @@ function deck(ctx, p, x, y, level) {
   ctx.globalAlpha *= 0.8;
   for (let bx = 18; bx < p.w - 40; bx += 132) if (x + bx > -90 && x + bx < 730) column(ctx, "frame", x + bx, y + 12, 62, Math.max(0, down - 12));
   ctx.restore();
-  return strip(ctx, "trestle4", x, y, p.w, { over: 2, seed: p.x });
+  return strip(ctx, "trestle4", x, y, p.w, { over: 2, seed: grain(p) });
 }
 
 function sunk(ctx, p, x, y) {
   ctx.save();
   ctx.globalAlpha *= 0.8;
-  const ok = strip(ctx, "river4", x, y, p.w, { over: 4, seed: p.x });
+  const ok = strip(ctx, "river4", x, y, p.w, { over: 4, seed: grain(p) });
   ctx.restore();
   return ok;
 }
 
 function logs(ctx, state, p, x, y, t) {
   const shiver = p.sink && p.sinkTimer > p.sink.delay * 0.45 ? Math.sin(t * 50) * 1.5 : 0;
-  const bob = p.glide || p.kind || p.sinkTimer ? 0 : Math.sin(t * 1.8 + p.x);
+  const bob = p.glide || p.kind || p.sinkTimer ? 0 : Math.sin(t * 1.8 + grain(p));
   const kind = p.log || p.look;
+  // It holds the pile, so it stands on the pile.
+  if (kind === "keylog" && p.state === "cracked") legs(ctx, p, x, y, 60, 12, "snag", 12);
   const name = kind === "sinker" ? "river4" : kind === "keylog" ? "river6" : "river3";
-  if (!strip(ctx, name, x + shiver, y + bob, p.w, { over: 5, seed: p.x, end: 30 })) return false;
+  if (!strip(ctx, name, x + shiver, y + bob, p.w, { over: 5, seed: grain(p), end: 30 })) return false;
+  if (p.wire) drawHung(ctx, p, x + shiver, y + bob);
   if (kind === "keylog") {
     // The one that holds all the others.
     box(ctx, INK, x + p.w / 2 - 9, y + bob + 1, 18, 9);
     box(ctx, "#ffd447", x + p.w / 2 - 8, y + bob + 2, 16, 7);
   }
+  return true;
+}
+
+/** One squared timber with an iron cap: the post at the end of the big beam, on its own. */
+function bollard(ctx, p, x, y) {
+  const img = picture("ss_platforms_trestle");
+  if (!img) return false;
+  ctx.drawImage(img, 25, 0, 26, p.h, Math.round(x + p.w / 2) - 13, Math.round(y), 26, p.h);
   return true;
 }
 
@@ -138,7 +161,7 @@ function plain(ctx, p, x, y, level) {
   const name = PLAIN[level.key?.replace(/\d+$/, "")];
   if (!name) return false;
   if (name === "trestle1") legs(ctx, p, x, y, footing(p, level)[0], 7, "piling", 5);
-  return strip(ctx, name, x, y, p.w, { over: 3, seed: p.x });
+  return strip(ctx, name, x, y, p.w, { over: 3, seed: grain(p) });
 }
 
 /** True when it has drawn p. Not everything is here; the rest carries on as it was. */
@@ -148,26 +171,26 @@ export function drawPainted(ctx, state, p, x, y, t, vh, bounce) {
   switch (p.look) {
     case "limb": case "flex": case "amber": case "bough": case "deadfall": return branch(ctx, state, p, x, y, t, bounce);
     case "shelf":
-      if (level.key?.startsWith("trees")) return strip(ctx, "cedar6", x, y, p.w, { over: 3, seed: p.x });
+      if (level.key?.startsWith("trees")) return strip(ctx, "cedar6", x, y, p.w, { over: 3, seed: grain(p) });
       legs(ctx, p, x, y, Math.min(56, footing(p, level)[0]), 7, "piling", 4);
-      return strip(ctx, "trestle1", x, y, p.w, { over: 3, seed: p.x });
-    case "biglimb": return strip(ctx, "cedar5", x, y, p.w, { over: 8, seed: p.x, end: 50 });
+      return strip(ctx, "trestle1", x, y, p.w, { over: 3, seed: grain(p) });
+    case "biglimb": return strip(ctx, "cedar5", x, y, p.w, { over: 8, seed: grain(p), end: 50 });
     case "stump": return strip(ctx, "cedar7", x, y, p.w, { over: 10, end: 40, deep: p.h + 4 });
     case "boardwalk": {
       if (!picture("ss_platforms_river")) return false;
       const [a, b] = footing(p, level);
       for (const [k, d] of [[8, a], [p.w - 17, b]]) column(ctx, "piling", x + k, y + 10, 9, Math.max(0, d - 10));
-      return strip(ctx, "river0", x, y, p.w, { over: 3, seed: p.x, deep: 16 });
+      return strip(ctx, "river0", x, y, p.w, { over: 3, seed: grain(p), deep: 16 });
     }
     case "bench": return strip(ctx, "town7", x, y, p.w, { over: 6, end: 30 });
     case "canopy": {
       if (!picture("ss_platforms_town")) return false;
       const [a, b] = footing(p, level);
       for (const [k, d] of [[10, a], [p.w - 17, b]]) column(ctx, "piling", x + k, y + 12, 7, Math.max(0, d - 12));
-      return strip(ctx, level.key?.startsWith("bay") ? "shore3" : "trestle0", x, y, p.w, { over: 6, seed: p.x, end: 20, deep: 22 });
+      return strip(ctx, level.key?.startsWith("bay") ? "shore3" : "trestle0", x, y, p.w, { over: 6, seed: grain(p), end: 20, deep: 22 });
     }
-    case "iron": return strip(ctx, "town6", x, y, p.w, { over: 3, seed: p.x });
-    case "awning": return awning(ctx, p, x, y, bounce, level, hash(p.x + 5) > 0.5 ? "town2" : "town3");
+    case "iron": return strip(ctx, "town6", x, y, p.w, { over: 3, seed: grain(p) });
+    case "awning": return awning(ctx, p, x, y, bounce, level, hash(grain(p) + 5) > 0.5 ? "town2" : "town3");
     case "laundry": return strip(ctx, "town4", x, y, p.w, { over: 6, end: 30, dip: (u) => Math.sin(t * 2 + u * 5 + p.x) * 1.4 });
     case "juniper":
       if (!picture("ss_walls")) return false;
@@ -179,29 +202,32 @@ export function drawPainted(ctx, state, p, x, y, t, vh, bounce) {
     case "vent": return strip(ctx, "town5", x, y, p.w, { over: 2, end: 20, deep: p.h });
     case "roofdeck": return strip(ctx, "town1", x, y, p.w, { over: 3 });
     case "wood": case "timber": case "board":
-      if (level.key?.startsWith("office") && p.oneWay) return strip(ctx, "office6", x, y, p.w, { over: 2, seed: p.x, end: 16 });
+      if (level.key?.startsWith("office") && p.oneWay) return strip(ctx, "office6", x, y, p.w, { over: 2, seed: grain(p), end: 16 });
       if (p.state === "fallen") return true;
       if (p.kind === "branch") return branch(ctx, state, p, x, y, t, bounce);
       if (p.look === "timber" && p.h > 40) return column(ctx, "piling", x, y, p.w, p.h, vh) && strip(ctx, "trestle0", x, y, p.w, { over: 3, end: 20 });
       if (p.h > 40) return false; // a fallen log, with its own bark
-      return strip(ctx, "trestle1", x + (p.state === "shaking" ? Math.round(Math.sin(t * 55) * 2) : 0), y, p.w, { over: 3, seed: p.x });
-    case "post": return column(ctx, "piling", x, y, p.w, p.h, vh) && strip(ctx, "trestle0", x, y, p.w, { over: 3, end: 16, deep: 18 });
+      return strip(ctx, "trestle1", x + (p.state === "shaking" ? Math.round(Math.sin(t * 55) * 2) : 0), y, p.w, { over: 3, seed: grain(p) });
+    case "post": return p.h > 60 ? column(ctx, "piling", x, y, p.w, p.h, vh) : bollard(ctx, p, x, y);
     case "deck": return deck(ctx, p, x, y, level);
     case "pier": return block(ctx, "trestle6", "stone", p, x, y, vh, own);
     case "tarp": return strip(ctx, "trestle7", x + (p.sailing || 0) * 0.04, y, p.w, { over: 3, dip: (u) => ((p.full ? 9 : 3) + Math.sin(t * (p.full ? 12 : 3)) * 1.5) * Math.sin(u * Math.PI) });
-    case "astral": return strip(ctx, "mountain7", x, y + Math.round(Math.sin(t * 1.6 + p.x)), p.w, { over: 4, seed: p.x, end: 34 });
-    case "ledge": return p.h > 30 ? block(ctx, isGreen(level) ? "mountain2" : "mountain0", "cliff", p, x, y, vh, own) : strip(ctx, isGreen(level) ? "mountain2" : "mountain0", x, y, p.w, { over: 4, seed: p.x, end: 34 });
+    case "astral": return strip(ctx, "mountain7", x, y + Math.round(Math.sin(t * 1.6 + grain(p))), p.w, { over: 4, seed: grain(p), end: 34 });
+    case "ledge": return p.h > 30 ? block(ctx, isGreen(level) ? "mountain2" : "mountain0", "cliff", p, x, y, vh, own) : strip(ctx, isGreen(level) ? "mountain2" : "mountain0", x, y, p.w, { over: 4, seed: grain(p), end: 34 });
     case "cliff": return block(ctx, isGreen(level) ? "mountain2" : "mountain0", "cliff", p, x, y, vh, own);
     case "rock": return level.key?.startsWith("river") ? block(ctx, "river1", "stone", p, x, y, vh, { ...own, deep: 40 }) : block(ctx, "mountain1", "cliff", p, x, y, vh, { ...own, deep: 40 });
     case "bank": return block(ctx, "river2", "stone", p, x, y, vh, { ...own, deep: 36 });
-    case "stone": return column(ctx, "stone", x + 5, y + 12, p.w - 10, Math.max(0, footing(p, level)[0] - 12), vh) && strip(ctx, "river1", x, y, p.w, { over: 6, end: 40, seed: p.x });
-    case "bed": return strip(ctx, "river7", x, y, p.w, { seed: p.x });
+    case "stone": return column(ctx, "stone", x + 5, y + 12, p.w - 10, Math.max(0, footing(p, level)[0] - 12), vh) && strip(ctx, "river1", x, y, p.w, { over: 12, end: 40, seed: grain(p) });
+    case "bed": return strip(ctx, "river7", x, y, p.w, { seed: grain(p) });
     case "sunk": return sunk(ctx, p, x, y);
     case "rider": case "sinker": case "keylog": return logs(ctx, state, p, x, y, t);
     case "desk": return stack(ctx, "office0", p, x, y, 54);
     case "cabinet": return stack(ctx, "office1", p, x, y, 48);
-    case "drawer": return strip(ctx, "office2", x, y, p.w, { over: 2, seed: p.x, end: 18, deep: 22 });
-    case "table": return strip(ctx, level.key?.startsWith("office") ? "office3" : "shore3", x, y, p.w, { over: 3, end: 60 });
+    case "drawer": return strip(ctx, "office2", x, y, p.w, { over: 2, seed: grain(p), end: 18, deep: 22 });
+    case "table":
+      // It stands on something, wherever it is.
+      legs(ctx, p, x, y, footing(p, level)[0], 12, "piling", 18);
+      return strip(ctx, level.key?.startsWith("office") ? "office3" : "shore3", x, y, p.w, { over: 3, end: 60 });
     case "counter": return strip(ctx, "office5", x, y, p.w, { over: 3, end: 60 });
     case "paper": case "papers": case "reports": return stack(ctx, "office7", p, x, y, 30, 7);
     default:

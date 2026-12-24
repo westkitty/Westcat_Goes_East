@@ -42,12 +42,18 @@ export const STORY_FILMS = Object.fromEntries(list.map((f) => [f.id, f]));
 
 /** What the four of them are up to while he goes on to the next place. */
 export const BUSINESS_AFTER = { office: "film_goose", downtown: "film_vote", river: "film_rowing", trees: "film_treehouse", trestle: "film_socks", owl_finale: "film_bear", epilogue: "film_soaked" };
-/** After the part you play as one of the family, a look at them. */
-export const FAMILY_AFTER = { dexter: "film_dexter", ember: "film_ember", timbit: "film_timbit" };
-/** Who comes out of the water, and who is up the tree. Once each. */
+/** After the part you play as one of the family, a look at them. Not Dexter: the dog in that film isn't him, so it is kept and never shown. */
+export const FAMILY_AFTER = { ember: "film_ember" };
+/** Timbit's comes in the middle of his: off the whale, and before the cloud with a face. */
+export const WHALE_FILM = "film_timbit";
+/** As he leaves the woods at the end of the blowing papers: whose feather that is, on his back. */
+export const LEAVING_FILM = { trestle4: "film_feather" };
+/** Who comes out of the water, and who is up the tree. As he comes in, before he can move, once each journey. */
 export const ENTRANCE_FILM = { otter: "film_otter", squirrel: "film_syrup" };
+/** The four of them on the boardwalk: how the Bay opens. */
+export const BAY_FILM = "ev_bay_boardwalk";
 export const FILM_NAMES = [
   ["film_goose", "The Goose"], ["film_vote", "The Vote"], ["film_rowing", "Round Again"], ["film_treehouse", "The Meeting, up a Tree"], ["film_socks", "Item One: Socks"], ["film_bear", "Any Questions"], ["film_soaked", "Everybody Got Wet"],
   ["film_otter", "Out of the Fog"], ["film_syrup", "On Tap"], ["film_feather", "The Feather"], ["film_carried", "Off the Mountain"], ["film_returned", "While He Slept"],
-  ["film_dexter", "Downriver"], ["film_ember", "Not One Log"], ["film_timbit", "Tickled"], ["film_breach", "The Whale"],
+  ["film_ember", "Not One Log"], ["film_timbit", "Tickled"], ["film_breach", "The Whale"],
 ];

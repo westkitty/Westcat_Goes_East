@@ -92,6 +92,13 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
         fx("puff", e, { scale: 1.1, dy: 30 });
         fx("star", e, { scale: 0.8 });
         pieces(e.look === "papers" || e.look === "reports" ? "office" : /bark|limb|wood/.test(e.look || "") ? "branch" : "crate", e, 6);
+        if (e.look === "wood") {
+          // Going down through a tree brings some of the tree along: bark first, then a slower fall of leaves.
+          pieces("branch", e, 5);
+          spray({ x: e.x + 60, y: e.y - 10 }, WOOD, 10, 260);
+          spray({ x: e.x - 60, y: e.y - 40 }, "#7fa24a", 10, 90);
+          fx("chips", e, { dx: 70, scale: 1.1, wait: 0.05 });
+        }
         break;
       case "tidied": sfx.clink(4); break;
       case "mailstop": if (Math.abs(e.x - state.player.x) < 380) sfx.clink(1); break;
@@ -160,6 +167,10 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
       case "bonk": sfx.thud(0.8); sfx.clink(2); shake(4, 0.16); rumble("thud"); fx("star", e, { scale: 1.2 }); spawnFloatingText(popups, e.x, e.y - 40, "BONK", "#ffd447"); break;
       case "floodGo": sfx.smash(); sfx.squelch(); sfx.whoosh(1.3); shake(10, 0.7); rumble("enormous"); moment(e, 0.34, 0.06, { bars: true, seconds: 1.3 }); fx("syrup", { x: e.x - 60, y: e.y }, { scale: 2 }); break;
       case "floodTurn": if (e.leg > 1) { sfx.squelch(); sfx.whoosh(1); shake(5, 0.3); rumble("sticky"); fx("syrup", { x: e.x, y: e.y + 26 }, { scale: 1.6 }); } if (e.leg === 7) moment(e, 0.34, 0.05); break;
+      case "tapHit": sfx.clang?.(0.5); shake(2, 0.12); fx("syrup", e, { scale: 0.6 }); break;
+      case "tapTurn": sfx.squelch(); shake(4, 0.25); rumble("thud"); fx("syrup", e, { scale: 1.3 }); break;
+      // Somebody down there saw all of that.
+      case "floodLand": audio.real?.("clap_1", { loud: 0.7 }); audio.real?.("clap_2", { loud: 0.5, when: 0.5 }); fx("star", e); break;
       case "floodEnd": sfx.squelch(); shake(5, 0.3); fx("syrup", { x: e.x, y: e.y + 20 }, { scale: 2 }); for (const d of [-70, 70]) fx("syrup", { x: e.x + d, y: e.y + 26 }, { scale: 1.2 }); break;
       case "salmon": sfx.splash(0.45); sfx.spring(0.25 + (e.n % 6) * 0.1); fx("splash", e, { scale: 0.8 }); if (e.n % 4 === 0) rumble("tap"); if (e.n === 12) moment(e, 0.34, 0.05); break;
       // Nobody says a word, and that includes the music.

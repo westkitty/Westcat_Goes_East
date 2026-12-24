@@ -118,7 +118,7 @@ function drawRoom(ctx, imgs, s, calm, plain, vw, vh) {
   if (!act) return;
   if (!act.y) {
     ctx.fillStyle = "rgba(43, 18, 10, 0.42)";
-    ctx.fillRect(Math.round(act.x) - 30, TABLE_Y - 2, 62, 4);
+    ctx.fillRect(Math.round(act.x) - 23, TABLE_Y - 2, 46, 3);
   }
-  drawCast(ctx, "smudge", act.clip, act.t, act.x, TABLE_Y + 1 + (act.y || 0), { scaleX: 2, scaleY: 2, flip: Boolean(act.flip) });
+  drawCast(ctx, "smudge", act.clip, act.t, act.x, TABLE_Y + 1 + (act.y || 0), { scaleX: 1.5, scaleY: 1.5, flip: Boolean(act.flip), fine: true });
 }

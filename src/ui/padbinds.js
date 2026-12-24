@@ -2,7 +2,8 @@
 export const PAD_ACTIONS = [
   { id: "jump", name: "Jump", usual: [0] },
   { id: "yowl", name: "Yowl", usual: [2, 1] },
-  { id: "dash", name: "Dash", usual: [3, 5, 4, 7, 6] },
+  { id: "dash", name: "Dash", usual: [3, 5, 4] },
+  { id: "run", name: "Run (hold)", usual: [7, 6] },
 ];
 /** The four on the face, the four on the shoulders, and the right stick pressed in. */
 const FACES = {

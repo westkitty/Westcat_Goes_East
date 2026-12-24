@@ -54,7 +54,8 @@ export function stepShow(state, dt, audio, say) {
     if (passed(0.5) || passed(0.75)) sfx.clink(6);
     if ([1.2, 1.7, 2.2, 2.7].some(passed)) sfx.spray();
     if (passed(3.4)) {
-      sfx.powerup();
+      // The last chord of the song, the moment the wall is finished.
+      if (!audio.real?.("get_smudged_1", { loud: 1 })) sfx.powerup();
       if (!state.settings?.reducedMotion) {
         state.slowmo = Math.max(state.slowmo || 0, 0.4);
         const wall = level.marks.find((m) => m.kind === "graffiti");
@@ -85,12 +86,12 @@ export function drawPhoto(ctx, bundle, state, place, calm) {
   ctx.save();
   ctx.globalAlpha = 1 - out;
   const cell = since < -0.2 ? 0 : since < 0 ? 1 : since < 0.2 ? 2 : 3;
-  drawSheet(ctx, "ss_camera_and_flash", cell, 392, 176 - out * 40, { scale: 1.25 });
+  drawSheet(ctx, "ss_camera_and_flash", cell, 548, 366 + out * 130 + (calm ? 0 : Math.max(0, 1 - t / 0.25) * 130), { scale: 1.25 }); // held up from below, not hung in the sky
   // The print slides out of the camera and over to where it can be looked at.
   if (since > 0.35) {
     const u = calm ? 1 : Math.min(1, (since - 0.35) / 0.5);
     const go = 1 - (1 - u) ** 3;
-    drawPolaroid(ctx, bundle, Math.max(0, since - 0.35), { cx: 392 - go * 222, cy: 150 - go * 32 - out * 40, scale: 0.3 + go * 0.62, tilt: -0.5 + go * 0.44, calm, place });
+    drawPolaroid(ctx, bundle, Math.max(0, since - 0.35), { cx: 548 - go * 378, cy: 320 - go * 202 - out * 40, scale: 0.3 + go * 0.62, tilt: -0.5 + go * 0.44, calm, place });
   }
   ctx.restore();
   // One soft white flash. Never a second one.

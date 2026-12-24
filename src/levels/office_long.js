@@ -20,6 +20,7 @@ export const OFFICE_SECTIONS = [
     }],
     ["The table", 640, (r) => {
       r.ledge(48, 256, 528, { look: "table" });
+      r.sign(60, "Hold Run to go faster.");
       r.loose("mug", 256, 90, 210, 330, 450);
       r.loose("laptop", 256, 140, 270, 400, 520);
       r.loose("plate", 256, 180, 360, 490);
@@ -157,7 +158,7 @@ export const OFFICE_SECTIONS = [
     // After all that: the big window at the end of the hall, and nobody in it.
     ["The long window", 800, (r) => {
       r.floor(0, 800);
-      r.quiet("office", 800, G, { up: true });
+      r.quiet("office", 800, G, { up: true, scene: "shocked" });
     }],
   ]),
   section({ index: 3, key: `${CO}3`, name: "Elevator & Way Out", role: "Out of here", scene: "office_hall", height: 840, ground: 784, exit: "daylight", goalNeeds: true, pullBacks: [{ from: 1300, full: 1480, hold: 1900, to: 2300, most: 1.45 }] }, [

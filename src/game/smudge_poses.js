@@ -130,6 +130,27 @@ function smoothBack(d, x0, x1) {
   return d;
 }
 
+/** Hand over hand: his top half goes `up`, his back legs come `after`, and the two front paws take turns. */
+function climbing(d, up, after, reach) {
+  const out = cellOf();
+  const [chest, hips] = [31, 46];
+  const dy = (y) => Math.round(y <= chest ? -up : y >= hips ? -after : -up + ((y - chest) / (hips - chest)) * (up - after));
+  for (let y = 0; y < N; y++) {
+    // Every row of the new picture looks up which row of him it is.
+    let from = y;
+    for (let s = N - 1; s >= 0; s--) if (s + dy(s) <= y) { from = s; break; }
+    for (let x = 0; x < N; x++) put(out, x, y, d, (from * N + x) * 4);
+  }
+  if (!reach) return out;
+  const paws = new Uint8ClampedArray(out);
+  const [high, low] = [[44, 19 - up, 53, 27 - up], [42, 28 - up, 51, 34 - up]];
+  for (const b of [high, low]) each(b, (x, y) => clear(paws, x, y));
+  for (const [b, by] of [[low, reach], [high, -reach]]) each(b, (x, y) => put(paws, x, y + by, out, (y * N + x) * 4));
+  // The arm is still joined on.
+  for (const [b, by] of [[low, reach], [high, -reach]]) for (let y = b[1]; y < b[3]; y++) if (paws[(y * N + b[0]) * 4 + 3] === 0) put(paws, b[0], y, out, (Math.max(b[1], Math.min(b[3] - 1, y - by)) * N + b[0]) * 4);
+  return paws;
+}
+
 /** Moves the feet without moving the cat: what a creep looks like with your belly on the floor. */
 function shuffle(d, line, dx) {
   const out = new Uint8ClampedArray(d);
@@ -148,7 +169,7 @@ const LOW = [36, 42, 55, 57]; // the crouching head in cell 12
 export const POSES = [
   "blink", "blinkTail", "nap", "loaf",
   "lookUp", "lookDown", "lookBack", "stare", "earsFlat", "lick", "lickDown", "swatUp", "swatHit",
-  "stretch", "stretchDeep", "brace", "pushOff", "thud", "teeterBack", "teeterOver", "creepA", "creepB", "windBlown", "squintSit",
+  "stretch", "stretchDeep", "brace", "pushOff", "thud", "teeterBack", "teeterOver", "creepA", "creepB", "windBlown", "squintSit", "climbReach", "climbGather",
 ];
 
 /** `at(cell)` gives a copy of one cleaned cell. Returns every extra pose, by name. */
@@ -198,6 +219,8 @@ export function makePoses(at) {
     teeterOver: shear(at(7), 5),
     creepA: shuffle(columns(flatLow, () => 0.9), 59, 2),
     creepB: shuffle(columns(flatLow, () => 0.86), 59, -1),
+    climbReach: climbing(at(13), 4, 0, 2),
+    climbGather: climbing(at(13), 0, 4, -2),
     windBlown: closeEyes(new Uint8ClampedArray(flatLow), true),
   };
 }

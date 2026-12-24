@@ -14,9 +14,20 @@ Every track is 48 kHz stereo MP3 with `start_time = 0.023021s` (1105 samples MP3
 | `bay` | `07_Bay_Window_Seat_B.mp3` | `54493e7f-feb4-4879-a9fc-5a5c6321043a` | 115.960s | -17.1 / -3.7 | 0.051s | 115.920s | Skips 0.051s leading silence; also the title screen (`title` points here) |
 | `boss` | `08_Boss_Eyes_Above_the_Switchback_B.mp3` | `7cabb750-080e-4b37-8579-478412f100fd` | 115.080s | -17.9 / -3.9 | 0.023s | 115.050s | Zero internal silence; shared by Otter, Squirrel, Owl R1–R3 |
 
-## The eight songs added on 2026-12-23
+## Two arrangements, 2026-12-24
 
-From Andrew's `V4/Score` folder. Each is cut to a whole number of beats, so it loops end to end. Levels are matched in `src/engine/music_loops.js`. Nobody has listened to all of them in place yet.
+Cut from the approved songs by `tools/music/arrange.py`. Both loop on the beat. Nobody has listened to them in place yet.
+
+| Track ID | File | Cut from | Beats a minute | Length | Where |
+|---|---|---|---:|---:|---|
+| `escape` | `18_Boat_Escape.mp3` | 06 | 155.52 | 49.38 s | The boat, running from the otter |
+| `sunrise` | `19_Whale_at_the_Bay.mp3` | 07 | 149.62 | 55.34 s | The whale at the pier |
+
+## Not used since 2026-12-24: the songs added on 2026-12-23
+
+They were never approved, and the game no longer plays them. The files are kept.
+
+From Andrew's `V4/Score` folder. Each is cut to a whole number of beats, so it loops end to end.
 
 | Track ID | File | Beats a minute | Length | Gain |
 |---|---|---:|---:|---:|

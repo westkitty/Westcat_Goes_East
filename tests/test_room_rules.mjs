@@ -55,7 +55,7 @@ test("the wet awning gives one weak bounce, then a proper one", () => {
 });
 
 test("rain brings the limbs down one at a time, and only while he is there", () => {
-  const sim = inRoom(3, 1, "Rain hollow", 90, 304);
+  const sim = inRoom(3, 1, "Rain hollow", 390, 304);
   const state = () => ["rain1", "rain2", "rain3"].map((id) => sim.find(id).state);
   sim.run(4.5);
   assert.deepEqual(state().map((s) => s === "lodged"), [true, false, false]);

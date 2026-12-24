@@ -31,12 +31,29 @@ await check("a new song comes in on the old one's bar", async () => {
     const { createAudioEngine } = await import("/src/engine/audio.js"); const { MUSIC_TRACKS: T } = await import("/src/engine/music_loops.js");
     const a = createAudioEngine(() => ({ volume: 0, musicVolume: 1 })); a.resume?.(); a.unlock?.();
     const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const out = [];
-    const list = ["office", "downtown", "currents", "boss", "sap"]; 
+    const list = ["office", "downtown", "river", "boss", "trees"];
     for (const id of list) { await a.setBgmTheme(id); await wait(2600); }
     for (let i = 1; i < starts.length; i++) { const [w0, o0] = starts[i - 1], [w, o] = starts[i]; const p = T[list[i - 1]], q = T[list[i]]; const many = 1;
       const first = w + ((((q.first || 0) - o) % (60 / q.bpm)) + 60 / q.bpm) % (60 / q.bpm); const beat = ((o0 + first - w0 - (p.first || 0)) * p.bpm) / 60; out.push(Math.abs(beat - Math.round(beat)) * 60 / p.bpm); }
     return { starts, out, state: made?.state, n: starts.length };`);
   console.log("      seconds apart:", off.out.map((v) => v.toFixed(3)).join(" "), off.state, off.n, "songs");
   if (off.n < 5 || off.out.some((v) => v > 0.02)) throw new Error("not together");
+});
+await check("all ten songs open, are loud enough, and go round without a gap or a jump", async () => {
+  const got = await run(`const { MUSIC_TRACKS: T } = await import("/src/engine/music_loops.js"); const c = new OfflineAudioContext(1, 48000, 48000); const out = [];
+    for (const t of Object.values(T)) { const b = await c.decodeAudioData(await (await fetch(t.path)).arrayBuffer()); const d = b.getChannelData(0); const r = b.sampleRate;
+      const loud = (a, z) => { let s = 0; const p = Math.max(0, a * r | 0), q = Math.min(d.length, z * r | 0); for (let i = p; i < q; i++) s += d[i] * d[i]; return Math.sqrt(s / Math.max(1, q - p)); };
+      out.push({ id: t.id, length: +b.duration.toFixed(2), whole: +loud(t.loopStart, t.loopEnd).toFixed(3), end: +loud(t.loopEnd - 0.25, t.loopEnd).toFixed(3), start: +loud(t.loopStart, t.loopStart + 0.25).toFixed(3), jump: +Math.abs(d[(t.loopEnd * r | 0) - 1] - d[t.loopStart * r | 0]).toFixed(3), fits: t.loopEnd <= b.duration + 0.03 }); }
+    return out;`);
+  for (const t of got) console.log("     ", JSON.stringify(t));
+  if (got.length !== 10 || got.some((t) => !t.fits || t.whole < 0.03 || t.jump > 0.3)) throw new Error("not all of them");
+});
+await check("one song at a time: the old one has stopped once the new one is in", async () => {
+  const left = await run(`const real = window.AudioContext; const live = new Set();
+    window.AudioContext = class extends real { createBufferSource() { const s = super.createBufferSource(); const go = s.start.bind(s); s.start = (w, o) => { if (s.buffer?.duration > 20) { live.add(s); s.addEventListener("ended", () => live.delete(s)); } return go(w, o); }; return s; } };
+    const { createAudioEngine } = await import("/src/engine/audio.js?again"); const a = createAudioEngine(() => ({ volume: 0, musicVolume: 1 })); a.resume?.(); a.unlock?.(); const out = [];
+    for (const id of ["office", "boss", "escape", "river", "bay", "sunrise"]) { await a.setBgmTheme(id); await new Promise((r) => setTimeout(r, 4200)); out.push([id, live.size]); } return out;`);
+  console.log("      playing at once:", JSON.stringify(left));
+  if (left.some(([, n]) => n !== 1)) throw new Error("more than one, or none");
 });
 finish();

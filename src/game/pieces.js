@@ -3,12 +3,14 @@
  * Finished art is used where there is any; the rest is drawn here in the same pixels.
  * Nothing in this file changes the rules.
  */
+import { drawRoller } from "./logs.js";
+import { drawLog } from "../interludes/stage.js";
 import { showPiece } from "./showstopper_art.js";
 import { drawSheet, picture } from "./sheets.js";
 import { column, hasStrip, strip } from "./painted.js";
 import { drawParcelThing, drawRoomPiece } from "./room_art.js";
 import { drawPainted, drawShoved } from "./painted_pieces.js";
-import { drawBark, drawBranch, growth } from "./bark.js";
+import { drawVine, drawBark, drawBranch, growth } from "./bark.js";
 import { drawRock, rockArt, rockTone } from "./rock.js";
 import { platformDip } from "./feel.js";
 import { inked } from "./ink.js";
@@ -420,16 +422,7 @@ function log(ctx, p, x, y, t) {
   box(ctx, c[2], lx + 2, ly, p.w - 4, 4);
   box(ctx, c[0], lx + 1, ly + h - 5, p.w - 2, 4);
   if (kind === "roller") {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(lx + 7, ly, p.w - 14, h);
-    ctx.clip();
-    const off = (((p.spin || 0) % 32) + 32) % 32;
-    for (let i = -1; i < p.w / 32 + 1; i++) {
-      const sx = lx + i * 32 + off;
-      poly(ctx, PAPER, [sx, ly + h], [sx + 8, ly + h], [sx + 22, ly], [sx + 14, ly]);
-    }
-    ctx.restore();
+    drawRoller(ctx, lx, ly, p.w, h, p.spin || 0, (p.grain ??= Math.round(p.x)));
     const dir = Math.sign(p.roll || 0) || Math.sign(p.nextRoll || 0);
     if (dir && (p.roll || Math.floor(t * 8) % 2)) for (const k of [-14, 0, 14]) {
       const mx = lx + p.w / 2 + k;
@@ -437,7 +430,7 @@ function log(ctx, p, x, y, t) {
       poly(ctx, "#ffd447", [mx - 4 * dir, ly - 14], [mx + 3 * dir, ly - 11], [mx - 4 * dir, ly - 8]);
     }
   } else for (let i = 0; i < p.w / 18 - 1; i++) box(ctx, c[0], lx + 10 + i * 18, ly + 6 + (i % 3) * 3, 10, 2);
-  for (const ex of [lx, lx + p.w - 7]) {
+  if (kind !== "roller") for (const ex of [lx, lx + p.w - 7]) {
     box(ctx, INK, ex - 1, ly, 9, h);
     box(ctx, "#ecc692", ex, ly + 2, 7, h - 4);
     box(ctx, "#b98852", ex + 2, ly + 5, 3, h - 10);
@@ -445,12 +438,12 @@ function log(ctx, p, x, y, t) {
   if (kind === "sinker") for (let i = 0; i < p.w / 24; i++) box(ctx, i % 2 ? "#a9dbe2" : "#e6fbff", lx + 9 + i * 22 + Math.sin(t * 3 + i) * 3, ly + 5 + (i % 2) * 5, 13, 2);
 }
 
-function jam(ctx, p, x, y, t) {
+function jam(ctx, p, x, y) {
+  // Painted ones, each sawn off square, lying on one another any old how.
   for (let row = 2; row >= 0; row--) for (let i = 0; i < 3; i++) {
-    const w = p.w / 3 + 14;
-    const lx = i * (p.w / 3) - 7 + (row % 2) * 9;
-    const l = Math.max(-4, lx);
-    log(ctx, { x: 0, w: Math.min(p.w + 4, lx + w) - l, h: 18, look: (i + row) % 3 ? "jam" : "rider", kind: "still" }, x + l, y + row * 14, t);
+    const w = Math.round(p.w / 3 + 18);
+    const lx = Math.max(-4, Math.round(i * (p.w / 3) - 9 + (row % 2) * 12));
+    drawLog(ctx, (i * 2 + row) % 3, Math.round(x) + lx, Math.round(y) + row * 14, Math.min(p.w + 5, lx + w) - lx);
   }
 }
 
@@ -535,7 +528,16 @@ function limb(ctx, p, x, y, t, green = true) {
   }
 }
 
-function trunk(ctx, art, p, x, y, vh) {
+function trunk(ctx, art, p, x, y, vh, level) {
+  // One he can get past underneath still goes down to the ground: the rest of it is further back, in the shade.
+  if (p.foot === undefined) p.foot = Math.min(level.height, ...level.platforms.filter((q) => q !== p && q.x < p.x + p.w && q.x + q.w > p.x && q.y >= p.y + p.h - 2).map((q) => q.y));
+  const from = y + p.h;
+  const to = Math.min(vh + 8, y + p.foot - p.y);
+  if (to > from + 4 && from < vh) {
+    drawBark(ctx, art, x + 4, p.w - 8, Math.max(-8, from - 6), to, y);
+    ctx.fillStyle = "rgba(38, 34, 30, 0.5)";
+    ctx.fillRect(x + 3, Math.max(-8, from - 6), p.w - 6, to - Math.max(-8, from - 6));
+  }
   drawBark(ctx, art, x, p.w, Math.max(-8, y), Math.min(vh + 8, y + p.h), y);
   if (y > -20) {
     box(ctx, INK, x - 3, y - 1, p.w + 6, 9);
@@ -636,7 +638,7 @@ function wall(ctx, p, x, y, targeted, t, level, art, vh = 360) {
     ctx.scale(1, Math.max(1, p.w / 34));
     strip(ctx, "mountain7", 0, -17, p.h, { over: 4, end: Math.min(60, p.h / 3) });
     ctx.restore();
-  } else if (p.look !== "brush" && picture("ss_walls")) column(ctx, "snag", x - 2, y, p.w + 4, p.h, vh);
+  } else if (picture("ss_walls")) column(ctx, p.look === "brush" ? "stone" : "snag", x - 2, y, p.w + 4, p.h, vh);
   else if (p.look === "crystal") {
     box(ctx, INK, x, y, p.w, p.h);
     for (let i = 0; i < p.h / 18; i++) {
@@ -787,7 +789,7 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
     case "stone": return drawRock(ctx, p, x, y, level), true;
     case "canopy": return canopy(ctx, p, x, y, level), true;
     case "limb": case "flex": case "amber": case "bough": case "deadfall": return (p.kind !== "branch" && ["limb", "bough"].includes(p.look) ? drawBranch(ctx, art, p, x, y, t, growth(p, level)) : limb(ctx, p, x, y, t)), true;
-    case "trunk": return trunk(ctx, art, p, x, y, vh), true;
+    case "trunk": return trunk(ctx, art, p, x, y, vh, level), true;
     case "wood": return p.kind === "branch" ? limb(ctx, p, x, y, t, false) : wood(ctx, p, x, y, art), true;
     case "deck": return deck(ctx, p, x, y, level), true;
     case "pier": return pier(ctx, p, x, y, vh), true;
@@ -813,6 +815,8 @@ export function drawPiece(ctx, art, state, p, x, y, t, vh, targeted) {
 
 export function drawLadder(ctx, lad, x, y, t) {
   if (lad.look === "vine") {
+    // It goes on up out of the picture, because it is hanging from something.
+    if (drawVine(ctx, x + lad.w / 2, Math.min(y, -20), y + lad.h, t, lad.x)) return;
     const sway = (d) => Math.sin(t * 1.6 + lad.x + d * 0.02) * 3 * (d / lad.h);
     for (const off of [5, 13]) {
       ctx.strokeStyle = INK;
@@ -861,7 +865,7 @@ const DOORS = {
 };
 
 /** [shut, open, how high the arrow hangs] */
-const WAYS = { corridor: [0, 1, 100], daylight: [0, 1, 100], street: [2, 3, 88], trail: [5, 5, 106], hollow: [7, 7, 106], crown: [8, 8, 106], ridge: [13, 13, 96], storm: [10, 11, 92], shore: [14, 14, 106] };
+const WAYS = { corridor: [0, 1, 100], daylight: [0, 1, 100], street: [2, 3, 88], trail: [5, 5, 106], hollow: [7, 7, 106], crown: [5, 5, 106], ridge: [13, 13, 96], storm: [10, 11, 92], shore: [14, 14, 106] };
 function drawWay(ctx, cx, top, open, beat) {
   // A plain arrow, east.
   const sx = cx - 19;

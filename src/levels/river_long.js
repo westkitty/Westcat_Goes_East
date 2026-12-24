@@ -48,7 +48,7 @@ export const RIVER_SECTIONS = [
       r.glide("fast", "rider", 104, 300, 96, [[728, 300]], 170, { glide: { wait: 0.35 } });
       r.rock(360, 274, 34, 60);
       r.rock(560, 274, 34, 60);
-      r.glide("slow", "rider", 184, 200, 112, [[704, 200]], 78, { glide: { wait: 0.3 } });
+      r.glide("slow", "rider", 184, 200, 112, [[704, 200]], 78, { glide: { wait: 0.3 }, platform: { wire: { y: 96, x0: r.x + 40, x1: r.x + 900 } } });
       r.arc(330, 424, 246, 24, 4);
       r.arc(530, 624, 246, 24, 4);
       r.fish([260, 158], [340, 150], [420, 158], [500, 150], [580, 158], [660, 150]);
@@ -90,15 +90,20 @@ export const RIVER_SECTIONS = [
       r.arc(510, 660, 250, 10, 4);
     }],
     // Two cats, one log. The more he fusses the faster it spins.
-    ["Ember on the other end", 896, (r) => {
-      r.floor(0, 96);
-      r.floor(736, 160);
-      r.cp("cp_river_tandem", 24);
-      r.gap(96, 640, 0, "river");
-      r.glide("tandem", "roller", 104, 300, 232, [[496, 300]], 62, { glide: { wait: 0.5 }, platform: { log: "roller", rollCycle: { speed: 28, hold: 1.3, rest: 0.8 }, nervy: true } });
+    // She went on ahead along the bank, so there's a walk between seeing her and seeing her again.
+    ["Ember on the other end", 1616, (r) => {
+      r.floor(0, 816);
+      r.ledge(150, 256, 112, { look: "boardwalk" });
+      r.ledge(330, 212, 112, { look: "boardwalk" });
+      r.ledge(510, 256, 112, { look: "boardwalk" });
+      r.arc(170, 600, 214, 40, 9);
+      r.floor(1456, 160);
+      r.cp("cp_river_tandem", 700);
+      r.gap(816, 640, 0, "river");
+      r.glide("tandem", "roller", 824, 300, 232, [[1216, 300]], 62, { glide: { wait: 0.5 }, platform: { log: "roller", rollCycle: { speed: 28, hold: 1.3, rest: 0.8 }, nervy: true } });
       r.cast("ember", 0, 0, "I'm perfectly calm. Are you calm? Stop running. BE CALM.", { on: "tandem", seat: 192 });
-      r.arc(260, 640, 240, 16, 7);
-      r.sign(40, "Little steps.");
+      r.arc(980, 1360, 240, 16, 7);
+      r.sign(760, "Little steps.");
     }],
   ]),
   section({ index: 3, key: "river3", name: "The Rail Bed & the Second Sky", role: "Double Jump", scene: "river", exit: "trail", wet: true }, [
@@ -171,7 +176,7 @@ export const RIVER_SECTIONS = [
       r.cp("cp_river_lanes", 24);
       r.gap(96, 1344, 1, "rapids");
       r.glide("laneA", "rider", 104, 300, 128, [[1304, 300]], 150, { glide: { wait: 0.4, with: "laneB" } });
-      r.glide("laneB", "rider", 104, 244, 128, [[1304, 244]], 150, { glide: { wait: 0.4, with: "laneA" } });
+      r.glide("laneB", "rider", 104, 244, 128, [[1304, 244]], 150, { glide: { wait: 0.4, with: "laneA" }, platform: { wire: { y: 92, x0: r.x + 40, x1: r.x + 1560 } } });
       for (const x of [440, 900]) r.rock(x, 264, 104, 70);
       for (const x of [690, 1130]) r.hazard("branch", x, 116, 34, 116);
       r.fish([460, 214], [492, 214], [524, 214], [676, 268], [706, 268], [736, 268], [920, 214], [952, 214], [984, 214], [1116, 268], [1146, 268], [1176, 268]);
@@ -232,7 +237,7 @@ export const RIVER_SECTIONS = [
     }],
     ["The bend", 800, (r) => {
       r.floor(0, 800);
-      r.quiet("river", 800, undefined, { up: true });
+      r.quiet("river", 800, undefined, { up: true, scene: "beached" });
     }],
   ]),
   section({ index: 5, key: "river5", name: "The Log Jam", role: "Find the one", scene: "river", pullBacks: [{ from: 560, full: 760, hold: 1180, to: 1420, most: 1.5, up: true }], exit: "trail", wet: true }, [
@@ -287,14 +292,17 @@ export const RIVER_SECTIONS = [
       r.arc(1860, 2080, 200, 26, 6);
       r.arc(2500, 2800, 160, 36, 8);
     }],
-    ["The far bank", 560, (r) => {
-      r.floor(0, 560);
+    // Long enough for the otter to finish talking, and for somebody else to say what they think of him.
+    ["The far bank", 1240, (r) => {
+      r.floor(0, 1240);
       // Off work. They have all seen the otter do that before.
       r.frog(210, 190, 262, undefined, { gentle: true });
       r.frog(430, 410, 520, undefined, { gentle: true, jumpTimer: 0.5 });
       r.mark("logbridge", 120, 304);
       r.mark("loaf", 300, 304);
       r.arc(120, 380, 270, 8, 5);
+      r.ledge(600, 256, 112, { look: "boardwalk" });
+      r.arc(560, 760, 214, 22, 6);
     }],
   ]),
 ];

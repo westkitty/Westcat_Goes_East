@@ -10,7 +10,7 @@ export const WORDS = {
     over2: [["d", "That's going to hold."], ["e", "Don't say it to the bridge."]],
     third: [["e", "Three gaps, and one log. I've counted."]],
     alone: [["e", "Oh, good. Now there are two of you."], ["d", "...I'll come back."]],
-    end: [["d", "That's a good bridge."], ["e", "He could have waited."], ["d", "He could have waited."]],
+    end: [["e", "Catfish bones. A whole pile of them."], ["d", "Looks like Smudge has been here."], ["d", "That's a good bridge."], ["e", "He could have waited."], ["d", "He could have waited."]],
     raft: [["d", "No."]],
     hints: {
       1: [["e", "Round things roll. I'm only saying."], ["e", "The tall flat rock isn't going anywhere."], ["e", "Long log to the tall rock. Then the middle one."]],
@@ -19,7 +19,7 @@ export const WORDS = {
     },
   },
   ember: {
-    begin: [["e", "He sees one interesting thing and suddenly the rest of us cease to exist."], ["d", "Which way did he go?"], ["e", "Up, probably. It's always up."]],
+    begin: [["e", "He sees one interesting thing and suddenly the rest of us cease to exist."], ["d", "Which way did he go?"], ["e", "He's been in the syrup. He's left us a trail."]],
     lesson1: [["e", "Stop."], ["d", "I've stopped."]],
     lesson2: [["e", "And go."], ["d", "I'm going."]],
     "need:log": [["d", "I'll wait here, then."]],
@@ -49,14 +49,14 @@ export const WORDS = {
     rush: [["d", "I've stopped. Why is it still moving?"], ["e", "RUN."]],
     cedar: [["d", "Mind your tail."]],
     gone: [["e", "We are never telling him about that."]],
-    view: [["e", "There."], ["d", "He's all the way over there."], ["e", "He hasn't even looked round."]],
-    off: [["d", "Come on."]],
+    view: [["e", "There's Smudge!"], ["d", "He's all the way over there."], ["e", "He hasn't even looked round."]],
+    off: [["e", "Together?"], ["d", "Together."]],
   },
 };
 /** The one line at the top that says what to press. {act} and friends become the buttons in his hands. */
 export const ASKS = {
   dexter: { walk: "(X) picks things up", place: "Walk to the edge. (X) puts it there. Push on to choose another place", undo: "Dash takes the last thing back", again: "The logs you need are the ones you walked on" },
-  ember: { act: "(X) swats. Walls are for jumping off", lesson: "Press Down ↓ and Dexter stops", lesson2: "Press Down ↓ again and Dexter goes", call: "Down ↓ stops Dexter. Down ↓ again sends him on", hill: "When he walks, the hill moves" },
+  ember: { together: "Ember and Dexter have to work together to catch up with Smudge.", act: "(X) swats. Walls are for jumping off", lesson: "Press Down ↓ and Dexter stops", lesson2: "Press Down ↓ again and Dexter goes", call: "Down ↓ stops Dexter. Down ↓ again sends him on", hill: "When he walks, the hill moves" },
   fault: { set: "Left and Right: where. Up and Down: what. (X) leaves it there. Dash takes it back", send: "(X): here they come", again: "(X): again. Dash: that's enough" },
   timbit: {
     fly: "Smudge is down there somewhere. Fly to him", hook: "(X) hooks on to a goose",

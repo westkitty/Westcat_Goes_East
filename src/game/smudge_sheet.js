@@ -53,7 +53,7 @@ export const SMUDGE_CLIPS = {
   skid: still(P.brace),
   turn: still(P.pushOff),
   teeter: { cells: [P.teeterOver, 7, P.teeterBack, 7], fps: 9, loop: true },
-  climb: { cells: [13], fps: 1, loop: true, bob: 2 },
+  climb: { cells: [P.climbReach, 13, P.climbGather, 13], fps: 9, loop: true },
   wall_cling: still(13),
   hurt: still(11),
   paw_bat: { cells: [P.swatUp, P.swatHit, P.swatHit, 9, 9], fps: 9, loop: false },

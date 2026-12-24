@@ -236,6 +236,7 @@ export function updateFairyEncounters(state, save, dt, persistSaveFn = null, onC
     if (res.collected) {
       save.progress.fairies = res.fairies;
       state.fairyNoticeTimer = 2.4;
+      state.fairyFound = true; // one chime, whichever Fairy it was
       if (typeof persistSaveFn === "function") persistSaveFn();
       if (typeof onCue === "function") {
         onCue({

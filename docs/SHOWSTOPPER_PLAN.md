@@ -8,7 +8,7 @@ Written 2026-12-23, updated the same day. **The art has arrived. Nothing here is
 |---|---|
 | The scenes are blurry | A bug, not the art. The menu panel's blur stays on over the pictures between levels, and is still on during the last Ember and Dexter scene. The pictures themselves are sharp. |
 | The music doesn't feel like it changes | You're right. The eight files are four songs in two versions each: Office matches Bay, Duncan matches Trestle, River matches Trees, and the Owl matches the bosses. The title borrows the Bay tune too. |
-| Different soundtracks were downloaded | Yes. Eight different songs, one per place, are in your `V4/Score` folder. The version 6 instructions said to leave them out, so the game has never played them. |
+| Different soundtracks were downloaded | Yes. Eight different songs, one per place, are in your `V4/Score` folder. The version 6 instructions said to leave them out, so the game has never played them. (They were put in on 2026-12-23 and taken out again on 2026-12-24: only the approved songs play.) |
 | The squirrel doesn't look unified | It uses three pictures in three different drawing styles. The otter uses three as well, and one doesn't match. |
 | The owl needs animation | It has four pictures in total, plus a walking-away one in a different style. |
 | The owl's shadow is triangles | It is literally one flat 12-point shape. |

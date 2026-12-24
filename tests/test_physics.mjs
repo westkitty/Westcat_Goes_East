@@ -166,7 +166,8 @@ test("PlayStation Bluetooth controller mapping and auto-hide inputMode switching
     const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
     buttons[0] = { pressed: true, value: 1 }; // Cross -> Jump / Confirm
     buttons[2] = { pressed: true, value: 1 }; // Square -> Yowl
-    buttons[7] = { pressed: false, value: 0.8 }; // R2 analog -> Dash
+    buttons[3] = { pressed: true, value: 1 }; // Triangle -> Dash
+    buttons[7] = { pressed: false, value: 0.8 }; // R2 analog, held -> run
     buttons[9] = { pressed: true, value: 1 }; // Options -> Pause
     fakePad = {
       id: "DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)",
@@ -182,6 +183,7 @@ test("PlayStation Bluetooth controller mapping and auto-hide inputMode switching
     assert.equal(st.confirmPressed, true);
     assert.equal(st.yowlPressed, true);
     assert.equal(st.dashPressed, true);
+    assert.equal(st.runHeld, true);
     assert.equal(st.pausePressed, true);
     assert.ok(st.moveX > 0.3);
     assert.equal(lastMode, "gamepad");

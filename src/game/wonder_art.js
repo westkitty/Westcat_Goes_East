@@ -220,18 +220,6 @@ function symphonyFront(ctx, m, x, y, t, state) {
     if (py < 0) box(ctx, i % 3 ? "#7cc8e6" : "#eafaff", x + px, y + py, 4, 10);
     else if (py < 60) box(ctx, "#eafaff", x + px, y - 4 - hash(i) * 8, 5, 2);
   }
-  // and, being water in sunlight, a rainbow
-  const a = Math.sin(Math.min(1, u / 1.5) * Math.PI) * 0.5;
-  ["#ff7a8a", "#ffb35c", "#ffe66b", "#8fe08a", "#7cc8f0", "#b79af0"].forEach((c, i) => {
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.strokeStyle = c;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(x + m.pour.x, y - 20, 128 - i * 3, Math.PI * 1.08, Math.PI * 1.92);
-    ctx.stroke();
-    ctx.restore();
-  });
 }
 
 /* ---------- 3. The jam goes, and the sail ---------- */
@@ -459,8 +447,9 @@ function flotilla(ctx, m, x, y, t, state, art) {
   const p = state.player;
   if (p.x < m.x - 320 || p.x > m.x + m.w + 320) return;
   const boat = art.spark_bay_boat;
-  for (let i = 0; i < 4; i++) {
-    const bx = x + 90 + i * (m.w / 4) + clamp(p.x - m.x, 0, m.w) * 0.16 + Math.sin(t * 0.5 + i) * 6;
+  const boats = m.w > 700 ? 4 : 2;
+  for (let i = 0; i < boats; i++) {
+    const bx = x + 90 + i * (m.w / boats) + clamp(p.x - m.x, 0, m.w) * 0.16 + Math.sin(t * 0.5 + i) * 6;
     const by = y - 6 + Math.sin(t * 1.3 + i * 2) * 2 - (i % 2) * 8;
     if (bx < -80 || bx > VW + 80) continue;
     // Whoever fits, standing up in it with both arms in the air. The hull goes over their feet.

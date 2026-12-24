@@ -2029,3 +2029,19 @@ h2, .stage-banner, .companion-cue, .intro-caption, .btn { text-wrap: balance; }
 #screen-pause::before { background-image: url("./assets/third/menu_pier.png"); opacity: 0.55; }
 .shelf-card { position: relative; }
 .shelf-badge { position: absolute; top: 4px; right: 4px; width: 46px; height: 44px; image-rendering: pixelated; }
+
+/* ---------- Who it is for ---------- */
+.dedication-screen { background: #0a0c16; }
+.dedication { max-width: 34rem; margin: 0 auto; padding: 1.5rem; text-align: center; line-height: 1.7; }
+.dedication-screen .dedication { max-width: 44rem; font-size: clamp(1.15rem, 3.1vmin + 0.5rem, 2.1rem); animation: dedication-in 1.6s ease-out both; }
+.dedication p { margin: 0 0 1.5rem; color: var(--text); }
+.dedication .for { color: var(--gold); }
+.dedication .signed { margin: 0; }
+.dedication .signed s { color: var(--muted); text-decoration: line-through 0.1em var(--danger); }
+.dedication .signed span { display: block; margin-top: 0.3rem; font-size: 1.2em; color: var(--gold); }
+.credits-body .dedication { margin: 1rem 0; padding: 1rem 0; text-align: left; line-height: 1.5; border-block: 1px solid var(--border); }
+.credits-body .dedication p { margin-bottom: 0.6rem; }
+@keyframes dedication-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dedication-screen .dedication { animation: none; } }
+.calm .dedication-screen .dedication { animation: none; }
+.in-meanwhile #tc-run { display: none; }

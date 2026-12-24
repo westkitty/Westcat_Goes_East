@@ -499,6 +499,18 @@
       "bytes": 1582892,
       "sha256": "3267ed403ee9bfca7d9daa524783e8823428dbb47526488b31ed18f63aa60c16"
     },
+    "music_18": {
+      "path": "assets/music/18_Boat_Escape.mp3",
+      "kind": "audio",
+      "bytes": 1186838,
+      "sha256": "52501e37956f0ba5298ba7f05a988ac1373f1b4e41abbd20fec68fc3988aa333"
+    },
+    "music_19": {
+      "path": "assets/music/19_Whale_at_the_Bay.mp3",
+      "kind": "audio",
+      "bytes": 1329780,
+      "sha256": "975d88f59dba9056caa65b4f9cab3b58fe1981b3a12352a1daa94748ffcc3bcf"
+    },
     "story_bear": {
       "path": "assets/media/story/bear.mp4",
       "kind": "video",
@@ -3212,6 +3224,16 @@
       "kind": "still",
       "bytes": 162836,
       "sha256": "04f5193b0d760e957b69e0998e47095f66a5deded2850d4c2763db5c3d996140"
+    },
+    "ss_owl_nest": {
+      "path": "assets/showstoppers/owl_nest.png",
+      "kind": "spritesheet",
+      "bytes": 51837,
+      "sha256": "12677e1eafec88c4e01ce48c5af7294028cbe51169936df6f59990fbf793084f",
+      "cellWidth": 233,
+      "cellHeight": 133,
+      "columns": 1,
+      "rows": 1
     },
     "ss_home_squirrel": {
       "path": "assets/showstoppers/home_squirrel.png",

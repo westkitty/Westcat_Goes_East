@@ -55,6 +55,7 @@ export function createInputManager(options = {}) {
     jump: false,
     yowl: false,
     dash: false,
+    run: false,
   };
 
   let prevJump = false;
@@ -100,6 +101,7 @@ export function createInputManager(options = {}) {
     for (const tb of touchButtons) {
       tb.activePointers.clear();
       tb.el.classList.remove("is-pressed");
+      if (tb.el.hasAttribute?.("aria-pressed")) tb.el.setAttribute("aria-pressed", "false");
     }
     // Whatever is still held down has to be let go before it counts again.
     prevJump = prevYowl = prevDash = prevPause = prevConfirm = prevCancel = prevHold = prevPhoto = prevEnter = true;
@@ -193,10 +195,38 @@ export function createInputManager(options = {}) {
         el.classList.remove("is-pressed");
       }
     };
+    if (action === "run") return bindTouchRun(el, activePointers);
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
     el.addEventListener("pointerleave", up);
+  }
+
+  /** A thumb can't hold Run and jump as well, so a tap keeps him running till the next one. Holding it works too. */
+  function bindTouchRun(el, activePointers) {
+    let since = 0;
+    let was = false;
+    const show = () => {
+      el.classList.toggle("is-pressed", touchState.run);
+      el.setAttribute("aria-pressed", String(touchState.run));
+    };
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      activePointers.add(e.pointerId);
+      was = touchState.run;
+      since = e.timeStamp;
+      touchState.run = true;
+      show();
+      setInputMode("touch");
+      onAnyInput();
+      vibrate(8);
+    });
+    const up = (e) => {
+      if (!activePointers.delete(e.pointerId) || activePointers.size) return;
+      if (was || e.timeStamp - since > 350) touchState.run = false;
+      show();
+    };
+    for (const kind of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(kind, up);
   }
 
   function vibrate(ms = 12) {
@@ -270,6 +300,7 @@ export function createInputManager(options = {}) {
     let jumpHeld = held("jump") || touchState.jump;
     let yowlHeld = held("yowl") || touchState.yowl;
     let dashHeld = held("dash") || touchState.dash;
+    let runHeld = held("run") || touchState.run;
     let pauseHeld = keyDown("Escape") || held("pause") || touchpad;
     let dashDir = 0;
     let stroke = 0; // the right stick, for rubbing a sitting cat
@@ -299,7 +330,7 @@ export function createInputManager(options = {}) {
       // Standard PlayStation Bluetooth mapping (DualSense / DualShock 4):
       // D-Pad: 12=Up, 13=Down, 14=Left, 15=Right
       // Face: 0=Cross(Jump/Confirm), 1=Circle(Yowl/Back), 2=Square(Yowl), 3=Triangle(Dash)
-      // Shoulders/Triggers: 4=L1, 5=R1, 6=L2, 7=R2 (Dash)
+      // Shoulders/Triggers: 4=L1, 5=R1, 5=R1 (Dash), 6=L2, 7=R2 (hold to run)
       // System: 8=Create/Share(Pause and map), 9=Options(Pause), 17=Touchpad click(Pause)
       // Right stick: flick left or right to dash that way
       const flick = pad.axes[2] || 0;
@@ -320,6 +351,7 @@ export function createInputManager(options = {}) {
       if (does("jump")) { jumpHeld = true; padActive = true; }
       if (does("yowl")) { yowlHeld = true; padActive = true; }
       if (does("dash")) { dashHeld = true; padActive = true; }
+      if (does("run")) { runHeld = true; padActive = true; }
       // In a menu the bottom button always chooses and the right one always goes back.
       if (pressed(0)) { confirmHeld = true; padActive = true; }
       if (pressed(1)) { cancelHeld = true; padActive = true; }
@@ -349,6 +381,7 @@ export function createInputManager(options = {}) {
       yowlPressed: yowlHeld && !prevYowl,
       dashPressed: dashHeld && !prevDash,
       dashDir,
+      runHeld,
       stroke,
       pausePressed: pauseHeld && !prevPause,
       confirmPressed: confirmHeld && !prevConfirm,

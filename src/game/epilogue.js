@@ -22,7 +22,6 @@ export const BAY_PRINCIPALS = [
     speaker: "Business Business Employee",
     line: "Smudge! Excellent. Everybody's been looking for you. Regarding the shareholders' meeting—",
     followUp: "(Smudge walks off. The employee sighs and puts the agenda away.)",
-    triggersCutaway: "ev_bay_boardwalk",
     spriteFrame: 0,
   },
   {
@@ -30,7 +29,7 @@ export const BAY_PRINCIPALS = [
     x: 900,
     y: 260,
     speaker: "Waterfront Resident",
-    line: "Wait. Is that THE Smudge?! I've always wanted to meet you!",
+    line: "Oh my God, it's Smudge! I've always wanted to meet you!",
     spriteFrame: 5,
   },
   {
@@ -38,7 +37,7 @@ export const BAY_PRINCIPALS = [
     x: 1210,
     y: 260,
     speaker: "Local with a Skateboard",
-    line: "Love the pink GET SMUDGED wall in Duncan—and the E&N Station postcard!",
+    line: "I skate past your wall every day. It's a good wall.",
     spriteFrame: 5,
   },
   {
@@ -46,7 +45,7 @@ export const BAY_PRINCIPALS = [
     x: 1700,
     y: 260,
     speaker: "Dog Walker",
-    line: "You made it past that russet otter in red briefs waving an eggplant?!",
+    line: "There's an otter up the river. He asked after you.",
     spriteFrame: 5,
   },
   {
@@ -54,7 +53,7 @@ export const BAY_PRINCIPALS = [
     x: 2160,
     y: 260,
     speaker: "Somebody with a Plant",
-    line: "Maple syrup shortage up at Koksilah—apparently a sticky squirrel claimed the cedar!",
+    line: "There's no syrup in town this week. You've got some on your tail.",
     spriteFrame: 5,
   },
   {
@@ -62,7 +61,7 @@ export const BAY_PRINCIPALS = [
     x: 4560,
     y: 260,
     speaker: "Lady with a Trolley",
-    line: "I swear I saw a cat underneath Kinsol Trestle—and didn't an owl carry you off Tzouhalem?",
+    line: "An owl went over with a cat. The cat didn't look worried.",
     spriteFrame: 5,
   },
   {
@@ -78,7 +77,7 @@ export const BAY_PRINCIPALS = [
     x: 7640,
     y: 260,
     speaker: "Photographer",
-    line: "Smile beside your doughnut box, Smudge! (The photo shows only empty space beside him.)",
+    line: "Smile, Smudge! (There's nobody in the photo but him.)",
     spriteFrame: 5,
     hasBoxAndTimbit: true,
   },
@@ -186,6 +185,6 @@ export function renderStinger(ctx, stinger, bundle, vw = 640, vh = 360, place = 
     ctx.fillStyle = "#fde047";
     ctx.font = spoken(12);
     ctx.textAlign = "center";
-    ctx.fillText(`Dexter & Ember: "${STRANDED_FINAL_LINE}"`, vw * 0.5, 175);
+    ctx.fillText(`Dexter: "${STRANDED_FINAL_LINE}"`, vw * 0.5, 175);
   }
 }

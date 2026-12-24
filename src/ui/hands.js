@@ -12,7 +12,7 @@ const PAD = {
 };
 const SAID = { cross: "Cross", square: "Square", triangle: "Triangle", circle: "Circle", A: "A", B: "B", X: "X", Y: "Y", L3: "left stick click", LS: "left stick click", OPT: "Options", "≡": "Menu", stick: "left stick" };
 const TINT = { cross: "#8fb8ff", square: "#f0a0d8", triangle: "#7fe0b0", circle: "#ff9a94", A: "#9be08a", B: "#ff9a94", X: "#8fb8ff", Y: "#ffe08a" };
-const THUMB = { jump: "JUMP", yowl: "YOWL", dash: "DASH", back: "Back", confirm: "Tap", photo: "Photo", pause: "⏸", move: "◀▶" };
+const THUMB = { jump: "JUMP", yowl: "YOWL", dash: "DASH", run: "RUN", back: "Back", confirm: "Tap", photo: "Photo", pause: "⏸", move: "◀▶" };
 const FIXED = { back: "Esc", confirm: "Enter", photo: "F", move: "← →" };
 
 let hands = "keys"; // "playstation" | "xbox" | "keys" | "touch"
@@ -31,7 +31,7 @@ export const handsFor = (mode, isPlayStation) => (mode === "gamepad" ? (isPlaySt
 
 /** What is on the button: a shape, a letter, a key. */
 export function faceOf(action, h = hands, b = binds) {
-  if (PAD[h]) return ["jump", "yowl", "dash"].includes(action) ? padFace(h, padFor(pads, action)[0]) : PAD[h][action] || "";
+  if (PAD[h]) return ["jump", "yowl", "dash", "run"].includes(action) ? padFace(h, padFor(pads, action)[0]) : PAD[h][action] || "";
   if (h === "touch") return THUMB[action] || "";
   return FIXED[action] || keyName(keysFor(b, action)[0] || "");
 }
@@ -98,7 +98,7 @@ export function buttonImg(action, h = hands, face = faceOf(action, h)) {
 }
 
 /** "Hold Jump to go higher" as pieces: words, and the buttons that belong in front of them. */
-const NAMED = /(?<!Double |Air |The )\b(Jump|Dash|Yowl)\b|\(X\)/g;
+const NAMED = /(?<!Double |Air |The )\b(Jump|Dash|Yowl|Run)\b|\(X\)/g;
 export function pieces(text) {
   const out = [];
   let from = 0;

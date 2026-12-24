@@ -25,7 +25,7 @@ export const wordsOf = (line) => String(line || "").toLowerCase().replace(/['’
 export const LOOPS = { forest: "loop_forest", wind: "loop_wind", storm: "loop_wind", rain: "loop_rain" };
 export const FILES = [...new Set([
   ...Object.values(STEPS).flat(), ...takes("thunder", 3), ...takes("purr", 3), ...takes("meow", 3), ...takes("paper", 3), ...takes("clang", 3),
-  "bark_1", "howl_1", ...takes("clap", 2), "blow_1", ...Object.values(LOCALS).flat(), ...Object.values(SPOKEN), ...Object.values(LOOPS),
+  "get_smudged_1", "bark_1", "howl_1", ...takes("clap", 2), "blow_1", ...Object.values(LOCALS).flat(), ...Object.values(SPOKEN), ...Object.values(LOOPS),
 ])];
 export const pathOf = (name) => `./assets/sounds/${name}.mp3`;
 

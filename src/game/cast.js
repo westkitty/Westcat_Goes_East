@@ -5,6 +5,7 @@
  */
 
 import { recolour } from "../engine/tint.js";
+import { indoors, twice } from "../engine/finer.js";
 import { edgeOf, hourNow, lightNow, shapeOf } from "./light.js";
 import { BLINKS, prepareSmudge, SMUDGE_CLIPS } from "./smudge_sheet.js";
 
@@ -77,6 +78,30 @@ export function loadCast(images, meta, skins = {}) {
   }
 }
 
+/** Him as he is on the title, where he has to be the same cat as the one in the film: finer, in the light of that room, with a soft dark line and not a hard black one. */
+let fine = null;
+function finer() {
+  if (fine || !bare) return fine;
+  const { width: w, height: h } = bare;
+  const data = bare.getContext("2d").getImageData(0, 0, w, h).data;
+  const make = () => Object.assign(document.createElement("canvas"), { width: w * 2, height: h * 2 });
+  const him = make();
+  him.getContext("2d").putImageData(new ImageData(indoors(twice(data, w, h)), w * 2, h * 2), 0, 0);
+  const line = make();
+  const l = line.getContext("2d");
+  l.drawImage(him, 0, 0);
+  l.globalCompositeOperation = "source-in";
+  l.fillStyle = "#2a1a14";
+  l.fillRect(0, 0, w * 2, h * 2);
+  fine = make();
+  const g = fine.getContext("2d");
+  g.globalAlpha = 0.75;
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.drawImage(line, x, y);
+  g.globalAlpha = 1;
+  g.drawImage(him, 0, 0);
+  return fine;
+}
+
 /** Wet, dusty, sticky: made the first time he manages it. */
 const COATS = { coat_wet: "brightness(0.66) saturate(1.25)", coat_dusty: "sepia(0.5) saturate(0.35) brightness(1.18)", coat_sticky: "sepia(1) saturate(4) hue-rotate(-14deg) brightness(0.86)" };
 const coatFor = (skin) => (sheets[`smudge:${skin}`] ??= bare && COATS[skin] ? inked(bare, COATS[skin]) : null);
@@ -116,7 +141,13 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
   if (o.rotation) ctx.rotate(o.rotation);
   ctx.scale((o.flip ? -1 : 1) * (o.scaleX ?? 1), o.scaleY ?? 1);
   const lag = Math.round(o.tail || 0);
+  const close = o.fine && who === "smudge" && finer();
   const blit = (from) => {
+    if (close) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(close, sx * 2, sy * 2, 128, 128, -ax, -ay - swell - hitch, 64, 64 + swell);
+      return;
+    }
     if (lag && (TAILED.has(clipName) || (who === "smudge" && TAIL_UP.has(at))) && !hitch) {
       // The tail arrives a little after the rest of him. Whole pixels, column by column.
       ctx.drawImage(from, sx, sy + 46, 64, 18, -ax, 46 - ay, 64, 18);
@@ -154,7 +185,7 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
 export const HEADS_AT = [
   [53, 33], [49, 35, 0.06], [53, 33], [52, 33], [52, 33], [52, 27, -0.05], [51, 38, 0.06], [54, 29], [42, 12], [43, 13], [46, 25, -0.1], [51, 36, 0.12], [49, 45], [36, 16, -0.25], [42, 34], [36, 11],
   [42, 12], [43, 13], [49, 45], [49, 45], [37, 12, -0.36], [48, 15, 0.3], [43, 12], [40, 13], [42, 13], [48, 17, 0.42], [49, 19, 0.42], [40, 12, -0.18], [46, 13, 0.1], [49, 45], [49, 45], [48, 34],
-  [56, 34], [50, 47], [49, 31], [55, 31], [52, 48], [51, 48], [51, 48], [40, 14],
+  [56, 34], [50, 47], [49, 31], [55, 31], [52, 48], [51, 48], [51, 48], [40, 14], [36, 12, -0.25], [36, 16, -0.25],
 ];
 export function headOf(clipName, t, cell) {
   const clip = info.smudge?.clips[clipName] || info.smudge?.clips.idle;

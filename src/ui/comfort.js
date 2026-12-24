@@ -52,7 +52,7 @@ export function applyLook(settings) {
 }
 
 /* ---------- Touch buttons ---------- */
-const HOLDERS = { pad: "tc-pad", dash: "tc-dash", yowl: "tc-yowl", jump: "tc-jump" };
+const HOLDERS = { pad: "tc-pad", run: "tc-run", dash: "tc-dash", yowl: "tc-yowl", jump: "tc-jump" };
 export function placeButtons(settings) {
   const places = cleanPlaces(settings.touchPlaces);
   const nav = document.getElementById("touch-controls");
@@ -123,6 +123,7 @@ export function howToPlay(binds, padbinds = {}) {
     row("jump", "Jump", `Hold it to go higher. ${also("jump", "")}`),
     row("yowl", "Yowl", `Loud. Some things answer. ${also("yowl", padMore("yowl"))}`),
     row("dash", "Dash", `He finds this in Duncan. ${also("dash", `${padMore("dash")} Or flick the right stick.`)}`),
+    row("run", "Run", h === "touch" ? "Tap it and he goes a third faster. Tap again to walk." : `Hold it and he goes a third faster. ${also("run", padMore("run"))}`),
     h === "touch" ? "" : row("photo", "Take a picture", "Everything holds still for it."),
     row("pause", "Pause", "The map, and the way out."),
     `<p class="results-summary">Down while running slides under things. Sitting still is also allowed.</p>`,

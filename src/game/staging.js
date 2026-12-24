@@ -99,6 +99,12 @@ export function drawEntrance(ctx, state, vw, vh) {
     const h = vw * 0.5625 * zoom;
     const jolt = calm ? 0 : Math.max(0, 1 - k * 6) * Math.sin(e.t * 70) * 3;
     ctx.drawImage(face, Math.round((vw - w) / 2 + jolt), Math.round((vh - h) / 2 + 10), Math.round(w), Math.round(h));
+    if (boss.kind === "owl") {
+      // The same blue as the one he has been running from.
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.fillStyle = "rgba(58, 132, 224, 0.62)";
+      ctx.fillRect(0, 0, vw, vh);
+    }
     ctx.restore();
   }
   const low = Math.round(24 * u);

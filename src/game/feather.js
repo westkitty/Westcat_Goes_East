@@ -1,12 +1,11 @@
 /**
- * Why the Owl minds. The old stone at the end of the trestle is where it keeps its one good
- * feather, the crystal one that makes bridges out of nothing. Smudge touches the stone, the bridge
- * comes, and the feather comes away on his back. He hasn't noticed. The Owl has. It wants it back
- * from there to the Estuary, where he walks past, and it floats home.
+ * Why the Owl minds. Its one good feather, the crystal one that makes bridges out of nothing, comes
+ * down in the woods after the blowing papers and sticks to Smudge's back. He hasn't noticed. The Owl
+ * has. The feather lights the old stone at the end of the trestle, and the Owl wants it back from
+ * there to the Estuary, where he walks past, and it floats home.
  */
 import { drawSheet } from "./sheets.js";
 
-const CATCH = 1.15; // out of the stone and on to him
 const HOME = 1.5; // off him and home
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (u) => u * u * (3 - 2 * u);
@@ -15,18 +14,13 @@ const smooth = (u) => u * u * (3 - 2 * u);
 export function hasFeather(state) {
   const { level } = state;
   if (level.levelId === "owl_finale") return state.featherHome === undefined;
-  return Boolean(level.resonator?.activated);
+  return level.key === "trestle5";
 }
 
 const GIVEN = { who: "owl_npc", speaker: "The Owl", line: "\"Oh. ...Thank you. It's the only one I can't grow again.\"" };
 
 export function stepFeather(state, dt, say, sfx) {
   const { level, player } = state;
-  if (level.resonator?.activated) {
-    const was = state.featherT ?? (state.elapsed < 1 ? 9 : 0); // came back to a lantern: he has it already
-    state.featherT = was + dt;
-    if (was < CATCH && state.featherT >= CATCH) sfx?.clink?.(3);
-  }
   const { boss } = state;
   if (level.finaleRound !== 3 || !boss) return;
   if (state.featherHome === undefined) {
@@ -58,12 +52,7 @@ export function drawFeather(ctx, state, cam, x, y, t, drawGlow) {
     const face = player.facing || 1;
     const [bx, by] = [x - face * 9, y - 27];
     const sway = calm ? 0 : Math.sin(t * 3.2) * 0.12 - (player.vx || 0) * 0.0012 * face;
-    const u = state.featherT === undefined ? 1 : clamp(state.featherT / CATCH);
-    if (u >= 1) return feather(ctx, drawGlow, bx, by, -face * 0.5 + sway, t);
-    const r = level.resonator;
-    const from = [r.x + 16 - cam.x, r.y + r.h - 40 - cam.y];
-    const k = smooth(u);
-    return feather(ctx, drawGlow, from[0] + (bx - from[0]) * k, from[1] + (by - from[1]) * k - Math.sin(u * Math.PI) * 66, u * 6, t, 0.5 + Math.sin(u * Math.PI) * 0.4);
+    return feather(ctx, drawGlow, bx, by, -face * 0.5 + sway, t);
   }
   if (state.featherHome === undefined || !state.world?.owl) return;
   const owl = state.world.owl;

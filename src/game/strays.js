@@ -44,12 +44,12 @@ export const BOARDS = {
 };
 /** Where on the painted wall behind the room: [across, down, which]. No words needed. */
 const POSTERS = {
-  office1: [[300, 142, 0], [945, 142, 5]], office2: [[420, 128, 6]], office3: [[250, 168, 4], [400, 128, 1], [830, 128, 2]],
+  office1: [[300, 142, 0], [430, 180, 6], [945, 142, 5]], office3: [[300, 142, 4], [430, 180, 1], [848, 180, 2]], // clear of the windows and the doors
 };
 
 const roomOf = (level, name) => level.rooms?.find((r) => r.name === name);
 function floorAt(level, x, from = 0) {
-  const tops = level.platforms.filter((p) => isPlatformSolid(p) && !p.push && !p.glide && !p.kind && !p.sink && !p.spring && x > p.x + 6 && x < p.x + p.w - 6 && p.y > from).map((p) => p.y);
+  const tops = level.platforms.filter((p) => isPlatformSolid(p) && !p.needs && !p.push && !p.glide && !p.kind && !p.sink && !p.spring && x > p.x + 6 && x < p.x + p.w - 6 && p.y > from).map((p) => p.y);
   return tops.length ? Math.min(...tops) : null;
 }
 const put = (level, list) => (list || []).flatMap(([name, dx, cell, text, from]) => {
@@ -65,9 +65,10 @@ export function attachStrays(level, campaign = {}) {
   const f = level.fairy;
   level.camp = null;
   if (f && FAIRY_IDS.includes(f.id)) {
-    for (const dx of [-46, 46, 0]) {
+    // Close by, or failing that on the floor underneath, but never on something that isn't there yet.
+    for (const [dx, far] of [[-46, 150], [46, 150], [0, 150], [-46, 999], [46, 999]]) {
       const y = floorAt(level, f.x + dx, f.y);
-      if (y !== null && y - f.y < 150) { level.camp = { x: f.x + dx, y, step: FAIRY_IDS.indexOf(f.id) }; break; }
+      if (y !== null && y - f.y < far) { level.camp = { x: f.x + dx, y, step: FAIRY_IDS.indexOf(f.id) }; break; }
     }
   }
   return level;
@@ -212,12 +213,13 @@ function drawCamp(ctx, step, x, y) {
 export const PLACES = [[6420], [6464]];
 
 /* ---------- Pictures ---------- */
-export function drawPosters(ctx, state, cam, vw) {
+export function drawPosters(ctx, state, cam, vw, vh = 360) {
+  const k = vh / 360; // the wall grows when he is seen from further back, and they grow with it
   for (const [x, y, cell] of POSTERS[state.level.key] || []) {
     // On the far wall, so they go by as slowly as the wall does.
-    const sx = Math.round(x - cam.x * 0.12);
+    const sx = Math.round(x * k - cam.x * 0.12);
     if (sx < -40 || sx > vw + 40) continue;
-    drawSheet(ctx, "ss_office_posters", cell, sx, y, {});
+    drawSheet(ctx, "ss_office_posters", cell, sx, Math.round(y * k), { scale: k });
   }
 }
 export function drawStrays(ctx, state, cam, t, vw) {

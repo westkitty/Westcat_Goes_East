@@ -5,6 +5,7 @@
 import { named } from "./lettering.js";
 import { rockArt } from "./rock.js";
 import { drawBark } from "./bark.js";
+import { column } from "./painted.js";
 import { box, hash, poly } from "./pieces.js";
 import { drawSheet, loopCell, picture } from "./sheets.js";
 import { drawMelted, drip, follow, ooze, swell, WAVE } from "./syrup.js";
@@ -61,10 +62,17 @@ export function showPiece(ctx, art, state, p, x, y, t) {
         const [a, b, u] = swell(t);
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(wx - 90, y - 90);
-        ctx.lineTo(wx + 90, y - 90);
-        ctx.lineTo(wx + 90, y + 40 + slope * 152);
-        ctx.lineTo(wx - 90, y + 40 - slope * 28);
+        // A round back and a round belly, so it is a wave and not a piece cut out of one.
+        const low = y + 38;
+        const to = (n) => wx + n * Math.sign(turn || 1);
+        const fall = slope * Math.sign(turn || 1);
+        ctx.moveTo(to(-20), y - 90);
+        ctx.lineTo(to(90), y - 90);
+        ctx.lineTo(to(90), y + 12 + fall * 60);
+        ctx.quadraticCurveTo(to(48), low + 2 + fall * 50, to(14), low + 2 + fall * 20);
+        ctx.bezierCurveTo(to(-24), low - fall * 16, to(-46), y + 28 - fall * 28, to(-51), y + 6);
+        ctx.bezierCurveTo(to(-53), y - 16, to(-40), y - 34, to(-20), y - 44);
+        ctx.closePath();
         ctx.clip();
         drawMelted(ctx, "ss_syrup_flood", a, b, u, wx, y + 58, { scaleX: wide * 1.05, scaleY: 1.05, alpha: (1 - lift) * Math.min(1, Math.abs(turn) * 2.5), reach: WAVE });
         ctx.restore();
@@ -142,8 +150,10 @@ function cabooseFront(ctx, m, x, y, t, state) {
     if (bx < -60 || bx > VW + 60) return;
     const by = b.y - m.y + y;
     const swing = b.t === undefined ? Math.sin(t * 1.4 + i) * 0.04 : Math.sin(b.t * 13) * 1.1 * Math.exp(-b.t * 1.1);
-    box(ctx, INK, bx - 40, by - 46, 80, 5);
-    box(ctx, "#8d98a3", bx - 39, by - 45, 78, 2);
+    // On a post, at the edge of the road, like any shop sign.
+    column(ctx, "piling", bx - 50, by - 56, 12, y - by + 56);
+    box(ctx, INK, bx - 40, by - 46, 66, 5);
+    box(ctx, "#8d98a3", bx - 39, by - 45, 64, 2);
     ctx.save();
     ctx.translate(bx, by - 42);
     ctx.rotate(calmly(state) ? 0 : swing);
@@ -324,7 +334,7 @@ function floodBack(ctx, m, x, y, t, state, art) {
   stream(ctx, p, m, x, y, [1, 3, 5, 6, 7, 8], t, state);
   ctx.restore();
   // The tap. It has been holding this in for years.
-  const u = s.gone ? 2 : s.lean ? 1 : Math.abs(state.player.x - m.x - 200) < 130 ? 1 : 0;
+  const u = s.gone ? 2 : s.hit || s.lean ? 1 : 0;
   const shiver = u === 1 && !calmly(state) ? Math.sin(t * 46) * 1.5 : 0;
   drawSheet(ctx, "ss_cedar_tap", u, x + 92 + shiver, cy + 176, { scale: 0.8 });
 }
@@ -564,7 +574,7 @@ function lanternsFront(ctx, m, x, y, t, state) {
     ctx.save();
     ctx.globalCompositeOperation = "multiply";
     ctx.globalAlpha = night;
-    ctx.fillStyle = "#7079b4";
+    ctx.fillStyle = "#8d94c9";
     ctx.fillRect(0, 0, VW, VH);
     ctx.restore();
     // Lanterns, post to post, lit one at a time as he reaches them.
@@ -607,6 +617,10 @@ function lanternsFront(ctx, m, x, y, t, state) {
   if (p.onGround && !m.on && night > 0.3) for (let i = 0; i < 3; i++) m.glow.push({ x: p.x + 14 + (i - 1) * 40, y: 326 + i * 6, t: -i * 0.08, big: 1.5 });
   m.on = p.onGround;
   ctx.save();
+  // In the water, which is under the boards and not on them.
+  ctx.beginPath();
+  ctx.rect(-400, y + 13, 1600, 400);
+  ctx.clip();
   ctx.globalCompositeOperation = "lighter";
   for (const g of m.glow) {
     g.t += dt;
@@ -617,8 +631,8 @@ function lanternsFront(ctx, m, x, y, t, state) {
     const gy = g.y - m.y + y;
     const cell = g.what ?? Math.min(3, Math.floor(u * 4));
     ctx.fillStyle = `rgba(48, 150, 255, ${0.16 * (1 - u) * night})`;
-    ctx.fillRect(gx - 30 * g.big - u * 20, gy - 6, 60 * g.big + u * 40, 9);
-    drawSheet(ctx, "ss_sea_glow", cell, gx + (g.what ? Math.sin(t + g.big) * 6 : 0), gy + 32, { alpha: (1 - u) * night, scale: g.big, air: true });
+    ctx.fillRect(gx - 30 * g.big - u * 20, gy + 2, 60 * g.big + u * 40, 9);
+    drawSheet(ctx, "ss_sea_glow", cell, gx + (g.what ? Math.sin(t + g.big) * 6 : 0), gy + 32, { alpha: (1 - u) * night, scale: g.big, scaleY: 0.7, air: true });
   }
   m.glow = m.glow.filter((g) => g.t < 3.5);
   ctx.restore();

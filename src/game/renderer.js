@@ -40,20 +40,22 @@ import { drawCast, hasCast, headOf } from "./cast.js";
 import { footY, standX } from "./placement.js";
 import { roomAt } from "./score.js";
 import { contactShadow, drawCompanions } from "./companions.js";
-import { besideLamp, darkAt, drawBreath, drawLamps, drawQuiet, drawWash, setLight } from "./light.js";
+import { besideLamp, darkAt, drawBreath, drawLamps, drawQuiet, drawWash, setLight, forgetLight } from "./light.js";
 import { drawHangs } from "./hang.js";
 import { drawSecret } from "./secrets.js";
 import { drawNear } from "./near.js";
 import { drawGloom, drawPuddles, drawRain } from "./weather.js";
-import { drawFlags, drawHazards, drawLoose, drawMarks, drawPaper, drawProps, drawWater, drawWind, owlTarget, viewDressing } from "./dressing.js";
+import { drawCatInWater, drawFlags, drawHazards, drawLoose, drawMarks, drawPaper, drawProps, drawWater, drawWind, lookInWater, owlTarget, viewDressing } from "./dressing.js";
 import { drawGiants, drawHarbour, viewPieces } from "./set_pieces.js";
-import { drawExit, drawLadder, drawPickup, drawPiece } from "./pieces.js";
+import { drawExit, drawLadder, drawPickup, drawPiece, standArt } from "./pieces.js";
 import { prepareRocks } from "./rock.js";
 import { sceneIdFor } from "./scenery.js";
 import { resolvePlayerAnimation } from "./entities.js";
 import { BAY_PRINCIPALS } from "./epilogue.js";
 import { drawFeather } from "./feather.js";
+import { drawCrash } from "./owl_crash.js";
 import { drawNeighbours, drawVistas } from "./neighbours.js";
+import { drawRainbow } from "./rainbow.js";
 import { drawCompany, drawFireworks, drawPier, joined } from "./pier.js";
 import { drawTownsperson } from "./townsfolk.js";
 import { drawFairyEncounters, drawFairySprite } from "./fairies.js";
@@ -194,6 +196,18 @@ function feltBy({ player, feel }, x) {
   const d = Math.abs(player.x + player.w / 2 - x);
   if (d < 110 && (player.dashTimer > 0 || (feel?.landed && feel.landed.t < 0.7 && feel.landed.force > 0.3))) return "gasp";
   return d < 120 && feel?.still > 0.6 ? "aww" : "";
+}
+
+let aside = null;
+/** Everything solid is painted once where nobody can see, while the screen is still closed. Then nothing has to be made as he runs up to it. */
+function warmUp(bundle, state) {
+  if (!aside) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 1;
+    aside = c.getContext("2d");
+  }
+  for (const p of state.level.platforms) if (!p.oneWay) drawTiledPlatform(aside, bundle, { ...p, prevX: undefined, prevY: undefined }, p.x, p.y - 200, 1, state, null);
+  for (const p of state.level.props || []) if (p.img && p.h && !p.kind && !p.draw) standArt(aside, bundle.images[p.img], 0, 0, p.h, { w: p.w });
 }
 
 function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
@@ -409,7 +423,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
     revealed: Boolean(state.revealed),
     between: settings.highContrast ? null : () => drawSkies(ctx, level, sceneIdFor(level, Boolean(state.revealed)), whole ? { x: cam.x, y: camera.y } : cam, elapsed, whole ? 640 : vw, whole ? 360 : vh, Boolean(settings.reducedMotion)),
   });
+  drawPosters(ctx, state, cam, whole ? 640 : vw, whole ? 360 : vh);
   if (whole) ctx.restore();
+  drawRainbow(ctx, state, vw, vh);
   if (!settings.highContrast) drawVistas(ctx, state, cam, elapsed, vw, vh);
   drawBayHours(ctx, state, cam, vw, vh);
   drawHome(ctx, level, cam, vw, vh);
@@ -419,7 +435,6 @@ function paintGame(ctx, bundle, state, alpha, z) {
     drawTraffic(ctx, state, cam, elapsed, vw);
     drawPassers(ctx, state, cam, elapsed, vw);
   }
-  drawPosters(ctx, state, cam, vw);
   const air = airAt(level.key, Math.max(0, Math.min(1, (cam.x + 320) / level.width)));
   if (!settings.highContrast) drawQuiet(ctx, level, air?.rgb, vw, vh);
   soften(ctx, softness(state), vw, vh);
@@ -432,7 +447,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
   if (scene === "bay") drawHarbour(ctx, art, cam, elapsed, Boolean(settings.reducedMotion));
   if (preparedFor !== level) {
     preparedFor = level;
+    forgetLight();
     prepareRocks(level);
+    warmUp(bundle, state);
   }
   const tile = (kind, x, y, size) => drawTile(ctx, bundle, { heart: TILE.HEART, zoomies: TILE.ZOOMIES, shield: TILE.SHIELD }[kind] ?? TILE.HEART, x, y, size, size);
   // 2. The room itself: what is behind, then what stands on the floor
@@ -441,7 +458,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawProps(ctx, art, state, cam, elapsed, false);
   drawSecret(ctx, state, cam, vw, false);
   const target = owlTarget(state);
-  for (const p of level.platforms) drawTiledPlatform(ctx, bundle, p, cam.x, cam.y, alpha, state, target);
+  // Logs coming down the river go in under the banks, not over them.
+  const adrift = (p) => Boolean(p.log && p.kind === "drifting");
+  for (const first of [true, false]) for (const p of level.platforms) if (adrift(p) === first) drawTiledPlatform(ctx, bundle, p, cam.x, cam.y, alpha, state, target);
   for (const lad of level.ladders || []) {
     const lx = Math.round(lad.x - cam.x);
     if (lx > -40 && lx < vw + 40) drawLadder(ctx, lad, lx, Math.round(lad.y - cam.y), elapsed);
@@ -509,9 +528,10 @@ function paintGame(ctx, bundle, state, alpha, z) {
     const rx = Math.round(level.resonator.x + 16 - cam.x);
     const ry = Math.round(level.resonator.y + level.resonator.h - cam.y);
     const active = Boolean(level.resonator.activated);
-    // The Owl's own stone, with its feather in it until somebody touches that.
+    // The Owl's own stone. It wakes up when its feather goes by.
     const near = Math.abs(state.player.x - level.resonator.x) < 130;
-    const cell = active ? (level.swellT < 0.5 ? 8 : Math.floor(elapsed * 1.5) % 2 ? 2 : 1) : near ? 6 + (Math.floor(elapsed * 2) % 2) : 5;
+    // There is a gap in it exactly the shape of a feather, till he comes near with one.
+    const cell = active ? (level.swellT < 0.5 ? 7 : 6) : near ? 5 : 4;
     if (!drawSheet(ctx, "ss_owl_stone", cell, rx, ry, {})) ctx.drawImage(art.spark_resonator, 0, active ? 64 : 0, 64, 64, rx - 32, ry - 63, 64, 64);
     drawGlow(ctx, rx, ry - 30, active ? 46 : 26, "teal", "rgba(69, 224, 208, 0.3)");
   }
@@ -562,8 +582,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
 
   // Someone large has been watching from the next treetop
-  if (level.revealDistantOwlOnClear && (boss?.passed)) {
-    drawSheet(ctx, "ss_owl_ground", Math.sin(elapsed * 0.9) > 0.9 ? 5 : 4, 584 - cam.x, 142 - cam.y, {});
+  if (level.owlAbove) {
+    const o = level.owlAbove;
+    drawSheet(ctx, "ss_owl_ground", Math.sin(elapsed * 0.9) > 0.9 ? 5 : 4, o.x - cam.x, o.y - cam.y, { flip: player.x + 14 < o.x });
   }
 
   // L7 Cowichan Bay Principal Cast
@@ -590,8 +611,15 @@ function paintGame(ctx, bundle, state, alpha, z) {
           if (!state.company) drawCast(ctx, "timbit", "idle", elapsed, nx + 78, ny + 6 + Math.sin(elapsed * 2.6) * 4);
         }
       }
-      ctx.fillStyle = seen.has(npc.id) ? "#4ade80" : "#fde047";
-      ctx.fillRect(nx - 3, ny - 14, 6, 4);
+      // Somebody with something to say, till they have said it.
+      if (seen.has(npc.id)) continue;
+      const up = ny - 26 + Math.round(Math.sin(elapsed * 3) * 2);
+      ctx.fillStyle = "#1c1626";
+      ctx.fillRect(nx - 4, up - 1, 8, 6);
+      ctx.fillRect(nx - 2, up + 5, 4, 2);
+      ctx.fillStyle = "#fde047";
+      ctx.fillRect(nx - 3, up, 6, 4);
+      ctx.fillRect(nx - 1, up + 4, 2, 2);
     }
   }
 
@@ -694,6 +722,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
   const past = state.ghostNow;
   if (past && hasCast("smudge") && !state.leaving) drawCast(ctx, "smudge", past.clip, elapsed, past.x - cam.x, past.y - cam.y, { flip: past.flip, alpha: 0.38, skin: "moonlight" });
 
+  state.reflect = !lowQuality && z === 1;
+  state.catHow = null;
+  lookInWater(ctx, state, cam);
   const blinkHide = state.hideCat || player.invulnTimer > 0 && Math.floor(elapsed * 20) % 2 === 0;
   if (!blinkHide) {
     const napping = Boolean(feel && isNapping(feel));
@@ -735,6 +766,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
         how[2] -= Math.sin(a) * 20;
         how[3] -= (1 - Math.cos(a)) * 20;
       }
+      state.catHow = how;
       besideLamp(lampBy(state, player), () => drawCast(ctx, "smudge", ...how));
       drawWorn(ctx, state, ...how);
       drawFeather(ctx, state, cam, how[2], how[3], elapsed, drawGlow);
@@ -751,6 +783,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     }
     if (feel) drawNap(ctx, feel, px + player.w * 0.5, py);
   }
+  if (state.crash) drawCrash(ctx, state, cam, elapsed);
   if (state.featherHome !== undefined && blinkHide) drawFeather(ctx, state, cam, 0, 0, elapsed, drawGlow);
   drawDuck(ctx, state, cam, elapsed);
   if (state.struck) drawStruck(ctx, state, px + player.w * 0.5, py + player.h, elapsed);
@@ -763,10 +796,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
 
   // Water and weather go over his paws, not under them
-  state.reflect = !lowQuality && z === 1;
   state.mirror = (g) => {
     renderBiomeBackground(g, bundle, level, cam, elapsed, vw, vh, { lift: level.lift ?? Math.max(0, level.height - vh), reducedMotion: true, lowQuality: true, revealed: Boolean(state.revealed) });
-    if (animated) drawCast(g, "smudge", feel.mood.clip, feel.mood.t, px + player.w * 0.5, py + player.h, { cell: feel.mood.cell, flip: player.facing < 0, skin: settings.skin });
   };
   drawWater(ctx, state, cam, elapsed, art);
   drawSecret(ctx, state, cam, vw, true);
@@ -810,6 +841,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   renderSparkFairyOverlays(ctx, bundle, state, cam.x, cam.y);
 
   drawMarks(ctx, art, state, cam, elapsed, "front");
+  drawCatInWater(ctx, state, cam, elapsed);
   drawWind(ctx, state, cam, elapsed, Boolean(settings.reducedMotion));
   drawPaper(ctx, state, cam, elapsed, Boolean(settings.reducedMotion));
 

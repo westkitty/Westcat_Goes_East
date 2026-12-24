@@ -11,7 +11,7 @@ const RULES = [
   // The Meanwhile parts come with the level before them.
   [2, /^ss_mw_(crowd_b|goose)$/], [3, /^ss_mw_card_dexter$/], [4, /^ss_mw_card_ember$/], [6, /^ss_mw_card_timbit$/], [3, /^ss_mw_(bank|logs|supports|leftovers)$/], [2, /^ss_mw_obstacles$/], [4, /^ss_mw_(gully|roads|slope|machines|cedar)$/], [4, /^spark_kinsol_mid_v2$/],
   [6, /^ss_mw_(bright|deep|storm|shapes|face|breath|sky_things|rising)$/], [7, /^ss_mw_traps$/],
-  [3, /^ss_(otter_|home_otter|boss_clues|nameplates)/], [4, /^ss_(squirrel_|home_squirrel|owl_from_below$|owl_ground$)/], [5, /^ss_owl_/], [6, /^ss_(home_owl|eclipse_sky)$/],
+  [3, /^ss_(otter_|home_otter|boss_clues|nameplates)/], [4, /^ss_(squirrel_|home_squirrel|owl_from_below$|owl_ground$|owl_props$|owl_nest$)/], [5, /^ss_owl_/], [6, /^ss_(home_owl|eclipse_sky)$/],
   [3, /^ss_(duckling|postcard_3|view_3)$/], [2, /^ss_(postcard_2|view_2|sky_[24]|windows)$/], [4, /^ss_(postcard_4|view_4)$/], [5, /^ss_(postcard_5|view_5)$/], [6, /^ss_(view_6|sky_5)$/], [7, /^ss_(postcard_7|view_7|lookout_(dusk|night|snow)|left_night|left_snow)$/],
   [2, /^ss_(caboose|street_)/], [3, /^ss_(salmon_leap|river_falls)$/], [4, /^ss_(cedar_tap|syrup_flood)$/], [5, /^ss_fog_train$/], [7, /^ss_(bay_night|sea_glow|whale_breach|sky_1)$/],
   // The picture after a level comes with that level. Three are only in Extras, which can wait.
@@ -20,8 +20,8 @@ const RULES = [
   [3, /^(bg_river|spark_river_|spark_otter_)/],
   [4, /^(bg_trees|spark_cedar_|spark_squirrel_|spark_syrup)/],
   [5, /^(bg_spire|bg_trestle|spark_trestle_|spark_kinsol_|spark_resonator|spark_owl_)/],
-  [6, /^(bg_tzouhalem|bg_prevost|bg_estuary|still_timbit|boss_owl|spark_tz_|spark_pr_|spark_es_)/],
-  [7, /^(bg_bay|spark_bay_|spark_credits_|spark_h2_bay|spark_donut)/],
+  [6, /^(spark_donut|bg_tzouhalem|bg_prevost|bg_estuary|still_timbit|boss_owl|spark_tz_|spark_pr_|spark_es_)/],
+  [7, /^(bg_bay|spark_bay_|spark_credits_|spark_h2_bay)/],
 ];
 // (the December pictures are grouped here too, by the first place that draws them)
 export const LAST_GROUP = 7;
@@ -60,12 +60,13 @@ export const NOT_DRAWN = new Set([
   // Another painter's Smudge. He keeps the one he has always had.
   "ss_smudge_air", "ss_smudge_life", "ss_smudge_riding", "ss_smudge_run", "ss_smudge_wet", "ss_outfits",
   // Waiting for something to do
-  "ss_bubbles", "ss_coworker_faces", "ss_fairy_home", "ss_fx_feather", "ss_fx_joy", "ss_fx_paws", "ss_lanterns", "ss_lifts", "ss_meters", "ss_night_wings", "ss_office_hand", "ss_office_meeting", "ss_owl_shadow",
-  "ss_paper_things", "ss_raft", "ss_treasures", "ss_water", "ss_weather", "ss_whale_wall", "ss_wordmark", "ss_rain_hollow", // that one is for the Knot-hole, when its turn comes
+  "ss_bubbles", "ss_coworker_faces", "ss_fairy_home", "ss_fx_joy", "ss_fx_paws", "ss_lanterns", "ss_lifts", "ss_meters", "ss_night_wings", "ss_office_hand", "ss_office_meeting", "ss_owl_shadow",
+  "ss_raft", "ss_treasures", "ss_water", "ss_weather", "ss_whale_wall", "ss_wordmark",
 
   // The first title, painted over by Andrew's film (its room is still the break room's)
   "spark_title_nameplate", "spark_title_sun", "spark_wordmark_primary", "spark_wordmark_alt",
   "ss_postcard_1",
+  "spark_h2_office_bg", // somebody else's Smudge is painted into it, and its dots are too big
   "ss_postcard_6",
   // Round the edge of the screen, by their addresses
   "ss_sky_3", "ss_sky_6", "ss_sky_7", "ss_sky_8",

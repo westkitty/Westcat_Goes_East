@@ -285,7 +285,7 @@ export function startAgain(s) {
 export const crossingNow = (s) => Math.min(3, s.ember.bank + 1);
 /** Not today, then. Everybody is standing on the far side. */
 export function goPast(s) {
-  s.x = BANKS[FAR].x + 120;
+  s.x = BANKS[FAR].x + 130;
   // They did build it. It just took them a while.
   Object.assign(s.where, { L2: { g: 3, a: 0, b: 7 }, M2: { g: 3, a: 7, b: 13 }, M3: { g: 3, a: 13, b: 20 } });
   s.ember = { x: s.x - 46, bank: FAR, to: null, face: 1 };
@@ -459,7 +459,7 @@ export function stepCrossing(s, input, dt) {
     s.hints++;
   }
   if (bankAt(s.x) === FAR && s.ember.bank < FAR && s.ember.to === null && !whole(s, 3)) once(s, "alone", "alone");
-  if (bankAt(s.x) === FAR && s.ember.bank === FAR && s.x > BANKS[FAR].x + 60 && !s.hold) {
+  if (bankAt(s.x) === FAR && s.ember.bank === FAR && s.x > BANKS[FAR].x + 130 && !s.hold) {
     s.phase = "end";
     s.phaseT = 0;
     s.goal = null;

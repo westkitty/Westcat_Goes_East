@@ -6,7 +6,7 @@ export const LEVEL_4_TREES = {
   levelId: "trees",
   name: "4. Climbing Trees",
   parTime: 220,
-  bgm: "sap",
+  bgm: "trees",
   exitFlash: true, // the four of them cross your two limbs
   sections: TREES_SECTIONS,
 };

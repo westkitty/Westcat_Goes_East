@@ -78,35 +78,32 @@ export const TREES_SECTIONS = [
       r.limb(446, 276, 100);
       r.limb(462, 172, 240);
       r.ladder(502, 172, 104, "bark");
+      r.mark("overhead", 600, 40);
       r.fish([352, 128], [392, 128], [330, 226], [380, 226]);
     }],
     ["The knot-hole", 672, (r) => {
       r.floor(0, 672);
-      r.mark("overhead", 640, 40);
-      r.mark("hollow", 96, 88, { w: 460, h: 216 });
       r.limb(176, 224, 112);
       r.cracked("nook", 328, 128, 96, [336, 176]);
       r.limb(464, 144, 96);
       r.fairy("fairy_climbing_trees", 512, 112, "Up the side passage, in the warm part of the tree.");
       r.pickup("heart", 232, 194);
       r.fish([330, 274], [370, 274], [410, 274]);
-      r.mark("riverview", 400, 180);
     }],
     // Sit in the dry and let the weather build the stairs.
-    ["Rain hollow", 832, (r) => {
-      r.floor(0, 832);
+    ["Rain hollow", 1132, (r) => {
+      r.floor(0, 1132);
       r.cp("cp_trees_rain", 24);
-      r.s.rain = { from: r.x + 20, to: r.x + 690, calm: 1.4, pour: 2.2 };
-      r.mark("rainhollow", 60, 208, { w: 120, h: 96 });
-      r.fog(0, 832, 304, 0.6);
+      r.s.rain = { from: r.x + 320, to: r.x + 990, calm: 1.4, pour: 2.2 };
+      r.fog(0, 1132, 304, 0.6);
       const wet = (id, x, y, lodge, n) => r.cracked(id, x, y, 112, lodge, { brokenBy: "rain", loosened: n });
-      wet("rain1", 196, 84, [180, 256], 1);
-      wet("rain2", 300, 66, [280, 208], 2);
-      wet("rain3", 384, 48, [372, 164], 3);
-      r.block(496, 128, 192, 176, { look: "trunk", slick: true });
-      r.mark("downpour", 0, 0, { w: 832 });
-      r.fish([230, 226], [330, 178], [430, 134], [560, 98], [600, 98]);
-      r.sign(110, "It's dry in here.");
+      wet("rain1", 496, 84, [480, 256], 1);
+      wet("rain2", 600, 66, [580, 208], 2);
+      wet("rain3", 684, 48, [672, 164], 3);
+      r.block(796, 128, 192, 176, { look: "trunk", slick: true });
+      r.mark("downpour", 0, 0, { w: 1132 });
+      r.fish([530, 226], [630, 178], [730, 134], [860, 98], [900, 98]);
+      r.sign(410, "It's dry in here.");
     }],
   ]),
   section({ index: 3, key: "trees3", name: "Inside the Cedar", role: "Down, then out", scene: "canopy", height: 1080, headroom: 760, exit: "hollow", spawn: { x: 330, y: -630 },
@@ -144,15 +141,15 @@ export const TREES_SECTIONS = [
       r.fish([278, 900], [278, 850], [370, 786], [430, 706], [560, 658]);
       r.sign(130, "Up climbs a vine. Jump lets go.", 960);
     }],
-    // Three vines over open air, with a trunk to kick off on the way.
+    // Three long vines over open air, evenly spaced. Wherever he lets go, there is vine enough below to catch.
     ["Vine to vine", 688, (r) => {
       r.gap(0, 528, 1, "pit", 1000);
-      r.ladder(108, 440, 260, "vine");
-      r.ladder(252, 400, 260, "vine");
-      r.block(336, 360, 40, 200, { look: "trunk" });
-      r.ladder(436, 400, 270, "vine");
+      r.ladder(100, 420, 330, "vine");
+      r.ladder(236, 390, 350, "vine");
+      r.ladder(372, 380, 350, "vine");
       r.block(528, 640, 160, 440, { look: "trunk" });
-      r.fish([116, 520], [190, 500], [260, 470], [356, 330], [446, 470], [540, 560]);
+      r.fish([110, 540], [178, 500], [246, 520], [314, 480], [382, 500], [460, 500], [540, 590]);
+      r.sign(-70, "Jump from vine to vine. He grabs on by himself.", 640);
     }],
     // One rope over one bough. Sit on this end and that end goes up.
     ["Swing pair", 640, (r) => {
@@ -247,7 +244,6 @@ export const TREES_SECTIONS = [
     ["The nest", 480, (r) => {
       r.limb(0, 160, 480);
       r.mark("nest", 232, 160);
-      r.mark("arguing", 40, 330);
       r.fish([200, 118], [240, 112], [280, 118]);
     }],
     // His own tap, his own syrup, all of it at once. Down and round and round, and then up.
@@ -265,10 +261,10 @@ export const TREES_SECTIONS = [
     // Above all of it. This is what the squirrel has been keeping to himself.
     ["Above the cedars", 740, (r) => {
       r.limb(0, 160, 740, { look: "wood" });
-      r.quiet("trees", 740, 160, { back: 1 });
+      r.quiet("trees", 740, 160, { back: 1, scene: "hoard" });
     }],
   ]),
-  section({ index: 5, key: "trees5", name: "The Crown", role: "The Maple Syrup Squirrel", scene: "canopy", height: 800, exit: "crown", revealDistantOwlOnClear: true,
+  section({ index: 5, key: "trees5", name: "The Crown", role: "The Maple Syrup Squirrel", scene: "canopy", height: 800, headroom: 460, exit: "crown", owlAbove: { x: 452, y: -240 },
     home: { img: "ss_home_squirrel", from: -400, to: 1400, dim: 0.22 },
     boss: { kind: "squirrel", name: "Maple Syrup Squirrel", x: 400, y: 512, w: 40, h: 48, active: true, facing: -1, hurtTimer: 0, baseY: 512, arenaMinX: 64, arenaMaxX: 576, passY: 180,
       tiers: [
@@ -276,7 +272,7 @@ export const TREES_SECTIONS = [
         { limb: "break", how: "break", by: "slam", mark: [410, 576], start: 290, y: 416, range: [64, 576] },
         { limb: "bind", how: "bind", by: "roll", mark: [64, 230], start: 330, y: 272, range: [64, 576] },
       ] },
-    goal: { x: 420, y: 68, requiresBoss: true }, route: [[250, 696], [430, 648], [270, 600], [150, 560], [150, 488], [330, 416], [490, 344], [320, 272], [150, 200], [330, 128]] }, [
+    goal: { x: 420, y: -68, requiresBoss: true }, route: [[250, 696], [430, 648], [270, 600], [150, 560], [150, 488], [330, 416], [490, 344], [320, 272], [150, 200], [330, 128], [170, 64], [400, -8]] }, [
     ["The crown", 640, (r) => {
       r.floor(0, 640);
       r.cp("cp_trees_squirrel", 48);
@@ -292,8 +288,12 @@ export const TREES_SECTIONS = [
       r.cracked("break", 432, 280, 112, [432, 344], { crackDelay: 0.12 });
       r.cracked("bind", 96, 136, 112, [96, 200], { crackDelay: 0.12, look: "amber" });
       r.limb(256, 128, 256, { look: "bough" });
+      // Out of the squirrel's reach and on up into the light. Something is already sitting at the top of it.
+      r.limb(112, 64, 128);
+      r.limb(208, -8, 304, { look: "bough" });
+      r.limb(352, -240, 176);
       r.pickup("heart", 560, 714);
-      r.fish([250, 666], [420, 618], [150, 458], [490, 314], [150, 170]);
+      r.fish([250, 666], [420, 618], [150, 458], [490, 314], [150, 170], [150, 34], [190, 34], [300, -38], [340, -38]);
       r.sign(130, "He comes for where you stand. Let him break things for you.", 744);
     }],
   ]),

@@ -78,6 +78,15 @@ function caboose(level, s, player, dt, events) {
 function flood(level, s, player, dt, events) {
   const p = byId(level, s.ride);
   const g = p.glide;
+  // The sign says not to touch it. So he gives it a good few pats, and it gives way.
+  if (!s.turned && player.onGround && Math.abs(player.x + player.w / 2 - s.from - 84) < 12 && Math.abs(player.y + player.h - level.platforms.find((q) => q.id === s.ride).y) < 30) {
+    s.paw = (s.paw || 0) + dt;
+    Object.assign(player, { vx: 0, facing: 1 });
+    if (s.paw > 0.32 && !s.hit) s.hit = true, events.push({ type: "tapHit", x: s.from + 118, y: player.y + 6 });
+    if (s.paw > 0.95) s.turned = true, events.push({ type: "tapTurn", x: s.from + 122, y: player.y + 12 });
+    return;
+  }
+  if (s.done && !s.clapped && player.onGround && player.standingPlatform !== p) s.clapped = true, events.push({ type: "floodLand", x: player.x + 14, y: player.y });
   if (!(g.leg > 0)) return;
   if (!s.gone) s.gone = true, events.push({ type: "floodGo", x: p.x, y: p.y });
   if (g.leg >= g.path.length) {

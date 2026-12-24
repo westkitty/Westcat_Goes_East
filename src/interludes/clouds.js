@@ -83,6 +83,7 @@ export function createClouds(saved = null) {
 }
 export const keepClouds = (s) => ({ lantern: s.lantern, tickles: s.face.n, said: [...s.said] });
 export function toLantern(s, n) {
+  s.hark = undefined;
   const l = LANTERNS[n];
   s.lantern = n;
   s.part = l.part;
@@ -291,13 +292,43 @@ function whaleRide(s, input, dt) {
     w.y = 700 - Math.sin(Math.min(1, k * 1.25) * Math.PI * 0.5) * 640;
     if (k >= 1) {
       tell(s, "lantern", { id: "face" });
-      return toLantern(s, 7);
+      toLantern(s, 7);
+      s.hark = 0;
+      tell(s, "ridden"); // the film of the two of them goes here
+      return;
     }
   }
   p.x = w.x - 14;
   p.y = w.y - SEAT;
   p.vx = p.vy = 0;
   p.face = 1;
+}
+/* ---------- What he hears next ---------- */
+/** Everything stops. Somebody small, a long way off, says one thing. Then Timbit goes, as fast as he can. */
+export const HARK = { meow: 0.45, go: 1.7, end: 2.9 };
+function hark(s, dt) {
+  const { p } = s;
+  const was = s.hark;
+  s.hark += dt;
+  if (was < HARK.meow && s.hark >= HARK.meow) {
+    tell(s, "meow");
+    once(s, "meow");
+  }
+  if (s.hark < HARK.go) {
+    Object.assign(p, { x: SKY + 60, y: 250, vx: 0, vy: 0, boost: 0, dash: 0, face: 1 });
+    return;
+  }
+  if (was < HARK.go) tell(s, "rush");
+  const u = Math.min(1, (s.hark - HARK.go) / (HARK.end - HARK.go));
+  const x = SKY + 60 + 190 * (1 - (1 - u) ** 2);
+  p.vx = (x - p.x) / dt;
+  p.x = x;
+  p.boost = 0.3; // his going-fast picture
+  p.face = 1;
+  if (s.hark >= HARK.end) {
+    Object.assign(p, { vx: 120, boost: 0 });
+    s.hark = undefined;
+  }
 }
 /* ---------- The one with a face ---------- */
 const TIMES = { wake: 2.2, in: 2.4, hold: 0.75, blow: 2.3, rest: 1.3, tickled: 1.7, sneeze: 2.6 };
@@ -458,6 +489,7 @@ export function stepClouds(s, input, dt) {
     return;
   }
   if (s.part === 4) return whaleRide(s, input, dt);
+  if (s.hark !== undefined) return hark(s, dt);
   for (const k of ["spin", "boost", "safe", "rest", "dash"]) p[k] = Math.max(0, p[k] - dt);
   const free = p.spin <= 0;
   hooks(s, input, dt);

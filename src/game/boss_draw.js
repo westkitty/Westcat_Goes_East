@@ -239,7 +239,7 @@ export function drawOwl(ctx, state, cam, t) {
     drawSheet(ctx, "ss_owl_ground", cell, ox, level.ground - cam.y + 1, { scaleY: 1 + Math.sin(t * 1.8) * 0.012, flip: Boolean(w) && player.x > o.x });
     return;
   }
-  if (o.unseen || (boss.passed && !["dazed", "beaten"].includes(o.state))) return;
+  if (state.crash || o.unseen || (boss.passed && !["dazed", "beaten"].includes(o.state))) return;
   const right = !o.ahead;
   const flash = boss.hurtTimer > 0.3;
   const gusting = level.windZones?.some((z) => z.wings && player.x >= z.from && player.x < z.to);
@@ -251,13 +251,15 @@ export function drawOwl(ctx, state, cam, t) {
   else if (o.state === "skim") cell = 15;
   else if (o.state === "lock") cell = 12;
   else if (o.state === "aim") cell = loopCell(10, 2, 5, t);
-  else if (o.state === "dazed" || o.state === "beaten") { sheet = "ss_owl_attacks"; cell = o.state === "beaten" ? 14 : loopCell(12, 2, 6, t); }
-  else if (gusting) { sheet = "ss_owl_attacks"; cell = state.world.wind.force ? loopCell(4, 4, 9, t) : 7; }
+  else if (o.state === "dazed" || o.state === "beaten") { sheet = "ss_owl_ground"; cell = loopCell(0, 2, 6, t); }
+  else if (gusting) cell = state.world.wind.force ? loopCell(9, 3, 11, t) : loopCell(0, 8, 8, t);
+  else if (!o.stands && state.screamT > 0) cell = 15;
+  else if (!o.stands) cell = loopCell(0, 8, 10, t);
   else if (w?.aim > 0) { sheet = "ss_owl_attacks"; cell = w.aim > 0.4 ? 0 : 1; }
   else if (w?.list.some((c) => !c.back && c.life > 2.2)) { sheet = "ss_owl_attacks"; cell = 2; }
   else if (state.screamT > 0) { sheet = "ss_owl_attacks"; cell = state.screamT > 0.9 ? 8 : 9 + (Math.floor(t * 12) % 2); }
   if (o.state === "dive" && !calm) for (let i = 1; i < 4; i++) drawSheet(ctx, sheet, cell, ox - i * 20 * (right ? 1 : -1), oy + 56 - i * 16, { flip: right, rotation, air: true, alpha: 0.3 - i * 0.08 });
-  drawSheet(ctx, sheet, cell, ox, oy + 58, { flip: right, rotation, air: true, flash });
+  drawSheet(ctx, sheet, cell, ox, oy + 58, { flip: right, rotation, air: !o.stands, flash });
   if (o.state === "dazed" || o.state === "beaten") for (let i = 0; i < 4; i++) px(ctx, "#ffd447", ox + Math.cos(t * 5 + i * 1.57) * 30, oy - 46 + Math.sin(t * 5 + i * 1.57) * 7, 4, 4);
   if (state.screamT > 0 && state.screamT < 0.9) for (let i = 0; i < 4; i++) {
     const k = (t * 1.6 + i / 4) % 1;

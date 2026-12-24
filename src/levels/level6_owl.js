@@ -6,7 +6,7 @@ export const LEVEL_6_OWL = {
   levelId: "owl_finale",
   name: "6. The Owl",
   parTime: 260,
-  bgm: "unappointed",
+  bgm: "owl_approach",
   exitEventId: "ev_l6_business_owl",
   sections: OWL_SECTIONS,
 };

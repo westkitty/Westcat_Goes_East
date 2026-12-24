@@ -221,7 +221,7 @@ export const DOWNTOWN_SECTIONS = [
     // Everything he has just come through, seen from the end of the line.
     ["End of the line", 800, (r) => {
       r.floor(0, 800);
-      r.quiet("downtown", 800);
+      r.quiet("downtown", 800, undefined, { scene: "lastStop" });
     }],
   ]),
   section({ index: 4, key: "duncan4", name: "The Number 7", role: "Ride the bus", scene: "downtown", exit: "street" }, [
@@ -346,6 +346,7 @@ export const DOWNTOWN_SECTIONS = [
     ["Out of town", 416, (r) => {
       r.crate(60, 32, 48, undefined, "planter");
       r.mark("windows", -100, 72, { w: 430, h: 232 });
+      r.mark("ending", 0, r.s.ground, { scene: "mural", w: 416 });
       r.arc(100, 300, 250, 10, 5);
     }],
   ]),

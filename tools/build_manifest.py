@@ -102,6 +102,9 @@ ASSET_SPECS = {
     "music_16": {"path": "assets/music/16_Boss_Office_Hours.mp3", "kind": "audio"},
     # v6 Cinematics & Business Search Clips
     "music_17": {"path": "assets/music/17_Whale_at_Sunrise.mp3", "kind": "audio"},
+    # Arrangements of the approved recordings: see tools/music/arrange.py. 09 to 17 are kept, and played nowhere.
+    "music_18": {"path": "assets/music/18_Boat_Escape.mp3", "kind": "audio"},
+    "music_19": {"path": "assets/music/19_Whale_at_the_Bay.mp3", "kind": "audio"},
     "story_bear": {"path": "assets/media/story/bear.mp4", "kind": "video"},
     "story_breach": {"path": "assets/media/story/breach.mp4", "kind": "video"},
     "story_carried": {"path": "assets/media/story/carried.mp4", "kind": "video"},

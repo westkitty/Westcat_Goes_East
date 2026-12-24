@@ -12,15 +12,17 @@ const parts = (name) => [name.slice(0, -1), Number(name.at(-1))];
 export const hasStrip = (name) => Boolean(STRIPS[name] && picture(`ss_platforms_${parts(name)[0]}`));
 
 /** One ledge, `w` long. `end`: how much of each end is kept. `room`: how far it goes below the walking line. */
-function lay(name, w, seed, end) {
-  const key = `${name}|${w}|${end}|${w > 400 ? 0 : seed % 5}`;
+function lay(name, w, seed, end, over = 0, root = 0) {
+  const key = `${name}|${w}|${end}|${over}|${root}|${w > 400 ? 0 : seed % 5}`;
   const old = made.get(key);
   if (old) return old;
   const [place, row] = parts(name);
   const id = `ss_platforms_${place}`;
   const img = picture(id);
   const { h } = cellSize(id);
-  const [x0, x1] = STRIPS[name];
+  // An end that slopes away hangs out past the edge. Under the paws it is level.
+  const [l, r, , from0, to0] = STRIPS[name];
+  const [x0, x1] = [Math.max(l + root, from0 - over - 3), Math.min(r, to0 + over + 3)];
   const c = canvas(w, h);
   const g = c.getContext("2d");
   const long = x1 - x0;
@@ -57,13 +59,13 @@ function lay(name, w, seed, end) {
 }
 
 /**
- * o.flip: the other way round. o.dip(u): how far each part of it gives. o.deep: no more than this below the line.
+ * o.root: how much of the left end to leave out, for one that grows out of something. o.flip: the other way round. o.dip(u): how far each part of it gives. o.deep: no more than this below the line.
  * Returns false when the picture is not there, so whatever was drawn before can still be drawn.
  */
 export function strip(ctx, name, x, y, w, o = {}) {
   if (!hasStrip(name)) return false;
   const over = o.over ?? 0;
-  const c = lay(name, Math.round(w + over * 2), Math.abs(Math.round(o.seed ?? 0)), o.end ?? 26);
+  const c = lay(name, Math.round(w + over * 2), Math.abs(Math.round(o.seed ?? 0)), o.end ?? 26, over, o.root ?? 0);
   const top = STRIPS[name][2];
   const h = Math.min(c.height, o.deep ? top + o.deep : c.height);
   const px = Math.round(x - over);

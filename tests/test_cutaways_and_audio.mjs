@@ -49,8 +49,8 @@ test("cutaway completion is idempotent, clears pendingEventId, and respects prac
   assert.deepEqual(save.progress.campaign.completedEventIds, ["ev_after_l1"]);
 });
 
-test("every recording, and the two halves of the whale's song, route all levels, bosses and Bay", () => {
-  assert.equal(Object.keys(MUSIC_TRACKS).length, 18);
+test("the eight approved recordings, and two arrangements cut from them, route all levels, bosses and Bay", () => {
+  assert.equal(Object.keys(MUSIC_TRACKS).length, 10);
   for (const t of Object.values(MUSIC_TRACKS)) {
     assert.ok(t.path.startsWith("./assets/music/"), `Invalid track path: ${t.path}`);
     assert.ok(t.loopEnd > t.loopStart, `Invalid loop points for ${t.id}`);
@@ -100,14 +100,19 @@ test("a scene holds its last picture and its last words until somebody presses s
   assert.equal(turnCutaway(early), false); // a tap never cuts a film short
 });
 
-test("every section and every boss has a song that exists, and the new eight are all heard", () => {
+test("every section and every boss has a song that exists, and only the approved ones are ever played", () => {
   const heard = new Set();
   for (const level of LEVELS) for (const s of level.sections) {
     heard.add(tuneFor({ ...s, bgm: level.bgm }));
     if (s.boss) heard.add(bossTune(s));
   }
   for (const id of heard) assert.ok(MUSIC_TRACKS[id], id);
-  for (const id of ["agenda", "footprints", "currents", "sap", "two_floors", "unappointed", "everybody", "office_hours"]) assert.ok(heard.has(id), id);
+  for (const id of ["office", "downtown", "river", "trees", "trestle", "owl_approach", "bay", "boss"]) assert.ok(heard.has(id), id);
+  // 09 to 17 were never approved. They stay in the folder and nothing plays them.
+  const played = Object.values(MUSIC_TRACKS).map((t) => Number(/(\d\d)_/.exec(t.path)[1])).sort((a, b) => a - b);
+  assert.deepEqual(played, [1, 2, 3, 4, 5, 6, 7, 8, 18, 19]);
+  for (const t of Object.values(MUSIC_TRACKS)) if (t.from) assert.ok(MUSIC_TRACKS[t.from] && !MUSIC_TRACKS[t.from].from, t.id);
+  for (const e of Object.values(CUTAWAY_EVENTS)) if (e.music && e.music !== "silence") assert.ok(MUSIC_TRACKS[e.music], `${e.id} ${e.music}`);
 });
 
 test("the business people can be heard, and one film is never much louder than the next", () => {

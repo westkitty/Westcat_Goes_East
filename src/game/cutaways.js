@@ -56,7 +56,7 @@ export const CUTAWAY_EVENTS = {
     kind: "stills",
     duration: 3.6,
     preserveAudio: false,
-    music: "footprints",
+    music: "downtown",
     destinationLevelId: "river",
     stills: [
       { start: 0.0, end: 1.2, imgId: "still_search_office" },
@@ -73,7 +73,7 @@ export const CUTAWAY_EVENTS = {
     src: "./assets/media/business/07_struggling_4s.mp4",
     duration: 4.0,
     preserveAudio: true,
-    music: "currents",
+    music: "river",
     destinationLevelId: "trees",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_085" }],
     captions: [
@@ -86,7 +86,7 @@ export const CUTAWAY_EVENTS = {
     src: "./assets/media/business/03_rope_4s.mp4",
     duration: 4.0,
     preserveAudio: true,
-    music: "sap",
+    music: "trees",
     destinationLevelId: "trestle",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_087" }],
     captions: [
@@ -99,7 +99,7 @@ export const CUTAWAY_EVENTS = {
     src: "./assets/media/business/05_storm_4s.mp4",
     duration: 4.0,
     preserveAudio: true,
-    music: "two_floors",
+    music: "trestle",
     destinationLevelId: "owl_finale",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_088" }],
     captions: [

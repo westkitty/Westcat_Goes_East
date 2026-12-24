@@ -5,6 +5,7 @@
  *   voices     somebody says something as he goes by
  * Words and places only. Nothing here is solid, scored or needed.
  */
+import { drawVine } from "./bark.js";
 import { readingTime } from "../ui/reading.js";
 import { drawCoworker } from "../lab/draw.js";
 import { isPlatformSolid } from "../engine/physics.js";
@@ -50,7 +51,7 @@ const SIGHTINGS = {
   duncan3: [["The long block", 420, "chairs", 0, "(They've borrowed five office chairs. There are four of them. The fifth chair is for him.)"]],
   duncan4: [["The bus", 1330, "cart", 0, "(They missed the bus. They found a shopping cart.)"]],
   river4: [["Two lanes", 700, "swan", 2, "(It was the only boat left.)"]],
-  trees4: [["Everything you broke", 60, "climb", -132, "(Still climbing. They've used up the neckties.)"]],
+  trees4: [["Everything you broke", 60, "climb", -132, "(Still climbing. They've found the vines. The vines have found them.)"]],
   trestle1: [["The deck and the timbers", 1160, "handcar", -30, "(One of them is pumping. Three of them are managing.)"]],
   owl1: [["Ridge trail", 420, "donkey", 720, "(The donkey is in charge now. It's going better.)"]],
   bay: [["Paper boat", 200, "door", 2, "(They came in on a door. One shoe, no ties, a frog in the briefcase. They're only a day late.)"]],
@@ -66,9 +67,24 @@ const SIGHTINGS = {
 
 /** [room, x, who, speaker, words] */
 const VOICES = {
-  office1: [["The spill", 300, "smudge", "Smudge", "(They want him for the shareholders' meeting. He has been to one. He's going east.)"]],
-  duncan1: [["The station", 110, "smudge", "Smudge", "(Outside. Nobody is saying \"quarterly\". Keep going.)"]],
-  river6: [["The otter", 330, "smudge", "Smudge", "(An otter, in red swimming briefs, waving an eggplant. He's in the way. Not for long.)"]],
+  office1: [["The spill", 300, "smudge", "Smudge, thinking", "(They want him for the shareholders' meeting. He has been to one. He's going east.)"]],
+  office2: [["The long window", 330, "smudge", "Smudge, thinking", "(Smudge has caused a small workplace disturbance. He's very proud.)"]],
+  duncan1: [
+    ["The station", 110, "smudge", "Smudge, thinking", "(Outside. Nobody is saying \"quarterly\". Keep going.)"],
+    ["Station Street", 200, "local", "Somebody in the street", "\"I've always wanted to meet Smudge!\""],
+    ["The bookshop", 340, "local", "The library cat", "\"Oh my God, it's Smudge!\"", "greycat"],
+  ],
+  duncan2: [["Through the café", 220, "local", "The barista", "\"I heard Smudge was here!\"", "barista"], ["Closing time", 120, "local", "Somebody in the street", "\"Wait... is that Smudge?\""]],
+  duncan3: [
+    ["The long block", 820, "local", "Somebody in the street", "\"That's actually Smudge!\""],
+    ["The wrong alley", 90, "local", "A raccoon", "\"Oh my God, it's Smudge!\"", "raccoon"],
+    ["End of the line", 250, "local", "The skipper", "\"Smudge! The bus goes east. That way. Can I tell people I met you?\""],
+  ],
+  duncan4: [["The bus", 400, "local", "Somebody in a yellow coat", "\"I can't believe he's here!\"", "yellowcoat"]],
+  duncan6: [["Out of town", 90, "local", "Somebody in the street", "\"We've been smudged. It's the best thing on the block.\""]],
+  river4: [["The bend", 250, "smudge", "Smudge, thinking", "(They found a boat. It isn't in the river. He'd better get on.)"]],
+  trees4: [["Which one?", 90, "local", "A raccoon", "\"Careful up there. That squirrel's had far too much maple syrup.\"", "raccoon"]],
+  river6: [["The far bank", 640, "local", "A deer", "\"He's kind of a jerk, isn't he?\"", "deer"], ["The otter", 330, "smudge", "Smudge, thinking", "(An otter, in red swimming briefs, waving an eggplant. He's in the way. Not for long.)"]],
   owl1: [
     ["Stand here", 40, "owl_npc", "The Owl", "\"I only want my feather. It makes the bridges. It's on YOUR back.\""],
     ["The old perches", 120, "owl_npc", "The Owl", "\"Hold still. WHERE are you GOING with it?\" (Smudge looks at a beetle.)"],
@@ -80,7 +96,15 @@ const VOICES = {
   owl3: [
     ["One last try", 40, "owl_npc", "The Owl", "\"Please. I'm very tired. I only want my feather.\""],
     ["Walk past", 40, "owl_npc", "The Owl", "\"...But where ARE you going?\""],
-    ["Walk past", 250, "smudge", "Smudge", "(East. He was going east.)"],
+    ["Walk past", 250, "smudge", "Smudge, thinking", "(East. He was going east.)"],
+  ],
+  // They have been waiting for him. One at a time, and never all in the same place.
+  bay: [
+    ["The shops", 40, "local", "The skipper", "\"Smudge is here!\"", "skipper"],
+    ["The market", 20, "local", "The fishmonger", "\"I can't believe he actually made it!\"", "fishmonger"],
+    ["Paper boat", 60, "local", "Somebody in a yellow coat", "\"We've been waiting to meet you!\"", "yellowcoat"],
+    ["The long pier", 240, "local", "Somebody behind him", "\"That's Smudge!\""],
+    ["The long pier", 1780, "local", "Somebody dancing", "\"He made it!\""],
   ],
 };
 
@@ -104,14 +128,27 @@ export function attachStory(level) {
     const room = roomOf(level, name);
     return room ? [{ x: room.x + dx, y: level.ground + up, act, line }] : [];
   });
-  level.voices = (VOICES[key] || []).flatMap(([name, dx, who, speaker, line]) => {
+  level.voices = (VOICES[key] || []).flatMap(([name, dx, who, speaker, line, by]) => {
     const room = roomOf(level, name);
-    return room ? [{ x: room.x + dx, who, speaker, line }] : [];
+    return room ? [{ x: room.x + dx, who, speaker, line, by }] : [];
   });
   return level;
 }
 
 export const storyFor = (key) => ({ memos: MEMOS[key] || [], sightings: SIGHTINGS[key] || [], voices: VOICES[key] || [] });
+
+/** Whoever said it is the one who jumps. */
+function excite(state, v, mid) {
+  if (v.who !== "local") return;
+  const near = (list) => (list || []).filter((q) => Math.abs(q.x - mid) < 340).sort((a, b) => Math.abs(a.x - mid) - Math.abs(b.x - mid))[0];
+  if (v.by) {
+    const n = near((state.neighbours || []).filter((q) => q.who === v.by));
+    if (n) n.startled = 2.4;
+    return;
+  }
+  const q = near(state.street?.people);
+  if (q) q.charm = 2.5;
+}
 
 /** One voice at a time; whoever is talking is allowed to finish. */
 export function stepStory(state, dt, say) {
@@ -131,7 +168,10 @@ export function stepStory(state, dt, say) {
     if (!m.told && Math.abs(mid - m.x) < 40 && Math.abs(player.y + player.h - m.y) < 60) return void speak(m, { who: "memo", speaker: MEMO, line: m.text }, 5.2);
   }
   for (const v of level.voices || []) {
-    if (!v.told && player.x >= v.x && player.x < v.x + 420) return void speak(v, { who: v.who, speaker: v.speaker, line: v.line }, 4.8);
+    if (!v.told && player.x >= v.x && player.x < v.x + 420) {
+      excite(state, v, mid);
+      return void speak(v, { who: v.who, speaker: v.speaker, line: v.line }, 4.8);
+    }
   }
   for (const s of level.sightings || []) {
     if (!s.told && s.t > 0.6 && player.x > s.x - 200) return void speak(s, { who: "smudge", speaker: "Way back there", line: s.line }, 4.6);
@@ -205,12 +245,8 @@ export function drawSightings(ctx, bundle, level, cam, t, vw, calm) {
       for (let i = 0; i < 5; i++) box(ctx, "#8b939b", x - 34 + i * 46, y + 7, 5, 90);
       box(ctx, "#8b939b", x - 40, y - 18, 210, 2);
     } else if (s.act === "climb") {
-      // Four neckties, knotted end to end, and whatever it is tied to up there.
-      for (let i = 0; i < 4; i++) for (let k = 0; k * 22 < y + 60; k++) {
-        const rx = x + i * 26 + Math.sin(time * 1.4 + i + k * 0.3) * 2;
-        box(ctx, INK, rx - 3, y + 34 - k * 22, 6, 22);
-        box(ctx, ["#c4553d", "#3d5a8c", "#e2a83a", "#4c8a5a"][(i + k) % 4], rx - 2, y + 35 - k * 22, 4, 19);
-      }
+      // One cedar vine each, hanging from well above the picture.
+      for (let i = 0; i < 4; i++) drawVine(ctx, x + i * 26, -20, y + 44, time, i, 2);
     }
     const ride = RIDES[s.act];
     if (ride) {

@@ -2,11 +2,14 @@
  * The big pictures behind the rooms: Kinsol's giant timbers, the nest, the iron stairs,
  * someone else's meeting. Built from finished art where there is any. All looks, no rules.
  */
+import { drawOwlShadow } from "./owl_shadow.js";
+import { drawLog } from "../interludes/stage.js";
 import { sway as nod } from "./sway.js";
 import { drawBark } from "./bark.js";
 import { drawBird } from "./small_birds.js";
 import { box, hash, poly } from "./pieces.js";
 import { drawSheet } from "./sheets.js";
+import { column } from "./painted.js";
 import { drawCoworker } from "../lab/draw.js";
 
 const INK = "#1c1626";
@@ -173,42 +176,9 @@ export const backPieces = {
 
   /* ---------- Cedar ---------- */
   nest(ctx, m, x, y, t) {
-    // Twigs the size of fence posts.
-    for (let i = 0; i < 46; i++) {
-      const a = hash(i * 13);
-      const u = i / 46;
-      const px = x - 130 + u * 250;
-      ctx.save();
-      ctx.translate(px, y - 6 - a * 22 - Math.abs(u - 0.5) * 34);
-      ctx.rotate((a - 0.5) * 1.1 + (u - 0.5) * 0.7);
-      box(ctx, INK, -26, -4, 54, 9);
-      box(ctx, ["#7a5638", "#97704a", "#5d4430"][i % 3], -25, -3, 52, 6);
-      box(ctx, "#c09c6f", -25, -3, 52, 1);
-      ctx.restore();
-    }
-    for (let i = 0; i < 14; i++) box(ctx, i % 2 ? "#e9dcc4" : "#cdbb93", x - 70 + i * 10, y - 9 + (i % 3) * 2, 13, 4);
-    // One feather, taller than he is, and nothing else of its kind anywhere.
-    ctx.save();
-    ctx.translate(x + 74, y - 34);
-    ctx.rotate(0.42 + Math.sin(t * 1.1) * 0.05);
-    poly(ctx, INK, [0, 34], [-13, 4], [-9, -30], [2, -44], [13, -26], [12, 6]);
-    poly(ctx, "#4fb8d8", [0, 30], [-10, 4], [-7, -28], [2, -40], [10, -25], [9, 6]);
-    poly(ctx, "#a9ecf6", [1, 28], [-7, 2], [-5, -26], [2, -38]);
-    box(ctx, "#e6fbff", 0, -36, 2, 74);
-    ctx.restore();
-  },
-  /** Four dots at the bottom of the tree, arguing about the ladder. */
-  arguing(ctx, m, x, y, t, state, art) {
-    ["elder", "colleague", "junior", "presenter"].forEach((id, i) => {
-      const hop = Math.sin(t * 5 + i * 2) > 0.7;
-      const px = x + i * 17 + (i > 1 ? 6 : 0);
-      ctx.save();
-      ctx.translate(Math.round(px), Math.round(y + 2));
-      ctx.scale(0.36, 0.36);
-      drawCoworker(ctx, { images: art }, { id, x: 0, y: 0, pose: hop ? "hop" : "stand", face: i % 2 ? -1 : 1 }, t + i * 0.3);
-      ctx.restore();
-      if ((Math.floor(t * 1.5) + i) % 4 === 0) box(ctx, "#fbf3df", px - 1, y - 32, 3, 5), box(ctx, "#fbf3df", px, y - 26, 2, 2);
-    });
+    // Its own nest, out of the painting of where it lives, and one feather in it, taller than he is.
+    drawSheet(ctx, "ss_owl_nest", 0, x - 5, y + 9);
+    drawSheet(ctx, "ss_owl_props", 2, x + 42, y - 44, { scale: 1.5, rotation: 0.42 + Math.sin(t * 1.1) * 0.05, air: true });
   },
   lowtree(ctx, m, x, y, t, state, art) {
     // The underside of somebody else's tree: our bark, our creepers.
@@ -248,11 +218,9 @@ export const frontPieces = {
     const u = (m.t - 0.7) / 3;
     if (u < 0 || u > 1) return;
     const sx = 900 - u * 1250;
-    ctx.save();
-    ctx.globalAlpha = 0.42;
-    const flap = Math.sin(m.t * 3.4) * 26;
-    poly(ctx, "#0b1020", [sx - 260, 120 + flap], [sx - 90, 40], [sx, 74], [sx + 90, 40], [sx + 260, 120 + flap], [sx + 120, 160], [sx + 40, 250], [sx, 300], [sx - 40, 250], [sx - 120, 160]);
-    ctx.restore();
+    // The painted one, lying on the trees and along the top of every branch it crosses
+    const cam = { x: m.x - x, y: m.y - y };
+    drawOwlShadow(ctx, state.level, cam, sx + cam.x, 150, t, { size: 2, dark: 0.5 * Math.min(1, u * 6, (1 - u) * 6), flip: true });
   },
 };
 
@@ -269,11 +237,11 @@ function birds(ctx, m, x, y, t, amount) {
 
 /** A branch or beam at head height. Bright underside, so the gap below it reads. */
 export function drawLowBar(ctx, h, x, y, t, art = {}) {
-  if (h.kind === "beam" || h.h < 40) {
-    box(ctx, INK, x - 2, y - 2, h.w + 4, h.h + 4);
-    box(ctx, h.kind === "beam" ? "#7d5d42" : "#97704a", x, y, h.w, h.h);
-    box(ctx, "#d9b483", x, y, h.w, 2);
-    if (h.kind !== "beam") for (let i = 0; i < 3; i++) poly(ctx, "#4f7a3a", [x + i * 11 - 4, y - 1], [x + i * 11 + 8, y - 1], [x + i * 11 + 2, y - 12]);
+  if (h.kind !== "beam" && h.h < 40) {
+    // A sawn-off end sticking up out of the water
+    drawLog(ctx, 2, x - 4, y, h.w + 8);
+  } else if (h.kind === "beam") {
+    if (!column(ctx, "piling", x, y, h.w, h.h)) box(ctx, INK, x - 2, y - 2, h.w + 4, h.h + 4);
   } else {
     drawBark(ctx, art, x + 6, h.w - 12, Math.min(0, y), y + h.h - 2, y);
     const vine = art.spark_cedar_vine;
@@ -287,13 +255,9 @@ export function drawLowBar(ctx, h, x, y, t, art = {}) {
 /* ---------- The Bay at the end of the day ---------- */
 
 export function drawHarbour(ctx, art, cam, t, calm) {
-  const boat = art.spark_bay_boat;
   const gull = art.spark_bay_seagull;
   const float = calm ? 0 : t;
-  if (boat && cam.x < 4300) for (let i = 0; i < 3; i++) { // the painting past there has boats of its own
-    const x = wrap(i * 470 + 240 - cam.x * 0.45 - float * (3 + i), 1400) - 160;
-    ctx.drawImage(boat, Math.round(x), Math.round(224 + i * 9 - cam.y + Math.sin(float * 0.9 + i) * 2), 84, 84);
-  }
+  // The paintings have boats of their own, on the water, where boats go.
   if (gull) for (let i = 0; i < 5; i++) {
     const x = wrap(i * 213 + float * (24 + i * 7) - cam.x * 0.3, 860) - 90;
     const y = 40 + i * 21 + Math.sin(float * 1.1 + i * 2) * 9;

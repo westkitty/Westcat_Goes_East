@@ -20,6 +20,7 @@ import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
 import { viewWonders, wonderBack, wonderFront } from "./wonder_art.js";
 import { hazardPhase } from "./world.js";
 import { bossBack } from "./boss_marks.js";
+import { drawEnding } from "./endings.js";
 
 const INK = "#1c1626";
 const PAPER = "#fbf3df";
@@ -115,22 +116,12 @@ function drawSignal(ctx, level, state, p, x, base, art) {
 
 /* ---------- Traffic and gutters ---------- */
 
-function truck(ctx, cx, base, s, color, t) {
-  const w = 50 * s;
-  const h = 48 * s;
-  const y = base - h;
-  box(ctx, "rgba(10, 10, 20, 0.4)", cx - w * 0.6, base - 3, w * 1.2, 5);
-  box(ctx, INK, cx - w / 2 - 2, y - 2, w + 4, h);
-  box(ctx, color, cx - w / 2, y, w, h - 6 * s);
-  box(ctx, "#ffffff", cx - w / 2, y, w, 3);
-  box(ctx, INK, cx - w * 0.4, y + 7 * s, w * 0.8, 15 * s);
-  box(ctx, "#a7d9e8", cx - w * 0.37, y + 9 * s, w * 0.74, 11 * s);
-  box(ctx, INK, cx - w * 0.22, y + 27 * s, w * 0.44, 8 * s);
-  for (const d of [-1, 1]) {
-    box(ctx, "#fff6b8", cx + d * w * 0.36 - 4 * s, y + 27 * s, 8 * s, 7 * s);
-    box(ctx, INK, cx + d * w * 0.38 - 5 * s, base - 9 * s, 10 * s, 9 * s);
-  }
-  box(ctx, "#5b6168", cx - w / 2, base - 11 * s + Math.sin(t * 40) * 0.6, w, 4 * s);
+/** One of the cars from the street. It turns in from the far side, crosses over, and turns off again. */
+function crossing(ctx, row, x, base, w, u, calm) {
+  const near = Math.min(1, u / 0.16, (1 - u) / 0.16);
+  const cell = row * 2 + (Math.floor(u * 24) % 2);
+  const jolt = calm || near < 1 ? 0 : Math.round(Math.abs(Math.sin(u * 60)));
+  drawSheet(ctx, "ss_street_traffic", cell, x + w * (0.86 - u * 0.72), base + 3 - (1 - near) * 16 - jolt, { flip: true, scale: 0.72 + near * 0.28 });
 }
 
 export function drawHazards(ctx, art, state, cam, t) {
@@ -151,9 +142,7 @@ export function drawHazards(ctx, art, state, cam, t) {
         ctx.globalAlpha = 1;
       }
       if (active) {
-        const s = Math.min(1.12, 0.62 + u * 1.6) * (u > 0.86 ? 1 - (u - 0.86) * 3 : 1);
-        truck(ctx, x + h.w * 0.27, base + 2, s, "#d9785f", t);
-        truck(ctx, x + h.w * 0.74, base + 2, Math.max(0.5, s - 0.08), "#4f8fa8", t);
+        crossing(ctx, Math.floor(h.x / 300) % 2 ? 3 : 0, x, base, h.w, u, state.settings?.reducedMotion);
       }
     } else if (h.kind === "gutter") {
       const cx = x + h.w / 2;
@@ -262,7 +251,8 @@ let taken = { age: 9 };
  * trees, the sky and the cat, painted straight in: copying the finished picture is by far the
  * dearest thing a river can ask for, so only the still Estuary does that.
  */
-function lookUp(ctx, y, tall, h, camX, paint) {
+function lookUp(ctx, y, tall, h, camX, paint, had = false) {
+  if (had && taken.y === y && taken.camX === camX) return taken;
   taken.age += 1;
   if (taken.age < 4 && taken.y === y && Math.abs(camX - taken.camX) < 40) return taken;
   glass ||= Object.assign(document.createElement("canvas"), { width: VW / 2, height: 64 });
@@ -277,6 +267,54 @@ function lookUp(ctx, y, tall, h, camX, paint) {
     g.restore();
   } else g.drawImage(ctx.canvas, 0, y - tall, VW, tall, 0, 0, VW / 2, small);
   return (taken = { y, h: small, camX, age: 0 });
+}
+
+/** Still water is looked into before he is painted, or he'd be in it twice. */
+export function lookInWater(ctx, state, cam) {
+  if (state.reflect === false) return;
+  for (const w of state.level.water || []) {
+    if (w.look !== "mirror" && w.look !== "still") continue;
+    const y = Math.round(w.y - cam.y);
+    const h = Math.min(VH - y, w.h + 20);
+    if (w.x - cam.x > VW || w.x + w.w < cam.x || h <= 4) continue;
+    lookUp(ctx, y, Math.min(y, h * 3), h, cam.x, null);
+    return;
+  }
+}
+
+/** Him, upside down, as far under the waterline as he is above it. Broken into slivers where the water moves. */
+const SHINE = { mirror: 0.8, still: 0.66, shallows: 0.6, river: 0.58, rapids: 0.34 };
+function reflectCat(ctx, state, w, x0, x1, y, t) {
+  const how = state.catHow;
+  const much = SHINE[w.look];
+  if (!how || !much) return;
+  const above = y - how[3];
+  const over = Math.round(above * 0.2); // sooner than real water would, or the picture ends before he is in it
+  if (above < -14 || over > VH - y + 4 || how[2] < x0 - 20 || how[2] > x1 + 20) return;
+  const still = w.look === "mirror" || state.settings?.reducedMotion;
+  const depth = Math.min(VH - y, over + 56);
+  for (let r = 0; r < depth; r += still ? depth : 3) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y + 2 + r, x1 - x0, still ? depth : 3);
+    ctx.clip();
+    ctx.globalAlpha = much * (1 - r / (depth * 1.5));
+    ctx.translate(still ? 0 : Math.round(Math.sin(t * 3 + r * 0.45) * (1 + r / 22)), y + over + how[3]);
+    ctx.scale(1, -1);
+    drawCast(ctx, "smudge", ...how);
+    ctx.restore();
+  }
+}
+
+/** Over the reeds, the way Timbit's is. */
+export function drawCatInWater(ctx, state, cam, t) {
+  if (state.reflect === false) return;
+  for (const w of state.level.water || []) {
+    const x0 = Math.max(0, Math.round(w.x - cam.x));
+    const x1 = Math.min(VW, Math.round(w.x - cam.x + w.w));
+    const y = Math.round(w.y - cam.y);
+    if (x1 > x0 && y < VH) reflectCat(ctx, state, w, x0, x1, y, t);
+  }
 }
 
 export function drawWater(ctx, state, cam, t, art) {
@@ -301,7 +339,7 @@ export function drawWater(ctx, state, cam, t, art) {
     const broken = !glassy && !w.shallow && width > 60 && (w.look === "river" || w.look === "shallows");
     if (reflect && (glassy || broken) && h > 4) {
       const tall = Math.min(y, h * 3);
-      if (seen?.y !== y) seen = lookUp(ctx, y, tall, h, cam.x, broken ? state.mirror : null);
+      if (seen?.y !== y) seen = lookUp(ctx, y, tall, h, cam.x, broken ? state.mirror : null, glassy);
       // The picture above the waterline, upside down.
       ctx.save();
       ctx.beginPath();
@@ -512,6 +550,7 @@ export const owlTarget = (state) => (state.world?.owl?.target ? wallInReach(stat
 
 const behind = {
   ...bossBack,
+  ending: drawEnding,
   footprints(ctx, m, x, y) {
     for (let i = 0; i < m.n; i++) {
       const fx = x + i * 52;
@@ -680,37 +719,6 @@ const behind = {
   trunk(ctx, m, x, y, t, state, art) {
     drawBark(ctx, art, x, m.w, 0, VH, y, 0.28);
   },
-  hollow(ctx, m, x, y, t) {
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.roundRect(x - 8, y - 8, m.w + 16, m.h + 8, [120, 120, 0, 0]);
-    ctx.fill();
-    ctx.fillStyle = "#4b3225";
-    ctx.beginPath();
-    ctx.roundRect(x, y, m.w, m.h, [112, 112, 0, 0]);
-    ctx.fill();
-    for (let i = 0; i < 16; i++) box(ctx, "#5e4130", x + 26 + i * 27, y + 24 + hash(i) * 60, 4, m.h - 90);
-    for (let i = 0; i < 9; i++) {
-      ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 2 + i * 2);
-      box(ctx, "#ffe08a", x + 50 + hash(i * 3) * (m.w - 100) + Math.sin(t + i) * 9, y + 50 + hash(i * 7) * 120, 3, 3);
-    }
-    ctx.globalAlpha = 1;
-  },
-  riverview(ctx, m, x, y, t) {
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.ellipse(x, y, 52, 32, 0, 0, 7);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(x, y, 47, 27, 0, 0, 7);
-    ctx.clip();
-    box(ctx, "#cfe4e6", x - 50, y - 30, 100, 60);
-    poly(ctx, "#7fa28d", [x - 50, y + 6], [x - 20, y - 12], [x + 10, y + 2], [x + 50, y - 14], [x + 50, y + 30], [x - 50, y + 30]);
-    poly(ctx, "#5fb0c2", [x - 12, y + 4], [x + 2, y + 4], [x + 34, y + 30], [x - 30, y + 30]);
-    box(ctx, "#cf9f66", x - 8 + Math.sin(t * 0.6) * 5, y + 16, 15, 3); // your log, still going
-    ctx.restore();
-  },
   inside(ctx, m, x, y, t, state) {
     box(ctx, "#33231a", x, 0, m.w, VH);
     for (let i = 0; i < 12; i++) box(ctx, i % 2 ? "#3f2c21" : "#3a281e", x + i * 30, 0, 18, VH);
@@ -836,7 +844,7 @@ const inFront = {
   },
 };
 
-const ON_FLOOR = new Set(["footprints", "bigprint", "pinecone", "pigeons", "gauge", "graffiti", "claws", "riverview", "pigeonhome", "mudprints", "foamgarden", "mine"]);
+const ON_FLOOR = new Set(["ending", "footprints", "bigprint", "pinecone", "pigeons", "gauge", "graffiti", "claws", "riverview", "pigeonhome", "mudprints", "foamgarden", "mine"]);
 
 /** layer: "back" behind the floor, "ground" lying on it, "front" over everyone */
 export function drawMarks(ctx, art, state, cam, t, layer) {

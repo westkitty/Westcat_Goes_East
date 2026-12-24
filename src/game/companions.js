@@ -12,6 +12,7 @@
 import { readingTime } from "../ui/reading.js";
 import { drawCast } from "./cast.js";
 import { drawSheet } from "./sheets.js";
+import { standArt } from "./pieces.js";
 import { turning } from "./sway.js";
 import { FLOAT, footY, standX, surfaceUnder } from "./placement.js";
 
@@ -184,7 +185,7 @@ function drawWatch(ctx, state) {
 }
 
 /** Timbit floats where only Smudge looks, then keeps him company for the rest of the section. */
-function drawTimbit(ctx, c, state, camX, camY) {
+function drawTimbit(ctx, c, state, camX, camY, images = {}) {
   const { player, elapsed, level } = state;
   const spot = (c.float ??= { x: c.x, y: footY(c), vx: 0, clock: elapsed });
   const dt = Math.min(0.05, Math.max(0, elapsed - spot.clock));
@@ -222,9 +223,7 @@ function drawTimbit(ctx, c, state, camX, camY) {
     px("#ff4fa0", d * 17 - 3, -30, 7, 10);
     px("#d3dde0", d * 17 - 2, -33, 5, 3);
   } else if (c.holds === "box") {
-    px("#1c1626", d * 20 - 12, -30, 24, 15);
-    px("#ffb0d4", d * 20 - 11, -29, 22, 13);
-    px("#ffffff", d * 20 - 11, -29, 22, 3);
+    standArt(ctx, images.spark_donut_closed, Math.round(x + d * 22), Math.round(y - 12), 20);
   }
   for (let i = 0; i < 4; i++) {
     const t = (elapsed * 0.7 + i * 0.27) % 1;
@@ -243,7 +242,7 @@ export function drawCompanions(ctx, state, camX, camY, images = {}) {
     if (c.who !== "timbit" && (sx < -48 || sx > 688)) continue;
 
     if (c.who === "timbit") {
-      drawTimbit(ctx, c, state, camX, camY);
+      drawTimbit(ctx, c, state, camX, camY, images);
     } else if (ACTS[c.who]) {
       drawFriend(ctx, c, state, camX, camY);
     } else if (c.who === "owl_npc") {

@@ -43,8 +43,7 @@ const toyPic = (t, ok) => pic(96, 72, (g) => maybe(g, 96, 72, !ok, (q) => {
 }));
 const heading = (t) => el("h3", { textContent: t });
 const say = (t) => el("p", { className: "results-summary", textContent: t });
-const SONGS = ["office", "agenda", "downtown", "footprints", "river", "currents", "trees", "sap", "trestle", "two_floors", "owl_approach", "unappointed", "boss", "office_hours", "bay", "everybody"];
-const SONG_NAMES = { office: "Window Seat", downtown: "Sidewalk Syncopation", river: "Water Climbs the Branches", trees: "Water Climbs the Branches, higher", trestle: "Sidewalk Syncopation, higher", owl_approach: "The climb", boss: "The storm", bay: "The waterfront" };
+const SONGS = ["office", "downtown", "river", "trees", "trestle", "owl_approach", "boss", "escape", "bay", "sunrise"];
 const FILMS = [["ev_start_film", "The Meeting"], ["ev_after_l1", "Any Minute Now"], ["ev_l3_business", "The Search, by river"], ["ev_l5_business", "The Search, by bridge"], ["ev_prevost_gust", "Off the Ridge"], ["ev_timbit_catch", "Caught"], ...FILM_NAMES];
 
 /** What he gets sewn on for having been there. */
@@ -156,7 +155,7 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
         heading("Close-ups"),
         grid(faces.map(([id, who]) => { const img = picture(id); const ok = img && hasPortrait(PORTRAITS.find((p) => p.id === who), save); return ok ? card(pic(320, 180, (g) => g.drawImage(img, 0, 0, 320, 180)), "", "") : null; }).filter(Boolean)),
         heading("Songs"),
-        grid(SONGS.filter((id) => MUSIC_TRACKS[id]).map((id) => el("button", { type: "button", className: "place-part", textContent: `♪ ${MUSIC_TRACKS[id].title || SONG_NAMES[id]}`, onclick: () => audio.setBgmTheme(id, { saveOffset: false }) })), "is-words"),
+        grid(SONGS.filter((id) => MUSIC_TRACKS[id]).map((id) => el("button", { type: "button", className: "place-part", textContent: `♪ ${MUSIC_TRACKS[id].title}`, onclick: () => audio.setBgmTheme(id, { saveOffset: false }) })), "is-words"),
       ];
     }],
     album: ["Photo Album", () => {

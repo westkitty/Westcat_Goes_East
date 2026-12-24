@@ -8,9 +8,8 @@ const NOISES = [
   ["Crack", (s) => s.crack()], ["Smash", (s) => s.smash()], ["Glass", (s) => s.clink(3)], ["Paper", (s) => s.paper()], ["Stamp", (s) => s.stamp()], ["Bell", (s) => s.bellRing()],
   ["Otter arrives", (s) => s.entrance("otter")], ["Squirrel arrives", (s) => s.entrance("squirrel")], ["Owl arrives", (s) => s.entrance("owl")], ["End of a level", (s) => s.flourish("river")],
 ];
-const TUNES = [["Title", "title"], ["Office", "office"], ["Duncan", "downtown"], ["River", "river"], ["Trees", "trees"], ["Trestle", "trestle"], ["Owl's climb", "owl_approach"], ["Storm", "boss"], ["Bay", "bay"],
-  ["Agenda Adjourned", "agenda"], ["Yellow Footprints", "footprints"], ["Current Affairs", "currents"], ["Sap Rising", "sap"], ["Two Floors", "two_floors"], ["The Unappointed", "unappointed"], ["Everybody Loves Smudge", "everybody"], ["Boss Office Hours", "office_hours"]];
-const PRESSES = [["left", "Left"], ["right", "Right"], ["crouch", "Crouch"], ["jump", "Jump"], ["yowl", "Yowl"], ["dash", "Dash"], ["pause", "Pause"]];
+const TUNES = [["Title", "title"], ["Office", "office"], ["Duncan", "downtown"], ["River", "river"], ["Trees", "trees"], ["Trestle", "trestle"], ["Owl's climb", "owl_approach"], ["Bosses", "boss"], ["The boat", "escape"], ["Bay", "bay"], ["The whale", "sunrise"]];
+const PRESSES = [["left", "Left"], ["right", "Right"], ["crouch", "Crouch"], ["jump", "Jump"], ["yowl", "Yowl"], ["dash", "Dash"], ["run", "Run"], ["pause", "Pause"]];
 
 export function createChecks({ audio, input, playtest, pace }) {
   const $ = (id) => document.getElementById(id);
@@ -54,7 +53,7 @@ export function createChecks({ audio, input, playtest, pace }) {
     },
     /** Once a frame while the screen is up. */
     watch(pad) {
-      const on = { left: pad.moveX < -0.3, right: pad.moveX > 0.3, crouch: pad.crouch, jump: pad.jumpHeld, yowl: pad.yowlHeld, dash: pad.dashPressed, pause: pad.pause };
+      const on = { left: pad.moveX < -0.3, right: pad.moveX > 0.3, crouch: pad.crouch, jump: pad.jumpHeld, yowl: pad.yowlHeld, dash: pad.dashPressed, run: pad.runHeld, pause: pad.pause };
       for (const el of $("checks-presses").children) {
         const id = el.dataset.press;
         if (on[id]) tried.add(id);

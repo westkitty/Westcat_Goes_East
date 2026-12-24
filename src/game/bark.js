@@ -1,4 +1,5 @@
 /** Painted bark and living branches: the same art The Throw uses, for every tree he climbs. */
+import { picture } from "./sheets.js";
 const INK = "#1c1626";
 const seeded = (n) => {
   const v = Math.sin(n * 127.1) * 43758.5453;
@@ -51,6 +52,45 @@ export function growth(p, level) {
   return p.grows;
 }
 
+let knot = null;
+/** The swelling where a branch leaves its trunk. `x` is the very end of the branch, `dir` the way it grows. */
+export function drawCollar(ctx, x, y, dir) {
+  const bark = picture("spark_cedar_bark");
+  if (!bark) return;
+  if (!knot) {
+    knot = Object.assign(document.createElement("canvas"), { width: 26, height: 44 });
+    const g = knot.getContext("2d");
+    for (let r = 0; r < 44; r++) {
+      const v = (r + 0.5) / 22 - 1;
+      const half = Math.round(11 * Math.sqrt(1 - v * v));
+      g.fillStyle = INK;
+      g.fillRect(13 - half - 1, r, half * 2 + 2, 1);
+      if (r < 1 || r > 42) continue;
+      g.drawImage(bark, 14 - half + 1, 168 + r, half * 2 - 2, 1, 13 - half + 1, r, half * 2 - 2, 1);
+      g.fillStyle = v < -0.4 ? `rgba(255, 220, 160, ${(0.24 * (-v - 0.2)).toFixed(2)})` : `rgba(14, 8, 20, ${Math.max(0, v * 0.5).toFixed(2)})`;
+      g.fillRect(13 - half + 1, r, half * 2 - 2, 1);
+    }
+  }
+  ctx.drawImage(knot, Math.round(x - 13 + dir * 4), Math.round(y - 7));
+}
+
+/** One cedar vine, painted, from `y0` down to `y1` with its leaves trailing at the bottom. */
+export function drawVine(ctx, x, y0, y1, t, seed = 0, sway = 3) {
+  const vine = picture("spark_cedar_vine");
+  if (!vine) return false;
+  const lean = (y) => Math.round(Math.sin(t * 1.4 + seed + y * 0.012) * sway * Math.min(1, Math.max(0, (y - y0) / 200)));
+  const tail = 46;
+  // The middle of the picture over and over, every other one turned, so nobody finds the join.
+  for (let y = y1 - tail, i = 0; y > y0; i++) {
+    const h = Math.min(56, y - y0);
+    y -= h;
+    if (y > 420 || y + h < -10) continue;
+    for (let r = 0; r < h; r += 8) ctx.drawImage(vine, 8, 22 + (56 - h) + r, 32, Math.min(8, h - r), Math.round(x - 16) + lean(y + r), y + r, 32, Math.min(8, h - r));
+  }
+  for (let r = 0; r < tail; r += 8) ctx.drawImage(vine, 4, 78 + r, 40, Math.min(8, tail - r), Math.round(x - 20) + lean(y1 - tail + r), y1 - tail + r, 40, Math.min(8, tail - r));
+  return true;
+}
+
 /** Flat on top where he lands, thick at the trunk, thin and leafy at the tip. */
 export function drawBranch(ctx, art, p, x, y, t, dir) {
   const steps = Math.round(p.w / 4);
@@ -68,9 +108,9 @@ export function drawBranch(ctx, art, p, x, y, t, dir) {
     ctx.fillRect(sx, y, 4, h);
     ctx.fillStyle = "#452b20";
     ctx.fillRect(sx, y + h - Math.ceil(h * 0.4), 4, Math.ceil(h * 0.4));
-    ctx.fillStyle = seeded(i + p.x) > 0.24 ? "#8fae4c" : "#b98a5e";
+    ctx.fillStyle = seeded(i + (p.grain ??= Math.round(p.x))) > 0.24 ? "#8fae4c" : "#b98a5e";
     ctx.fillRect(sx, y, 4, 3);
-    if (seeded(i * 3 + p.x) > 0.7) {
+    if (seeded(i * 3 + p.grain) > 0.7) {
       ctx.fillStyle = "#5f7d36";
       ctx.fillRect(sx, y + 3, 4, 2 + Math.round(seeded(i) * 5));
     }
@@ -80,7 +120,7 @@ export function drawBranch(ctx, art, p, x, y, t, dir) {
   if (moss && p.w > 100) ctx.drawImage(moss, Math.round(x + p.w * (dir > 0 ? 0.55 : 0.4)) - 9, y + 8, 20, 40);
   if (!tuft) return;
   for (const side of dir === 0 ? [-1, 1] : [dir]) for (const k of [30, 8]) {
-    const sway = Math.sin(t * 1.8 + p.x + k) * 1.5;
+    const sway = Math.sin(t * 1.8 + p.grain + k) * 1.5;
     ctx.save();
     ctx.translate(Math.round(side > 0 ? x + p.w - k : x + k), Math.round(y + 7 + sway));
     ctx.scale(side, 1);

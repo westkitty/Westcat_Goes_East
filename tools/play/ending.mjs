@@ -16,7 +16,7 @@ if (want.includes("carry")) await check("the Owl has hold of him all the way", a
 if (want.includes("pier")) await check("down the long pier to the whale", async () => {
   await open({}, { levelIndex: 6, sectionIndex: 0, checkpointId: "cp_bay_pier" });
   await goOn();
-  await until(async () => (await mode()) === "playing", 20);
+  await until(async () => { if ((await mode()) === "playing") return true; await press("Enter", 300); return false; }, 30); // past the film on the way in
   await down("ArrowRight");
   for (let i = 0; i < 44 && (await mode()) === "playing"; i++) {
     await sleep(900);
@@ -24,7 +24,7 @@ if (want.includes("pier")) await check("down the long pier to the whale", async 
   }
   await up("ArrowRight");
   const seen = [];
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 110; i++) {
     const m = await mode();
     if (seen.at(-1) !== m) seen.push(m);
     if (i % 4 === 0) await shot(`after-${String(i).padStart(2, "0")}-${m}`);

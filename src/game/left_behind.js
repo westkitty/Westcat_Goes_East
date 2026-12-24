@@ -55,11 +55,11 @@ export const flashTrace = (left) => ({ high: isDown(left, "trees2", "high"), low
 /** One line each at the Bay, about what this player did. Null keeps the line they always say. */
 const BAY = {
   bay_employee: (left) => (messMade(left) >= 5 ? `Smudge! Excellent. Everybody's been looking for you. Nobody minds about the ${messMade(left)} things you knocked over. Regarding the shareholders' meeting—` : null),
-  bay_celebrity: (left) => (fishTotal(left) >= 10 ? `Wait. Is that THE Smudge?! I heard you ate ${fishTotal(left)} fish on the way here!` : null),
-  bay_duncan_tee: (left, c) => (c.graffitiTagged ? null : "There's a blank wall up an alley in Duncan. You walked right past it, didn't you? Next time!"),
-  bay_river_otter: (left) => ({ passed: "You let that otter in the red briefs blow you across the river?! With the eggplant and everything?", beaten: "You bonked the otter in the red briefs? He's telling everybody. He's quite proud." })[left.otter] || null,
-  bay_trees_syrup: (left) => (brokenLimbs(left) ? `Somebody took ${brokenLimbs(left)} ${brokenLimbs(left) === 1 ? "branch" : "branches"} off the big cedar and left them where they fell. Nice work. Syrup?` : null),
-  bay_trestle_owl: (left) => ({ high: "I saw a cat go right along the top of Kinsol, in that wind! And didn't an owl carry you off Tzouhalem?", low: "I saw a cat down in the timbers under Kinsol, out of the wind. Smart. And didn't an owl carry you off Tzouhalem?" })[trestlePath(left)] || null,
+  bay_celebrity: (left) => (fishTotal(left) >= 10 ? `Oh my God, it's Smudge! I heard you ate ${fishTotal(left)} fish on the way here!` : null),
+  bay_duncan_tee: (left, c) => (c.graffitiTagged ? null : "There's a blank wall up an alley in Duncan. You walked right past it."),
+  bay_river_otter: (left) => ({ passed: "The otter says you were very polite about it.", beaten: "The otter says you hit him. He's quite proud." })[left.otter] || null,
+  bay_trees_syrup: (left) => (brokenLimbs(left) ? `Somebody took ${brokenLimbs(left)} ${brokenLimbs(left) === 1 ? "branch" : "branches"} off the big cedar. I'm not saying anything.` : null),
+  bay_trestle_owl: (left) => ({ high: "There was a cat right along the top of the bridge, in that wind. Then an owl went over with one.", low: "There was a cat down in the timbers, out of the wind. Sensible. Then an owl went over with one." })[trestlePath(left)] || null,
   bay_fairy: (left, c, fairies) => ((fairies?.foundIds?.length || 0) >= 6 ? "Made it, Smudge. All six of us." : null),
 };
 export const bayLine = (npc, campaign, fairies) => BAY[npc.id]?.(campaign?.left || {}, campaign || {}, fairies) || npc.line;

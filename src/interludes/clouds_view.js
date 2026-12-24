@@ -1,4 +1,5 @@
 /** How the clouds look and sound. The rules are in clouds.js. */
+import { named } from "../game/lettering.js";
 import { loopCell } from "../game/sheets.js";
 import * as K from "./clouds.js";
 import { box, burst, cellOf, clamp, curtain, drawBits, drawCast, drawSheet, drawTitle, ease, glow, hash, INK, plate, shaded, stepBits, thought, VH, VW } from "./stage.js";
@@ -78,7 +79,16 @@ export function stepView(v, s, dt, io) {
         io.rumble("enormous");
       }
     }
-    else if (e.type === "nudge") sfx.thud(0.25);
+    else if (e.type === "meow") {
+      io.audio.real?.("meow_1", { loud: 1.1 });
+      v.meow = 1.6;
+    } else if (e.type === "rush") {
+      sfx.dash?.();
+      sfx.whoosh(1.2);
+      burst(v.bits, p.x, p.y, 34, FLUFF, { speed: 190, g: 0, life: 1, size: 6 });
+      v.shake = 0.5;
+      io.rumble("spring");
+    } else if (e.type === "nudge") sfx.thud(0.25);
     else if (e.type === "soft") {
       sfx.land(0.2);
       burst(v.bits, p.x, p.y, 10, FLUFF, { g: 30 });
@@ -121,6 +131,7 @@ export function stepView(v, s, dt, io) {
     }
   }
   v.flash = Math.max(0, v.flash - dt * 1.6);
+  v.meow = Math.max(0, (v.meow || 0) - dt);
   if (s.part === 2 && s.face.state === "sneeze" && s.face.t > 1.35 && s.face.t - dt <= 1.35) {
     sfx.boom?.();
     v.shake = 1.5;
@@ -392,6 +403,27 @@ export function drawView(ctx, bundle, v, s, o) {
     else drawSheet(ctx, "ss_mw_shapes", 2, px, py + 52, { rotation: Math.cos(p.ride.far / 62) * 0.2 });
   }
   const speed = Math.hypot(p.vx, p.vy);
+  // He has heard. Rings of it, coming from the way he is about to go.
+  if (v.meow) for (let i = 0; i < 3; i++) {
+    const u = clamp((1.6 - v.meow) * 1.3 - i * 0.28);
+    if (u <= 0 || u >= 1) continue;
+    ctx.strokeStyle = `rgba(255, 244, 214, ${(0.8 * (1 - u)).toFixed(2)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(VW + 30, py - 10, 60 + u * (VW - px - 60), Math.PI - 0.5, Math.PI + 0.5);
+    ctx.stroke();
+  }
+  if (v.meow) {
+    ctx.save();
+    ctx.globalAlpha *= clamp((1.6 - v.meow) * 6) * clamp(v.meow * 3);
+    ctx.font = named(22);
+    ctx.textAlign = "right";
+    for (const [dx, dy, c] of [[-2, 0, "#1c1626"], [2, 0, "#1c1626"], [0, -2, "#1c1626"], [0, 2, "#1c1626"], [0, 0, "#fff3cf"]]) {
+      ctx.fillStyle = c;
+      ctx.fillText("Mrow?", VW - 24 + dx, 52 + dy);
+    }
+    ctx.restore();
+  }
   const clip = p.spin > 0 ? "hurt" : p.hook ? "tail_hang" : p.ride ? "idle" : p.dash > 0 || p.boost > 0.2 ? "dash" : speed > 70 ? "run" : "idle";
   drawCast(ctx, "timbit", clip, v.t, px, py, { flip: p.face < 0, rotation: p.spin > 0 && !o.calm ? p.spin * 11 : p.dash > 0 && !o.calm ? (0.32 - p.dash) * 19 : clamp(p.vy / 900, -0.25, 0.25) * p.face });
   if (storm) glow(ctx, px, py, 46, "rgba(255, 170, 220, 0.3)");

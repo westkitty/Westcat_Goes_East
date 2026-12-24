@@ -599,6 +599,15 @@ export function createAudioEngine(getSettings) {
         setTimeout(() => playTone(659.25, 0.09, "triangle", 0.1), 75);
         setTimeout(() => playTone(783.99, 0.15, "triangle", 0.1), 150);
       },
+      /** Found a Fairy: a small shiver of bells going up, on the notes of whatever is playing. */
+      fairy() {
+        for (let i = 0; i < 9; i++) setTimeout(() => {
+          const f = rung(i + 7, 1);
+          playTone(f, 0.42, "sine", 0.06 - i * 0.003);
+          playTone(f * 2.76, 0.2, "sine", 0.018);
+        }, i * 52);
+        setTimeout(() => playTone(rung(17, 1), 1.1, "sine", 0.04), 520);
+      },
       powerup() {
         [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
           setTimeout(() => playTone(f, 0.1, "square", 0.08), idx * 60);

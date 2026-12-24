@@ -30,7 +30,7 @@ export const SECRETS = {
   ],
   trees: [
     { id: "hole", key: "trees3", x: 170, y: 868, how: "yowl", sheet: A, row: 3, sound: "voice", lift: -26, clue: "Halfway down the hollow trunk, somebody's in.", line: "Somebody in the tree says: \"Occupied.\"" },
-    { id: "mushroom", key: "trees2", x: 3130, y: 304, how: "sit", sheet: B, row: 3, sound: "hum", clue: "It's dry in the rain hollow. Sit a minute.", line: "It was only shy." },
+    { id: "mushroom", key: "trees2", x: 3214, y: 304, how: "sit", sheet: B, row: 3, sound: "hum", clue: "It's dry in the rain hollow. Sit a minute.", line: "It was only shy." },
     { id: "cone", key: "trees4", x: 1860, y: 832, how: "yowl", sheet: C, row: 3, sound: "creak", clue: "Knock loudly on the top pantry shelf.", line: "Somebody lives in there. The rent is seeds." },
   ],
   trestle: [

@@ -175,11 +175,19 @@ function listen(m, io) {
     s.said.push(key);
     sayLines(m, words[key]);
   };
+  // What it is all for comes first, and then which button.
+  if (m.askNext && m.t > m.askNext[0]) {
+    ask(m.askNext[1], 9);
+    m.askNext = null;
+  }
   for (const e of s.events) {
     if (e.type === "begin") {
       if (!m.resumed) sayLines(m, words.begin);
       if (m.id === "dexter") ask("walk", 7);
-      if (m.id === "ember") ask(s.lesson < 2 ? "lesson" : "call", 9);
+      if (m.id === "ember") {
+        ask("together", 4.6);
+        m.askNext = [4.8, s.lesson < 2 ? "lesson" : "call"];
+      }
       if (m.id === "timbit") ask("fly", 6);
       if (m.id === "fault") ask("set", 9);
     }
@@ -200,6 +208,7 @@ function listen(m, io) {
     } else if (m.id === "ember") {
       if (e.type === "lesson") {
         // Whatever was being said can wait: this is the one thing worth knowing.
+        m.askNext = null;
         sayLines(m, words[`lesson${e.step}`], true);
         ask(e.step === 1 ? "lesson2" : "act", 7);
       }

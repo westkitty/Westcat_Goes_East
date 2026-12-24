@@ -507,6 +507,12 @@ export function stepWay(s, input, dt) {
       s.phaseT = 0;
       tell(s, "off");
     }
+    if (s.phase === "view" && s.phaseT < 0.8) {
+      // Room for two at the front.
+      const step = Math.max(0, d.x + 52 - e.x) * Math.min(1, dt * 7);
+      e.x += step;
+      e.vx = step / dt;
+    } else if (s.phase === "view") e.vx = 0;
     if (s.phase === "end") {
       e.x += RUN * dt;
       d.x += 185 * dt;

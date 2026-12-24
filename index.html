@@ -366,6 +366,8 @@
               <span>Caption background</span>
               <input id="opt-caption-bg" type="checkbox" checked>
             </label>
+            <!-- Shift and T, while this screen is open -->
+            <div id="opt-testing" class="hidden">
             <p class="opt-group">For testing. Kept on this device, never sent anywhere.</p>
             <label class="opt-row">
               <span>Keep playtest notes</span>
@@ -374,6 +376,7 @@
             <div class="opt-row">
               <span>Sounds, buttons and notes</span>
               <button id="btn-checks" type="button" class="btn btn-secondary">Check them</button>
+            </div>
             </div>
           </div>
         </div>
@@ -431,6 +434,15 @@
         </div>
       </section>
 
+      <!-- Who it is for: once, after everybody has gone past -->
+      <section id="screen-dedication" class="overlay-screen dedication-screen hidden" aria-label="Dedication">
+        <div id="dedication" class="dedication">
+          <p class="for">for bryan - my brother</p>
+          <p>Thank you for being there for me in my afterlife. I'm so glad I get to share it with you.</p>
+          <p class="signed"><s>"rusty"</s><span>Andrew</span></p>
+        </div>
+      </section>
+
       <!-- Credits -->
       <section id="screen-credits" class="overlay-screen hidden" role="dialog" aria-modal="true" aria-label="Credits">
         <div class="modal-card">
@@ -442,11 +454,13 @@
             <img src="./assets/ui/westcat_portrait.png" alt="West Cat portrait" class="credits-portrait">
             <div>
               <p><strong>West Cat Goes East</strong></p>
-              <p>Created by Andrew Dolby — Stinky Weasel Productions</p>
-              <p>Round II Soundtrack by Andrew Dolby</p>
-              <p>“Whale at Sunrise” made with Suno. Voices made in DexDiffusion.</p>
+              <p>Created by Andrew Dolby</p>
+              <p>Developed by Stinky Weasel Entertainment, a division of Stinky Weasel Productions</p>
+              <p>Music by Andrew Dolby</p>
+              <p>Voices made in DexDiffusion.</p>
               <p><small>Real animals, water and weather: US National Park Service recordings (J. Job; NPS &amp; MSU Acoustic Atlas, Jennifer Jerrett; Theresa Thom; Canyonlands; Peter Comley; Glacier Bay). Other recorded sounds, given to everybody: Adam Cuerden, Amada44, Brian MacIntosh, Broadbeer, IgnasD, Kerzoven, Luckius, Ogrebane, Rango Mango, TinyWorlds, WuxiaScrub, amethysta, eXpl0it3r, rubberduck.</small></p>
               <p id="credits-knocked" class="hidden"></p>
+              <div id="credits-dedication" class="dedication hidden"></div>
               <p id="credits-epilogue-note" class="hidden">Cowichan Bay is yours now. Come back whenever you like.</p>
             </div>
           </div>
@@ -498,6 +512,7 @@
           <button id="tc-right" type="button" class="tc-btn" aria-label="Move right">▶</button>
         </div>
         <div class="touch-cluster">
+          <button id="tc-run" type="button" class="tc-btn tc-action" aria-label="Run" aria-pressed="false">RUN</button>
           <button id="tc-dash" type="button" class="tc-btn tc-action" aria-label="Air dash">DASH</button>
           <button id="tc-yowl" type="button" class="tc-btn tc-action" aria-label="Yowl wave attack">YOWL</button>
           <button id="tc-jump" type="button" class="tc-btn tc-jump" aria-label="Jump">JUMP</button>

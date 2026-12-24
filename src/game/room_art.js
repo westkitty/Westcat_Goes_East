@@ -375,19 +375,6 @@ export const roomBack = {
     }
     ctx.restore();
   },
-  rainhollow(ctx, m, x, y, t) {
-    // The dry place under the roots.
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.roundRect(x - 10, y - 10, m.w + 20, m.h + 10, [60, 60, 0, 0]);
-    ctx.fill();
-    ctx.fillStyle = "#4b3225";
-    ctx.beginPath();
-    ctx.roundRect(x, y, m.w, m.h, [54, 54, 0, 0]);
-    ctx.fill();
-    for (let i = 0; i < 7; i++) box(ctx, "#5e4130", x + 14 + i * 15, y + 18 + hash(i) * 24, 3, m.h - 44);
-    for (let i = 0; i < 4; i++) box(ctx, "#ffe08a", x + 22 + i * 24 + Math.sin(t + i * 2) * 5, y + 34 + hash(i * 5) * 34, 2, 2);
-  },
   swingrope(ctx, m, x, y, t, state) {
     const [a, b] = [find(state, m.a), find(state, m.b)];
     const off = x - m.x;
@@ -450,10 +437,8 @@ export const roomBack = {
     const p = state.player;
     if (p.onGround && p.x + 14 > m.x) m.done = Math.max(m.done || 0, Math.min(m.w, p.x + 14 - m.x));
     // A wide flat of wet mud, seen a little from above so both sets show.
-    box(ctx, "#7a5b40", x, y - 2, m.w, 22);
-    box(ctx, "#a98763", x, y - 2, m.w, 3);
-    for (let i = 0; i < 20; i++) box(ctx, "#c9a77e", x + hash(i) * (m.w - 30), y + 3 + hash(i * 3) * 12, 14 + hash(i * 5) * 16, 1);
-    ctx.strokeStyle = "#33211a";
+    strip(ctx, "shore1", x, y, m.w, { over: 30, end: 150, seed: 5 });
+    ctx.strokeStyle = "rgba(70, 48, 30, 0.8)";
     ctx.lineWidth = 3;
     ctx.beginPath();
     for (let i = 0; i < 7; i++) {

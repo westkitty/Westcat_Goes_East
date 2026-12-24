@@ -39,7 +39,7 @@ export const stillEventFor = (levelId) => LEVEL_STILLS[levelId]?.id ?? null;
 /** The other two he left behind. It comes after the mountain, and nobody but us sees it. */
 export const LOOKOUT_STILL = {
   ...still("lookout", null, "Ember", ""), lookout: "dusk", duration: 5.4, stills: [],
-  captions: [{ start: 0.6, end: 3, speaker: "Ember", text: "\"He'll be right back.\"" }, { start: 3.2, end: 5.4, speaker: "Dexter", text: "\"He won't.\"" }],
+  captions: [{ start: 0.6, end: 3, speaker: "Ember", text: "\"Smudge will be back, right?\"" }, { start: 3.2, end: 5.4, speaker: "Dexter", text: "\"He won't.\"" }],
 };
 export const STILL_EVENTS = Object.fromEntries([...Object.values(LEVEL_STILLS), LOOKOUT_STILL].map((e) => [e.id, e]));
 export const drawLookoutCard = (ctx, t) => drawLookout(ctx, "dusk", t);

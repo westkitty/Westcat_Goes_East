@@ -8,7 +8,7 @@ const SCENES = {
   office: { sky: "bg_office", haze: "#e9dcc4", skyHaze: 0.1, floor: "#5a4030", motes: "dust" },
   // The same building, other rooms: a warmer kitchen corner, and the way out with its plants.
   office_break: { sky: "spark_title_bg", haze: "#f3e2bf", skyHaze: 0.34, floor: "#5a4030", motes: "dust" },
-  office_hall: { sky: "spark_h2_office_bg", haze: "#dfe3dc", skyHaze: 0.12, floor: "#3d4650", motes: "dust" },
+  office_hall: { sky: "bg_office", haze: "#cfd8dc", skyHaze: 0.3, floor: "#3d4650", motes: "dust" },
   downtown: {
     sky: "spark_duncan_bg_dist", haze: "#d5dcde", skyHaze: 0, floor: "#1d202b", motes: "leaf",
     mids: [{ img: "spark_duncan_sky_mid", bottom: 306, speed: 0.34, haze: 0.34 }],

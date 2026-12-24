@@ -18,6 +18,7 @@ export const PHYSICS = {
   AIR_DECEL: 500,
   MAX_RUN_SPEED: 185,
   ZOOMIES_MULT: 1.38,
+  RUN_MULT: 1.3, // while Run is held. It raises the speed he is heading for, never the speed he has
   JUMP_VEL: -380,
   DOUBLE_JUMP_VEL: -345,
   JUMP_CUT_MULT: 0.48,
@@ -156,7 +157,7 @@ export function findLadder(player, ladders) {
   return (
     (ladders || []).find(
       (lad) =>
-        mid >= lad.x && mid <= lad.x + lad.w && player.y + player.h >= lad.y && player.y <= lad.y + lad.h
+        mid >= lad.x - (lad.look === "vine" ? 8 : 0) && mid <= lad.x + lad.w + (lad.look === "vine" ? 8 : 0) && player.y + player.h >= lad.y && player.y <= lad.y + lad.h
     ) || null
   );
 }
@@ -250,7 +251,12 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
     (input.moveY < 0
       ? feet > overlappingLadder.y + 2
       : feet < overlappingLadder.y + overlappingLadder.h - 2 || !player.onGround);
-  if (canClimb && Math.abs(input.moveY) > 0.35 && player.dashTimer <= 0) {
+  // A cat falling past a vine gets hold of it. Down, or having only just let go, says he'd rather not.
+  player.vineRest = Math.max(0, (player.vineRest || 0) - dt);
+  const snags = canClimb && overlappingLadder.look === "vine" && !player.climbing && !player.onGround && player.vy > 0 && !player.vineRest && input.moveY < 0.35 && player.dashTimer <= 0 && player.invulnTimer <= 0;
+  if (snags) {
+    Object.assign(player, { climbing: true, vx: 0, vy: 0, airJumpsLeft: player.abilities.doubleJump ? 1 : 0 });
+  } else if (canClimb && Math.abs(input.moveY) > 0.35 && player.dashTimer <= 0) {
     player.climbing = true;
     // Up is also a jump key: on a ladder, Up means climb.
     if (input.moveY < 0) player.jumpBuffer = 0;
@@ -302,6 +308,7 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
     if (input.jumpPressed && input.moveY >= -0.35) {
       player.climbing = false;
       player.jumpBuffer = 0;
+      player.vineRest = 0.32;
       player.vy = PHYSICS.JUMP_VEL * 0.9;
       player.scaleX = 0.84;
       player.scaleY = 1.18;
@@ -320,7 +327,7 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
       player.slideTimer = Math.max(0, player.slideTimer - dt);
       player.vx *= Math.pow(0.22, dt);
     } else {
-      const speedMult = player.zoomiesTimer > 0 ? PHYSICS.ZOOMIES_MULT : 1;
+      const speedMult = player.zoomiesTimer > 0 ? PHYSICS.ZOOMIES_MULT : input.runHeld ? PHYSICS.RUN_MULT : 1;
       const targetVx = (wantsCrouch ? 0 : input.moveX) * PHYSICS.MAX_RUN_SPEED * speedMult +
         (player.onGround ? 0 : events.airWind || 0) +
         (player.rideTimer > 0 ? player.rideVx : 0);
