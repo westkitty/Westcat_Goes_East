@@ -87,6 +87,25 @@ export function strip(ctx, name, x, y, w, o = {}) {
   return true;
 }
 
+/** The same picture with its two ends melting away: for anything laid over a scene that has no edge of its own. */
+export function melted(key, w, h, edge, paint) {
+  let c = made.get(key);
+  if (c) return c;
+  c = canvas(w, h);
+  const g = c.getContext("2d");
+  paint(g);
+  g.globalCompositeOperation = "destination-in";
+  const fade = g.createLinearGradient(0, 0, c.width, 0);
+  fade.addColorStop(0, "rgba(0,0,0,0)");
+  fade.addColorStop(edge / w, "#000");
+  fade.addColorStop(1 - edge / w, "#000");
+  fade.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, c.width, c.height);
+  made.set(key, c);
+  return c;
+}
+
 /** The eight standing pictures, by what they are of. */
 export const WALL = { brick: 0, office: 1, cedar: 2, snag: 3, frame: 4, stone: 5, piling: 6, cliff: 7 };
 const EDGE = [[5, 71], [5, 71], [7, 70], [9, 68], [2, 68], [4, 70], [6, 68], [3, 69]];

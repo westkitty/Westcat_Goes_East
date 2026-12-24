@@ -26,7 +26,7 @@ export const OWL_SECTIONS = [
       r.floor(560, 80, 304);
       r.block(560, 320, 80, 704, { look: "cliff", slick: true });
       [[60, 970, 144], [280, 910, 120], [440, 850, 112], [260, 790, 128], [80, 730, 128], [260, 670, 112], [440, 610, 112], [260, 550, 128], [80, 490, 128], [260, 430, 112], [420, 366, 120]].forEach(([x, py, w], i) => {
-        r.ledge(x, py, w, { look: i % 3 === 2 ? "ledge" : "boardwalk" });
+        r.ledge(x, py, w, { look: "boardwalk" });
         r.fish([x + w / 2, py - 32]);
       });
       [[120, 970], [330, 790], [150, 490]].forEach(([x, py]) => r.prop("perch", x, { h: 50, draw: "perch", y: py }));
@@ -48,8 +48,8 @@ export const OWL_SECTIONS = [
       r.wall("pair", 480, 208, 44, 96, { look: "brush" });
       r.wall("pair", 480, 64, 44, 144, { look: "crystal", pale: true });
       r.ledge(544, 176, 96, { look: "boardwalk" });
-      r.fish([570, 146], [600, 146]);
-      r.pickup("heart", 612, 146);
+      r.fish([558, 146], [586, 146]);
+      r.pickup("heart", 610, 146);
     }],
     // The first miss opens a gap. The second has to be led through it.
     ["Two misses", 640, (r) => {

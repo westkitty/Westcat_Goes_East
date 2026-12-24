@@ -26,8 +26,10 @@ function legs(ctx, p, x, y, down, w = 9, wall = "piling", inset = 8) {
 }
 /** The next solid thing under a point, so a post always stands on something. */
 function under(p, k, level) {
-  let best = (level.ground ?? 304) + 40;
-  for (const q of level.platforms) if (q !== p && !q.oneWay && !q.hidden && q.y > p.y + 4 && p.x + k > q.x && p.x + k < q.x + q.w) best = Math.min(best, q.y);
+  // Down a shaft, or up a hill that starts lower down, the ground is a long way off: the next board will do.
+  const deep = p.y >= (level.ground ?? 304);
+  let best = (deep ? level.height ?? 344 : level.ground ?? 304) + 40;
+  for (const q of level.platforms) if (q !== p && (deep || !q.oneWay) && !q.hidden && q.y > p.y + 4 && p.x + k > q.x && p.x + k < q.x + q.w) best = Math.min(best, q.y);
   return best - p.y;
 }
 /**
@@ -165,6 +167,22 @@ function plain(ctx, p, x, y, level) {
 }
 
 /** True when it has drawn p. Not everything is here; the rest carries on as it was. */
+/** A board that gives way drops and turns, and the next one is lifted into its place before it will hold him. */
+function fallingAway(ctx, p, x, y, paint) {
+  const gone = (p.respawnTime || 2.8) - p.timer;
+  const back = p.timer < 0.4 ? 1 - p.timer / 0.4 : 0;
+  if (gone > 0.75 && !back) return true;
+  const turn = hash(grain(p)) > 0.5 ? 1 : -1;
+  ctx.save();
+  ctx.globalAlpha *= back ? back * 0.9 : Math.min(1, (0.75 - gone) * 4);
+  ctx.translate(x + p.w / 2, y + 5 + (back ? (1 - back) ** 2 * 22 : 410 * gone * gone));
+  if (!back) ctx.rotate(turn * gone * 1.1);
+  ctx.translate(-p.w / 2, -5);
+  paint();
+  ctx.restore();
+  return true;
+}
+
 export function drawPainted(ctx, state, p, x, y, t, vh, bounce) {
   const { level } = state;
   const own = { rock: () => drawRock(ctx, p, x, y, level) };
@@ -189,7 +207,9 @@ export function drawPainted(ctx, state, p, x, y, t, vh, bounce) {
       for (const [k, d] of [[10, a], [p.w - 17, b]]) column(ctx, "piling", x + k, y + 12, 7, Math.max(0, d - 12));
       return strip(ctx, level.key?.startsWith("bay") ? "shore3" : "trestle0", x, y, p.w, { over: 6, seed: grain(p), end: 20, deep: 22 });
     }
-    case "iron": return strip(ctx, "town6", x, y, p.w, { over: 3, seed: grain(p) });
+    case "iron":
+      if (p.posts) legs(ctx, p, x, y, footing(p, level)[0], 6, "piling", 9);
+      return strip(ctx, "town6", x, y, p.w, { over: 3, seed: grain(p) });
     case "awning": return awning(ctx, p, x, y, bounce, level, hash(grain(p) + 5) > 0.5 ? "town2" : "town3");
     case "laundry": return strip(ctx, "town4", x, y, p.w, { over: 6, end: 30, dip: (u) => Math.sin(t * 2 + u * 5 + p.x) * 1.4 });
     case "juniper":
@@ -199,11 +219,19 @@ export function drawPainted(ctx, state, p, x, y, t, vh, bounce) {
       return springs(ctx, p, x, y), true;
     case "planter": return block(ctx, "river2", "brick", p, x, y, vh, { deep: 12 });
     case "brick": return block(ctx, "town0", "brick", p, x, y, vh, { deep: 44 });
+    case "roof": {
+      if (!p.bridge) return block(ctx, "town0", "brick", p, x, y, vh, { deep: 44 });
+      if (!picture("ss_walls") || !picture("ss_platforms_town")) return false;
+      for (const k of [8, p.w - 26]) column(ctx, "brick", x + k, y + 20, 18, Math.max(0, footing(p, level)[0] - 20), vh);
+      return strip(ctx, "town0", x, y, p.w, { over: 4, seed: grain(p), deep: 46 });
+    }
     case "vent": return strip(ctx, "town5", x, y, p.w, { over: 2, end: 20, deep: p.h });
-    case "roofdeck": return strip(ctx, "town1", x, y, p.w, { over: 3 });
+    case "roofdeck":
+      legs(ctx, p, x, y, footing(p, level)[0], 9, "piling", 14);
+      return strip(ctx, "town1", x, y, p.w, { over: 3 });
     case "wood": case "timber": case "board":
       if (level.key?.startsWith("office") && p.oneWay) return strip(ctx, "office6", x, y, p.w, { over: 2, seed: grain(p), end: 16 });
-      if (p.state === "fallen") return true;
+      if (p.state === "fallen") return fallingAway(ctx, p, x, y, () => strip(ctx, "trestle1", 0, 0, p.w, { over: 3, seed: grain(p) }));
       if (p.kind === "branch") return branch(ctx, state, p, x, y, t, bounce);
       if (p.look === "timber" && p.h > 40) return column(ctx, "piling", x, y, p.w, p.h, vh) && strip(ctx, "trestle0", x, y, p.w, { over: 3, end: 20 });
       if (p.h > 40) return false; // a fallen log, with its own bark

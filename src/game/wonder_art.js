@@ -388,12 +388,6 @@ function swell(ctx, m, x, y, t, state) {
       ctx.stroke();
     }
   }
-  // The bridge arrives a plank at a time, in time with it.
-  ctx.globalAlpha = 1;
-  for (const p of state.level.platforms) if (p.requiresReveal) for (let i = 0; i * 16 < p.w; i++) {
-    const u = clamp((s - 0.3 - i * 0.17) * 3, 0, 1);
-    if (u > 0 && u < 1) box(ctx, `rgba(255, 244, 190, ${1 - u})`, p.x - m.x + x + i * 16, p.y - m.y + y - 26 * (1 - u), 15, 16);
-  }
   ctx.restore();
 }
 

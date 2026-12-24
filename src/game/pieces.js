@@ -537,9 +537,15 @@ function trunk(ctx, art, p, x, y, vh, level) {
     drawBark(ctx, art, x + 4, p.w - 8, Math.max(-8, from - 6), to, y);
     ctx.fillStyle = "rgba(38, 34, 30, 0.5)";
     ctx.fillRect(x + 3, Math.max(-8, from - 6), p.w - 6, to - Math.max(-8, from - 6));
+    // The front of the tree throws its shade on the part further back, so it is not one trunk cut in two.
+    const shade = ctx.createLinearGradient(0, from, 0, from + 34);
+    shade.addColorStop(0, "rgba(12, 8, 18, 0.75)");
+    shade.addColorStop(1, "rgba(12, 8, 18, 0)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(x + 3, from, p.w - 6, Math.min(34, to - from));
   }
   drawBark(ctx, art, x, p.w, Math.max(-8, y), Math.min(vh + 8, y + p.h), y);
-  if (y > -20) {
+  if (y > -20 && !strip(ctx, "mountain2", x, y, p.w, { over: 3, seed: p.x, end: 34 })) {
     box(ctx, INK, x - 3, y - 1, p.w + 6, 9);
     box(ctx, "#6c9c48", x - 2, y, p.w + 4, 6);
     box(ctx, "#9cca67", x - 2, y, p.w + 4, 2);
@@ -561,6 +567,7 @@ function wood(ctx, p, x, y, art) {
   if (p.h > 40) {
     // A fallen log you can walk on: bark down the side, moss along the top.
     drawBark(ctx, art, x, p.w, y + 6, Math.min(380, y + p.h), y);
+    if (strip(ctx, "mountain2", x, y, p.w, { over: 3, seed: p.x, end: 34 })) return;
     box(ctx, INK, x - 2, y - 1, p.w + 4, 10);
     box(ctx, "#5f8f3a", x, y, p.w, 7);
     box(ctx, "#a7d05a", x, y, p.w, 2);

@@ -3,7 +3,9 @@
  * plain drawn shapes where there is not. No rules here.
  */
 import { drawSheet } from "./sheets.js";
-import { hasStrip, strip } from "./painted.js";
+import { hasStrip, melted, strip } from "./painted.js";
+import { named } from "./lettering.js";
+import { drawCollar, growth } from "./bark.js";
 import { reportsTower } from "./wonder_art.js";
 import { drawCast } from "./cast.js";
 import { inked } from "./ink.js";
@@ -95,17 +97,35 @@ function wetAwning(ctx, art, p, x, y, t, state) {
   }
 }
 
-function amberClock(ctx, p, x, y, t) {
+function amberClock(ctx, p, x, y, t, level) {
   const held = p.solidNow !== false;
-  const drop = held ? (p.warningNow ? Math.sin(t * 40) * 1.5 : 0) : 15;
+  // It sags as it goes soft and springs back as it sets, instead of being one and then the other.
+  const c0 = wrap(t + p.phase, p.period);
+  const turned = held ? c0 : c0 - p.period * (p.duty || 0.58);
+  const k = Math.min(1, Math.max(0, turned) / 0.24) - 1;
+  const e = 1 + 2.7 * k ** 3 + 1.7 * k ** 2;
+  const soft = held ? 1 - e : e;
+  const drop = 15 * soft + (held && p.warningNow ? Math.sin(t * 40) * 1.5 : 0);
   if (hasStrip("cedar3")) {
+    // It grows out of its tree, so it bends from there: the bare wood first, and the syrup coming and going over it.
+    const dir = growth(p, level) || 1;
+    const long = p.w + (p.reach || 0);
+    const rootX = dir > 0 ? x + p.w - long : x + long;
+    const coat = Math.max(0, Math.min(1, 1 - soft));
     ctx.save();
-    ctx.translate(x, y + drop * 0.4);
-    if (!held) ctx.rotate(0.13);
-    ctx.globalAlpha = held ? 1 : 0.75;
-    strip(ctx, held ? "cedar3" : "cedar0", 0, 0, p.w, { over: 8, seed: p.x });
+    ctx.translate(rootX, y);
+    ctx.rotate(0.13 * soft * dir);
+    const limb = (name, root) => strip(ctx, name, dir > 0 ? 0 : -long, held && p.warningNow ? Math.sin(t * 40) * 0.8 : 0, long, { flip: dir < 0, over: 4, end: 44, seed: p.x, root });
+    ctx.globalAlpha = 0.8 + 0.2 * coat;
+    if (coat < 1) limb("cedar0", 52);
+    ctx.globalAlpha = coat;
+    if (coat) limb("cedar3", 18);
     ctx.restore();
-    if (held) for (let i = 0; i < 3; i++) box(ctx, "#ffb63d", x + 16 + i * 28, y + drop * 0.4 + 14, 3, 5 + hash(p.x + i) * 8);
+    drawCollar(ctx, rootX, y, dir);
+    ctx.save();
+    ctx.globalAlpha *= coat;
+    for (let i = 0; i < 3; i++) box(ctx, "#ffb63d", x + 16 + i * 28, y + 16, 3, (5 + hash(p.x + i) * 8) * coat);
+    ctx.restore();
   }
   const tone = held ? ["#8a4305", "#e8890c", "#ffd06a"] : ["#33241b", "#5b4232", "#7d5f47"];
   if (!hasStrip("cedar3")) {
@@ -259,7 +279,7 @@ export function drawRoomPiece(ctx, art, state, p, x, y, t) {
       box(ctx, "#6f9a90", x + 6, y, p.w - 14, 2);
       ctx.globalAlpha = 1;
       return true;
-    case "amberclock": return amberClock(ctx, p, x, y, state.elapsed), true;
+    case "amberclock": return amberClock(ctx, p, x, y, state.elapsed, state.level), true;
     case "biglimb":
       poly(ctx, INK, [x - 8, y - 2], [x + p.w + 10, y - 2], [x + p.w + 3, y + 25], [x + 10, y + 27], [x - 10, y + 18]);
       poly(ctx, "#6a4a34", [x - 5, y], [x + p.w + 6, y], [x + p.w, y + 22], [x + 10, y + 24], [x - 7, y + 16]);
@@ -381,9 +401,9 @@ export const roomBack = {
     const down = y - m.y;
     const ax = a.x + a.w / 2 + off;
     const bx = b.x + b.w / 2 + off;
-    box(ctx, INK, ax - 60, y - 18, bx - ax + 120, 20);
-    box(ctx, "#6a4a34", ax - 58, y - 16, bx - ax + 116, 16);
-    box(ctx, "#94694a", ax - 58, y - 16, bx - ax + 116, 3);
+    if (!strip(ctx, "cedar5", ax - 60, y - 18, bx - ax + 120, { over: 8, seed: 3, end: 50 })) box(ctx, INK, ax - 60, y - 18, bx - ax + 120, 20),
+      box(ctx, "#6a4a34", ax - 58, y - 16, bx - ax + 116, 16),
+      box(ctx, "#94694a", ax - 58, y - 16, bx - ax + 116, 3);
     for (const [px, p] of [[ax, a], [bx, b]]) {
       line(ctx, INK, 5, [px, y - 4], [px, p.y + down - 26], [px - 40, p.y + down], [px, p.y + down - 26], [px + 40, p.y + down]);
       line(ctx, "#d9b483", 2, [px, y - 4], [px, p.y + down - 26], [px - 40, p.y + down], [px, p.y + down - 26], [px + 40, p.y + down]);
@@ -396,7 +416,7 @@ export const roomBack = {
     box(ctx, "#b98c5c", x - 40, y - 32, 80, 28);
     box(ctx, "#edcf9c", x - 40, y - 32, 80, 3);
     ctx.fillStyle = INK;
-    ctx.font = "bold 18px ui-monospace, Menlo, monospace";
+    ctx.font = named(12);
     ctx.textAlign = "center";
     ctx.fillText("MINE", x, y - 11);
     ctx.textAlign = "left";
@@ -406,7 +426,7 @@ export const roomBack = {
   valley(ctx, m, x, y, t, state, art) {
     // The river, a long way down. There all along.
     const img = art.spark_trestle_river;
-    if (img) ctx.drawImage(img, 0, 60, 640, 150, Math.round(x * 0.5 - 60), 200, 820, 192);
+    if (img) ctx.drawImage(melted("valley", 820, 192, 130, (g) => g.drawImage(img, 0, 60, 640, 150, 0, 0, 820, 192)), Math.round(x * 0.5 - 60), 200);
   },
   tarprope(ctx, m, x, y, t, state) {
     const p = state.level.platforms.find((q) => q.tarp);
@@ -437,7 +457,7 @@ export const roomBack = {
     const p = state.player;
     if (p.onGround && p.x + 14 > m.x) m.done = Math.max(m.done || 0, Math.min(m.w, p.x + 14 - m.x));
     // A wide flat of wet mud, seen a little from above so both sets show.
-    strip(ctx, "shore1", x, y, m.w, { over: 30, end: 150, seed: 5 });
+    if (hasStrip("shore1")) ctx.drawImage(melted(`mud${m.w}`, m.w + 60, 120, 70, (g) => strip(g, "shore1", 30, 40, m.w, { over: 30, end: 150, seed: 5 })), Math.round(x - 30), Math.round(y - 40));
     ctx.strokeStyle = "rgba(70, 48, 30, 0.8)";
     ctx.lineWidth = 3;
     ctx.beginPath();

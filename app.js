@@ -32,6 +32,7 @@ import { createGameLoop } from "./src/engine/loop.js";
 import { aabbOverlap, findLadder, PHYSICS, stepPlayerPhysics } from "./src/engine/physics.js";
 import { shotHits, stepBrain, stepGoo } from "./src/game/boss_brains.js";
 import { bossBites, hitBoss, stepBossPass, stompWorth } from "./src/game/boss_pass.js";
+import { newPicture, paintBetween, remember, softenHelp } from "./src/game/between.js";
 import { createCamera, getCameraOffset, overTheEdge, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
 import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./src/game/feel.js";
 import { bedFor } from "./src/engine/ambience.js";
@@ -413,10 +414,25 @@ const FAMILY_MOODS = [1, 3, 2];
 const FACES = { dexter: ["ss_family_faces", 0, FAMILY_MOODS], ember: ["ss_family_faces", 6, FAMILY_MOODS], timbit: ["ss_family_faces", 12, FAMILY_MOODS], fairy: ["ss_family_faces", 18, FAMILY_MOODS], smudge: ["ss_smudge_faces", 0, [0, 1, 13]] };
 const moodOf = (line = "", [talk, ask, loud]) => (/!/.test(line) ? loud : /\?/.test(line) ? ask : talk);
 
+/** Words arrive and leave. They are never just there, or just gone. */
+function bringUp(el) {
+  clearTimeout(el.going);
+  el.classList.remove("hidden", "is-going");
+}
+function letGo(el) {
+  if (el.classList.contains("hidden") || el.classList.contains("is-going")) return;
+  if (save.settings.reducedMotion) return void el.classList.add("hidden");
+  el.classList.add("is-going");
+  el.going = window.setTimeout(() => {
+    el.classList.add("hidden");
+    el.classList.remove("is-going");
+  }, 170);
+}
+
 function showCompanionCue(cue) {
   if (!els.companionCue) return;
   if (!cue) {
-    els.companionCue.classList.add("hidden");
+    letGo(els.companionCue);
     audio.quiet();
     return;
   }
@@ -436,7 +452,7 @@ function showCompanionCue(cue) {
   els.companionCue.innerHTML = `${portraitHtml}<span class="cue-speaker">${cue.speaker}:</span>${pieces(cue.line).length > 1 ? withButtons(cue.line) : cue.line}${visual}`;
   const small = face && els.companionCue.querySelector("canvas")?.getContext("2d");
   if (small) drawSheet(small, face[0], face[1] + moodOf(cue.line, face[2]), 37, 59, {});
-  els.companionCue.classList.remove("hidden");
+  bringUp(els.companionCue);
   if (cue.who === "secret") audio.quiet();
   else if (cue.who !== "memo") audio.say(cue.who === "bay" || cue.who === "local" || (cue.who === "smudge" && !/^Smudge/.test(cue.speaker)) ? "somebody" : cue.who, cue.line);
   else audio.sfx.paper();
@@ -447,9 +463,9 @@ function showStageBanner(text, seconds = 2.2) {
   if (bannerTimeout) clearTimeout(bannerTimeout);
   bannerSaid = text;
   els.stageBanner.innerHTML = withButtons(text);
-  els.stageBanner.classList.remove("hidden");
+  bringUp(els.stageBanner);
   bannerTimeout = window.setTimeout(() => {
-    els.stageBanner.classList.add("hidden");
+    letGo(els.stageBanner);
     bannerSaid = "";
   }, seconds * 1000);
 }
@@ -465,7 +481,7 @@ function wordsEnd() {
 /** Hints belong to the room they were said in. */
 function hideStageBanner() {
   if (bannerTimeout) clearTimeout(bannerTimeout);
-  els.stageBanner.classList.add("hidden");
+  letGo(els.stageBanner);
 }
 
 function formatTime(sec) {
@@ -496,25 +512,34 @@ function syncHealthMeter(element, hp, maxHp) {
   return maxChanged || valueChanged;
 }
 
+/** Writes only what has changed. The browser lays a line out again every time it is told it, even the same thing twice. */
+function sayOnce(el, text) {
+  if (el.said === text) return;
+  el.said = text;
+  el.textContent = text;
+}
 function syncHud() {
   if (!gameState) return;
   const { player, level, score, coins, stageTimer } = gameState;
   // Nothing in the Bay can hurt him, so nothing there counts.
   els.hearts.classList.toggle("hidden", Boolean(level.isEpilogue));
   if (syncHealthMeter(els.hearts, player.hp, player.maxHp)) {
+    const had = els.hearts.hadHp ?? player.hp;
+    els.hearts.hadHp = player.hp;
+    const news = (i) => (i >= player.hp && i < had ? " is-lost" : i < player.hp && i >= had ? " is-back" : player.hp === 1 && i === 0 ? " is-last" : "");
     els.hearts.innerHTML = Array.from(
       { length: player.maxHp },
-      (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}" aria-hidden="true"></span>`
+      (_, i) => `<span class="px-icon px-heart${i < player.hp ? "" : " empty"}${news(i)}" aria-hidden="true"></span>`
     ).join("");
   }
   const bankedFairies = save.progress.fairies?.banked || 0;
-  els.lives.textContent = `Fairies ×${bankedFairies}`;
+  sayOnce(els.lives, `Fairies ×${bankedFairies}`);
   // No need to say it twice when the place and the part of it share a name.
-  els.level.textContent = !level.sectionName || level.name.includes(level.sectionName) ? level.name : level.sectionName.includes(level.name) ? level.sectionName : `${level.name} · ${level.sectionName}`;
+  sayOnce(els.level, !level.sectionName || level.name.includes(level.sectionName) ? level.name : level.sectionName.includes(level.name) ? level.sectionName : `${level.name} · ${level.sectionName}`);
   els.hud?.classList?.toggle("is-quiet", (gameState.view || 1) > 1.25);
-  els.coins.textContent = `${coins}`;
-  els.score.textContent = `${score}`;
-  els.timer.textContent = formatTime(stageTimer);
+  sayOnce(els.coins, `${coins}`);
+  sayOnce(els.score, `${score}`);
+  sayOnce(els.timer, formatTime(stageTimer));
 
   const buffHtml = [];
   if (player.abilities.airDash) {
@@ -532,7 +557,10 @@ function syncHud() {
   if (practiceMode) {
     buffHtml.push(`<span class="hud-buff">VISITING</span>`);
   }
-  els.buffs.innerHTML = buffHtml.join("");
+  const buffs = buffHtml.join("");
+  if (els.buffs.said === buffs) return;
+  els.buffs.said = buffs;
+  els.buffs.innerHTML = buffs;
 }
 
 function refreshTitleMenu() {
@@ -2020,6 +2048,7 @@ function stepCover(dt) {
   return titleState.cover < opens;
 }
 function updateGame(dt) {
+  if (gameState) remember(gameState);
   syncHands();
   stepStickerNote(dt);
   if (mode === "loading" && journey) {
@@ -2418,6 +2447,8 @@ function updateGame(dt) {
     },
   });
 
+  softenHelp(player, dt);
+
   // Before the crystals, and before the wings, it lets everybody know.
   const mouth = level.crystals && player.x > level.crystals.from - 40 ? 1 : 0;
   const louder = mouth && level.windZones?.some((z) => z.wings && player.x > z.from - 30) ? 2 : mouth;
@@ -2576,6 +2607,7 @@ function updateGame(dt) {
         remove = true;
         if (e.hp <= 0) {
           e.alive = false;
+          e.beaten = { by: "yowl", t: 0, way: Math.sign(yw.vx) || 1 };
           state.score += 150;
           spawnParticles(particles, e.x + e.w * 0.5, e.y + e.h * 0.5, "#45e0d0", 10, 110);
           spawnFloatingText(popups, e.x + e.w * 0.5, e.y, "+150");
@@ -2632,6 +2664,7 @@ function updateGame(dt) {
         spawnParticles(particles, e.x + e.w * 0.5, e.y + 4, "#ffc24a", 8, 90);
       } else if (how === "stomp") {
         e.alive = false;
+        e.beaten = { by: "stomp", t: 0, way: Math.sign(player.vx) || 1 };
         player.vy = PHYSICS.BOUNCE_VEL;
         player.airJumpsLeft = player.abilities.doubleJump ? 1 : 0;
         player.stompCombo += 1;
@@ -2736,6 +2769,9 @@ function updateGame(dt) {
   for (const pk of level.pickups || []) {
     if (!pk.collected && !pk.hidden && aabbOverlap(player, { x: pk.x, y: pk.y, w: 20, h: 20 })) {
       pk.collected = true;
+      pk.taken = 0;
+      addFx(state, "star", pk.x + 10, pk.y + 8, { scale: 0.7 });
+      spawnParticles(particles, pk.x + 10, pk.y + 8, "#ffd86b", 10, 100);
       if (pk.kind === "heart") {
         player.hp = Math.min(player.maxHp, player.hp + 1);
       } else if (pk.kind === "zoomies") {
@@ -2896,6 +2932,7 @@ const photoPlace = () => renderPlace(ctx, bundle, stingerPlace("waterfront"), ST
 
 function render(alpha) {
   if (!bundle) return;
+  newPicture();
   keepTime(audio.beat(), { calm: Boolean(save.settings.reducedMotion) });
   if (mode === "loading" && journey && picture("ss_valley_map")) {
     drawJourney(ctx, journey, Boolean(save.settings.reducedMotion));
@@ -2935,7 +2972,7 @@ function render(alpha) {
   } else if (gameState) {
     if (mode === "playing" && pace.sample(performance.now(), !document.hidden, gameState.level.name) && save.settings.detail !== "full") gameState.lowQuality = true;
     gameState.ghostNow = gameState.ghost ? ghostAt(gameState.ghost, gameState.runClock || 0) : null;
-    renderGame(ctx, bundle, gameState, alpha);
+    paintBetween(gameState, alpha, () => renderGame(ctx, bundle, gameState, alpha));
     drawPhoto(ctx, bundle, gameState, photoPlace, Boolean(save.settings.reducedMotion));
     const p = closeness(gameState);
     if (p && p.zoom > 1.002) {

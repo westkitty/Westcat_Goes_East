@@ -2045,3 +2045,28 @@ h2, .stage-banner, .companion-cue, .intro-caption, .btn { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .dedication-screen .dedication { animation: none; } }
 .calm .dedication-screen .dedication { animation: none; }
 .in-meanwhile #tc-run { display: none; }
+
+/* ---------- Nothing is just there, or just gone ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .companion-cue:not(.hidden),
+  body:not(.calm) .stage-banner:not(.hidden) { animation: words-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+  body:not(.calm) .companion-cue.is-going,
+  body:not(.calm) .stage-banner.is-going { animation: words-out 0.18s ease-in forwards; }
+  body:not(.calm) .hud:not(.hidden) { animation: hud-in 0.4s ease-out; }
+  body:not(.calm) .save-notice:not(.hidden) { animation: hud-in 0.25s ease-out; }
+  body:not(.calm) .px-heart.is-lost { animation: heart-lost 0.55s ease-out; }
+  body:not(.calm) .px-heart.is-back { animation: heart-back 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.6); }
+  body:not(.calm) .px-heart.is-last { animation: heart-last 0.95s ease-in-out infinite; }
+  body:not(.calm) .title-clip:not(.hidden) { animation: hud-in 0.5s ease-out; }
+}
+/* `translate` and `scale`, not `transform`: these boxes already use that one to stand in the middle. */
+@keyframes words-in { from { opacity: 0; translate: 0 -9px; } }
+@keyframes words-out { to { opacity: 0; translate: 0 -6px; } }
+@keyframes hud-in { from { opacity: 0; } }
+@keyframes heart-lost {
+  0% { filter: none; scale: 1.5; }
+  30% { filter: brightness(2.2); scale: 1.7; }
+  100% { filter: grayscale(1) brightness(0.35); scale: 1; }
+}
+@keyframes heart-back { 0% { scale: 0.2; } 60% { scale: 1.5; } 100% { scale: 1; } }
+@keyframes heart-last { 0%, 100% { scale: 1; } 18% { scale: 1.28; } 36% { scale: 1; } 50% { scale: 1.16; } }

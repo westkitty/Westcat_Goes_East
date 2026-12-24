@@ -229,7 +229,7 @@ export const TRESTLE_SECTIONS = [
       r.floor(856, 264);
       r.gap(616, 240);
       hatch(r, 240, 560, 800, 1000);
-      r.block(780, 304, 76, 56, { look: "wood" });
+      r.block(780, 304, 76, 56, { look: "pier" });
       bent(r, 120);
       bent(r, 420);
       r.wind(0, 1120, 90, { cycle: { blow: 2.4, calm: 0.9 } });

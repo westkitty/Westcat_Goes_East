@@ -2,6 +2,7 @@
  * What makes a room that room: water, weather, props, rooms you can see into, and small
  * things that react. All looks, no rules.
  */
+import { sincePicture } from "./between.js";
 import { showBack, showFront, viewShows } from "./showstopper_art.js";
 import { drawBark } from "./bark.js";
 import { drawCast } from "./cast.js";
@@ -124,6 +125,28 @@ function crossing(ctx, row, x, base, w, u, calm) {
   drawSheet(ctx, "ss_street_traffic", cell, x + w * (0.86 - u * 0.72), base + 3 - (1 - near) * 16 - jolt, { flip: true, scale: 0.72 + near * 0.28 });
 }
 
+/** The painted drainpipe. Dry it is only the pipe and the grate; the water eases on and off over the top of them. */
+function paintedGutter(ctx, img, h, cx, y, base, active, soon, t, calm) {
+  const k = 1.15;
+  const [ox, oy] = [Math.round(cx - 61 * k), Math.round(base + 4 - 108 * k)];
+  h.flow = calm ? Number(active) : Math.max(0, Math.min(1, (h.flow ?? 0) + (active ? 1 : -1) * sincePicture() * 7));
+  const part = (sx, sy, sw, sh) => ctx.drawImage(img, sx, sy, sw, sh, ox + sx * k, oy + sy * k, sw * k, sh * k);
+  part(0, 0, 128, 37);
+  part(0, 37, 52, 43);
+  part(0, 80, 44, 13);
+  part(0, 93, 128, 35);
+  box(ctx, "#10151d", ox + 40 * k, oy + 94 * k, 42 * k, 15 * k);
+  for (let i = 0; i < 5; i++) box(ctx, "#3b4654", ox + (43 + i * 8) * k, oy + 95 * k, 3, 14 * k);
+  if (soon && !active) for (let i = 0; i < 4; i++) box(ctx, "#bfe9f5", cx - 7 + i * 5, oy + 42 * k + ((t * 130 + i * 19) % (58 * k)), 2, 6);
+  if (!h.flow) return;
+  ctx.save();
+  ctx.globalAlpha *= h.flow;
+  ctx.drawImage(img, ox, oy, 128 * k, 128 * k);
+  if (!calm) for (let i = 0; i < 6; i++) box(ctx, i % 2 ? "#e6fbff" : "#9bdcf0", cx - 9 + i * 4, oy + 44 * k + ((t * 380 + i * 31) % (52 * k)), 2, 12);
+  for (let i = 0; i < 6; i++) box(ctx, "#e6fbff", cx + Math.sin(i * 2.4 + t * 9) * 22, base - 3 - Math.abs(Math.sin(t * 8 + i)) * 11, 3, 3);
+  ctx.restore();
+}
+
 export function drawHazards(ctx, art, state, cam, t) {
   const { level } = state;
   for (const h of level.hazards || []) {
@@ -146,6 +169,11 @@ export function drawHazards(ctx, art, state, cam, t) {
       }
     } else if (h.kind === "gutter") {
       const cx = x + h.w / 2;
+      const spout = art.spark_duncan_gutter;
+      if (spout) {
+        paintedGutter(ctx, spout, h, cx, y, base, active, soon, t, state.settings?.reducedMotion);
+        continue;
+      }
       box(ctx, INK, cx - 13, y - 22, 26, 24);
       box(ctx, "#8fa2ab", cx - 11, y - 20, 22, 20);
       box(ctx, "#d3dde0", cx - 11, y - 20, 5, 20);

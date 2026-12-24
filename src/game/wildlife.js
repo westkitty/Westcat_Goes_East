@@ -242,7 +242,7 @@ export function windowsOf(level) {
   if (level.levelId !== "downtown") return [];
   const out = [];
   for (const p of level.platforms) {
-    if (p.look !== "brick" || p.w < 88 || p.h < 90 || p.brittle) continue;
+    if ((p.look !== "brick" && (p.look !== "roof" || p.bridge)) || p.w < 88 || p.h < 90 || p.brittle) continue;
     const across = Math.max(1, Math.floor(p.w / 92));
     for (let row = 0; row < Math.min(3, Math.floor((p.h - 30) / 84)); row++) for (let i = 0; i < across; i++) {
       const y = p.y + 72 + row * 84;

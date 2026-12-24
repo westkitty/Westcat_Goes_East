@@ -32,6 +32,20 @@ export function triggerShake(camera, mag = 4, duration = 0.16, reducedMotion = f
   if (duration > camera.shakeTime) camera.shakeTime = camera.shakeLength = duration;
 }
 
+/**
+ * Follows the way a hand on a tripod does: it gathers speed and gives it up again, and never starts or stops dead.
+ * `lag` is how far behind it sits, in seconds. Following something at a steady speed looks the same as before.
+ */
+function follow(camera, axis, goal, lag, dt) {
+  const w = 2 / lag;
+  const k = 1 / (1 + w * dt + 0.48 * (w * dt) ** 2 + 0.235 * (w * dt) ** 3);
+  const speed = `v${axis}`;
+  const gap = camera[axis] - goal;
+  const push = ((camera[speed] || 0) + w * gap) * dt;
+  camera[speed] = ((camera[speed] || 0) - w * push) * k;
+  camera[axis] = goal + (gap + push) * k;
+}
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 function goalFor(camera, target) {
@@ -62,13 +76,13 @@ export function updateCamera(camera, target, dt, hint = null) {
   camera.turnTimer = want === has ? 0 : camera.turnTimer + dt;
   if (want === has || camera.turnTimer > 0.18) {
     const look = want * 34 + clamp((target.vx || 0) * 0.2, -70, 70);
-    camera.lookAheadX += (look - camera.lookAheadX) * Math.min(1, dt * 3.2);
-  }
+    follow(camera, "lookAheadX", look, 0.3, dt);
+  } else camera.vlookAheadX = 0;
 
   const goal = goalFor(camera, target);
-  camera.x += (goal.x - camera.x) * Math.min(1, dt * 8.5);
+  follow(camera, "x", goal.x, 0.12, dt);
   const falling = !target.onGround && (target.vy || 0) > 260;
-  camera.y += (goal.y - camera.y) * Math.min(1, dt * (falling ? 11 : 5.5));
+  follow(camera, "y", goal.y, falling ? 0.09 : 0.18, dt);
 
   if (camera.shakeTime > 0) {
     camera.shakeTime = Math.max(0, camera.shakeTime - dt);
@@ -111,6 +125,7 @@ export function wideCorner(cam, player, level, z, viewW = 640, viewH = 360) {
 export function snapCamera(camera, target) {
   camera.lookAheadX = (target.facing || 1) * 34;
   camera.anchorY = null;
+  camera.vx = camera.vy = camera.vlookAheadX = 0;
   const goal = goalFor(camera, target);
   camera.x = camera.prevX = goal.x;
   camera.y = camera.prevY = goal.y;

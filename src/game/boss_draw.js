@@ -3,6 +3,7 @@
  * everything here only looks at them.
  */
 import { drawOwlShadow } from "./owl_shadow.js";
+import { sincePicture } from "./between.js";
 import { turning } from "./sway.js";
 import { TELL } from "./boss_brains.js";
 import { clamp01, drawMelted, drip, ease, ooze } from "./syrup.js";
@@ -56,8 +57,8 @@ export function drawLocalBoss(ctx, state, cam, t) {
   const calm = state.settings?.reducedMotion;
   drawGoo(ctx, level, cam);
   const done = b.passed;
-  if (b.passed) b.bowed = (b.bowed || 0) + 1 / 60;
-  if (b.glued) b.sulk = (b.sulk || 0) + 1 / 60;
+  if (b.passed) b.bowed = (b.bowed || 0) + sincePicture();
+  if (b.glued) b.sulk = (b.sulk || 0) + sincePicture();
   // Out of the fight, or out of breath, he still watches him go by.
   const watching = done || (b.state === "winded" && b.phase === "act");
   const facing = watching && !b.climb ? (state.player.x + 14 < b.x + b.w / 2 ? -1 : 1) : b.facing;
@@ -234,7 +235,7 @@ export function drawOwl(ctx, state, cam, t) {
     // A ball. One eye. And when he has gone by, a bow.
     const w = boss.walkT || 0;
     const cell = !w ? (Math.sin(t * 0.8) > 0.93 ? 14 : 13) : w < 0.35 ? 14 : w < 0.7 ? 12 : w < 3.4 ? 15 : 13;
-    if (w) boss.walkT = w + (boss.passed ? 1 / 60 : 0);
+    if (w) boss.walkT = w + (boss.passed ? sincePicture() : 0);
     px(ctx, "rgba(8, 12, 24, 0.35)", ox - 34, level.ground - cam.y - 2, 68, 4);
     drawSheet(ctx, "ss_owl_ground", cell, ox, level.ground - cam.y + 1, { scaleY: 1 + Math.sin(t * 1.8) * 0.012, flip: Boolean(w) && player.x > o.x });
     return;

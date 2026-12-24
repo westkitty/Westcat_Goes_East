@@ -198,7 +198,7 @@ export const TREES_SECTIONS = [
       });
       r.beetle(500, 470, 560);
       r.mark("mine", 288, 800);
-      r.pickup("heart", 278, 794);
+      r.pickup("heart", 346, 794);
     }],
     ["Which one?", 640, (r) => {
       r.gap(0, 400);

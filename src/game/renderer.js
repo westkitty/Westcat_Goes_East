@@ -25,9 +25,11 @@ import { drawMemos, drawSightings } from "./story.js";
 import { isGoalOpen } from "./goal.js";
 import { isPlatformSolid } from "../engine/physics.js";
 import { renderBiomeBackground, renderBiomeFront } from "./backgrounds.js";
+import { helpAt, sincePicture } from "./between.js";
 import { drawEffects } from "./effects.js";
 import { softness } from "./director.js";
 import { drawFog } from "./fog.js";
+import { recolour } from "../engine/tint.js";
 import { pulse, sway as nod } from "./sway.js";
 import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip, sagOf } from "./feel.js";
 import { drawCrew } from "./crew.js";
@@ -111,15 +113,36 @@ function drawGlow(ctx, cx, cy, r, key, color) {
   ctx.restore();
 }
 
-function drawTile(ctx, bundle, tileId, dx, dy, dw = 32, dh = 32, alpha = 1, filter = null) {
+function drawTile(ctx, bundle, tileId, dx, dy, dw = 32, dh = 32, alpha = 1) {
   const img = bundle.images.world_tiles;
   const sx = (tileId % 4) * 32;
   const sy = Math.floor(tileId / 4) * 32;
   ctx.save();
   if (alpha !== 1) ctx.globalAlpha = alpha;
-  if (filter) ctx.filter = filter;
   ctx.drawImage(img, sx, sy, 32, 32, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
   ctx.restore();
+}
+
+let unlit = null;
+/** The lantern before he gets there. Made once: the Mac app ignores canvas filters, so there it used to look lit already. */
+function unlitLantern(img) {
+  if (unlit) return unlit;
+  const c = Object.assign(document.createElement("canvas"), { width: 32, height: 32 });
+  c.getContext("2d").drawImage(img, (TILE.LANTERN % 4) * 32, Math.floor(TILE.LANTERN / 4) * 32, 32, 32, 0, 0, 32, 32);
+  return (unlit = recolour(c, "saturate(0.2) brightness(0.62)"));
+}
+/** It catches: a hop, the colour coming up, and a warm breath of light that settles. */
+function drawLantern(ctx, bundle, cp, cx, cy, calm) {
+  cp.lit = cp.activated ? (cp.lit ?? 9) + sincePicture() : 0;
+  const u = calm ? Number(cp.activated) : Math.min(1, cp.lit / 0.45);
+  const hop = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0;
+  const w = Math.round(28 - hop * 4);
+  const h = Math.round(30 + hop * 7);
+  const at = [cx + 8 - Math.round(w / 2), cy + 31 - h, w, h];
+  if (u < 1) ctx.drawImage(unlitLantern(bundle.images.world_tiles), 0, 0, 32, 32, ...at);
+  if (!u) return;
+  drawTile(ctx, bundle, TILE.LANTERN, ...at, u);
+  drawGlow(ctx, cx + 8, cy + 14, (25 + pulse() * 4) * u + hop * 26, "teal", "rgba(69, 224, 208, 0.45)");
 }
 
 // Zero-seam horizontal strip tiling: crops 6px outer margins and mirrors odd chunks
@@ -225,6 +248,22 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
     ctx.strokeRect(px + 1, py + 1, p.w - 2, p.h - 2);
     ctx.restore();
     return;
+  }
+  // The stone's bridge arrives a step at a time, the nearest first.
+  if (p.requiresReveal && !state.settings?.reducedMotion && level.swellT < 3) {
+    const u = Math.max(0, Math.min(1, (level.swellT - 0.35 - Math.abs(p.x + p.w / 2 - level.resonator.x) / 520) / 0.45));
+    if (!u) return;
+    if (u < 1) {
+      const big = 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
+      ctx.save();
+      ctx.globalAlpha *= Math.min(1, u * 1.6);
+      ctx.translate(px + p.w / 2, py + (1 - u) * 26);
+      ctx.scale(big, big);
+      ctx.translate(-px - p.w / 2, -py);
+      drawPiece(ctx, bundle.images, state, p, px, py, elapsed, seenH, false);
+      ctx.restore();
+      return;
+    }
   }
   if (drawPiece(ctx, bundle.images, state, p, px, py, elapsed, seenH, p === target)) return;
   if (!isPlatformSolid(p)) return;
@@ -346,6 +385,26 @@ function drawWhiskers(ctx, how, facing, left) {
 function breathOf(ctx, level, how, facing, t) {
   const f = faceAt(how);
   if (f) drawBreath(ctx, level, f.x + facing * 10, f.y + 14, facing, t, 0);
+}
+
+const TAKEN = 0.34;
+/** One that was hidden grows into place, and one he takes jumps up out of his way instead of blinking out. */
+function drawPrize(ctx, art, pk, x, y, t, tile, calm) {
+  if (pk.came !== undefined) pk.came += sincePicture();
+  if (pk.collected) pk.taken += sincePicture();
+  const inn = calm || pk.came === undefined ? 1 : Math.min(1, pk.came / 0.4);
+  const out = pk.collected ? Math.min(1, pk.taken / TAKEN) : 0;
+  if (inn === 1 && !out) return drawPickup(ctx, art, pk, x, y, t, tile);
+  if (calm) return;
+  const u = inn - 1;
+  const size = (1 + 2.7 * u ** 3 + 1.7 * u ** 2) * (1 + out * 0.5); // a little too big, then right
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, inn * 2) * (1 - out * out);
+  ctx.translate(x + 10, y + 8 - Math.round((1 - (1 - out) ** 2) * 26));
+  ctx.scale(Math.max(0.01, size), Math.max(0.01, size));
+  ctx.translate(-x - 10, -y - 8);
+  drawPickup(ctx, art, pk, x, y, t, tile);
+  ctx.restore();
 }
 
 /** After a boss: three soft gold arrows along the floor, towards the way out. */
@@ -508,20 +567,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   for (const cp of level.checkpoints || []) {
     const cx = Math.round(cp.x - cam.x);
     const cy = Math.round(cp.y - cam.y);
-    drawTile(
-      ctx,
-      bundle,
-      TILE.LANTERN,
-      cx - 6,
-      cy + 1,
-      28,
-      30,
-      1,
-      cp.activated ? null : "grayscale(0.75) brightness(0.75)"
-    );
-    if (cp.activated) {
-      drawGlow(ctx, cx + 8, cy + 14, 25 + Math.round(pulse() * 4), "teal", "rgba(69, 224, 208, 0.45)");
-    }
+    drawLantern(ctx, bundle, cp, cx, cy, settings.reducedMotion);
   }
 
   if (level.resonator && art.spark_resonator) {
@@ -540,12 +586,20 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   // 7. Things to pick up
   for (const pk of level.pickups || []) {
-    if (!pk.collected && !pk.hidden) drawPickup(ctx, art, pk, Math.round(pk.x - cam.x), Math.round(pk.y - cam.y), elapsed, tile);
+    if (pk.hidden) {
+      pk.came = 0;
+      continue;
+    }
+    if (pk.collected && !(pk.taken < TAKEN)) continue;
+    drawPrize(ctx, art, pk, Math.round(pk.x - cam.x), Math.round(pk.y - cam.y), elapsed, tile, settings.reducedMotion);
   }
 
   // 8. Enemies (48x48 studio pixel cells)
   for (const e of enemies) {
-    if (!e.alive) continue;
+    // Beaten, it is seen to go: flat under his paws, or head over heels from a yowl.
+    const out = e.alive ? null : e.beaten;
+    if (out) out.t += sincePicture();
+    if (!e.alive && (!out || settings.reducedMotion || out.t > 0.42)) continue;
     const ex = Math.round(e.x - cam.x);
     const ey = Math.round(e.y - cam.y);
     if (e.kind === "beetle") {
@@ -566,9 +620,22 @@ function paintGame(ctx, bundle, state, alpha, z) {
       ctx.fillStyle = "#8b867b";
       for (const d of [22, 25, 28]) ctx.fillRect(ex + 9, ey + d, 11, 1);
     }
-    if (e.kind !== "bat" && (!e.rides || e.onGround)) contactShadow(ctx, ex + e.w / 2, ey + e.h, e.w + 2);
+    if (!out && e.kind !== "bat" && (!e.rides || e.onGround)) contactShadow(ctx, ex + e.w / 2, ey + e.h, e.w + 2);
 
     ctx.save();
+    if (out) {
+      const u = out.t / 0.42;
+      const flat = out.by === "stomp";
+      ctx.globalAlpha = Math.min(1, (1 - u) * 2.5);
+      ctx.translate(ex + e.w / 2 + (flat ? 0 : out.way * 46 * u), ey + e.h + (flat ? 60 * Math.max(0, u - 0.35) ** 2 : 150 * u * u - 70 * u));
+      if (flat) ctx.scale(1 + 0.35 * Math.min(1, u * 6), 1 - 0.62 * Math.min(1, u * 6));
+      else {
+        ctx.translate(0, -e.h / 2);
+        ctx.rotate(out.way * u * 4);
+        ctx.translate(0, e.h / 2);
+      }
+      ctx.translate(-ex - e.w / 2, -ey - e.h);
+    }
     ctx.translate(ex + 12, 0);
     if (e.facing > 0) ctx.scale(-1, 1);
     ctx.drawImage(inked(art.enemies_atlas, (frame % 4) * 48, Math.floor(frame / 4) * 48, 48, 48, 40, 40, false), -21, ey - 17);
@@ -706,8 +773,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
     });
   }
 
-  const ix = player.prevX + (player.x - player.prevX) * alpha;
-  const iy = player.prevY + (player.y - player.prevY) * alpha;
+  const help = settings.reducedMotion ? { x: 0, y: 0 } : helpAt(player, alpha);
+  const ix = player.prevX + (player.x - player.prevX) * alpha + help.x;
+  const iy = player.prevY + (player.y - player.prevY) * alpha + help.y;
   const px = Math.round(ix - (z > 1 ? cam.x : cam.fx)) + entryShift(state);
   const sag = player.onGround ? sagOf(feel, player.standingPlatform) : 0;
   const py = Math.round(iy) - cam.y + sag;
@@ -861,7 +929,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   // 14. What the sign beside him says
   for (const s of state.entrance || state.photo || state.antics?.dream ? [] : level.signs || []) {
     const by = !(state.feel?.card && s.y - cam.y < 190) && Math.abs(player.x - s.x) < 75 && s.y - cam.y <= vh - 24 && s.y - cam.y >= -10;
-    s.up = settings.reducedMotion ? Number(by) : Math.max(0, Math.min(1, (s.up || 0) + (by ? 0.12 : -0.16)));
+    s.up = settings.reducedMotion ? Number(by) : Math.max(0, Math.min(1, (s.up || 0) + (by ? 7.2 : -9.6) * sincePicture()));
     if (!s.up) continue;
     const sx = Math.round(s.x - cam.x);
     const sy = Math.round(s.y - cam.y);

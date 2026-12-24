@@ -50,7 +50,7 @@ export const DOWNTOWN_SECTIONS = [
       r.frog(1100, 1040, 1230);
       r.mark("footprints", 60, 302, { n: 14 });
       for (const x of [232, 408, 1000, 1176]) r.fish([x, 126], [x + 88, 96]);
-      r.fish([600, 76], [1340, 112], [1380, 112]);
+      r.fish([600, 76], [1308, 112], [1402, 112]);
       r.pickup("heart", 1350, 114);
       r.prop("spark_duncan_clock", 1500, { h: 64, y: 230, stand: "air" });
     }],
@@ -288,9 +288,9 @@ export const DOWNTOWN_SECTIONS = [
       r.mark("pigeons", 700, 208);
       // They fly up and left. There is a roof up there nobody mentions.
       r.mark("pigeons", 1060, 232, { to: { x: r.x + 700, y: 8 } });
-      r.ledge(1056, 176, 80, { look: "iron" });
-      r.ledge(952, 120, 80, { look: "iron" });
-      r.ledge(848, 64, 80, { look: "iron" });
+      r.ledge(1056, 176, 80, { look: "iron", posts: true });
+      r.ledge(952, 120, 80, { look: "iron", posts: true });
+      r.ledge(858, 64, 80, { look: "iron", posts: true });
       r.block(576, 8, 224, 22, { look: "roofdeck", oneWay: true });
       r.mark("pigeonhome", 690, 8);
       r.mark("view", 620, 8);
