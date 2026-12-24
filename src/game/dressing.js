@@ -12,7 +12,7 @@ import { hop } from "./feel.js";
 import { inked } from "./ink.js";
 import { drawHeron } from "./wildlife.js";
 import { drawBird } from "./small_birds.js";
-import { drawSheet } from "./sheets.js";
+import { drawSheet, picture } from "./sheets.js";
 import { CREW, drawCrew } from "./crew.js";
 import { column } from "./painted.js";
 import { box, hash, poly, standArt } from "./pieces.js";
@@ -249,6 +249,21 @@ const WATER = {
   spill: ["#4aa3cf", "#7cc8e6", "#eafaff", 6],
 };
 
+/** One of the six painted waters, laid end to end from x and drifting. Only the part in the picture is drawn. */
+const SEA = { from: 12, wide: 672, top: 14, high: 44 };
+function sheetWater(ctx, row, x, y, wide, h, drift, alpha) {
+  const img = picture("ss_water");
+  if (!img) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  for (let at = -(drift % SEA.wide); at < wide; at += SEA.wide) {
+    const sx = Math.round(x + at);
+    if (sx > 960 || sx + SEA.wide < 0) continue;
+    ctx.drawImage(img, SEA.from, row * 60 + SEA.top, SEA.wide, SEA.high, sx, y, SEA.wide, Math.max(SEA.high, h));
+  }
+  ctx.restore();
+}
+
 /** The painted river, tinted to each water's own colour and pulled along at its own speed. */
 const CURRENT = { river: 0.5, rapids: 0.75, shallows: 0.32, still: 0.22 };
 /** Laid piece by piece. A repeating pattern looks the same and costs twenty times as much. */
@@ -345,6 +360,43 @@ export function drawCatInWater(ctx, state, cam, t) {
   }
 }
 
+/** What is down a gap in the pavement: brick going into the dark. And rock under the mountain's floor, for when the view pulls back past it. */
+export function drawBelow(ctx, state, cam, vw, vh) {
+  const { level } = state;
+  const street = level.key?.startsWith("duncan");
+  if (!street && !level.key?.startsWith("owl")) return;
+  const floors = (level.floors ??= level.platforms.filter((p) => p.y + p.h >= level.height - 4 && p.h >= 40 && !p.oneWay && (!p.kind || p.kind === "static")).sort((a, b) => a.x - b.x));
+  const dark = (x, y, w, h, from, step) => { for (let i = 0; i * 10 < h; i++) box(ctx, `rgba(14, 11, 20, ${Math.min(0.92, from + i * step)})`, x, y + i * 10, w, 10); };
+  for (const [i, f] of floors.entries()) {
+    const next = floors[i + 1];
+    const x = Math.round(f.x + f.w - cam.x);
+    const y = Math.round(f.y - cam.y);
+    if (street && next && next.y === f.y) {
+      const w = Math.round(next.x - f.x - f.w);
+      if (w < 8 || w > 400 || x > vw || x + w < 0 || y > vh) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y + 4, w, vh - y);
+      ctx.clip();
+      column(ctx, "brick", x - 6, y - 20, w + 12, vh - y + 40, vh + 40);
+      dark(x, y + 4, w, vh - y, 0.42, 0.1);
+      ctx.restore();
+    }
+    if (!street) {
+      const at = Math.round(f.x - cam.x);
+      const under = y + f.h - 2;
+      if (under >= vh || at > vw || at + f.w < 0) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(at, under, f.w, vh - under);
+      ctx.clip();
+      column(ctx, "stone", at, under - 40, f.w, vh - under + 60, vh + 40);
+      dark(at, under, f.w, vh - under, 0.3, 0.12);
+      ctx.restore();
+    }
+  }
+}
+
 export function drawWater(ctx, state, cam, t, art) {
   const { level, reflect = true } = state;
   let seen = null;
@@ -359,7 +411,15 @@ export function drawWater(ctx, state, cam, t, art) {
     if (w.look === "trench") {
       box(ctx, deep, x0, y - 2, width, h + 2);
       box(ctx, mid, x0, y + 20, width, h);
-      for (let i = 0; i < 7; i++) box(ctx, foam, x0 + ((i * 47) % width), y + 24 + (i % 3) * 5, 14, 5);
+      // The brick goes on down, into the dark, with rainwater lying at the bottom.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y - 2, width, h + 2);
+      ctx.clip();
+      column(ctx, "brick", Math.round(w.x - cam.x) - 6, y - 30, w.w + 12, h + 60);
+      for (let i = 0; i < 6; i++) box(ctx, `rgba(14, 11, 20, ${0.5 + i * 0.07})`, x0, y - 2 + i * 10, width, i === 5 ? h : 10);
+      sheetWater(ctx, 0, w.x - cam.x, y + 34, w.w, 26, t * 3, 0.55);
+      ctx.restore();
       continue;
     }
     const glassy = w.look === "mirror" || w.look === "still";
@@ -383,6 +443,14 @@ export function drawWater(ctx, state, cam, t, art) {
     ctx.globalAlpha *= 0.8;
     box(ctx, deep, x0, y + 13, width, h);
     ctx.globalAlpha = 1;
+    if (w.look === "spill") {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y, width, h);
+      ctx.clip();
+      sheetWater(ctx, 0, w.x - cam.x, y, w.w, h, t * speed, 0.9);
+      ctx.restore();
+    }
     paintedWater(ctx, art, w.look, x0, y, width, h, cam.x, t, speed);
     const wave = (px) => Math.round(Math.sin(px * 0.045 + t * (speed ? 2.6 : 1)) * (speed > 100 ? 2 : 1));
     for (let px = x0 - (x0 % 8); px < x1; px += 8) {
@@ -747,9 +815,9 @@ const behind = {
   trunk(ctx, m, x, y, t, state, art) {
     drawBark(ctx, art, x, m.w, 0, VH, y, 0.28);
   },
-  inside(ctx, m, x, y, t, state) {
-    box(ctx, "#33231a", x, 0, m.w, VH);
-    for (let i = 0; i < 12; i++) box(ctx, i % 2 ? "#3f2c21" : "#3a281e", x + i * 30, 0, 18, VH);
+  inside(ctx, m, x, y, t, state, art) {
+    // The far side of the hollow: the same bark, a long way from any light.
+    drawBark(ctx, art, x, m.w, 0, VH, y, 0.66);
     ctx.save();
     ctx.globalCompositeOperation = "screen";
     for (let i = 0; i < 7; i++) {

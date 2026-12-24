@@ -435,6 +435,18 @@ export function stepPlayerPhysics(player, input, world, dt, events = {}) {
   for (const p of world.platforms) {
     if (!isPlatformSolid(p) || passesLadder(p)) continue;
     if (p.oneWay) {
+      // A dash that clips the end of a plank lands on it, the same as it does on anything solid.
+      const lip = player.dashTimer > 0 && !wasOnGround && !p.spring && !(player.dropTimer > 0) && prevBottom > p.y + 6 && prevBottom <= p.y + PHYSICS.LEDGE_CATCH_DASH &&
+        !(player.prevX < p.x + p.w && player.prevX + player.w > p.x) && aabbOverlap(player, p) && catchesLedge(player, p, world, wasOnGround);
+      if (lip) {
+        player.y = p.y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+        player.standingPlatform = p;
+        pressPlatform(p, player);
+        if (events.onLedge) events.onLedge();
+        continue;
+      }
       if (!(player.dropTimer > 0) && player.vy >= 0 && prevBottom <= p.y + 6 && aabbOverlap(player, p)) {
         player.y = p.y - player.h;
         player.vy = 0;

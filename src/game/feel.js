@@ -171,7 +171,10 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
     dip.t += dt;
     if (dip.t > 0.4) feel.dips.delete(platform);
   }
-  feel.iris.t = Math.min(1, feel.iris.t + dt / IRIS_SECONDS);
+  // A new place hands its biggest pictures over in the first few frames, and that can catch. The curtain waits for them.
+  const { iris } = feel;
+  iris.waited = (iris.waited || 0) + dt;
+  if (!(iris.dir > 0 && iris.drawn < 8 && iris.waited < 0.4)) iris.t = Math.min(1, iris.t + dt / IRIS_SECONDS);
   if (feel.card && (feel.card.t += dt) > feel.card.seconds) feel.card = null;
 }
 
@@ -247,7 +250,7 @@ export function collectFish(feel, screenX, screenY) {
 }
 
 export function openIris(feel) {
-  feel.iris = { dir: 1, t: 0 };
+  feel.iris = { dir: 1, t: 0, drawn: 0 };
 }
 export function closeIris(feel) {
   feel.iris = { dir: -1, t: 0 };
@@ -341,6 +344,7 @@ export function drawFeelOverlay(ctx, feel, center, vw, vh, counter = { x: 96, y:
   }
   if (feel.card) drawCard(ctx, feel.card, vh, feel.reducedMotion);
 
+  if (feel.iris.drawn !== undefined) feel.iris.drawn++;
   const { dir, t } = feel.iris;
   if (dir > 0 && t >= 1) return;
   const open = dir > 0 ? ease(t) : 1 - ease(t);

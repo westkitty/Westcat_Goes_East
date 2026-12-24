@@ -2,7 +2,7 @@
  * How the rooms that have their own rule look. Finished art where there is any,
  * plain drawn shapes where there is not. No rules here.
  */
-import { drawSheet } from "./sheets.js";
+import { drawSheet, picture } from "./sheets.js";
 import { hasStrip, melted, strip } from "./painted.js";
 import { named } from "./lettering.js";
 import { drawCollar, growth } from "./bark.js";
@@ -146,9 +146,8 @@ function amberClock(ctx, p, x, y, t, level) {
   line(ctx, "rgba(255, 182, 61, 0.5)", 2, [x + p.w / 2, y - 150], [x + p.w / 2, y - 128]);
   if (u > 0) {
     const dy = y - 128 + 126 * u * u;
-    box(ctx, INK, x + p.w / 2 - 5, dy - 7, 10, 13);
-    box(ctx, "#ffb63d", x + p.w / 2 - 4, dy - 5, 8, 10);
-    box(ctx, "#fff0b8", x + p.w / 2 - 2, dy - 4, 2, 5);
+    const tap = picture("ss_cedar_tap"); // the drop from under the tap, longer the faster it falls
+    if (tap) ctx.drawImage(tap, 142, 129, 10, 20, Math.round(x + p.w / 2 - 5), Math.round(dy - 14 - u * 5), 10, Math.round(20 + u * 5));
   }
 }
 

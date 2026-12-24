@@ -12,7 +12,8 @@ const ids = Object.entries(manifest.assets).filter(([, e]) => kinds.has(e.kind))
 const files = fs.readdirSync(`${root}src`, { recursive: true }).filter((f) => f.endsWith(".js") && !f.endsWith("asset_groups.js"));
 const code = ["app.js", ...files.map((f) => `src/${f}`)].map((f) => fs.readFileSync(root + f, "utf8")).join("\n");
 // Named in full, or put together from "cast_" and a name.
-const named = (id) => new RegExp(`\\b${id}\\b`).test(code) || /^cast_(timbit|ember|dexter|fairy)$/.test(id);
+// Andrew, Bryan and the Bigfoots go by their own names, with "ss_" added when they are drawn.
+const named = (id) => (/^ss_(andrew|bryan|bigfoot)_/.test(id) && code.includes(`"${id.slice(3)}"`)) || new RegExp(`\\b${id}\\b`).test(code) || /^cast_(timbit|ember|dexter|fairy)$/.test(id);
 
 test("pictures used by the code are downloaded, and only those", () => {
   assert.deepEqual(ids.filter((id) => named(id) && NOT_DRAWN.has(id)), [], "used but never downloaded");

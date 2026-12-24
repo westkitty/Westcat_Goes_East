@@ -14,6 +14,7 @@ import { drawPeek, drawPosters, drawStrays } from "./strays.js";
 import { drawYarn } from "./yarn.js";
 import { drawPostcard } from "./postcard.js";
 import { drawLitter, drawWild, drawWindows } from "./wildlife.js";
+import { drawExtras, drawRiverParty } from "./extras.js";
 import { airAt, drawAir, drawCloudShadows, drawSkies, drawStreetLamps } from "./day.js";
 import { drawPassers, drawStreet, drawTraffic } from "./street_life.js";
 import { drawDuck, drawFlow, drawHead, drawUnder, drawWorn, entryShift, giveOf } from "./antics.js";
@@ -47,7 +48,7 @@ import { drawHangs } from "./hang.js";
 import { drawSecret } from "./secrets.js";
 import { drawNear } from "./near.js";
 import { drawGloom, drawPuddles, drawRain } from "./weather.js";
-import { drawCatInWater, drawFlags, drawHazards, drawLoose, drawMarks, drawPaper, drawProps, drawWater, drawWind, lookInWater, owlTarget, viewDressing } from "./dressing.js";
+import { drawBelow, drawCatInWater, drawFlags, drawHazards, drawLoose, drawMarks, drawPaper, drawProps, drawWater, drawWind, lookInWater, owlTarget, viewDressing } from "./dressing.js";
 import { drawGiants, drawHarbour, viewPieces } from "./set_pieces.js";
 import { drawExit, drawLadder, drawPickup, drawPiece, standArt } from "./pieces.js";
 import { prepareRocks } from "./rock.js";
@@ -517,6 +518,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawProps(ctx, art, state, cam, elapsed, false);
   drawSecret(ctx, state, cam, vw, false);
   const target = owlTarget(state);
+  if (!settings.highContrast) drawBelow(ctx, state, cam, vw, vh);
   // Logs coming down the river go in under the banks, not over them.
   const adrift = (p) => Boolean(p.log && p.kind === "drifting");
   for (const first of [true, false]) for (const p of level.platforms) if (adrift(p) === first) drawTiledPlatform(ctx, bundle, p, cam.x, cam.y, alpha, state, target);
@@ -527,6 +529,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
   if (!settings.highContrast) drawPuddles(ctx, state.weather, level, cam, elapsed, vw, air?.rgb, Boolean(settings.reducedMotion));
   drawWindows(ctx, state, cam, vw, vh);
   if (!settings.highContrast) drawLitter(ctx, state, cam, vw);
+  drawRiverParty(ctx, state, cam, elapsed, vw);
+  drawExtras(ctx, state, cam, elapsed, vw, vh);
   drawStreetLamps(ctx, state, cam, vw);
   drawMarks(ctx, art, state, cam, elapsed, "ground");
   drawYarn(ctx, state, cam);

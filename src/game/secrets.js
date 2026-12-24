@@ -4,6 +4,7 @@
  * `how`: "sit" keeps still on it, "yowl" shouts near it, "touch" can't leave it alone.
  */
 import { box } from "./pieces.js";
+import { named } from "./lettering.js";
 import { drawSheet } from "./sheets.js";
 import { sway } from "./sway.js";
 
@@ -120,13 +121,13 @@ export function drawSecret(ctx, state, cam, vw, front) {
     const bob = s.bob && !calm ? Math.round(sway(s.x * 0.01) * 2) : 0;
     if (s.sign) {
       box(ctx, INK, x + 52, y - 34, 3, 35);
-      box(ctx, INK, x + 32, y - 52, 44, 20);
-      box(ctx, "#fbf3df", x + 34, y - 50, 40, 16);
+      box(ctx, INK, x + 22, y - 64, 64, 32);
+      box(ctx, "#fbf3df", x + 24, y - 62, 60, 28);
       ctx.fillStyle = "#a3213c";
-      ctx.font = "bold 7px monospace";
+      ctx.font = named(12);
       ctx.textAlign = "center";
-      ctx.fillText(s.found ? "OH," : "DO NOT", x + 54, y - 43);
-      ctx.fillText(s.found ? "SMUDGE." : "PUSH", x + 54, y - 36);
+      ctx.fillText(s.found ? "OH," : "DO NOT", x + 54, y - 50);
+      ctx.fillText(s.found ? "SMUDGE." : "PUSH", x + 54, y - 38);
     }
     drawSheet(ctx, s.sheet, s.row * 4 + cell, x, y + 1 - hop + bob);
     if (s.found || s.old) continue;

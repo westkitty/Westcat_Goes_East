@@ -205,6 +205,11 @@ THIRD_SPECS_PATH = ROOT / "tools" / "third_assets.json"
 if THIRD_SPECS_PATH.is_file():
     ASSET_SPECS.update(json.loads(THIRD_SPECS_PATH.read_text(encoding="utf-8")))
 
+# Andrew, Bryan and the Bigfoots, cut by tools/cut_fourth_delivery.py.
+FOURTH_SPECS_PATH = ROOT / "tools" / "fourth_assets.json"
+if FOURTH_SPECS_PATH.is_file():
+    ASSET_SPECS.update(json.loads(FOURTH_SPECS_PATH.read_text(encoding="utf-8")))
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()

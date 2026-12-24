@@ -1,8 +1,9 @@
 /**
  * Things between you and the play: a branch hanging in from the top, somebody's umbrella going
- * past along the bottom. Dark, and drawn in bigger dots because they are nearer. They only ever use the strip above the action
+ * past along the bottom. Darker, because they are nearer. They only ever use the strip above the action
  * and the strip of earth below it, and a branch is gone before he climbs up to it, so they cannot hide a jump.
  */
+import { drawSheet, picture } from "./sheets.js";
 import { sway as nod } from "./sway.js";
 const VW = 640;
 const VH = 360;
@@ -10,113 +11,67 @@ const TOP = { downtown: "wires", station: "wires", river: "bough", trees: "bough
 const CROWD = new Set(["downtown", "station"]);
 const made = new Map();
 
-/** Nearer things have bigger dots: two pixels to one of ours, hard-edged like everything else. */
-function chunky(name, w, h, paint) {
+const sheet = (w, h) => {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return [c, c.getContext("2d")];
+};
+/** Made once from the painted pictures, and darkened, because it is close and the light is behind it. */
+function cutting(name, needs, w, h, paint, shade, much) {
   if (made.has(name)) return made.get(name);
-  const sheet = (sw, sh) => {
-    const c = document.createElement("canvas");
-    c.width = sw;
-    c.height = sh;
-    return [c, c.getContext("2d")];
-  };
-  const [small, g] = sheet(w / 2, h / 2);
-  g.scale(0.5, 0.5);
+  if (!needs.every((id) => picture(id))) return null;
+  const [c, g] = sheet(w, h);
   paint(g);
-  const d = g.getImageData(0, 0, w / 2, h / 2);
-  for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 120 ? 255 : 0;
-  g.putImageData(d, 0, 0);
-  const [c, o] = sheet(w, h);
-  o.imageSmoothingEnabled = false;
-  o.drawImage(small, 0, 0, w, h);
+  g.globalCompositeOperation = "source-atop";
+  g.globalAlpha = much;
+  g.fillStyle = shade;
+  g.fillRect(0, 0, w, h);
   made.set(name, c);
   return c;
 }
-const stroke = (g, color, width, a, b, c) => {
-  g.strokeStyle = color;
-  g.lineWidth = width;
-  g.beginPath();
-  g.moveTo(...a);
-  g.quadraticCurveTo(...b, ...c);
-  g.stroke();
-};
-const round = (g, color, x, y, rx, ry, turn = 0, from = 0, to = Math.PI * 2) => {
-  g.fillStyle = color;
-  g.beginPath();
-  g.ellipse(x, y, rx, ry, turn, from, to);
-  g.fill();
-};
-const curve = (u, a, b, c) => (1 - u) ** 2 * a + 2 * u * (1 - u) * b + u * u * c;
 
-/** A cedar bough: drooping sprays, each one a spine with short flat leaves down both sides. */
-function bough(g, dark, mid, long) {
-  stroke(g, dark, 7, [22, 0], [long * 0.5, 26], [long - 22, 6]);
-  for (let i = 0; i < 17; i++) {
-    const u = i / 16;
-    const x = curve(u, 22, long * 0.5, long - 22);
-    const y = curve(u, 0, 26, 6);
-    const drop = (12 + 34 * Math.sin(u * Math.PI)) * (0.75 + ((i * 29) % 22) / 60); // short at both ends
-    const lean = 10 + ((i * 7) % 9);
-    stroke(g, dark, 3, [x, y], [x + lean * 0.3, y + drop * 0.6], [x + lean, y + drop]);
-    for (let k = 1; k < 7; k++) {
-      const v = k / 7;
-      const lx = x + lean * v;
-      const ly = y + drop * v;
-      const r = 9 * (1 - v * 0.55);
-      round(g, k % 3 ? dark : mid, lx - r * 0.7, ly + 2, r, 2.6, 0.5);
-      round(g, k % 2 ? dark : mid, lx + r * 0.7, ly + 1, r, 2.6, -0.35);
-    }
+const FERN = "spark_cedar_near";
+/** The painted border of ferns and moss, turned to hang from the top. It thins to nothing at both ends. */
+function fringe(g, from, w) {
+  const img = picture(FERN);
+  const deep = 107;
+  for (let x = 0; x < w; x += 2) {
+    const u = Math.sin(((x + 1) / w) * Math.PI) ** 0.6;
+    const long = Math.max(0, Math.round((deep * u) / 2) * 2);
+    // One slice of the left-hand border: down that picture is along this one.
+    g.save();
+    g.beginPath();
+    g.rect(x, 0, 2, long);
+    g.clip();
+    g.translate(x, long - deep);
+    g.transform(0, 1, 1, 0, 0, 0);
+    g.drawImage(img, 0, from + x, deep, 2, 0, 0, deep, 2);
+    g.restore();
   }
 }
 
 const ART = {
-  bough: () => chunky("bough", 320, 86, (g) => bough(g, "#0f2220", "#1c3a31", 306)),
-  pine: () => chunky("pine", 300, 80, (g) => {
-    stroke(g, "#141a26", 6, [8, 0], [140, 24], [286, 4]);
-    for (let i = 0; i < 52; i++) {
-      const u = i / 51;
-      const x = curve(u, 10, 140, 284);
-      const y = curve(u, 0, 24, 4);
-      const long = 0.35 + 0.65 * Math.sin(u * Math.PI);
-      stroke(g, i % 4 ? "#141a26" : "#26314a", 2.6, [x, y - 4], [x + 5, y + 12 * long], [x + (i % 2 ? 14 : -3), y + (22 + ((i * 11) % 16)) * long]);
+  bough: () => cutting("bough", [FERN], 380, 107, (g) => fringe(g, 4, 380), "#0b1c1c", 0.28),
+  pine: () => cutting("pine", [FERN], 340, 107, (g) => fringe(g, 250, 340), "#101a30", 0.5),
+  /** Three crows on the wire, minding their business. */
+  wires: () => cutting("wires", ["ss_crow"], 520, 70, (g) => {
+    g.strokeStyle = "#1b1d2a";
+    for (const [width, y, dip] of [[3, 14, 52], [2, 4, 26]]) {
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.quadraticCurveTo(260, y + dip, 520, y);
+      g.stroke();
     }
-  }),
-  wires: () => chunky("wires", 520, 50, (g) => {
-    stroke(g, "#1b1d2a", 3, [0, 0], [260, 52], [520, 0]);
-    stroke(g, "#1b1d2a", 2, [0, -10], [260, 26], [520, -10]);
-    for (const [x, y, d] of [[196, 19, 1], [216, 21, -1], [310, 21, 1]]) { // three starlings, minding their business
-      round(g, "#1b1d2a", x, y, 8, 5, 0.35 * d);
-      round(g, "#1b1d2a", x + 6 * d, y - 6, 4, 4);
-      round(g, "#1b1d2a", x - 9 * d, y + 5, 6, 2, 0.6 * d);
-    }
-  }),
-  beam: () => chunky("beam", 260, 60, (g) => {
-    const b = (c, ...r) => { g.fillStyle = c; g.fillRect(...r); };
-    b("#1a1719", 0, 0, 260, 22);
-    b("#2c2726", 0, 14, 260, 4);
-    for (const [x, turn] of [[62, 0.5], [206, -0.5]]) { g.save(); g.translate(x, 10); g.rotate(turn); b("#1a1719", 0, 0, 16, 60); b("#2c2726", 3, 0, 3, 60); g.restore(); }
-    for (const x of [30, 128, 226]) round(g, "#4a4543", x, 9, 4, 4);
-  }),
-  rigging: () => chunky("rigging", 420, 64, (g) => {
-    stroke(g, "#2a1a22", 4, [0, 0], [210, 52], [420, 0]);
-    for (let i = 0; i < 7; i++) {
-      const u = (i + 1) / 8;
-      const x = 420 * u;
-      const y = curve(u, 0, 52, 0);
-      g.fillStyle = ["#4a2230", "#2b3a44", "#4d3a22"][i % 3];
-      g.beginPath(); g.moveTo(x - 13, y); g.lineTo(x + 13, y); g.lineTo(x, y + 25); g.fill();
-    }
-  }),
+    for (const [x, cell, flip] of [[196, 0, false], [244, 7, false], [318, 1, true]]) drawSheet(g, "ss_crow", cell, x, 15 + 104 * (x / 520) * (1 - x / 520), { flip });
+  }, "#12131f", 0.35),
+  beam: () => cutting("beam", ["ss_platforms_trestle"], 420, 64, (g) => g.drawImage(picture("ss_platforms_trestle"), 14, 0, 420, 64, 0, 0, 420, 64), "#141118", 0.6),
+  rigging: () => cutting("rigging", ["ss_party"], 464, 98, (g) => {
+    for (let i = 0; i < 4; i++) drawSheet(g, "ss_party", 3 + i, 58 + i * 116, 97, { scale: 2 });
+  }, "#2a1a22", 0.35),
   /** Somebody going the other way, seen from the shoulders up. */
-  umbrella: (n) => chunky(`umbrella${n}`, 112, 56, (g) => {
-    const [cloth, light] = [["#5b2433", "#7c3648"], ["#23414d", "#34606e"], ["#4c4224", "#6d6036"]][n];
-    round(g, "#241c22", 56, 60, 24, 14);
-    round(g, "#3a2a26", 56, 42, 9, 11);
-    round(g, "#1d1720", 54, 36, 11, 8);
-    round(g, cloth, 56, 36, 52, 31, 0, Math.PI, 0);
-    round(g, light, 40, 34, 14, 24, 0.25, Math.PI, 0);
-    for (const x of [17, 43, 69, 95]) round(g, "#241c22", x, 37, 12, 5, 0, Math.PI, 0);
-    g.fillStyle = "#241c22"; g.fillRect(54, 0, 4, 7); g.fillRect(55, 8, 2, 30);
-  }),
+  umbrella: () => cutting("umbrella", ["ss_street_people"], 188, 84, (g) => drawSheet(g, "ss_street_people", 0, 94, 127, { scale: 2 }), "#171522", 0.45),
 };
 
 const gap = (i, seed) => {
@@ -131,8 +86,8 @@ export function drawNear(ctx, state, scene, cam, t, vw) {
   ctx.save();
   // Overhead: only in flat rooms, where the top of the picture is always sky.
   const top = TOP[scene];
-  if (top && level.height <= 400) {
-    const pic = ART[top]();
+  const pic = top && level.height <= 400 ? ART[top]() : null;
+  if (pic) {
     const every = 1240;
     const shift = cam.x * 1.5;
     for (let i = Math.floor(shift / every) - 1; i * every - shift < VW; i++) {
@@ -145,14 +100,13 @@ export function drawNear(ctx, state, scene, cam, t, vw) {
   // Underfoot, when it rains: umbrellas going by, in the strip of ground below the floor he is walking on.
   const floor = (level.ground ?? 304) - cam.y;
   if (CROWD.has(scene) && (state.weather?.rain || 0) > 0.08 && floor > VH - 74 && floor < VH - 40) {
+    const pic = ART.umbrella();
     const every = 900;
     const shift = cam.x * 1.6 + t * 34;
     ctx.beginPath();
     ctx.rect(0, floor + 6, VW, VH);
     ctx.clip();
-    for (let i = Math.floor(shift / every) - 1; i * every - shift < VW; i++) {
-      const n = Math.floor(gap(i, 9) * 3);
-      const pic = ART.umbrella(n);
+    for (let i = Math.floor(shift / every) - 1; pic && i * every - shift < VW; i++) {
       const x = Math.round((i * every + gap(i, 2) * 460 - shift) / 2) * 2;
       if (x > VW || x + pic.width < 0) continue;
       ctx.globalAlpha = 1;

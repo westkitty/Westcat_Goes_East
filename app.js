@@ -14,6 +14,7 @@ import { stepShop } from "./src/game/toys.js";
 import { bringForward, finished, medalFor, MOMENTS, nextSticker, onShow, stepMoments, TOYS, watchHim } from "./src/game/rewards.js";
 import { createYarn, stepYarn } from "./src/game/yarn.js";
 import { stepWild } from "./src/game/wildlife.js";
+import { stepExtras } from "./src/game/extras.js";
 import { stepViews } from "./src/game/views.js";
 import { startPostcard, stepPostcard } from "./src/game/postcard.js";
 import { stepLamps } from "./src/game/day.js";
@@ -2484,7 +2485,7 @@ function updateGame(dt) {
   if (events.some((e) => e.type === "splash")) {
     state.fell = true;
     snapToPlayer(camera, player);
-    spawnFloatingText(popups, player.x + player.w / 2, player.y - 6, "TRY AGAIN", "#fff3cf");
+    spawnFloatingText(popups, player.x + player.w / 2, player.y - 62, "TRY AGAIN", "#fff3cf");
     if (events.some((e) => e.type === "splash" && !e.dry)) state.wet = 2.4;
     if (!safeNow()) trouble("fall", events.find((e) => e.type === "splash").x);
   }
@@ -2535,6 +2536,7 @@ function updateGame(dt) {
   stepAntics(state, input, dt, events, { audio, rumble: inputManager.rumble, stroke });
   stepStreet(state, dt, audio);
   stepWild(state, dt);
+  stepExtras(state, dt);
   stepLamps(state, dt, audio.sfx);
   stepViews(state, dt);
   stepYarn(state, dt, { sfx: audio.sfx, rumble: inputManager.rumble });

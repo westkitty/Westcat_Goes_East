@@ -20,7 +20,7 @@ export const loopCell = (from, count, fps, t) => from + (Math.floor(Math.max(0, 
 export const onceCell = (from, count, fps, t) => from + Math.min(count - 1, Math.floor(Math.max(0, t) * fps));
 
 /** Anybody alive. They stand in the same light as he does, so nobody looks cut out and stuck on. */
-const LIVING = /^ss_(coworker_[1-4](_feel)?|coworkers_together|street_people|raincoats|shopkeepers|mw_crowd_[ab]|pier_crowd|dancers|band|pets|forest_animals|shore_animals|small_animals|crow|gull|heron|duckling|otter_(moves|attacks|after)|squirrel_(moves|attacks|after)|owl_(ground|flight|attacks|carry|story)|smudge_(carried|life))$/;
+const LIVING = /^ss_(coworker_[1-4](_feel)?|coworkers_together|street_people|raincoats|shopkeepers|mw_crowd_[ab]|pier_crowd|dancers|band|pets|forest_animals|shore_animals|small_animals|crow|gull|heron|duckling|otter_(moves|attacks|after)|squirrel_(moves|attacks|after)|owl_(ground|flight|attacks|carry|story)|smudge_(carried|life)|andrew_\d|bryan_\d|bigfoot_\w+)$/;
 export const isLiving = (id) => LIVING.test(id);
 /** The colour of the hour over them, and a thin bright edge on the side the light is. */
 function relight(ctx, img, flipped, blit, blue) {

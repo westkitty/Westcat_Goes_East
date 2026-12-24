@@ -330,7 +330,7 @@ export const DOWNTOWN_SECTIONS = [
         const x = 144 + i * 186;
         r.awning(x, 328, 2, 116);
         Object.assign(r.s.platforms.at(-1), { look: "wetawning", spring: 520, holds: { wet: 520, dry: 560 } });
-        r.arc(x + 88, x + 158, 190, 14, 4);
+        r.arc(x + 88, x + 158, 166, 14, 4); // over the windows, not in them
       }
     }],
   ]),

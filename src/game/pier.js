@@ -5,6 +5,7 @@
 import { CREW, drawCrew } from "./crew.js";
 import { drawCast } from "./cast.js";
 import { contactShadow } from "./companions.js";
+import { drawPierExtras, stepMeeting } from "./extras.js";
 import { drawSheet, loopCell, picture } from "./sheets.js";
 import { WHALE } from "./showstoppers.js";
 
@@ -33,6 +34,7 @@ export const joined = (state, id) => Boolean(state.procession?.some((q) => q.id 
 export function stepPier(state, dt, say) {
   const { level, player } = state;
   if (level.key !== "bay") return;
+  stepMeeting(state, dt);
   const mid = player.x + player.w / 2;
   if (!state.procession) {
     if (mid < PIER.join) return;
@@ -112,6 +114,7 @@ export function drawPier(ctx, state, cam, t, vw, art) {
     drawSheet(ctx, "ss_owl_story", state.waved?.includes("owl") ? 14 + Math.floor(t * 1.4) % 3 : 18 + Math.floor(t * 1.2) % 3, 6120 - cam.x, y, { flip: state.player.x < 6120 });
   }
   for (const [id, cell, x] of THINGS) if (see(x)) drawSheet(ctx, id, cell, x - cam.x, y, {});
+  drawPierExtras(ctx, state, cam, y, t, vw, how === "cheer");
   // The band has been out here all night. Dancing is not optional.
   BAND.forEach((x, i) => see(x) && drawSheet(ctx, "ss_band", i * 4 + loopCell(0, 4, 4.45, t + i * 0.1), x - cam.x, y, {}));
   DANCERS.forEach(([x, from, n], i) => see(x) && (contactShadow(ctx, x - cam.x, y, 24), drawSheet(ctx, "ss_dancers", loopCell(from, n, 4.45, t + i * 0.3), x - cam.x, y, {})));

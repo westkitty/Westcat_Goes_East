@@ -14,6 +14,7 @@ import { drawVine, drawBark, drawBranch, growth } from "./bark.js";
 import { drawRock, rockArt, rockTone } from "./rock.js";
 import { platformDip } from "./feel.js";
 import { inked } from "./ink.js";
+import { named } from "./lettering.js";
 import { drawBench, drawCabinet, drawCounter, drawCrate, drawDesk, drawPost, drawTable } from "./furniture.js";
 import { edgeOf, lightNow } from "./light.js";
 
@@ -382,11 +383,11 @@ export function drawBus(ctx, p, x, y, bounce, t) {
   }
   box(ctx, INK, x + p.w - 22, by + 9, 21, 26);
   box(ctx, "#c4ebf5", x + p.w - 20, by + 11, 18, 22);
-  box(ctx, INK, x + 58, by + 1, 62, 9);
+  box(ctx, INK, x + 58, by - 2, 62, 12);
   ctx.fillStyle = "#ffc94a";
-  ctx.font = "bold 8px ui-monospace, Menlo, monospace";
+  ctx.font = named(12);
   ctx.textAlign = "center";
-  ctx.fillText("7 · EAST", x + 89, by + 8);
+  ctx.fillText("7 EAST", x + 89, by + 8);
   box(ctx, "#fff2b0", x + p.w - 5, by + 40, 5, 6);
   for (const wx of [28, p.w - 42]) {
     ctx.fillStyle = INK;
@@ -543,6 +544,30 @@ function trunk(ctx, art, p, x, y, vh, level) {
     shade.addColorStop(1, "rgba(12, 8, 18, 0)");
     ctx.fillStyle = shade;
     ctx.fillRect(x + 3, from, p.w - 6, Math.min(34, to - from));
+    // A low way through has a rounded top and sides of bark, like something a tree would grow.
+    const floor = y + p.foot - p.y;
+    if (floor - from < 130 && p.w >= 60) {
+      const arch = () => {
+        const r = p.w / 2 - 8;
+        ctx.moveTo(x + 8, floor);
+        ctx.lineTo(x + 8, from + 34);
+        ctx.ellipse(x + p.w / 2, from + 34, r, 28, 0, Math.PI, 0);
+        ctx.lineTo(x + p.w - 8, floor);
+      };
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - 2, from - 2, p.w + 4, floor - from + 2);
+      arch();
+      ctx.closePath();
+      ctx.clip("evenodd");
+      drawBark(ctx, art, x, p.w, Math.max(-8, from - 2), to, y);
+      ctx.restore();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      arch();
+      ctx.stroke();
+    }
   }
   drawBark(ctx, art, x, p.w, Math.max(-8, y), Math.min(vh + 8, y + p.h), y);
   if (y > -20 && !strip(ctx, "mountain2", x, y, p.w, { over: 3, seed: p.x, end: 34 })) {

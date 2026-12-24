@@ -3,11 +3,14 @@
  * Group n holds what level n adds; the later levels also use what came before.
  */
 const RULES = [
+  // Andrew, Bryan and the Bigfoots, by the first place each is seen
+  [2, /^ss_(andrew_1|bryan_1|bigfoot_(tourist|skater|catfan))$/], [3, /^ss_(andrew_2|bryan_2|bigfoot_(rainy|ranger|plain_[12]))$/], [4, /^ss_(andrew_3|bryan_3|bigfoot_(gardener|lumberjack|plain_[34]))$/],
+  [5, /^ss_bigfoot_plain_[56]$/], [6, /^ss_bigfoot_(yeti|plain_7)$/], [3, /^ss_party$/],
   // The third delivery, by the first place each is seen
   [2, /^ss_(shopkeepers|pets|forest_animals|crow|raincoats|alley|bookshop|rooftops|shopfronts|street_traffic|signals)$/], [3, /^ss_(shore_animals|heron|valley_(spring|summer|autumn)|stilts)$/],
   [4, /^ss_(inside_cedar|counting_house)$/], [5, /^ss_(trestle_far|owl_stone)$/], [6, /^ss_(valley_snow|mountain_storm|owl_carry|owl_giant|smudge_carried|whale_cloud|gull)$/],
   [7, /^ss_(owl_story|otter_after|squirrel_after|whale_\w+|pier_\w+|band|dancers|sea_giants|fireworks|party|bay_after|credit_\w+|key_art|reunion|timbit_whale|dexter_work|ember_work)$/],
-  [3, /^spark_cedar_bark$/], // a level early, for the riverbank
+  [3, /^spark_cedar_(bark|near)$/], // a level early, for the riverbank
   // The Meanwhile parts come with the level before them.
   [2, /^ss_mw_(crowd_b|goose)$/], [3, /^ss_mw_card_dexter$/], [4, /^ss_mw_card_ember$/], [6, /^ss_mw_card_timbit$/], [3, /^ss_mw_(bank|logs|supports|leftovers)$/], [2, /^ss_mw_obstacles$/], [4, /^ss_mw_(gully|roads|slope|machines|cedar)$/], [4, /^spark_kinsol_mid_v2$/],
   [6, /^ss_mw_(bright|deep|storm|shapes|face|breath|sky_things|rising)$/], [7, /^ss_mw_traps$/],
@@ -35,7 +38,7 @@ export const NOT_DRAWN = new Set([
   "spark_timbit_portrait", "spark_h2_smudge_pose1", "spark_h2_smudge_pose2", "spark_h2_smudge_pose3", "spark_h2_smudge_sheet",
   "westcat_portrait", "cast_atlas", "spark_bay_bg_mid",
   "bg_title", "bg_meadow", "bg_bamboo", "bg_obsidian", "title_hero", "otter_boss", "squirrel_boss", "bg_duncan", "bg_trestle", "spark_pr_catch_plate",
-  "spark_cedar_near", "spark_cedar_flex_branch", "spark_cedar_break_branch", "spark_syrup_fx", "spark_owl_gust", "spark_owl_walkaway", "spark_tail_mask", "spark_tail_strip", "spark_timbit_trail",
+  "spark_cedar_flex_branch", "spark_cedar_break_branch", "spark_syrup_fx", "spark_owl_gust", "spark_owl_walkaway", "spark_tail_mask", "spark_tail_strip", "spark_timbit_trail",
   "spark_fairy_carry", "spark_dexter_idle", "spark_ember_idle", "spark_ember_walk", "spark_dexter_listen", "spark_dexter_walk", "spark_ember_climb",
   "spark_smudge_push", "spark_bay_boardwalk", "spark_bay_golden", "spark_bay_shore_kit", "spark_bay_bg_dist", "spark_bay_bg_dist_alt",
   "spark_bay_bg_fg", "spark_bay_interactions", "spark_bay_waterfront", "spark_duncan_sky_dist", "spark_duncan_sky_near",
@@ -61,7 +64,7 @@ export const NOT_DRAWN = new Set([
   "ss_smudge_air", "ss_smudge_life", "ss_smudge_riding", "ss_smudge_run", "ss_smudge_wet", "ss_outfits",
   // Waiting for something to do
   "ss_bubbles", "ss_coworker_faces", "ss_fairy_home", "ss_fx_joy", "ss_fx_paws", "ss_lanterns", "ss_lifts", "ss_meters", "ss_night_wings", "ss_office_hand", "ss_office_meeting", "ss_owl_shadow",
-  "ss_raft", "ss_treasures", "ss_water", "ss_weather", "ss_whale_wall", "ss_wordmark",
+  "ss_raft", "ss_treasures", "ss_weather", "ss_whale_wall", "ss_wordmark",
 
   // The first title, painted over by Andrew's film (its room is still the break room's)
   "spark_title_nameplate", "spark_title_sun", "spark_wordmark_primary", "spark_wordmark_alt",

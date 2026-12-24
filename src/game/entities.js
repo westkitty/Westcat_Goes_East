@@ -84,6 +84,10 @@ export function spawnParticles(particles, x, y, color, count = 8, speed = 110) {
 }
 
 export function spawnFloatingText(popups, x, y, text, color = "#ffe047") {
+  // The same words twice in one place are the same words once; anything else already there moves up a line.
+  for (let i = popups.length - 1; i >= 0; i--) if (popups[i].text === text && Math.abs(popups[i].x - x) < 60 && Math.abs(popups[i].y - y) < 50 && text === "TRY AGAIN") popups.splice(i, 1);
+  let at = y;
+  for (const q of popups.filter((o) => Math.abs(o.x - x) < 70).sort((m, n) => n.y - m.y)) if (Math.abs(q.y - at) < 13) at = q.y = at - 13;
   popups.push({ x, y, text, color, life: 1.05, maxLife: 1.05 });
 }
 

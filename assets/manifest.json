@@ -5132,6 +5132,236 @@
       "cellHeight": 221,
       "columns": 1,
       "rows": 1
+    },
+    "ss_andrew_1": {
+      "path": "assets/fourth/andrew_1.png",
+      "kind": "spritesheet",
+      "bytes": 65156,
+      "sha256": "c181b55b83692ade670f6b3578b5b9562e529b00318e5ffa89de1a8ffbd35f8f",
+      "cellWidth": 66,
+      "cellHeight": 64,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_andrew_2": {
+      "path": "assets/fourth/andrew_2.png",
+      "kind": "spritesheet",
+      "bytes": 64855,
+      "sha256": "f9f78c8bf38db8ea4f60a4848d60ba58d8047d4d22cdae7b8bf2b7cfb15f2a19",
+      "cellWidth": 68,
+      "cellHeight": 65,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_andrew_3": {
+      "path": "assets/fourth/andrew_3.png",
+      "kind": "spritesheet",
+      "bytes": 63631,
+      "sha256": "0bb9ee1a269fd539754efa9b16febfcc0ed7efa25a775c82f640f12f4d26112d",
+      "cellWidth": 66,
+      "cellHeight": 63,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_catfan": {
+      "path": "assets/fourth/bigfoot_catfan.png",
+      "kind": "spritesheet",
+      "bytes": 153957,
+      "sha256": "4baf77c13905b67e49365c0b5fe128e0159d374e6b439e6212de8d227739fb2d",
+      "cellWidth": 94,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_chef": {
+      "path": "assets/fourth/bigfoot_chef.png",
+      "kind": "spritesheet",
+      "bytes": 116909,
+      "sha256": "30aa2c6a395dc19e550766ec27b962df968750eef2d6b509640eb0b0462f6111",
+      "cellWidth": 88,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_gardener": {
+      "path": "assets/fourth/bigfoot_gardener.png",
+      "kind": "spritesheet",
+      "bytes": 146449,
+      "sha256": "db12203528d78e9afc863e20bb0985d9a2521c4b9df4d189b4e42f0d6f7ea01a",
+      "cellWidth": 94,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_lumberjack": {
+      "path": "assets/fourth/bigfoot_lumberjack.png",
+      "kind": "spritesheet",
+      "bytes": 144127,
+      "sha256": "3a4593608c18bf2c7185e7d68b916d8dae0e61a1ff336e1b917ad7063fc625d2",
+      "cellWidth": 96,
+      "cellHeight": 90,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_pajama": {
+      "path": "assets/fourth/bigfoot_pajama.png",
+      "kind": "spritesheet",
+      "bytes": 149339,
+      "sha256": "bbbb863ac88874521908c54b2871ed6c68c37d5297862adcea47455d46de1c61",
+      "cellWidth": 90,
+      "cellHeight": 92,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_plain_1": {
+      "path": "assets/fourth/bigfoot_plain_1.png",
+      "kind": "spritesheet",
+      "bytes": 131983,
+      "sha256": "2a8f1c236c9362f60c8790bf890cb880cf0ef5167b76fa8ecbb93be43be5b007",
+      "cellWidth": 96,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_plain_2": {
+      "path": "assets/fourth/bigfoot_plain_2.png",
+      "kind": "spritesheet",
+      "bytes": 126522,
+      "sha256": "7093b100de61ab7aaee9824a7d16c25966790944d1b126077181823517766d31",
+      "cellWidth": 98,
+      "cellHeight": 92,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_plain_3": {
+      "path": "assets/fourth/bigfoot_plain_3.png",
+      "kind": "spritesheet",
+      "bytes": 135729,
+      "sha256": "bcfaa9bf6d233be42bf8bfdea182c69038e8d1f6083d7a345e919dc6eef0573f",
+      "cellWidth": 96,
+      "cellHeight": 92,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_plain_4": {
+      "path": "assets/fourth/bigfoot_plain_4.png",
+      "kind": "spritesheet",
+      "bytes": 130130,
+      "sha256": "44f77c08f819c494f44c3818f2419fa63c0342027cdf70292a52227929268a37",
+      "cellWidth": 96,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_plain_5": {
+      "path": "assets/fourth/bigfoot_plain_5.png",
+      "kind": "spritesheet",
+      "bytes": 132323,
+      "sha256": "fa408fc4c5407d759e642cc5c1e7247c61dd01ed476ff79677dcbdf7a9e316fa",
+      "cellWidth": 92,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_plain_6": {
+      "path": "assets/fourth/bigfoot_plain_6.png",
+      "kind": "spritesheet",
+      "bytes": 133869,
+      "sha256": "ea2bcae8df64292c620848adfb1ea383302d0ab30bd5f652a84e67b801ec9004",
+      "cellWidth": 96,
+      "cellHeight": 92,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_plain_7": {
+      "path": "assets/fourth/bigfoot_plain_7.png",
+      "kind": "spritesheet",
+      "bytes": 126543,
+      "sha256": "82c74b4ff5add6b576d76a1de452925a01b30d2c29e32865171abe2b8b8f6970",
+      "cellWidth": 98,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_rainy": {
+      "path": "assets/fourth/bigfoot_rainy.png",
+      "kind": "spritesheet",
+      "bytes": 133188,
+      "sha256": "ee794dcafaa62ad91c550f26d85c556a05504f45987e0e5595238cae145d1768",
+      "cellWidth": 94,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_ranger": {
+      "path": "assets/fourth/bigfoot_ranger.png",
+      "kind": "spritesheet",
+      "bytes": 135355,
+      "sha256": "a4cbc6197a59434296d2e5c9c6d9363302766f424e66c0987b4043fcd5c2f69b",
+      "cellWidth": 94,
+      "cellHeight": 90,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_skater": {
+      "path": "assets/fourth/bigfoot_skater.png",
+      "kind": "spritesheet",
+      "bytes": 126397,
+      "sha256": "9bf957c8dc984634df1bfaaacd839ae754eef4a9d1854d00331fb86b41053af3",
+      "cellWidth": 90,
+      "cellHeight": 92,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_tourist": {
+      "path": "assets/fourth/bigfoot_tourist.png",
+      "kind": "spritesheet",
+      "bytes": 139816,
+      "sha256": "8896c93a4d2b643c25c276042410eee16c8b23c3c4be5019ddd3c4f6d05e1d4c",
+      "cellWidth": 96,
+      "cellHeight": 92,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bigfoot_yeti": {
+      "path": "assets/fourth/bigfoot_yeti.png",
+      "kind": "spritesheet",
+      "bytes": 151496,
+      "sha256": "3d6f711595c25f3e58e90f58e6080a97db2290f9604d6d8243538548a461342f",
+      "cellWidth": 92,
+      "cellHeight": 91,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bryan_1": {
+      "path": "assets/fourth/bryan_1.png",
+      "kind": "spritesheet",
+      "bytes": 68137,
+      "sha256": "e11aab73c4bb32bc2a1e44370f036d5f457a912bce0ba401f51901ab8be97ca8",
+      "cellWidth": 68,
+      "cellHeight": 66,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bryan_2": {
+      "path": "assets/fourth/bryan_2.png",
+      "kind": "spritesheet",
+      "bytes": 70321,
+      "sha256": "4614d7b576f2e6a7c9e037974604fc748a674270f36ba4b7dd6773eae80deffc",
+      "cellWidth": 74,
+      "cellHeight": 72,
+      "columns": 8,
+      "rows": 6
+    },
+    "ss_bryan_3": {
+      "path": "assets/fourth/bryan_3.png",
+      "kind": "spritesheet",
+      "bytes": 70755,
+      "sha256": "5f7847cd9ab894f456631391239a32171cd6a15fe4730ba576e3e60cbcb9b0c8",
+      "cellWidth": 68,
+      "cellHeight": 65,
+      "columns": 8,
+      "rows": 6
     }
   }
 }

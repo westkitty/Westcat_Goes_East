@@ -3,6 +3,8 @@
  * a wave up the river. `cover` runs from 0 (nothing) to 1 (everything). All of them are fully
  * closed at 1, so whatever changes behind them is never seen changing.
  */
+import { picture } from "./sheets.js";
+
 const DARK = "#100e1c";
 /** A number from 0 to 1 that looks like chance and is always the same for the same n. */
 const gap = (n) => {
@@ -73,18 +75,17 @@ const CURTAINS = {
   },
   /** Leaves, from both sides at once. */
   trees(ctx, c, vw, vh) {
-    ctx.fillStyle = "#0f2220";
-    const half = (vw / 2 + 40) * smooth(c);
-    ctx.fillRect(0, 0, half - 26, vh);
-    ctx.fillRect(vw - half + 26, 0, half, vh);
-    for (let i = 0; i < 120; i++) {
-      const left = i % 2 === 0;
-      const depth = gap(i) * 74 - 22;
-      const x = left ? half - depth : vw - half + depth;
-      ctx.fillStyle = ["#1c3a31", "#2c5a3c", "#3f7a47", "#5d9a4e"][Math.floor(gap(i + 200) * 4)];
-      ctx.beginPath();
-      ctx.ellipse(x, gap(i + 77) * vh, 21, 9, (left ? 0.5 : -0.5) + gap(i + 5) - 0.5, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.fillStyle = "#0a1513";
+    const half = Math.round((vw / 2 + 60) * smooth(c));
+    ctx.fillRect(0, 0, half - 50, vh);
+    ctx.fillRect(vw - half + 50, 0, half, vh);
+    const img = picture("spark_cedar_near");
+    if (!img || !half) return;
+    // The painted ferns, a thick layer and a nearer one, on each edge.
+    const w = Math.floor(img.width / 2);
+    for (const [back, down] of [[0, 40], [34, 230]]) {
+      ctx.drawImage(img, 0, down, w, vh, half - 52 - back, 0, w, vh);
+      ctx.drawImage(img, img.width - w, down, w, vh, vw - half + 52 + back - w, 0, w, vh);
     }
   },
   /** Planks, one after another, from alternate sides. */
@@ -96,6 +97,11 @@ const CURTAINS = {
       const x = Math.round((i % 2 ? 1 : -1) * (1 - u) * (vw + 20));
       ctx.fillStyle = "#1c1626";
       ctx.fillRect(x, i * h, vw, h);
+      const beams = picture("ss_platforms_trestle");
+      if (beams) {
+        ctx.drawImage(beams, 44, 13, 600, 40, x, i * h, vw, h);
+        continue;
+      }
       ctx.fillStyle = i % 3 ? "#6d4d34" : "#5e4230";
       ctx.fillRect(x, i * h + 2, vw, h - 4);
       ctx.fillStyle = "#94704c";
