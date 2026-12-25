@@ -128,13 +128,20 @@ export function edgeOf(pic, flip = false) {
     g.drawImage(pic, -side * reach, reach);
     return c;
   };
-  // Just inside the dark outline, so he keeps his edge against the background.
+  // Just inside the dark outline, so he keeps his edge against the background: one bright line, then half as much.
   const out = layer(3);
   const g = out.getContext("2d");
-  g.globalCompositeOperation = "destination-out";
   const thin = layer(1);
+  const near = layer(2);
+  g.globalCompositeOperation = "destination-out";
+  g.globalAlpha = 0.62;
+  g.drawImage(out, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "source-over";
+  g.drawImage(near, 0, 0);
+  g.globalCompositeOperation = "destination-out";
   g.drawImage(thin, 0, 0);
-  thin.width = thin.height = 0;
+  thin.width = thin.height = near.width = near.height = 0;
   made.set(key, out);
   kept.push(out);
   return out;

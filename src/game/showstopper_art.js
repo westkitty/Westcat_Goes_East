@@ -12,6 +12,7 @@ import { drawSheet, loopCell, picture } from "./sheets.js";
 import { drawMelted, drip, follow, ooze, swell, WAVE } from "./syrup.js";
 import { laneAt, TRAIN, WHALE } from "./showstoppers.js";
 import { drawOpenWater } from "./pier.js";
+import { lanternsInSea } from "./finish.js";
 
 const INK = "#1c1626";
 let VW = 640;
@@ -561,6 +562,7 @@ export function drawBayHours(ctx, state, cam, vw, vh) {
   };
   sky("ss_bay_night", night, 0, 1);
   const out = drawOpenWater(ctx, state, cam, vw, vh);
+  if (!state.lowQuality && !state.settings?.highContrast) lanternsInSea(ctx, m, state, cam, state.elapsed, out, vw);
   if (dawn > 0.01) {
     if (out < 0.5) sky("ss_sky_1", dawn * 0.72, 0, 0.62);
     ctx.fillStyle = `rgba(255, 226, 214, ${0.2 * dawn})`;
@@ -620,7 +622,7 @@ function lanternsFront(ctx, m, x, y, t, state) {
   ctx.save();
   // In the water, which is under the boards and not on them.
   ctx.beginPath();
-  ctx.rect(-400, y + 13, 1600, 400);
+  for (const w of state.level.water || []) ctx.rect(w.x - m.x + x, Math.max(y + 13, w.y - m.y + y + 2), w.w, 400);
   ctx.clip();
   ctx.globalCompositeOperation = "lighter";
   for (const g of m.glow) {
@@ -631,8 +633,14 @@ function lanternsFront(ctx, m, x, y, t, state) {
     const gx = g.x - m.x + x;
     const gy = g.y - m.y + y;
     const cell = g.what ?? Math.min(3, Math.floor(u * 4));
-    ctx.fillStyle = `rgba(48, 150, 255, ${0.16 * (1 - u) * night})`;
-    ctx.fillRect(gx - 30 * g.big - u * 20, gy + 2, 60 * g.big + u * 40, 9);
+    // A soft light in the water round it, broken up the way water breaks things up.
+    ctx.fillStyle = "rgb(48, 150, 255)";
+    for (let r = -3; r <= 3; r++) {
+      const half = (34 * g.big + u * 22) * Math.sqrt(1 - (r / 3.6) ** 2);
+      ctx.globalAlpha = 0.13 * (1 - u) * night * (1 - Math.abs(r) / 4.4);
+      ctx.fillRect(Math.round(gx - half + Math.sin(t * 2.1 + r * 1.7) * 3), Math.round(gy + 6 + r * 3), Math.round(half * 2), 2);
+    }
+    ctx.globalAlpha = 1;
     drawSheet(ctx, "ss_sea_glow", cell, gx + (g.what ? Math.sin(t + g.big) * 6 : 0), gy + 32, { alpha: (1 - u) * night, scale: g.big, scaleY: 0.7, air: true });
   }
   m.glow = m.glow.filter((g) => g.t < 3.5);

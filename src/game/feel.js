@@ -24,6 +24,7 @@ export function createFeel(level, { reducedMotion = false } = {}) {
     dust: DUST[sceneIdFor(level)] || "#dfd2be",
     reducedMotion,
     puffs: [],
+    prints: [],
     flyers: [],
     counterPop: 0,
     stepTimer: 0,
@@ -92,8 +93,15 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
     feel.stepTimer -= dt;
     if (feel.stepTimer <= 0) {
       feel.stepTimer = 0.145;
-      puff(feel, p.x + p.w * 0.5 - Math.sign(p.vx) * 12, feet - 2, -p.vx * 0.12, -16, 3, 0.24);
-      audio?.sfx.step(feel.stepCount++, around.wet > 0 ? "wet" : underfoot(feel, p.standingPlatform));
+      const wet = around.wet > 0 || (around.soaked && !p.standingPlatform?.look);
+      const heel = p.x + p.w * 0.5 - Math.sign(p.vx) * 12;
+      if (wet) {
+        // Drops off his paws, not dust, and a mark where each one was.
+        for (let i = 0; i < 2; i++) puff(feel, heel, feet - 2, -p.vx * (0.1 + i * 0.16), -46 - i * 26, 2, 0.26, "#cdeeff");
+        if (feel.prints.length > 15) feel.prints.shift();
+        feel.prints.push({ x: heel, y: feet, t: 0, ring: Boolean(around.soaked), on: p.standingPlatform });
+      } else puff(feel, heel, feet - 2, -p.vx * 0.12, -16, 3, 0.24);
+      audio?.sfx.step(feel.stepCount++, wet ? "wet" : underfoot(feel, p.standingPlatform));
     }
   } else feel.stepTimer = 0;
 
@@ -161,6 +169,9 @@ export function stepFeel(feel, p, input, dt, audio, around = {}) {
     f.life -= dt;
   }
   feel.puffs = feel.puffs.filter((f) => f.life > 0);
+  for (const m of feel.prints) m.t += dt;
+  // Not on anything that moves: a mark left hanging in the air is worse than none.
+  feel.prints = feel.prints.filter((m) => m.t < PRINT && !m.on?.kind && !m.on?.glide);
   for (const f of feel.flyers) {
     f.t += dt / 0.5;
     if (f.t >= 1) feel.counterPop = 1;
@@ -274,6 +285,27 @@ export function drawPuffs(ctx, feel, cam) {
     ctx.fillRect(Math.round(f.x - cam.x - size / 2), Math.round(f.y - cam.y - size / 2), size, size);
   }
   ctx.globalAlpha = 1;
+}
+
+/** Wet paws on the floor, drying. On a road that is already wet they are rings instead. */
+const PRINT = 2.6;
+export function drawPrints(ctx, feel, cam) {
+  for (const m of feel.prints) {
+    const x = Math.round(m.x - cam.x);
+    const y = Math.round(m.y - cam.y);
+    if (m.ring) {
+      if (m.t > 0.5 || feel.reducedMotion) continue;
+      const r = 3 + Math.round(m.t * 26);
+      ctx.fillStyle = `rgba(232, 246, 255, ${(0.7 * (1 - m.t / 0.5)).toFixed(2)})`;
+      for (const s of [-1, 1]) ctx.fillRect(x + s * r - 1, y + 2, 3, 1);
+      continue;
+    }
+    const left = 1 - m.t / PRINT;
+    ctx.fillStyle = `rgba(24, 30, 52, ${(0.5 * left).toFixed(2)})`;
+    ctx.fillRect(x - 3, y + 1, 5, 2);
+    ctx.fillStyle = `rgba(214, 240, 255, ${(0.5 * left).toFixed(2)})`;
+    ctx.fillRect(x - 2, y + 1, 2, 1);
+  }
 }
 
 export function drawNap(ctx, feel, x, y) {

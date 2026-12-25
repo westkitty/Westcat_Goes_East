@@ -2,7 +2,9 @@
  * What makes a room that room: water, weather, props, rooms you can see into, and small
  * things that react. All looks, no rules.
  */
-import { skyOnWater } from "./stage_light.js";
+import { litLamps, skyOnWater } from "./stage_light.js";
+import { lightsInWater } from "./finish.js";
+import { sceneIdFor } from "./scenery.js";
 import { sincePicture } from "./between.js";
 import { showBack, showFront, viewShows } from "./showstopper_art.js";
 import { drawBark } from "./bark.js";
@@ -401,6 +403,8 @@ export function drawBelow(ctx, state, cam, vw, vh) {
 
 export function drawWater(ctx, state, cam, t, art) {
   const { level, reflect = true } = state;
+  const scene = sceneIdFor(level, Boolean(state.revealed));
+  let lamps = null;
   let seen = null;
   for (const w of level.water || []) {
     const x0 = Math.max(0, Math.round(w.x - cam.x));
@@ -460,6 +464,7 @@ export function drawWater(ctx, state, cam, t, art) {
       const l = Math.max(px, x0);
       box(ctx, foam, l, y + wave(px + cam.x), Math.min(px + 8, x1) - l, 2);
     }
+    if (!state.lowQuality && !state.settings?.highContrast) lightsInWater(ctx, state, scene, cam, t, x0, x1, y, h, (lamps ??= litLamps(state)));
     const n = Math.ceil(w.w / (speed > 100 ? 26 : 52));
     for (let i = 0; i < n; i++) {
       const wx = w.x + wrap(i * (speed > 100 ? 26 : 52) + t * speed, w.w) - cam.x;

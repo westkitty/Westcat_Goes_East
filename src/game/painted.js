@@ -11,6 +11,85 @@ const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width
 const parts = (name) => [name.slice(0, -1), Number(name.at(-1))];
 export const hasStrip = (name) => Boolean(STRIPS[name] && picture(`ss_platforms_${parts(name)[0]}`));
 
+const seenColumns = new Map();
+/** What each upright line of a ledge is like: where it starts and stops, and its colour. For finding where two pieces will join unseen. */
+function columns(id, img, sy, h, walk) {
+  const key = `${id}|${sy}`;
+  if (seenColumns.has(key)) return seenColumns.get(key);
+  let out = null;
+  try {
+    const c = canvas(img.width, h);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, sy, img.width, h, 0, 0, img.width, h);
+    const { data } = g.getImageData(0, 0, img.width, h);
+    out = Array.from({ length: img.width }, (_, x) => {
+      const col = { top: h, foot: 0, r: 0, g: 0, b: 0, n: 0, deep: 0 };
+      for (let y = 0; y < h; y++) {
+        const i = (y * img.width + x) * 4;
+        if (data[i + 3] < 128) continue;
+        col.top = Math.min(col.top, y);
+        col.foot = y;
+        col.r += data[i];
+        col.g += data[i + 1];
+        col.b += data[i + 2];
+        col.n += 1;
+      }
+      for (const k of ["r", "g", "b"]) col[k] /= col.n || 1;
+      // How thick the wood itself is, twigs left out: from the walking line down to the first gap.
+      while (walk + 2 + col.deep < h && data[((walk + 2 + col.deep) * img.width + x) * 4 + 3] >= 128) col.deep += 1;
+      return col;
+    });
+    c.width = c.height = 0;
+  } catch { /* no pixels to be had: it joins in the middle, as it used to */ }
+  seenColumns.set(key, out);
+  return out;
+}
+/** How badly two lines would sit side by side. A step in the outline shows far more than a change of colour. */
+function differ(looks, a, b) {
+  const [p, q] = [looks?.[a], looks?.[b]];
+  if (!p || !q) return 0;
+  return (Math.abs(p.top - q.top) + Math.abs(p.foot - q.foot)) * 6 + Math.abs(p.deep - q.deep) * 14 + Math.abs(p.r - q.r) + Math.abs(p.g - q.g) + Math.abs(p.b - q.b) + Math.abs(p.n - q.n) * 3;
+}
+/** The best place between two limits. `pick` takes the second or third best instead, if it is nearly as good, so ledges differ. */
+function best(from, to, cost, pick) {
+  if (to <= from) return from;
+  const all = [];
+  for (let k = from; k <= to; k++) all.push([cost(k), k]);
+  all.sort((a, b) => a[0] - b[0] || Math.abs(a[1] - (from + to) / 2) - Math.abs(b[1] - (from + to) / 2));
+  const far = [];
+  for (const o of all) if (o[0] <= all[0][0] + 12 && far.every((q) => Math.abs(q[1] - o[1]) > 12)) far.push(o);
+  return far[pick % far.length][1];
+}
+/** Past a join, each line is made as thick as the wood before it, and eases back to its own thickness: a taper and not a step. */
+function taper(g, img, sy, h, at, w, walk, before, looks, source) {
+  if (!before?.deep) return;
+  const over = Math.min(64, w - at);
+  for (let i = 0; i < over; i++) {
+    const own = looks[source(at + i)]?.deep;
+    if (!own || own < 4) continue;
+    const u = i / over;
+    const k = 1 + (before.deep / own - 1) * (1 - u * u * (3 - 2 * u));
+    if (Math.abs(k - 1) < 0.04) continue;
+    const from = walk + 2;
+    g.clearRect(at + i, from, 1, h - from);
+    g.drawImage(img, source(at + i), sy + from, 1, Math.min(h - from, (h - from) / k), at + i, from, 1, Math.min(h - from, (h - from) * k));
+  }
+}
+
+/** The wood before a join carries on over the wood after it, fainter and fainter, so there is no line down it. */
+function melt(g, img, sy, h, at, w, source) {
+  const over = Math.min(28, w - at - 2);
+  g.save();
+  g.globalCompositeOperation = "source-atop";
+  for (let i = 0; i < over; i++) {
+    const from = source(at + i);
+    if (from < 0 || from >= img.width) break;
+    g.globalAlpha = Math.round((1 - i / over) * 8) / 8;
+    g.drawImage(img, from, sy, 1, h, at + i, 0, 1, h);
+  }
+  g.restore();
+}
+
 /** One ledge, `w` long. `end`: how much of each end is kept. `room`: how far it goes below the walking line. */
 function lay(name, w, seed, end, over = 0, root = 0, tip = 0) {
   const key = `${name}|${w}|${end}|${over}|${root}|${tip}|${w > 400 ? 0 : seed % 5}`;
@@ -21,13 +100,15 @@ function lay(name, w, seed, end, over = 0, root = 0, tip = 0) {
   const img = picture(id);
   const { h } = cellSize(id);
   // An end that slopes away hangs out past the edge. Under the paws it is level.
-  const [l, r, , from0, to0] = STRIPS[name];
+  const [l, r, walk, from0, to0] = STRIPS[name];
   const [x0, x1] = [Math.max(l + root, from0 - over - 3), Math.min(r, to0 + over + 3)];
   const c = canvas(w + tip, h);
   const g = c.getContext("2d");
   const long = x1 - x0;
   const e = Math.min(end, Math.floor(w / 2));
   const sy = row * h;
+  // Drawers and binders are the same all along, and a cut in the middle of one shows. Those keep to their own spacing.
+  const looks = place === "office" ? null : columns(id, img, sy, h, walk);
   if (w >= long) {
     // Out to the right, then back the other way, and so on.
     const from = x0 + e;
@@ -42,19 +123,48 @@ function lay(name, w, seed, end, over = 0, root = 0, tip = 0) {
       g.drawImage(img, from, sy, span, h, x, 0, span, h);
       g.restore();
     }
-    g.clearRect(w - e, 0, e, h);
-    g.drawImage(img, x1 - e, sy, e, h, w - e, 0, e, h);
+    // The far end joins on wherever the two of them agree best.
+    const at = (x) => {
+      const i = Math.floor((x - e) / span);
+      const k = (x - e) - i * span;
+      return i % 2 ? from + span - 1 - k : from + k;
+    };
+    const keep = !looks ? e : best(e, Math.min(e + 60, Math.floor(w / 2)), (k) => differ(looks, at(w - k), x1 - k), 0);
+    g.clearRect(w - keep, 0, keep, h);
+    g.drawImage(img, x1 - keep, sy, keep, h, w - keep, 0, keep, h);
+    if (looks) {
+      taper(g, img, sy, h, w - keep, w, walk, looks[at(w - keep - 1)], looks, (x) => x1 - w + x);
+      melt(g, img, sy, h, w - keep, w, at);
+    }
   } else {
-    // One run of the middle, a different run for each ledge, between its own two ends.
-    const need = w - e * 2;
-    const slack = long - e * 2 - need;
-    const from = x0 + e + Math.floor(((seed % 5) / 4) * slack);
-    g.drawImage(img, x0, sy, e, h, 0, 0, e, h);
-    if (need > 0) g.drawImage(img, from, sy, need, h, e, 0, need, h);
-    g.drawImage(img, x1 - (w - e - Math.max(0, need)), sy, w - e - Math.max(0, need), h, e + Math.max(0, need), 0, w - e - Math.max(0, need), h);
+    // Its own two ends, and one join between them, where the thickness and the colour are nearest the same on both sides.
+    if (!looks) {
+      const need = w - e * 2;
+      const from = x0 + e + Math.floor(((seed % 5) / 4) * (long - e * 2 - need));
+      const last = w - e - Math.max(0, need);
+      g.drawImage(img, x0, sy, e, h, 0, 0, e, h);
+      if (need > 0) g.drawImage(img, from, sy, need, h, e, 0, need, h);
+      g.drawImage(img, x1 - last, sy, last, h, w - last, 0, last, h);
+    }
+    const cut = !looks ? w : best(e, w - e, (k) => differ(looks, x0 + k, x1 - w + k), seed % 5);
+    if (looks) {
+      g.drawImage(img, x0, sy, cut, h, 0, 0, cut, h);
+      g.drawImage(img, x1 - w + cut, sy, w - cut, h, cut, 0, w - cut, h);
+      taper(g, img, sy, h, cut, w, walk, looks[x0 + cut - 1], looks, (x) => x1 - w + x);
+      melt(g, img, sy, h, cut, w, (x) => x0 + x);
+    }
   }
   // The twigs beyond the last of the level part, drawn in a little so they never look like more to stand on.
   if (tip) g.drawImage(img, x1, sy, r - x1, h, w, 0, tip, h);
+  if (root) {
+    // Near the tree it is the colour of the tree.
+    g.globalCompositeOperation = "source-atop";
+    const near = g.createLinearGradient(0, 0, Math.min(96, w * 0.7), 0);
+    for (const [u, a] of [[0, 0.62], [0.35, 0.44], [1, 0]]) near.addColorStop(u, `rgba(62, 44, 32, ${a})`);
+    g.fillStyle = near;
+    g.fillRect(0, 0, c.width, h);
+    g.globalCompositeOperation = "source-over";
+  }
   if (made.size > 260) made.delete(made.keys().next().value);
   made.set(key, c);
   return c;
@@ -88,6 +198,16 @@ export function strip(ctx, name, x, y, w, o = {}) {
     ctx.restore();
   } else ctx.drawImage(c, 0, 0, c.width, h, px, py, c.width, h);
   return true;
+}
+
+/** How thick a ledge is where it comes out of whatever it grows from. */
+export function thickness(name, root = 0) {
+  const [place, row] = parts(name);
+  const id = `ss_platforms_${place}`;
+  if (!hasStrip(name)) return 24;
+  const { h } = cellSize(id);
+  const [l, , walk, from0] = STRIPS[name];
+  return (columns(id, picture(id), row * h, h, walk)?.[Math.max(l + root, from0 - 7) + 2]?.deep || 22) + 2;
 }
 
 /** The same picture with its two ends melting away: for anything laid over a scene that has no edge of its own. */

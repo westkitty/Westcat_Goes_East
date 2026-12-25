@@ -3,9 +3,9 @@
  * by the rules, and anything that has to be read at a glance (cracks, arrows, bands) is laid on top.
  */
 import { drawHung } from "./logs.js";
-import { block, column, strip } from "./painted.js";
+import { block, column, strip, thickness } from "./painted.js";
 import { drawSheet, picture } from "./sheets.js";
-import { drawCollar, growth, drawVine } from "./bark.js";
+import { drawCollar, drawUnderBranch, growth, drawVine } from "./bark.js";
 import { hash } from "./pieces.js";
 import { drawRock } from "./rock.js";
 import { isGreen } from "./ground.js";
@@ -94,6 +94,15 @@ const springs = (ctx, p, x, y) => {
 const level4 = (level) => Boolean(level.key?.startsWith("trees"));
 /** Only where there is a trunk for it to come out of. */
 const onTrunk = (p, level) => (p.onTrunk ??= p.reach !== undefined || [...(level.marks || []).filter((m) => m.kind === "trunk"), ...level.platforms.filter((q) => q.look === "trunk")].some((k) => p.x < k.x + k.w + 12 && p.x + p.w > k.x - 12));
+/** How much of a branch would come out of the far side of its own trunk. It stops inside instead. Looks only. */
+export function stickingOut(p, level, dir, reach) {
+  if (p.through !== undefined) return p.through;
+  const end = dir > 0 ? p.x - reach : p.x + p.w + reach;
+  const past = [...(level.marks || []).filter((m) => m.kind === "trunk"), ...level.platforms.filter((q) => q.look === "trunk")]
+    .filter((k) => k.x < end + 24 && k.x + k.w > end - 24).map((k) => (dir > 0 ? k.x + 10 - end : end - (k.x + k.w - 10)));
+  const most = Math.max(0, ...past);
+  return (p.through = most <= 30 ? most : 0);
+}
 const TIP = { cedar0: 50, cedar4: 46 };
 const ROOT = { cedar0: 52, cedar2: 44, cedar3: 18 };
 function branch(ctx, state, p, x, y, t, bounce) {
@@ -112,10 +121,11 @@ function branch(ctx, state, p, x, y, t, bounce) {
     springs(ctx, p, x, y);
     return true;
   }
-  const reach = rooted ? p.reach || 0 : 0;
+  const reach = rooted ? (p.reach || 0) - stickingOut(p, state.level, dir, p.reach || 0) : 0;
+  if (level4(state.level) && !loose) drawUnderBranch(ctx, p, x, y + shake, state.level);
   const ok = strip(ctx, name, x - (dir > 0 ? reach : 0), y + shake, p.w + reach, { flip: dir < 0, seed: grain(p), over: 4, end: 44, tip: TIP[name] || 0, root: rooted ? ROOT[name] || 0 : 0, dip: p.look === "flex" ? sagging(bounce, 9) : null });
   if (!ok) return false;
-  if (rooted) drawCollar(ctx, dir > 0 ? x - reach : x + p.w + reach, y + shake, dir);
+  if (rooted) drawCollar(ctx, dir > 0 ? x - reach : x + p.w + reach, y + shake, dir, thickness(name, ROOT[name] || 0), p.y / 40 + p.x / 90);
   if (loose) crack(ctx, p, x, y + shake, t);
   springs(ctx, p, x, y);
   return true;

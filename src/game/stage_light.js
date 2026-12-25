@@ -4,6 +4,7 @@
  * the colour of the hour, and a pool round every lamp. Also the sunbeams he walks through, the sky in
  * the water, long shadows late in the day, and one colour mood from room to room. Looks only.
  */
+import { dapple, shadeOnWall } from "./finish.js";
 import { LIGHTS } from "./light.js";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -121,6 +122,7 @@ export function closeScenery(ctx, g, { scene, air, state, cam, vw, vh, lit }) {
   pools(ctx, lamps, cam, "soft-light", 0.85, vw, vh);
   ctx.restore();
 
+  shadeOnWall(ctx, g.canvas, scene);
   // Tinted as it stands over the scene, so whatever is half see-through takes the scene's colour and not a grey one.
   flat(g);
   const t = sheet("lit", width, height);
@@ -139,6 +141,7 @@ export function closeScenery(ctx, g, { scene, air, state, cam, vw, vh, lit }) {
     t.fillRect(0, 0, width, height);
   }
   t.setTransform(ctx.getTransform());
+  dapple(t, scene, cam, state.elapsed, vw, vh, Boolean(state.settings?.reducedMotion));
   pools(t, lamps, cam, "overlay", 0.8, vw, vh);
   pools(t, lamps, cam, "lighter", 0.2, vw, vh);
   t.setTransform(1, 0, 0, 1, 0, 0);
@@ -147,6 +150,26 @@ export function closeScenery(ctx, g, { scene, air, state, cam, vw, vh, lit }) {
   t.globalCompositeOperation = "destination-in";
   t.drawImage(g.canvas, 0, 0);
   flat(t);
+
+  // The side away from it is in shade: wide and soft on something thick, so a trunk is round and not a plank.
+  const dark = sheet("shade", width, height);
+  dark.drawImage(g.canvas, 0, 0);
+  dark.globalCompositeOperation = "destination-out";
+  for (const [reach, a] of [[9, 1], [4, 0.5]]) {
+    dark.globalAlpha = a;
+    dark.drawImage(g.canvas, l.side * reach, -Math.round(reach * 0.5));
+  }
+  dark.globalAlpha = 1;
+  dark.globalCompositeOperation = "source-in";
+  dark.fillStyle = "#1a1636";
+  dark.fillRect(0, 0, width, height);
+  dark.clearRect(0, height - 9, width, 9);
+  dark.clearRect(l.side < 0 ? width - 9 : 0, 0, 9, height);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 0.3;
+  ctx.drawImage(dark.canvas, 0, 0);
+  ctx.restore();
 
   if (edge <= 0) return;
   // The edge that faces the light, just inside the dark outline.
@@ -161,7 +184,8 @@ export function closeScenery(ctx, g, { scene, air, state, cam, vw, vh, lit }) {
   out.globalCompositeOperation = "source-over";
   out.drawImage(band("thin", 1).canvas, 0, 0);
   out.globalCompositeOperation = "source-in";
-  out.fillStyle = l.edge;
+  const c = [1, 3, 5].map((i) => parseInt(l.edge.slice(i, i + 2), 16));
+  out.fillStyle = `rgb(${c.map((v) => Math.round(v * Math.min(0.62, edge * 0.95))).join(",")})`;
   out.fillRect(0, 0, width, height);
   // Shadows and soft ends have no edge to catch it.
   out.globalCompositeOperation = "destination-in";
@@ -172,8 +196,11 @@ export function closeScenery(ctx, g, { scene, air, state, cam, vw, vh, lit }) {
   out.clearRect(l.side < 0 ? 0 : width - 4, 0, 4, height);
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // It brightens whatever is there: pale wood shines, and a dark outline stays a dark outline.
+  ctx.globalCompositeOperation = "color-dodge";
+  ctx.drawImage(out.canvas, 0, 0);
   ctx.globalCompositeOperation = "screen";
-  ctx.globalAlpha = edge;
+  ctx.globalAlpha = 0.16;
   ctx.drawImage(out.canvas, 0, 0);
   ctx.restore();
 }

@@ -34,10 +34,10 @@ import { drawEffects } from "./effects.js";
 import { softness } from "./director.js";
 import { drawFog } from "./fog.js";
 import { recolour } from "../engine/tint.js";
-import { closeScenery, drawBeams, drawMood, inBeam, longShadow, openScenery, rememberSky, setHour } from "./stage_light.js";
+import { closeScenery, litLamps, drawBeams, drawMood, inBeam, longShadow, openScenery, rememberSky, setHour } from "./stage_light.js";
 import { pulse, sway as nod } from "./sway.js";
 import { bend, setWind } from "./wind.js";
-import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip, sagOf } from "./feel.js";
+import { drawFeelOverlay, drawNap, drawPrints, drawPuffs, grassLean, isNapping, platformDip, sagOf } from "./feel.js";
 import { drawCrew } from "./crew.js";
 import { drawGround, drawLedge, isGreen } from "./ground.js";
 import { drawHome, drawLocalBoss, drawOwl, drawScars } from "./boss_draw.js";
@@ -55,6 +55,7 @@ import { drawNear } from "./near.js";
 import { drawGloom, drawPuddles, drawRain } from "./weather.js";
 import { drawBelow, drawCatInWater, drawFlags, drawHazards, drawLoose, drawMarks, drawPaper, drawProps, drawWater, drawWind, lookInWater, owlTarget, viewDressing } from "./dressing.js";
 import { drawGiants, drawHarbour, viewPieces } from "./set_pieces.js";
+import { catOnWetRoad, drawHaze, wetRoad } from "./finish.js";
 import { drawExit, drawLadder, drawPickup, drawPiece, standArt } from "./pieces.js";
 import { prepareRocks } from "./rock.js";
 import { sceneIdFor } from "./scenery.js";
@@ -511,6 +512,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   }
   const air = airAt(level.key, Math.max(0, Math.min(1, (cam.x + 320) / level.width)));
   if (!settings.highContrast) drawQuiet(ctx, level, air?.rgb, vw, vh);
+  if (!settings.highContrast && !lowQuality) drawHaze(ctx, sceneIdFor(level, Boolean(state.revealed)), air?.rgb, cam, (level.ground ?? level.height - 56) + 6 - cam.y, elapsed, vw, Boolean(settings.reducedMotion));
   soften(ctx, softness(state), vw, vh);
 
   const art = bundle.images;
@@ -547,6 +549,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
     if (lx > -40 && lx < vw + 40) drawLadder(solid, lad, lx, Math.round(lad.y - cam.y), elapsed);
   }
   closeScenery(ctx, solid, { scene, air, state, cam, vw, vh, lit: !plainly });
+  if (!plainly) wetRoad(ctx, state, cam, elapsed, vw, air?.rgb, litLamps(state));
+  if (state.feel) drawPrints(ctx, state.feel, cam);
   if (!settings.highContrast) drawPuddles(ctx, state.weather, level, cam, elapsed, vw, air?.rgb, Boolean(settings.reducedMotion));
   drawWindows(ctx, state, cam, vw, vh);
   if (!settings.highContrast) drawLitter(ctx, state, cam, vw);
@@ -870,6 +874,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
         besideLamp(lampBy(state, player) || sunOn(state, scene, cam), () => drawCast(ctx, "smudge", ...how));
         drawWorn(ctx, state, ...how);
       }
+      if (!plainly && z === 1) catOnWetRoad(ctx, state, py + player.h);
       drawFeather(ctx, state, cam, how[2], how[3], elapsed, drawGlow);
       if (mood.twitch > 0) drawWhiskers(ctx, how, player.facing, mood.twitch);
       if (!settings.reducedMotion && !mood.roll) breathOf(ctx, level, how, player.facing, elapsed);

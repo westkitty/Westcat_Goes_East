@@ -174,6 +174,8 @@ const els = {
   companionCue: document.getElementById("companion-cue"),
   touch: document.getElementById("touch-controls"),
   touchUp: document.getElementById("tc-up"),
+  touchDash: document.getElementById("tc-dash"),
+  touchYowl: document.getElementById("tc-yowl"),
   title: document.getElementById("screen-title"),
   titleHints: document.getElementById("title-device-hints"),
   confirmNew: document.getElementById("screen-confirm-new"),
@@ -2582,6 +2584,10 @@ function updateGame(dt) {
   }
 
   els.touchUp?.classList.toggle("is-ready", Boolean(findLadder(player, level.ladders)));
+  // The thumb buttons say what they can do right now. They still take a press whatever they look like.
+  els.touchDash?.classList.toggle("is-asleep", !player.abilities.airDash);
+  els.touchDash?.classList.toggle("is-resting", Boolean(player.abilities.airDash) && player.dashCooldown > 0);
+  els.touchYowl?.classList.toggle("is-resting", player.yowlCooldown > 0);
 
   stepAntics(state, input, dt, events, { audio, rumble: inputManager.rumble, stroke });
   stepStreet(state, dt, audio);
@@ -2602,6 +2608,7 @@ function updateGame(dt) {
   stepFeel(state.feel, player, input, dt, audio, {
     beat: 120 / (audio.beat?.().bpm || 100),
     wet: state.wet,
+    soaked: (state.weather?.rain || 0) > 0.2 && Boolean(level.key?.startsWith("duncan")),
     windy: world.wind.force && !world.wind.sheltered,
     squint: (state.weather?.rain || 0) > 0.35 || (/^(owl3|river1|duncan1)$/.test(level.key) && player.facing > 0),
     seen: state.feel.still > 0 ? whereToLook(state) : null,

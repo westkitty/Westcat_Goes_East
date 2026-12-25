@@ -64,7 +64,7 @@ export const until = async (what, sec = 20) => {
 };
 /** Opens a door into the running game for a test: window.__peek. The file itself, and what ships, are not touched. */
 export async function peek() {
-  const more = "\nwindow.__peek = { get s() { return gameState; }, get mode() { return mode; }, set mode(m) { mode = m; }, get save() { return save; }, get film() { return cutawayState; }, get audio() { return audio; }, get meanwhile() { return meanwhile; }, startLevel, settleBoss, showOverlay, els, snapCamera, loop, goVisit, endVisit, persistSave, goMeanwhile, startFlight, inputManager };\n";
+  const more = "\nwindow.__peek = { paint: () => renderGame(ctx, bundle, gameState, 0), get s() { return gameState; }, get mode() { return mode; }, set mode(m) { mode = m; }, get save() { return save; }, get film() { return cutawayState; }, get audio() { return audio; }, get meanwhile() { return meanwhile; }, startLevel, settleBoss, showOverlay, els, snapCamera, loop, goVisit, endVisit, persistSave, goMeanwhile, startFlight, inputManager };\n";
   await send("Fetch.enable", { patterns: [{ urlPattern: "*/app.js*", requestStage: "Request" }] });
   const src = await fetch(`http://127.0.0.1:${PORT}/app.js`).then((r) => r.text());
   onPaused = (id) => send("Fetch.fulfillRequest", { requestId: id, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "text/javascript" }], body: Buffer.from(src + more).toString("base64") });

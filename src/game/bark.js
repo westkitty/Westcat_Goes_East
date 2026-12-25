@@ -53,42 +53,75 @@ export function growth(p, level) {
   return p.grows;
 }
 
-const FLARE = { w: 46, up: 13, body: 24, down: 22 };
-let flare = null;
+const FLARE = { w: 58, up: 9, down: 15, lead: 14 };
+const flares = new Map();
 /**
- * Where a branch leaves its trunk: the bark of the tree swells out along it, above and below, and thins
- * away into the branch. `x` is the end of the branch, which is 10 inside the trunk; `dir` the way it grows.
+ * Where a branch leaves its trunk. The bark of the tree swells out round it, the same bark at the same size, and
+ * thins away into the branch. Over the trunk it has no edge at all; past the trunk it has the same dark line
+ * the branch has. `x` is the end of the branch; `dir` the way it grows; `thick` how deep the branch is there.
  */
-export function drawCollar(ctx, x, y, dir) {
-  const bark = picture("spark_cedar_bark");
-  if (!bark) return;
-  const { w, up, body, down } = FLARE;
-  if (!flare) {
-    flare = Object.assign(document.createElement("canvas"), { width: w, height: up + body + down });
-    const g = flare.getContext("2d");
-    for (let c = 0; c < w; c++) {
-      const u = Math.max(0, (c - 12) / (w - 12));
-      const top = Math.round(up - up * (1 - u) ** 2.2);
-      const foot = Math.round(up + body + down * (1 - u) ** 2);
-      g.globalAlpha = Math.min(1, (1 - u) * 1.5);
-      g.drawImage(bark, 10 + c, 168, 1, foot - top, c, top, 1, foot - top);
-      // The same light as the side of the trunk, going over into the light on the branch.
-      g.fillStyle = `rgba(10, 6, 20, ${(0.5 * (1 - u)).toFixed(2)})`;
-      g.fillRect(c, top, 1, foot - top);
-      g.fillStyle = "rgba(255, 220, 160, 0.22)";
-      g.fillRect(c, top + 1, 1, 3);
-      g.fillStyle = `rgba(14, 8, 20, ${(0.45).toFixed(2)})`;
-      g.fillRect(c, foot - 6, 1, 6);
-      if (c < 9) continue; // open to the trunk: no line between the two of them
-      g.fillStyle = INK;
-      if (u < 0.86) g.fillRect(c, top - 1, 1, 2), g.fillRect(c, foot - 1, 1, 2);
+function flareOf(bark, seed, thick) {
+  const key = `${seed}|${thick}`;
+  if (flares.has(key)) return flares.get(key);
+  const { w, up, down, lead } = FLARE;
+  const c = Object.assign(document.createElement("canvas"), { width: w, height: up + thick + down + 2 });
+  const g = c.getContext("2d");
+  g.drawImage(bark, 6, 20 + seed * 70, w - 4, c.height, 0, 0, w, c.height);
+  const pic = g.getImageData(0, 0, w, c.height);
+  const { data } = pic;
+  for (let x = 0; x < w; x++) {
+    const out = Math.max(0, (x - lead) / (w - lead));
+    const in2 = Math.min(1, x / lead);
+    const swell = (1 - Math.min(1, out * 1.5)) ** 2.2;
+    const rough = Math.round((seeded(Math.floor(x / 3) + seed * 9) - 0.5) * 2.4 * swell);
+    const top = up * (1 - swell * in2 ** 0.6);
+    const foot = up + thick + down * swell * in2 ** 0.6 + rough;
+    for (let y = 0; y < c.height; y++) {
+      const i = (y * w + x) * 4;
+      const inside = Math.min(y - top, foot - y);
+      if (inside < 0) {
+        data[i + 3] = 0;
+        continue;
+      }
+      const beyond = y < up || y > up + thick; // outside the branch itself: solid, or the scene would show through it
+      const along = Math.max(0, Math.min(1, 1.35 - out * 1.9));
+      const much = x < lead ? in2 * Math.min(1, (inside + 2) / 8) : beyond ? 1 : along;
+      const v = (y - top) / Math.max(1, foot - top);
+      const line = inside < 1.3 && beyond && x > lead;
+      const k = line ? 0.22 : v < 0.12 ? 1.2 : 1.1 - v * 0.6;
+      data[i] *= k;
+      data[i + 1] *= k;
+      data[i + 2] *= k;
+      data[i + 3] = Math.round((much * 255) / 32) * 32 > 255 ? 255 : Math.round((much * 255) / 32) * 32;
     }
   }
+  g.putImageData(pic, 0, 0);
+  if (flares.size > 24) flares.clear();
+  flares.set(key, c);
+  return c;
+}
+export function drawCollar(ctx, x, y, dir, thick = 24, seed = 0) {
+  const bark = picture("spark_cedar_bark");
+  if (!bark) return;
+  const pic = flareOf(bark, Math.abs(Math.round(seed)) % 3, thick);
   ctx.save();
-  ctx.translate(Math.round(x), Math.round(y - 4 - up));
+  ctx.translate(Math.round(x), Math.round(y - FLARE.up));
   if (dir < 0) ctx.scale(-1, 1);
-  ctx.drawImage(flare, -2, 0);
+  ctx.drawImage(pic, -8, 0);
   ctx.restore();
+}
+/** The shade a branch throws on the tree it is in front of. */
+export function drawUnderBranch(ctx, p, x, y, level) {
+  const q = (p.behind ??= [...(level.marks || []).filter((m) => m.kind === "trunk"), ...level.platforms.filter((k) => k.look === "trunk")].filter((k) => k.x < p.x + p.w && k.x + k.w > p.x));
+  for (const k of q) {
+    const a = Math.max(p.x, k.x);
+    const b = Math.min(p.x + p.w, k.x + k.w);
+    if (b - a < 4) continue;
+    for (const [d, deep] of [[22, 12], [26, 14]]) {
+      ctx.fillStyle = "rgba(10, 6, 20, 0.24)";
+      ctx.fillRect(Math.round(x + a - p.x), Math.round(y + d), Math.round(b - a), deep);
+    }
+  }
 }
 
 /** One cedar vine, painted, from `y0` down to `y1` with its leaves trailing at the bottom. */

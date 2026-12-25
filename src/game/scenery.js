@@ -160,11 +160,21 @@ function drawMotes(ctx, kind, camX, t, vw, vh, lowQuality) {
   ctx.fillStyle = colors[kind];
   const leaf = kind === "leaf";
   const stir = bendOn(vw / 2, 0) * 14;
-  for (let i = 0; i < (lowQuality ? 6 : 14); i++) {
-    const x = wrap(i * 67 + t * (leaf ? -26 : 7) + Math.sin(t * 1.3 + i) * 10 - camX * 0.4, vw) + (leaf ? stir : 0);
+  for (let i = 0; i < (lowQuality ? 6 : 16); i++) {
+    const near = i % 3 === 0;
+    const x = wrap(i * 67 + t * (leaf ? -26 : 7) + Math.sin(t * 1.3 + i) * 10 - camX * (near ? 0.6 : 0.4), vw) + (leaf ? stir : 0);
     const y = wrap(i * 43 + t * (leaf ? 22 : -5) + Math.sin(t * 0.9 + i * 2) * 6, vh - 60);
-    ctx.fillRect(Math.round(x), Math.round(y), leaf ? 3 : 2, 2);
+    if (leaf) {
+      // Over and over as it comes down.
+      const turn = Math.floor(t * 5 + i * 1.7) % 4;
+      ctx.fillRect(Math.round(x), Math.round(y), [3, 2, 1, 2][turn], [1, 2, 3, 2][turn]);
+      continue;
+    }
+    // It catches the sun and loses it again. Lit all the time, it was white dots on the sky.
+    ctx.globalAlpha = Math.max(0, Math.sin(t * 0.8 + i * 2.4)) * Math.min(1, y / 130);
+    ctx.fillRect(Math.round(x), Math.round(y), near ? 2 : 1, near ? 2 : 1);
   }
+  ctx.globalAlpha = 1;
 }
 
 /** Indoors, dust only shows where the sun comes through the window. */
@@ -220,7 +230,16 @@ export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = f
     const y = own + Math.round(short);
     tile(ctx, layer, cam.x * m.speed, y, vw);
     ctx.fillStyle = s.floor;
-    ctx.fillRect(0, m.street ? m.street - cam.y + Math.round(short) : y + layer.height, vw, vh);
+    const foot = m.street ? m.street - cam.y + Math.round(short) : y + layer.height;
+    ctx.fillRect(0, foot, vw, vh);
+    if (!m.street && !lowQuality && foot < vh) {
+      // No hard line where the painting stops: its foot goes under in bands.
+      for (let i = 0; i < 6; i++) {
+        ctx.globalAlpha = 0.14 + i * 0.13;
+        ctx.fillRect(0, foot - 12 + i * 2, vw, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
   if (s.shafts && images[s.shafts]) {
     ctx.save();
@@ -237,12 +256,46 @@ export function drawScene(ctx, images, sceneId, cam, t, vw, vh, { lowQuality = f
   }
 }
 
+const SHOW = 32;
+/**
+ * The bottom of the front painting, cut to the shape of what grows: clumps with gaps between them and ragged tips.
+ * Cut straight across, as it was, it was a dark bar along the bottom of the picture.
+ */
+function undergrowth(images, id) {
+  const key = `front|${id}`;
+  const ready = baked.get(key);
+  if (ready) {
+    baked.delete(key);
+    baked.set(key, ready);
+    return ready;
+  }
+  const whole = bake(images, id, "#0a1016", 0.55, 1);
+  if (!whole) return null;
+  const c = document.createElement("canvas");
+  c.width = whole.width;
+  c.height = SHOW + 14;
+  const g = c.getContext("2d");
+  g.drawImage(whole, 0, c.height - whole.height);
+  const jag = (n) => {
+    const s = Math.sin(n * 91.17) * 43758.55;
+    return s - Math.floor(s);
+  };
+  for (let x = 0; x < c.width; x += 2) {
+    const clump = Math.abs(Math.sin(x * 0.021 + 0.7)) * 0.62 + Math.abs(Math.sin(x * 0.0083 + 2)) * 0.38;
+    const tall = 9 + clump * 24 - jag(x) * 5 - (jag(Math.floor(x / 6)) > 0.72 ? 5 : 0);
+    g.clearRect(x, 0, 2, Math.max(0, Math.round(SHOW - tall)));
+  }
+  baked.set(key, c);
+  return c;
+}
+
 /** Dark plants between the camera and the play. Only the bottom edge, never over the action. */
 export function drawSceneFront(ctx, images, sceneId, cam, vw, vh) {
   const s = SCENES[sceneId];
   if (!s.front || !images[s.front]) return;
-  const layer = bake(images, s.front, "#0a1016", 0.55, 1);
-  const show = 30;
+  const layer = undergrowth(images, s.front);
+  if (!layer) return;
+  const show = SHOW;
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, vh - show, vw, show);

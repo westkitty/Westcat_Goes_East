@@ -98,12 +98,18 @@ export function drawCloudShadows(ctx, level, scene, cam, t, vw, vh, calm) {
   if (!shade) {
     shade = document.createElement("canvas");
     shade.width = 420;
-    shade.height = 8;
+    shade.height = 96;
     const g = shade.getContext("2d");
     const f = g.createLinearGradient(0, 0, 420, 0);
     for (const [at, a] of [[0, 0], [0.22, 0.8], [0.42, 1], [0.6, 0.7], [0.76, 0.95], [1, 0]]) f.addColorStop(at, `rgba(26, 36, 66, ${a})`);
     g.fillStyle = f;
-    g.fillRect(0, 0, 420, 8);
+    g.fillRect(0, 0, 420, 96);
+    // They lie on the land. A shadow on the sky is only a stripe.
+    g.globalCompositeOperation = "destination-in";
+    const down = g.createLinearGradient(0, 0, 0, 96);
+    for (const [at, a] of [[0, 0], [0.42, 0], [0.72, 0.75], [1, 1]]) down.addColorStop(at, `rgba(0, 0, 0, ${a})`);
+    g.fillStyle = down;
+    g.fillRect(0, 0, 420, 96);
   }
   ctx.save();
   ctx.globalAlpha = much;
