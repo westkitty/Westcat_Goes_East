@@ -2075,16 +2075,21 @@ h2, .stage-banner, .companion-cue, .intro-caption, .btn { text-wrap: balance; }
 @keyframes heart-last { 0%, 100% { scale: 1; } 18% { scale: 1.28; } 36% { scale: 1; } 50% { scale: 1.16; } }
 
 /* ---------- Everything said along the top, half as big again ---------- */
-.top-words { max-width: 96%; }
+/* One long thin strip, from one side of the screen to the other. app.js (oneLine) makes a long line a little smaller to keep it to one. */
+.top-words { top: 44px; left: 0; width: 100%; max-width: none; transform: none; align-items: stretch; gap: 2px; }
 body[data-words="small"] .companion-cue { font-size: 1.08rem; }
 .companion-cue, body[data-words="medium"] .companion-cue { font-size: 1.35rem; }
 body[data-words="large"] .companion-cue { font-size: 1.72rem; }
-.companion-cue { width: max-content; max-width: min(94%, 860px); padding: 8px 16px; line-height: 1.3; }
-.companion-cue .cue-visual { font-size: 0.8em; }
-.companion-cue { display: flow-root; }
-.companion-cue .cue-portrait { float: left; }
-.cue-portrait.cue-face { width: 69px; height: 57px; margin: -6px 12px -4px -4px; }
-.stage-banner, #stage-banner { width: max-content; font-size: 1.5rem; line-height: 1.25; padding: 6px 18px; max-width: min(94%, 860px); white-space: normal; }
+.top-words > .companion-cue, .top-words > .stage-banner, .top-words > #stage-banner { box-sizing: border-box; width: 100%; max-width: none; margin: 0; padding: 3px 14px; border-width: 2px 0; line-height: 1.25; text-align: center; white-space: nowrap; text-wrap: nowrap; overflow: hidden; }
+.top-words > .wraps, .top-words > #stage-banner.wraps { white-space: normal; text-wrap: pretty; }
+.companion-cue .cue-visual { display: inline; margin: 0 0 0 0.7em; font-size: 0.8em; }
+.cue-portrait, .cue-portrait.cue-face { float: none; width: auto; height: 1.6em; margin: -0.3em 0.45em -0.2em 0; vertical-align: middle; }
+@media (max-width: 720px) and (orientation: portrait) { .top-words { top: auto; bottom: calc(100% + 52px); } }
+.stage-banner, #stage-banner { font-size: 1.35rem; }
+.intro-bar.cutaway-bar { box-sizing: border-box; padding: 4px 14px; border-width: 2px 0; }
+.cutaway-bar .intro-copy { text-align: center; line-height: 1.25; }
+.cutaway-bar .intro-tag, .cutaway-bar .intro-caption { display: inline; margin: 0; }
+.cutaway-bar .intro-tag:not(:empty) { margin-right: 0.6em; }
 .caption-small .intro-caption { font-size: 1.17rem; }
 .intro-caption, .caption-medium .intro-caption { font-size: 1.38rem; }
 .caption-large .intro-caption { font-size: 1.62rem; }

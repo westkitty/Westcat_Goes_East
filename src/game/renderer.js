@@ -978,21 +978,21 @@ function paintGame(ctx, bundle, state, alpha, z) {
     const sy = Math.round(s.y - cam.y);
     ctx.save();
     const said = pieces(s.text);
-    // As big as the rest of the words along the top, unless it is a very long one.
+    // The size of the rest of the words along the top. On a phone that is bigger beside the picture, unless it is a very long one.
     ctx.font = named(18);
-    const big = said.reduce((n, q) => n + (q.action ? 40 : ctx.measureText(q.text).width), 12) < vw - 40;
+    const big = ctx.canvas.clientWidth < 800 && said.reduce((n, q) => n + (q.action ? 40 : ctx.measureText(q.text).width), 12) < vw - 40;
     const face = named(big ? 18 : 12);
-    const tall = big ? 26 : 20;
+    const tall = big ? 26 : 17;
     ctx.font = face;
     const wide = (q) => (q.action ? 0 : ctx.measureText(q.text).width);
     let tw = 12;
     ctx.globalAlpha = 0; // once to see how wide it is
     for (const q of said) tw += q.action ? drawButton(ctx, q.action, 0, 0) + 4 : wide(q);
     ctx.globalAlpha = s.up;
-    // Words go along the top with all the others.
+    // Words go along the top with all the others, in one long thin strip.
     const bx = Math.round((vw - tw) * 0.5);
     const top = Math.round(Math.max(32, (state.wordsEnd?.() || 0) + 4) - (1 - s.up) * 6);
-    plate(ctx, bx, top, tw, tall);
+    plate(ctx, -1, top, vw + 2, tall); // right across, like the rest of them
     let at = bx + 6;
     for (const q of said) {
       if (q.action) at += drawButton(ctx, q.action, at, top + tall / 2 - 7) + 4;
@@ -1000,7 +1000,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
         ctx.fillStyle = LOOK.words;
         ctx.textAlign = "left";
         ctx.font = face;
-        ctx.fillText(q.text, Math.round(at), top + (big ? 19 : 14));
+        ctx.fillText(q.text, Math.round(at), top + (big ? 19 : 12));
         at += wide(q);
       }
     }

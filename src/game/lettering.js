@@ -46,10 +46,10 @@ export function saidIn(ctx, text, y, { size = 18, who = "", middle = 320 } = {})
   const before = ctx.measureText(name).width;
   const w = Math.ceil(before + ctx.measureText(text).width) + 20;
   const x = Math.round(middle - w / 2);
-  plate(ctx, x, y, w, size + 12);
+  plate(ctx, 0, y, 640, size + 6); // right across, like the ones on the page
   ctx.fillStyle = LOOK.gold;
-  if (name) ctx.fillText(name, x + 10, y + size + 3);
+  if (name) ctx.fillText(name, x + 10, y + size);
   ctx.fillStyle = LOOK.words;
-  ctx.fillText(text, x + 10 + Math.round(before), y + size + 3);
+  ctx.fillText(text, x + 10 + Math.round(before), y + size);
   ctx.restore();
 }

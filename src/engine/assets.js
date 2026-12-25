@@ -4,12 +4,13 @@
  */
 
 import { recolour } from "./tint.js";
+import { trueColours, trueDexter, trueFaces, trueReunion } from "./true_colours.js";
 import { loadCast } from "../game/cast.js";
 import { loadSheets } from "../game/sheets.js";
 import { groupOf, LAST_GROUP, NOT_DRAWN } from "./asset_groups.js";
 
 export const SKINS = {
-  classic: { id: "classic", name: "Classic Seal-Point", unlock: "Starter", filter: null },
+  classic: { id: "classic", name: "Classic Smudge", unlock: "Starter", filter: null },
   moonlight: {
     id: "moonlight",
     name: "Moonlight Mist",
@@ -67,6 +68,8 @@ function bakeSkinCanvas(baseImg, filterStr) {
 
 /** Nice to have. The game says something else, or nothing, where one of these would have been. */
 const DECORATION = /^(ss_(postcard|view|mw_card|lookout|left)_|spark_biz_|still_)/;
+/** Sheets that were painted a little wrong, put right as they arrive. */
+const PUT_RIGHT = { ss_smudge_bed: trueColours, ss_smudge_carried: trueColours, ss_smudge_faces: trueColours, cast_dexter: (img) => trueDexter(img), ss_dexter_work: (img) => trueDexter(img, 74, 54), ss_family_faces: trueFaces, ss_reunion: trueReunion };
 const IMAGE_KINDS = new Set(["spritesheet", "tileset", "background", "ui", "still"]);
 
 /** Loads group by group. `need(level)` resolves once that level can be drawn; a failed group can be asked for again. */
@@ -79,7 +82,8 @@ function createGroupLoader(manifest, images, meta) {
       const wanted = entries.filter(([id]) => groupOf(id) === n && !images[id]);
       const job = Promise.all(wanted.map(async ([id, entry]) => {
         try {
-          images[id] = await loadImage(`./${entry.path}`);
+          const img = await loadImage(`./${entry.path}`);
+          images[id] = PUT_RIGHT[id] ? PUT_RIGHT[id](img) : img;
         } catch (err) {
           if (!DECORATION.test(id)) throw err;
           return; // a postcard short. It is asked for again next time
@@ -112,7 +116,7 @@ export async function loadAssetBundle(manifestUrl = "./assets/manifest.json", fi
   const groups = createGroupLoader(manifest, images, meta);
   await groups.need(first);
 
-  const skinSheets = { classic: bakeSkinCanvas(images.westcat_atlas, null) };
+  const skinSheets = { classic: bakeSkinCanvas(trueColours(images.westcat_atlas), null) };
   for (const [id, skin] of Object.entries(SKINS)) {
     if (id !== "classic" && skin.filter) {
       skinSheets[id] = bakeSkinCanvas(images.westcat_atlas, skin.filter);

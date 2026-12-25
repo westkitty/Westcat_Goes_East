@@ -5,6 +5,7 @@
  */
 
 import { recolour } from "../engine/tint.js";
+import { trueColours } from "../engine/true_colours.js";
 import { indoors, twice } from "../engine/finer.js";
 import { edgeOf, hourNow, lightNow, shapeOf } from "./light.js";
 import { BETWEEN, headShift } from "./smudge_between.js";
@@ -14,6 +15,7 @@ const CAST = ["timbit", "ember", "dexter", "fairy"];
 const INK = "#1c1626";
 const sheets = {}; // "who" or "smudge:skin" -> canvas
 let bare = null; // Smudge before any ink, for the coats he picks up on the way
+let painted = null; // and as he was painted, which is how the title film has him
 let eyes = null; // only the blue of his eyes, for when it's dark
 const info = {};
 
@@ -71,9 +73,10 @@ export function loadCast(images, meta, skins = {}) {
   if (!images.westcat_atlas) return;
   const smudge = prepareSmudge(images.westcat_atlas);
   info.smudge = { anchor: [32, 63], clips: SMUDGE_CLIPS };
-  bare = smudge;
+  painted = smudge;
+  bare = trueColours(smudge);
   eyes = onlyEyes(smudge);
-  sheets.smudge = inked(smudge);
+  sheets.smudge = inked(bare);
   for (const [id, skin] of Object.entries(skins)) {
     if (skin.filter) sheets[`smudge:${id}`] = inked(smudge, skin.filter);
   }
@@ -82,9 +85,9 @@ export function loadCast(images, meta, skins = {}) {
 /** Him as he is on the title, where he has to be the same cat as the one in the film: finer, in the light of that room, with a soft dark line and not a hard black one. */
 let fine = null;
 function finer() {
-  if (fine || !bare) return fine;
-  const { width: w, height: h } = bare;
-  const data = bare.getContext("2d").getImageData(0, 0, w, h).data;
+  if (fine || !painted) return fine;
+  const { width: w, height: h } = painted;
+  const data = painted.getContext("2d").getImageData(0, 0, w, h).data;
   const make = () => Object.assign(document.createElement("canvas"), { width: w * 2, height: h * 2 });
   const him = make();
   him.getContext("2d").putImageData(new ImageData(indoors(twice(data, w, h)), w * 2, h * 2), 0, 0);
@@ -163,7 +166,8 @@ export function drawCast(ctx, who, clipName, t, x, y, o = {}) {
     const now = hourNow();
     if (now) {
       ctx.globalCompositeOperation = "soft-light";
-      ctx.globalAlpha = full * now.much;
+      // Only a little of it on Smudge: the whole picture gets the same colour again later, and his is a coat that shows it.
+      ctx.globalAlpha = full * now.much * (who === "smudge" ? 0.25 : 1);
       blit(shapeOf(sheet, now.rgb));
       ctx.globalCompositeOperation = "source-over";
     }

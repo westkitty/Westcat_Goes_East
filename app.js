@@ -435,6 +435,22 @@ function letGo(el) {
   }, 170);
 }
 
+/** Words along the top are one long thin line. A long one goes a little smaller; only then does it take a second. */
+function oneLine(el) {
+  el.style.fontSize = "";
+  el.classList.remove("wraps");
+  if (!el.clientWidth || el.scrollWidth <= el.clientWidth) return;
+  const size = parseFloat(getComputedStyle(el).fontSize);
+  const room = Math.floor(((size * el.clientWidth) / el.scrollWidth) * 0.98 * 10) / 10;
+  const least = Math.max(14, size * 0.7);
+  el.style.fontSize = `${Math.max(room, least)}px`;
+  if (el.scrollWidth > el.clientWidth) {
+    el.style.fontSize = `${Math.max(14, size * 0.85)}px`;
+    el.classList.add("wraps");
+  }
+}
+window.addEventListener("resize", () => [els.companionCue, els.stageBanner].forEach((el) => el && !el.classList.contains("hidden") && oneLine(el)));
+
 function showCompanionCue(cue) {
   if (!els.companionCue) return;
   if (!cue) {
@@ -447,8 +463,6 @@ function showCompanionCue(cue) {
     ? "spark_timbit_pink_icon"
     : cue.who === "smudge"
     ? "spark_smudge_hud_icon"
-    : cue.who === "bay"
-    ? "spark_hud_icons"
     : cue.who === "memo"
     ? "spark_office_agenda"
     : null;
@@ -459,6 +473,7 @@ function showCompanionCue(cue) {
   const small = face && els.companionCue.querySelector("canvas")?.getContext("2d");
   if (small) drawSheet(small, face[0], face[1] + moodOf(cue.line, face[2]), 37, 59, {});
   bringUp(els.companionCue);
+  oneLine(els.companionCue);
   if (cue.who === "secret") audio.quiet();
   else if (cue.who !== "memo") audio.say(cue.who === "bay" || cue.who === "local" || (cue.who === "smudge" && !/^Smudge/.test(cue.speaker)) ? "somebody" : cue.who, cue.line);
   else audio.sfx.paper();
@@ -470,6 +485,7 @@ function showStageBanner(text, seconds = 2.2) {
   bannerSaid = text;
   els.stageBanner.innerHTML = withButtons(text);
   bringUp(els.stageBanner);
+  oneLine(els.stageBanner);
   bannerTimeout = window.setTimeout(() => {
     letGo(els.stageBanner);
     bannerSaid = "";

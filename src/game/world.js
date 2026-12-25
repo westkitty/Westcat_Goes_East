@@ -78,6 +78,9 @@ function stepGliders(level, player, dt, events) {
       }
     }
     if (g.loop) continue; // this one comes back by itself
+    // What it has to knock down is his way out, so it finishes that whether he is on it or not.
+    g.clears ??= level.platforms.some((q) => q.brittle && (q.brittle === p.id || byId(level, q.brittle)?.carriedBy === p.id));
+    if (g.clears && g.leg < g.path.length) continue;
     // Left behind: go home for the next try, but never while he could still be on it.
     const missed = !ridden && player.onGround && player.x + player.w < p.x + p.w - 30 && player.standingPlatform !== p;
     g.lost = missed ? (g.lost || 0) + dt : 0;

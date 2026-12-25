@@ -41,7 +41,7 @@ export const NOT_DRAWN = new Set([
   "westcat_portrait", "cast_atlas", "spark_bay_bg_mid",
   "bg_title", "bg_meadow", "bg_bamboo", "bg_obsidian", "title_hero", "otter_boss", "squirrel_boss", "bg_duncan", "bg_trestle", "spark_pr_catch_plate",
   "spark_cedar_flex_branch", "spark_cedar_break_branch", "spark_syrup_fx", "spark_owl_gust", "spark_owl_walkaway", "spark_tail_mask", "spark_tail_strip", "spark_timbit_trail",
-  "spark_fairy_carry", "spark_dexter_idle", "spark_ember_idle", "spark_ember_walk", "spark_dexter_listen", "spark_dexter_walk", "spark_ember_climb",
+  "spark_hud_icons", "spark_fairy_carry", "spark_dexter_idle", "spark_ember_idle", "spark_ember_walk", "spark_dexter_listen", "spark_dexter_walk", "spark_ember_climb",
   "spark_smudge_push", "spark_bay_boardwalk", "spark_bay_golden", "spark_bay_shore_kit", "spark_bay_bg_dist", "spark_bay_bg_dist_alt",
   "spark_bay_bg_fg", "spark_bay_interactions", "spark_bay_waterfront", "spark_duncan_sky_dist", "spark_duncan_sky_near",
   "spark_duncan_spray_fx", "spark_duncan_pawprints", "spark_es_dist", "spark_es_mid", "spark_es_near",
