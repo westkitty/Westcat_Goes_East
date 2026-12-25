@@ -3,14 +3,11 @@
  * as he left them. Four seconds, one joke, hard cut. The timeline is in lab/flash.js; this
  * plays it in the real room.
  */
-import { spoken } from "./lettering.js";
+import { saidIn } from "./lettering.js";
 import { FLASH_LINE, FLASH_SECONDS, flashAt } from "../lab/flash.js";
 import { drawCoworker } from "../lab/draw.js";
-import { box } from "./pieces.js";
 import { flashTrace } from "./left_behind.js";
 import { renderPlace } from "./renderer.js";
-
-const INK = "#1c1626";
 
 export const createLimbFlash = (left) => ({ t: 0, trace: flashTrace(left), broke: 0, place: null });
 
@@ -42,13 +39,5 @@ export function drawLimbFlash(ctx, bundle, flash, makePlace, calm) {
     for (const a of frame.actors) drawCoworker(ctx, bundle, { ...a, x: a.x + dx - cam.x, y: a.y + dy }, t);
   });
   ctx.restore();
-  ctx.font = spoken(20);
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  const w = Math.ceil(ctx.measureText(FLASH_LINE).width) + 24;
-  box(ctx, INK, 16, 12, w + 4, 30);
-  box(ctx, "#fbf3df", 18, 14, w, 26);
-  ctx.fillStyle = INK;
-  ctx.fillText(FLASH_LINE, 30, 28);
-  ctx.textBaseline = "alphabetic";
+  saidIn(ctx, FLASH_LINE, 12);
 }

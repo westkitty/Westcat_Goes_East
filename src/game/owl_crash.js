@@ -85,7 +85,7 @@ export function drawCrash(ctx, state, cam, t) {
     return;
   }
   // Him: over he goes, and then he stays where he is and thinks about it.
-  if (u < CRASH.land) drawCast(ctx, "smudge", "fall", u, cx, cy, { cell: 1, rotation: calm ? 0 : -(u / CRASH.land) * 5.8, skin });
+  if (u < CRASH.land) drawCast(ctx, "smudge", "fall", u, cx, cy, { cell: 3, rotation: calm ? 0 : -(u / CRASH.land) * 5.8, skin });
   else drawCast(ctx, "smudge", u < CRASH.walk + 0.5 ? "flop" : "sit", u < CRASH.walk + 0.5 ? 9 : t, cx, cy, { skin });
 
   // It: on its side, then on its feet, then coming over.

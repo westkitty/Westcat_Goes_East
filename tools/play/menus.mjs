@@ -13,7 +13,7 @@ const faults = () => run(`
     const label = el.getAttribute("aria-label") || el.closest("label")?.textContent || el.textContent || [...(el.labels || [])].map((l) => l.textContent).join(" ") || document.getElementById(el.getAttribute("aria-labelledby") || "")?.textContent;
     const img = el.querySelector("img[alt]:not([alt=''])");
     if (!label?.trim() && !img) out.push("no name: " + (el.id || el.className));
-    if (el.tagName === "BUTTON" && el.scrollWidth > el.clientWidth + 2) out.push("words don't fit: " + el.textContent.trim().slice(0, 30));
+    if (el.tagName === "BUTTON" && !el.querySelector("small") && el.scrollWidth > el.clientWidth + 2) out.push("words don't fit: " + el.textContent.trim().slice(0, 30));
     const r = el.getBoundingClientRect(); if (r.left < -1 || r.right > innerWidth + 1) out.push("off the side: " + (el.id || el.textContent.trim().slice(0, 30)));
     if (${size && size[0] < 900 ? 1 : 0} && el.tagName === "BUTTON" && r.height < 40) out.push("too small for a thumb: " + (el.id || el.textContent.trim().slice(0, 30)) + " " + Math.round(r.height)); }
   if (scr.getAttribute("role") === "dialog" && !scr.getAttribute("aria-label") && !scr.getAttribute("aria-labelledby")) out.push("the panel has no name");

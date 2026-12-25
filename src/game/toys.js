@@ -1,5 +1,5 @@
 /** Six toys, and the shop at the Bay that takes fish for them. */
-import { named } from "./lettering.js";
+import { inkedWords, LOOK, named } from "./lettering.js";
 import { box } from "./pieces.js";
 import { drawSheet } from "./sheets.js";
 import { sway } from "./sway.js";
@@ -72,9 +72,7 @@ export function drawShop(ctx, state, cam, vw, t) {
     if (!state.shop?.shut) {
       const hop = state.settings.reducedMotion ? 0 : Math.round(Math.abs(Math.sin(t * 3)) * 5);
       ctx.font = named(12);
-      for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { ctx.fillStyle = I; ctx.fillText("SIT HERE", x + ox, y - 144 - hop + oy); }
-      ctx.fillStyle = "#ffd447";
-      ctx.fillText("SIT HERE", x, y - 144 - hop);
+      inkedWords(ctx, "SIT HERE", x, y - 144 - hop, LOOK.gold);
     }
     ctx.restore();
     return;

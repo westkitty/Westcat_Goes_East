@@ -2,6 +2,7 @@
  * The ten showstoppers, drawn. Each reads its rules from `level.shows` and never changes them.
  * Nothing flashes. With Less motion, the same things happen with fewer pieces.
  */
+import { bend } from "./wind.js";
 import { named } from "./lettering.js";
 import { rockArt } from "./rock.js";
 import { drawBark } from "./bark.js";
@@ -148,7 +149,7 @@ function cabooseFront(ctx, m, x, y, t, state) {
     const bx = b.x + b.w / 2 - m.x + x;
     if (bx < -60 || bx > VW + 60) return;
     const by = b.y - m.y + y;
-    const swing = b.t === undefined ? Math.sin(t * 1.4 + i) * 0.04 : Math.sin(b.t * 13) * 1.1 * Math.exp(-b.t * 1.1);
+    const swing = b.t === undefined ? Math.sin(t * 1.4 + i) * 0.035 - bend(b.x) * 0.07 : Math.sin(b.t * 13) * 1.1 * Math.exp(-b.t * 1.1);
     // On a post, at the edge of the road, like any shop sign.
     column(ctx, "piling", bx - 50, by - 56, 12, y - by + 56);
     box(ctx, INK, bx - 40, by - 46, 66, 5);

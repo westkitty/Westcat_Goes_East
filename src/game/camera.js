@@ -23,6 +23,7 @@ export function createCamera(viewW, viewH, worldW, worldH) {
     shakeLength: 0,
     shakeMag: 0,
     clock: 0,
+    settling: 0,
   };
 }
 
@@ -80,7 +81,13 @@ export function updateCamera(camera, target, dt, hint = null) {
   } else camera.vlookAheadX = 0;
 
   const goal = goalFor(camera, target);
-  follow(camera, "x", goal.x, 0.12, dt);
+  if (camera.settling > 0) {
+    // The moment he sets off, or gets near the side, the picture is his again.
+    const on = target.x + (target.w || 0) / 2 - camera.x;
+    const busy = Math.abs(target.vx || 0) > 40 || target.onGround === false;
+    camera.settling = on < 64 || on > camera.viewW - 120 ? 0 : Math.max(0, camera.settling - dt * (busy ? 4 : 0.75));
+  }
+  follow(camera, "x", goal.x, 0.12 + 0.6 * (camera.settling || 0), dt);
   const falling = !target.onGround && (target.vy || 0) > 260;
   follow(camera, "y", goal.y, falling ? 0.09 : 0.18, dt);
 
@@ -88,6 +95,16 @@ export function updateCamera(camera, target, dt, hint = null) {
     camera.shakeTime = Math.max(0, camera.shakeTime - dt);
     if (camera.shakeTime === 0) camera.shakeMag = 0;
   }
+}
+
+/**
+ * Backing away and coming in again, with a start and a stop to it. `state.view` is 1 for the ordinary picture.
+ */
+export function easeView(state, wide, dt) {
+  const v = (state.viewing ??= { x: state.view || 1, vx: 0 });
+  follow(v, "x", wide, 0.62, dt);
+  if (wide === 1 && Math.abs(v.x - 1) < 0.004 && Math.abs(v.vx) < 0.05) v.x = 1, (v.vx = 0);
+  state.view = Math.max(1, v.x);
 }
 
 /**
@@ -129,6 +146,17 @@ export function snapCamera(camera, target) {
   const goal = goalFor(camera, target);
   camera.x = camera.prevX = goal.x;
   camera.y = camera.prevY = goal.y;
+  camera.settling = 0;
+}
+
+/** The same, a little further on, and drifting back to him: what is coming, and then where he is. */
+export function driftIn(camera, target, far = 58) {
+  snapCamera(camera, target);
+  const room = target.x + (target.w || 0) / 2 - camera.x - 84; // he is never out at the edge of it
+  const x = clamp(camera.x + (target.facing || 1) * Math.min(far, Math.max(0, room)), 0, Math.max(0, camera.worldW - camera.viewW));
+  if (Math.abs(x - camera.x) < 6) return;
+  camera.x = camera.prevX = x;
+  camera.settling = 1;
 }
 
 export function getCameraOffset(camera, alpha = 1) {

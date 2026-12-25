@@ -33,7 +33,7 @@ export const EXTRAS = {
   trestle5: [["bryan_3", 300, "wave"]],
   owl1: [["bigfoot_plain_7", 6460, "slip", 304, 170]],
   owl2: [["bigfoot_yeti", 7000, "wave"]],
-  bay: [["andrew_3", 600, "stroll", 304, 110], ["bigfoot_gardener", 1950, "wave"], ["bryan_1", 2430, "sit"]],
+  bay: [["andrew_3", 600, "stroll", 304, 110], ["bigfoot_gardener", 1895, "wave"], ["bryan_1", 2430, "sit"]],
 };
 export const NEAR = 120;
 

@@ -8,7 +8,7 @@
  */
 
 import { drawButton, pieces } from "../ui/hands.js";
-import { named } from "./lettering.js";
+import { LOOK, inkedWords, named, plate } from "./lettering.js";
 import { drawShop } from "./toys.js";
 import { drawPeek, drawPosters, drawStrays } from "./strays.js";
 import { drawYarn } from "./yarn.js";
@@ -34,7 +34,9 @@ import { drawEffects } from "./effects.js";
 import { softness } from "./director.js";
 import { drawFog } from "./fog.js";
 import { recolour } from "../engine/tint.js";
+import { closeScenery, drawBeams, drawMood, inBeam, longShadow, openScenery, rememberSky, setHour } from "./stage_light.js";
 import { pulse, sway as nod } from "./sway.js";
+import { bend, setWind } from "./wind.js";
 import { drawFeelOverlay, drawNap, drawPuffs, grassLean, isNapping, platformDip, sagOf } from "./feel.js";
 import { drawCrew } from "./crew.js";
 import { drawGround, drawLedge, isGreen } from "./ground.js";
@@ -46,7 +48,7 @@ import { drawCast, hasCast, headOf } from "./cast.js";
 import { footY, standX } from "./placement.js";
 import { roomAt } from "./score.js";
 import { contactShadow, drawCompanions } from "./companions.js";
-import { besideLamp, darkAt, drawBreath, drawLamps, drawQuiet, drawWash, setLight, forgetLight } from "./light.js";
+import { LIGHTS, besideLamp, darkAt, drawBreath, drawLamps, drawQuiet, drawWash, setLight, forgetLight } from "./light.js";
 import { drawHangs } from "./hang.js";
 import { drawSecret } from "./secrets.js";
 import { drawNear } from "./near.js";
@@ -179,19 +181,19 @@ function drawStripSpan(ctx, bundle, stripRow, dx, dy, width, height = 32, alpha 
 
 function drawPlatformProps(ctx, p, px, py, elapsed, player, feel) {
   const theme = p.theme || "grass";
-  const sway = Math.round(nod(p.x * 0.006) * 1.4);
+  const sway = nod(p.x * 0.006) * 1.2;
 
   for (let ox = 24; ox < p.w - 24; ox += 48) {
     const hash = (Math.round(p.x) + ox * 7) % 13;
     const x = px + ox;
-    const lean = player ? grassLean(p.x + ox, p.y, player, feel) : 0;
+    const lean = (player ? grassLean(p.x + ox, p.y, player, feel) : 0) + Math.round(sway + bend(p.x + ox) * 3.4);
     if (theme === "grass" && hash < 7) {
       // Swaying pixel grass blades + occasional wildflower
       ctx.fillStyle = "#3a8f47";
       ctx.fillRect(x + (lean >> 1), py - 4, 2, 4);
       ctx.fillRect(x + 4 + (lean >> 1), py - 5, 2, 5);
       ctx.fillStyle = "#7fe06c";
-      ctx.fillRect(x + sway + lean, py - 6 + Math.min(3, Math.abs(lean)), 2, 2);
+      ctx.fillRect(x + lean, py - 6 + Math.min(3, Math.abs(lean)), 2, 2);
       if (hash === 2) {
         ctx.fillStyle = "#ffe047";
         ctx.fillRect(x + 3, py - 7, 3, 3);
@@ -291,7 +293,7 @@ function drawTiledPlatform(ctx, bundle, p, camX, camY, alpha, state, target) {
       ctx.fillStyle = "#2d5e36";
       const v1 = sx + 18;
       const v2 = sx + p.w - 22;
-      const sway = Math.round(nod(p.x * 0.008) * 1.6);
+      const sway = Math.round(nod(p.x * 0.008) * 1.4 + bend(p.x) * 3);
       ctx.fillRect(v1, py + p.h, 2, 10);
       ctx.fillRect(v1 + sway, py + p.h + 10, 2, 6);
       ctx.fillRect(v2, py + p.h, 2, 12);
@@ -344,7 +346,7 @@ export function renderGame(ctx, bundle, state, alpha) {
   const z = state.view || 1;
   seenW = 640 * z;
   seenH = 360 * z;
-  if (z < 1.01) return paintGame(ctx, bundle, state, alpha, 1);
+  if (z < 1.004) return paintGame(ctx, bundle, state, alpha, 1);
   const { imageSmoothingEnabled } = ctx;
   viewDressing(640 * z, 360 * z);
   viewPieces(640 * z, 360 * z);
@@ -372,6 +374,13 @@ function lampBy({ lamps, player }, { x, y, w, h }) {
   }
   return best;
 }
+/** In a sunbeam he lights up the way he does beside a lamp. */
+function sunOn({ level, player }, scene, cam) {
+  const near = inBeam(level, scene, player.x + player.w / 2, player.y + player.h / 2, cam);
+  return near > 0.05 ? { near: near * 0.8, side: LIGHTS[scene].side, edge: LIGHTS[scene].edge } : null;
+}
+/** Where the thing he is standing on starts and stops, so his shadow does too. */
+const standsOn = (p, cam, ratio) => (p.onGround && p.standingPlatform ? [p.standingPlatform.x - cam.x, p.standingPlatform.x + p.standingPlatform.w - cam.x] : ratio < 1 ? [0, 0] : null);
 const faceAt = ([clip, t, x, y, o]) => {
   const at = headOf(clip, t, o.cell);
   return at && { x: x + (o.flip ? -1 : 1) * at.x, y: y + at.y };
@@ -470,6 +479,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   const near = getCameraOffset(camera, alpha);
   state.between = alpha; // how far this picture is between two steps
   const cam = z > 1 ? wideCorner(near, player, level, z) : near;
+  setWind(state, cam.x);
 
   // 1. The painted scene
   // Backing away over flat land, the far hills stay the size they were: far hills do.
@@ -505,7 +515,10 @@ function paintGame(ctx, bundle, state, alpha, z) {
 
   const art = bundle.images;
   const scene = sceneIdFor(level, Boolean(state.revealed));
-  setLight(lowQuality || settings.highContrast ? null : scene, air);
+  const plainly = lowQuality || settings.highContrast;
+  setLight(plainly ? null : scene, air);
+  setHour(plainly ? null : scene);
+  if (!plainly) rememberSky(ctx);
   drawGloom(ctx, state.weather, vw, vh, Boolean(settings.reducedMotion), elapsed);
   if (scene === "trestle") drawGiants(ctx, art, cam, 192);
   if (scene === "bay") drawHarbour(ctx, art, cam, elapsed, Boolean(settings.reducedMotion));
@@ -518,18 +531,22 @@ function paintGame(ctx, bundle, state, alpha, z) {
   const tile = (kind, x, y, size) => drawTile(ctx, bundle, { heart: TILE.HEART, zoomies: TILE.ZOOMIES, shield: TILE.SHIELD }[kind] ?? TILE.HEART, x, y, size, size);
   // 2. The room itself: what is behind, then what stands on the floor
   drawSightings(ctx, bundle, level, cam, elapsed, vw, Boolean(settings.reducedMotion));
-  drawMarks(ctx, art, state, cam, elapsed, "back");
-  drawProps(ctx, art, state, cam, elapsed, false);
-  drawSecret(ctx, state, cam, vw, false);
+  // The trunks stand with the boughs, so they are lit with them.
+  drawMarks(ctx, art, state, cam, elapsed, "back", (m) => m.kind !== "trunk");
+  const solid = openScenery(ctx);
+  drawMarks(solid, art, state, cam, elapsed, "back", (m) => m.kind === "trunk");
+  drawProps(solid, art, state, cam, elapsed, false);
+  drawSecret(solid, state, cam, vw, false);
   const target = owlTarget(state);
-  if (!settings.highContrast) drawBelow(ctx, state, cam, vw, vh);
+  if (!settings.highContrast) drawBelow(solid, state, cam, vw, vh);
   // Logs coming down the river go in under the banks, not over them.
   const adrift = (p) => Boolean(p.log && p.kind === "drifting");
-  for (const first of [true, false]) for (const p of level.platforms) if (adrift(p) === first) drawTiledPlatform(ctx, bundle, p, cam.x, cam.y, alpha, state, target);
+  for (const first of [true, false]) for (const p of level.platforms) if (adrift(p) === first) drawTiledPlatform(solid, bundle, p, cam.x, cam.y, alpha, state, target);
   for (const lad of level.ladders || []) {
     const lx = Math.round(lad.x - cam.x);
-    if (lx > -40 && lx < vw + 40) drawLadder(ctx, lad, lx, Math.round(lad.y - cam.y), elapsed);
+    if (lx > -40 && lx < vw + 40) drawLadder(solid, lad, lx, Math.round(lad.y - cam.y), elapsed);
   }
+  closeScenery(ctx, solid, { scene, air, state, cam, vw, vh, lit: !plainly });
   if (!settings.highContrast) drawPuddles(ctx, state.weather, level, cam, elapsed, vw, air?.rgb, Boolean(settings.reducedMotion));
   drawWindows(ctx, state, cam, vw, vh);
   if (!settings.highContrast) drawLitter(ctx, state, cam, vw);
@@ -563,9 +580,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.fillRect(sx + 3, sy + 6, 8, 1);
     // Three dots over the post he's reading. Drawn with the post, so they go behind him.
     if (state.entrance || state.photo || Math.abs(player.x - s.x) >= 75) continue;
-    ctx.fillStyle = "#1a1730";
+    ctx.fillStyle = LOOK.ink;
     ctx.fillRect(sx + 1, sy - 12, 15, 7);
-    ctx.fillStyle = "#45e0d0";
+    ctx.fillStyle = LOOK.line;
     for (let i = 0; i < 3; i++) ctx.fillRect(sx + 3 + i * 4, sy - 10, 3, 3);
   }
 
@@ -796,7 +813,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   if (groundY !== null) {
     const dist = Math.max(0, groundY - (iy + player.h));
     const ratio = Math.max(0, 1 - dist / 140);
-    if (ratio > 0.08) contactShadow(ctx, px + player.w * 0.5, Math.round(groundY - cam.y) + sag, Math.round((player.w + 2) * (0.45 + 0.55 * ratio)), ratio);
+    if (ratio > 0.08) contactShadow(ctx, px + player.w * 0.5, Math.round(groundY - cam.y) + sag, Math.round((player.w + 2) * (0.45 + 0.55 * ratio)), ratio, standsOn(player, cam, ratio));
   }
 
   const past = state.ghostNow;
@@ -850,7 +867,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
       const pose = bedPose(state);
       if (pose !== null && drawSheet(ctx, "ss_smudge_bed", pose, how[2], how[3], { flip: player.facing < 0 })) state.catHow = null;
       else {
-        besideLamp(lampBy(state, player), () => drawCast(ctx, "smudge", ...how));
+        besideLamp(lampBy(state, player) || sunOn(state, scene, cam), () => drawCast(ctx, "smudge", ...how));
         drawWorn(ctx, state, ...how);
       }
       drawFeather(ctx, state, cam, how[2], how[3], elapsed, drawGlow);
@@ -880,6 +897,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   if (!lowQuality && !settings.highContrast) {
     drawWash(ctx, scene, z);
     drawLamps(ctx, level, cam);
+    drawBeams(ctx, level, scene, cam, elapsed, vw, Boolean(settings.reducedMotion));
   }
 
   // Water and weather go over his paws, not under them
@@ -911,10 +929,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.translate(0, Math.round((1 - inn) * 7));
     ctx.font = named(12);
     ctx.textAlign = "center";
-    ctx.fillStyle = "#17141d";
-    ctx.fillText(pop.text, Math.round(pop.x - cam.x) + 1, Math.round(pop.y - cam.y) + 1);
-    ctx.fillStyle = pop.color;
-    ctx.fillText(pop.text, Math.round(pop.x - cam.x), Math.round(pop.y - cam.y));
+    inkedWords(ctx, pop.text, Math.round(pop.x - cam.x), Math.round(pop.y - cam.y), pop.color);
     ctx.restore();
   }
 
@@ -938,6 +953,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
   // 13. Dark plants between the camera and the play
   if (!settings.highContrast) renderBiomeFront(ctx, bundle, level, cam, vw, vh, Boolean(state.revealed));
   if (!settings.highContrast && !lowQuality) drawNear(ctx, state, scene, cam, elapsed, vw);
+
+  if (!plainly) drawMood(ctx, level, cam.x + vw / 2, vw, vh);
 
   if (!state.entrance) drawHead(ctx, state, px + player.w * 0.5, py + player.h - (feel?.mood.clip === "sleep" || feel?.mood.clip === "loaf" ? 20 : 52), elapsed);
   // One-button play: he has stopped, and it's your turn.
@@ -975,16 +992,12 @@ function paintGame(ctx, bundle, state, alpha, z) {
     // Words go along the top with all the others.
     const bx = Math.round((vw - tw) * 0.5);
     const top = Math.round(Math.max(32, (state.wordsEnd?.() || 0) + 4) - (1 - s.up) * 6);
-    ctx.fillStyle = "rgba(12, 18, 34, 0.94)";
-    ctx.fillRect(bx, top, Math.round(tw), tall);
-    ctx.strokeStyle = "#45e0d0";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(bx + 0.5, top + 0.5, Math.round(tw) - 1, tall - 1);
+    plate(ctx, bx, top, tw, tall);
     let at = bx + 6;
     for (const q of said) {
       if (q.action) at += drawButton(ctx, q.action, at, top + tall / 2 - 7) + 4;
       else {
-        ctx.fillStyle = "#f8fafc";
+        ctx.fillStyle = LOOK.words;
         ctx.textAlign = "left";
         ctx.font = face;
         ctx.fillText(q.text, Math.round(at), top + (big ? 19 : 14));
@@ -1004,6 +1017,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
 export function renderPlace(ctx, bundle, level, camX, t, cast) {
   const cam = { x: camX, y: 0 };
   const state = { level, elapsed: t, player: { x: -999, y: 0, w: 28, h: 30, vx: 0 }, settings: {}, revealed: false };
+  setWind(null);
   renderBiomeBackground(ctx, bundle, level, cam, t, 640, 360, {});
   drawProps(ctx, bundle.images, state, cam, t, false);
   for (const p of level.platforms) drawTiledPlatform(ctx, bundle, { ...p, prevX: undefined, prevY: undefined }, camX, 0, 1, state, null);

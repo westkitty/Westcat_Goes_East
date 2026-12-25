@@ -3,6 +3,7 @@
  * little. Nothing flashes: light swells and fades. With Less motion, the picture is calmer
  * but says the same thing.
  */
+import { bendOn } from "./wind.js";
 import { column, strip } from "./painted.js";
 import { named } from "./lettering.js";
 import { drawOwlShadow } from "./owl_shadow.js";
@@ -429,7 +430,7 @@ function parade(ctx, m, x, y, t, state) {
       const u = k / 12;
       const fx = x0 + u * 160;
       const fy = y - 146 + Math.sin(u * Math.PI) * 24;
-      const f = calm ? 0 : Math.sin(t * 5 + fx * 0.05) * 3;
+      const f = calm ? 0 : Math.sin(t * 5 + fx * 0.05) * 1.6 + bendOn(fx, fx * 0.05) * 11;
       poly(ctx, INK, [fx - 6, fy - 1], [fx + 6, fy - 1], [fx + f, fy + 13]);
       poly(ctx, BUNTING[(k + i) % 5], [fx - 4, fy], [fx + 4, fy], [fx + f, fy + 10]);
     }

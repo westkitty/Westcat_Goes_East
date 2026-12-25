@@ -2,6 +2,7 @@
  * Everything he has to show for it. One screen, several pages. Looking changes nothing; the
  * only thing written here is that he has read the Making Of.
  */
+import { named } from "../game/lettering.js";
 import { shape } from "../engine/tint.js";
 import { loadAlbum, dropPhoto } from "../game/album.js";
 import { MAKING_OF } from "./making_of.js";
@@ -108,7 +109,7 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
             g.strokeStyle = "#cbbb93";
             g.strokeRect(x + 4.5, y + 4.5, pw - 10, ph - 10);
             g.fillStyle = "#cbbb93";
-            g.font = "bold 34px monospace";
+            g.font = named(36);
             g.textAlign = "center";
             g.fillText("?", x + pw / 2, y + ph / 2 + 12);
           }

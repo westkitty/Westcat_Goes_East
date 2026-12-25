@@ -24,8 +24,8 @@ export function rockTone(level) {
 }
 
 /** shape: "boulder" has shoulders and a wide foot, "face" is a straight cut cliff */
-export function rockArt(w, h, seed, tone, shape) {
-  const key = `${w}|${h}|${seed}|${tone}|${shape}`;
+export function rockArt(w, h, seed, tone, shape, place = null) {
+  const key = `${w}|${h}|${seed}|${tone}|${shape}|${place ? `${place.x},${place.y},${place.left},${place.right}` : ""}`;
   if (cache.has(key)) return cache.get(key);
   const pad = 5;
   const c = document.createElement("canvas");
@@ -36,9 +36,20 @@ export function rockArt(w, h, seed, tone, shape) {
   const tones = TONES[tone].map(rgb);
   const moss = MOSS[tone].map(rgb);
   const ink = rgb("#1c1626");
-  const [cw, ch] = CLIFF;
+  // A great wall of it is laid in beds: long broken ledges with a lit lip and shade beneath, cut by a few deep clefts,
+  // and carried on across from one piece to the next. The small pebbled cut is for small stones.
+  const big = Boolean(place) && w > 74 && h > 120;
+  const [cw, ch] = big ? [34, 17] : CLIFF;
+  const [ox, oy, sd] = big ? [place.x, place.y, 5] : [0, 0, seed];
+  const slow = (v, size, k) => {
+    const n = Math.floor(v / size);
+    const u = v / size - n;
+    const e = u * u * (3 - 2 * u);
+    return noise(n, k, 77) * (1 - e) + noise(n + 1, k, 77) * e;
+  };
   // Where the left and right sides run, row by row.
   const side = (y, s) => {
+    if (place && (s === 1 ? place.left : place.right)) return 0; // the next piece carries on from here
     const wob = (noise(Math.floor(y / 7), s, seed) - 0.5) * 4;
     if (shape === "face") return y < 8 ? 0 : wob * 0.5;
     const shoulder = y < 9 ? (9 - y) * 0.75 - 2 : -2;
@@ -50,24 +61,50 @@ export function rockArt(w, h, seed, tone, shape) {
     let d1 = 1e9;
     let d2 = 1e9;
     let cell = 0;
-    const gx = Math.floor(x / cw);
-    const gy = Math.floor(y / ch);
+    // Where this is in the world, so two pieces side by side are one wall.
+    const wx = x - pad + ox;
+    const wy = y + oy;
+    const gx = Math.floor(wx / cw);
+    const gy = Math.floor(wy / ch);
     for (let j = gy - 1; j <= gy + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) {
-      const px = (i + 0.15 + noise(i, j, seed) * 0.7) * cw;
-      const py = (j + 0.15 + noise(i, j, seed + 7) * 0.7) * ch;
-      const d = Math.hypot((x - px) * 0.75, y - py);
+      const px = (i + 0.15 + noise(i, j, sd) * 0.7) * cw;
+      const py = (j + 0.15 + noise(i, j, sd + 7) * 0.7) * ch;
+      const d = Math.hypot((wx - px) * (big ? 0.5 : 0.75), wy - py);
       if (d < d1) {
         d2 = d1;
         d1 = d;
-        cell = noise(i, j, seed + 13) * 2 - 1 + (py - y) * 0.09 + (px - x) * 0.05;
+        cell = noise(i, j, sd + 13) * 2 - 1 + (py - wy) * 0.09 + (px - wx) * (big ? 0.025 : 0.05);
       } else if (d < d2) d2 = d;
     }
-    const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1);
+    const edge = (!inside(x - 1, y) && !place?.left) || (!inside(x + 1, y) && !place?.right) || !inside(x, y - 1);
     let tone5 = 2 + cell * 0.95 - (y / h) * 0.7 + (x < pad + w * 0.3 ? 0.3 : x > pad + w * 0.75 ? -0.5 : 0);
     if (d2 - d1 < 1.1) tone5 = 0;
     else if (d2 - d1 < 2.3 && cell > 0) tone5 += 0.8;
     tone5 += (noise(x, y, seed + 21) - 0.5) * 0.35;
-    let color = tones[Math.max(0, Math.min(4, Math.round(tone5)))];
+    let green = -1;
+    if (big) {
+      tone5 = 1.7 + (tone5 - 1.7) * 0.72;
+      const bed = 86;
+      const line = wy + slow(wx, 90, 3 + Math.floor(wy / 86)) * 22 + slow(wx, 19, 4) * 6;
+      const n = Math.floor(line / bed);
+      const down = line - n * bed; // how far below the lip of this bed
+      const broken = noise(Math.floor((wx + n * 37) / 58), n, 91) > 0.3;
+      if (broken) {
+        if (down < 1.4) tone5 = 0;
+        else if (down < 5) tone5 = Math.max(tone5, 3.6);
+        else if (down > bed - 13) tone5 -= 1.5 * (1 - (bed - down) / 13);
+        if (down < 7 && noise(Math.floor(wx / 17), n, 93) > 0.68 && down < 2.5 + noise(Math.floor(wx / 3), n, 95) * 5) green = down < 2.5 ? 2 : 1;
+      }
+      // Clefts: narrow, wandering, black at the heart.
+      const cut = 210;
+      const lean = wx + (slow(wy, 64, 6) - 0.5) * 60 + (slow(wy, 17, 7) - 0.5) * 12;
+      const from = Math.abs(((lean % cut) + cut) % cut - cut / 2);
+      const wide = 7 * slow(wy, 120, 8 + Math.floor(lean / cut));
+      if (wide > 2 && from < wide) tone5 = from < wide * 0.55 ? 0 : 1;
+      // Broad light and shade, so no stretch of it is the same as the next.
+      tone5 += (slow(wx, 150, 9) + slow(wy, 130, 10) - 1) * 1.1;
+    }
+    let color = green >= 0 ? moss[green] : tones[Math.max(0, Math.min(4, Math.round(tone5)))];
     const drip = 4 + noise(Math.floor(x / 3), 2, seed) * 5 + (noise(Math.floor(x / 9), 4, seed) > 0.66 ? 7 : 0);
     if (y < drip) color = moss[y < 2 ? 2 : y < drip - 2 ? 1 : 0];
     if (edge) color = ink;
@@ -93,7 +130,11 @@ export const isRock = (p) => !p.oneWay && ["stone", "cliff", "ridge", "ledge", "
 function rockFor(p, level) {
   const shape = p.look === "stone" ? "boulder" : "face";
   const h = p.look === "stone" ? DEPTH - p.y : p.h <= 20 ? 26 : p.h;
-  return rockArt(p.w, Math.max(16, Math.round(h)), p.x | 0, rockTone(level), shape);
+  if (shape === "face" && p.w > 74 && h > 120) {
+    const meets = (x) => level.platforms.some((q) => q.x !== p.x && !q.oneWay && !q.wall && q.h > 120 && (Math.abs(q.x - x) < 2 || Math.abs(q.x + q.w - x) < 2) && q.y <= p.y + 24 && q.y + q.h >= p.y + h - 60);
+    p.joins ??= { x: p.x | 0, y: p.y | 0, left: meets(p.x), right: meets(p.x + p.w) };
+  }
+  return rockArt(p.w, Math.max(16, Math.round(h)), p.x | 0, rockTone(level), shape, p.joins);
 }
 
 export function drawRock(ctx, p, x, y, level) {

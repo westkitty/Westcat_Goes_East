@@ -40,7 +40,7 @@ const MEMOS = {
   trees4: [["*", 330, "Do not touch the syrup. Do not touch anybody who has touched the syrup.", 900]],
   trestle1: [["The whole bridge", 330, "Reminder: hold the agenda with BOTH hands."]],
   trestle4: [["The paper gale", 330, "Page 3 of 9. If found, please return to the four people chasing it."]],
-  owl1: [["Ridge trail", 300, "To the owl: get in line. We would like something back too. It's a cat.", 900]],
+  owl1: [["Ridge trail", 650, "To the owl: get in line. We would like something back too. It's a cat.", 900]],
   owl2: [["Give it back", 90, "Meeting moved to whenever he gets here."]],
   owl3: [["Set down", 300, "Shareholders' meeting moved to tomorrow. Everybody sit down for a minute."]],
 };

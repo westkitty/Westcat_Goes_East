@@ -2,6 +2,7 @@
  * What makes a room that room: water, weather, props, rooms you can see into, and small
  * things that react. All looks, no rules.
  */
+import { skyOnWater } from "./stage_light.js";
 import { sincePicture } from "./between.js";
 import { showBack, showFront, viewShows } from "./showstopper_art.js";
 import { drawBark } from "./bark.js";
@@ -21,6 +22,7 @@ import { drawLooseRoom, roomBack, roomFront, viewRooms } from "./room_art.js";
 import { viewWonders, wonderBack, wonderFront } from "./wonder_art.js";
 import { hazardPhase } from "./world.js";
 import { bossBack } from "./boss_marks.js";
+import { bend } from "./wind.js";
 import { drawEnding } from "./endings.js";
 
 const INK = "#1c1626";
@@ -122,7 +124,7 @@ function crossing(ctx, row, x, base, w, u, calm) {
   const near = Math.min(1, u / 0.16, (1 - u) / 0.16);
   const cell = row * 2 + (Math.floor(u * 24) % 2);
   const jolt = calm || near < 1 ? 0 : Math.round(Math.abs(Math.sin(u * 60)));
-  drawSheet(ctx, "ss_street_traffic", cell, x + w * (0.86 - u * 0.72), base + 3 - (1 - near) * 16 - jolt, { flip: true, scale: 0.72 + near * 0.28 });
+  drawSheet(ctx, "ss_street_traffic", cell, x + w * (0.86 - u * 0.72), base + 3 - (1 - near) * 16 - jolt, { flip: true, scale: 0.9 + near * 0.45 });
 }
 
 /** The painted drainpipe. Dry it is only the pipe and the grate; the water eases on and off over the top of them. */
@@ -443,6 +445,7 @@ export function drawWater(ctx, state, cam, t, art) {
     ctx.globalAlpha *= 0.8;
     box(ctx, deep, x0, y + 13, width, h);
     ctx.globalAlpha = 1;
+    if (w.look !== "spill") skyOnWater(ctx, x0, y, width, h, glassy ? 0.24 : w.look === "rapids" ? 0.26 : 0.4);
     if (w.look === "spill") {
       ctx.save();
       ctx.beginPath();
@@ -554,6 +557,7 @@ const flagForce = (state, fx) => {
   return [f, next, span - (c % span) < 0.6 && !f];
 };
 
+const zoned = (level, x) => (level.windZones || []).some((z) => x >= z.from && x < z.to);
 export function drawFlags(ctx, state, cam, t) {
   const { level } = state;
   for (const fx of level.flags || []) {
@@ -564,8 +568,10 @@ export function drawFlags(ctx, state, cam, t) {
     const top = floor - cam.y - 66;
     box(ctx, INK, x - 1, top - 2, 5, 68);
     box(ctx, "#d8dbd8", x, top - 1, 2, 66);
-    const d = Math.sign(f || (lifting ? next : 0)) || 1;
-    const lift = f ? 1 : lifting ? 0.45 : 0.08;
+    // Where there is no wind that pushes, it stirs in the breeze, and never as much as the lift that means "now".
+    const air = zoned(level, fx) ? 0 : bend(fx);
+    const d = Math.sign(f || (lifting ? next : 0) || air) || 1;
+    const lift = f ? 1 : lifting ? 0.45 : 0.08 + Math.min(0.24, Math.abs(air) * 0.3);
     const flap = Math.sin(t * (f ? 17 : 5) + fx) * 3 * lift;
     const len = 12 + 26 * lift;
     const drop = 20 * (1 - lift);
@@ -943,11 +949,11 @@ const inFront = {
 const ON_FLOOR = new Set(["ending", "footprints", "bigprint", "pinecone", "pigeons", "gauge", "graffiti", "claws", "riverview", "pigeonhome", "mudprints", "foamgarden", "mine"]);
 
 /** layer: "back" behind the floor, "ground" lying on it, "front" over everyone */
-export function drawMarks(ctx, art, state, cam, t, layer) {
+export function drawMarks(ctx, art, state, cam, t, layer, only = null) {
   const set = layer === "front" ? inFront : behind;
   for (const m of state.level.marks || []) {
     const draw = set[m.kind];
-    if (!draw || (layer !== "front" && ON_FLOOR.has(m.kind) !== (layer === "ground"))) continue;
+    if (!draw || (only && !only(m)) || (layer !== "front" && ON_FLOOR.has(m.kind) !== (layer === "ground"))) continue;
     const x = m.x - cam.x;
     if (x > VW + 260 || x + (m.w || (m.n ? m.n * 52 : 260)) < -60) continue;
     draw(ctx, m, x, m.y - cam.y, t, state, art);

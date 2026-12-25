@@ -15,6 +15,9 @@
   --accent: #45e0d0;
   --gold: #ffe047;
   --danger: #ff4d6d;
+  /* The same as LOOK in src/game/lettering.js: every box with words in it, over the picture. */
+  --box: rgba(12, 18, 34, 0.94);
+  --talk: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 * {
@@ -2106,3 +2109,50 @@ body[data-words="large"] .companion-cue { font-size: 1.72rem; }
 .secret-find { min-height: 40px; padding: 4px 12px; font: inherit; border: 3px solid #1c1626; border-radius: 4px; flex: 1 1 12rem; }
 .secret-one, .secret-whole { image-rendering: pixelated; max-width: 100%; margin: 0 auto; background: #6b6878; border: 3px solid #1c1626; }
 .secret-one { max-height: 280px; }
+
+/* ---------- One look for everything that is said ----------
+   Night blue, a teal line, square corners. Cream words, gold for who is talking and for what to do.
+   The game's own letters for names, labels and buttons; plain ones for anybody talking.
+   A label that only tells you something has the quieter line. What he can press is gold when it is the one to press. */
+.companion-cue,
+.stage-banner,
+#stage-banner,
+.intro-bar,
+.save-notice {
+  background: var(--box);
+  border: 2px solid var(--accent);
+  border-radius: 0;
+  box-shadow: none;
+}
+.hud-hearts,
+.hud-pill,
+.hud-buff,
+.song-chip,
+.sticker-note span,
+.title-hints {
+  border: 2px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+.hud-hearts, .hud-pill, .hud-buff { background: rgba(12, 18, 34, 0.8); }
+.hud-hearts, .hud-pill { padding: 1px 6px; }
+.song-chip, .sticker-note span, .title-hints { background: var(--box); color: var(--text); }
+.hud-btn { background: var(--box); border: 2px solid var(--border); border-radius: 0; box-shadow: none; }
+.save-notice { font-family: var(--talk); font-size: 0.95rem; line-height: 1.3; padding: 6px 14px; color: var(--text); width: max-content; text-wrap: balance; }
+.save-notice:not(.is-good) { border-color: var(--danger); }
+#save-notice.is-good { background: var(--box); }
+.intro-caption, .intro-tag { font-family: var(--talk); }
+.intro-tag { color: var(--gold); }
+/* Reading is one size of the same face, wherever the panel is. */
+.card-tile, .place-part, .shelf-card, .slot-card, .key-row, .pause-journal, .pause-trail-map, .postcard-schematic, .journal-leg, .office-gag { border-radius: 0; border-width: 2px; }
+.btn, .place-part, .press-light { border-radius: 0; }
+.opt-row, .how-row { border-radius: 0; background: rgba(30, 41, 59, 0.6); }
+.card-tile, .shelf-card, .slot-card, .key-row, .place-part { background: rgba(30, 41, 59, 0.72); }
+.card-tile strong { font-family: var(--face); font-size: 1rem; font-weight: 400; -webkit-font-smoothing: none; }
+/* Go on: a button like the others, with the key drawn the way it is drawn in every hint. */
+.press-on { border: 2px solid #fde047; border-radius: 0; background: #f5c542; color: #0b1020; box-shadow: 0 3px 0 #070b14; }
+.press-on.is-hint { border-color: var(--border); background: var(--box); color: var(--text); box-shadow: none; }
+.press-key { border: 2px solid #1c1626; border-radius: 0; background: #fbf3df; color: #1c1626; box-shadow: inset 0 -3px 0 #1c1626; }
+@keyframes press-pulse { 50% { transform: scale(1.12); } }
+body.easy-read .card-tile strong { font-weight: 700; }
+.press-key:has(.hand) { border: 0; background: none; box-shadow: none; padding: 0; }

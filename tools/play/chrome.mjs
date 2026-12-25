@@ -15,9 +15,13 @@ const DEBUG = 9400 + Math.floor(Math.random() * 300);
 const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${profile}`, "--window-size=1280,720", "--mute-audio", "--autoplay-policy=no-user-gesture-required", "about:blank"], { stdio: "ignore" });
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let target;
-for (let i = 0; i < 60 && !target; i++) {
+for (let i = 0; i < 240 && !target; i++) {
   await sleep(250);
   target = await fetch(`http://127.0.0.1:${DEBUG}/json`).then((r) => r.json()).then((l) => l.find((t) => t.type === "page")).catch(() => null);
+}
+if (!target) {
+  chrome.kill("SIGKILL"); // or it stays open for good, with nobody to close it
+  throw new Error("Chrome never answered");
 }
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => { ws.onopen = r; });

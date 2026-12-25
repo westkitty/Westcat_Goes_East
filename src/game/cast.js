@@ -7,6 +7,7 @@
 import { recolour } from "../engine/tint.js";
 import { indoors, twice } from "../engine/finer.js";
 import { edgeOf, hourNow, lightNow, shapeOf } from "./light.js";
+import { BETWEEN, headShift } from "./smudge_between.js";
 import { BLINKS, prepareSmudge, SMUDGE_CLIPS } from "./smudge_sheet.js";
 
 const CAST = ["timbit", "ember", "dexter", "fairy"];
@@ -187,6 +188,11 @@ export const HEADS_AT = [
   [42, 12], [43, 13], [49, 45], [49, 45], [37, 12, -0.36], [48, 15, 0.3], [43, 12], [40, 13], [42, 13], [48, 17, 0.42], [49, 19, 0.42], [40, 12, -0.18], [46, 13, 0.1], [49, 45], [49, 45], [48, 34],
   [56, 34], [50, 47], [49, 31], [55, 31], [52, 48], [51, 48], [51, 48], [40, 14], [36, 12, -0.25], [36, 16, -0.25],
 ];
+for (const step of Object.values(BETWEEN)) {
+  const [x, y, turn = 0] = HEADS_AT[step[0]];
+  const [dx, dy] = headShift(step);
+  HEADS_AT.push([x + Math.round(dx), y + Math.round(dy), turn + ((HEADS_AT[step[1]][2] || 0) - turn) * step[2]]);
+}
 export function headOf(clipName, t, cell) {
   const clip = info.smudge?.clips[clipName] || info.smudge?.clips.idle;
   if (!clip) return null;
@@ -216,8 +222,8 @@ export function smudgeClip(p, input, mood) {
   if (!p.onGround) {
     if (mood.wallJump > 0) return { name: "wall_jump" };
     // The leap follows the arc, not a clock, so the pose always matches the jump.
-    if (p.vy < -40) return { name: "jump", cell: p.vy < -270 ? 1 : p.vy < -130 ? 2 : 3 };
-    return { name: "fall", cell: p.vy < 60 ? 0 : p.vy < 190 ? 1 : p.vy < 330 ? 2 : 3 };
+    if (p.vy < -40) return { name: "jump", cell: p.vy < -325 ? 0 : p.vy < -170 ? 1 : p.vy < -100 ? 2 : 3 };
+    return { name: "fall", cell: p.vy < 30 ? 0 : p.vy < 100 ? 1 : p.vy < 180 ? 2 : 3 };
   }
   if (p.slideTimer > 0) return { name: "slide" };
   const speed = Math.abs(p.vx);

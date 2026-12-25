@@ -1,5 +1,5 @@
 /** The Throw, as the campaign plays it. The rules live in lab/throw_sim.js and can't be failed. */
-import { spoken } from "./lettering.js";
+import { saidIn } from "./lettering.js";
 import { closeIris, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepFeel } from "./feel.js";
 import { drawFeelOverlay } from "./feel.js";
 import { createEye, drawThrow, stepEye, THROW_END } from "../lab/throw_draw.js";
@@ -98,15 +98,7 @@ export function stepThrowScene(scene, pad, dt, audio, vibrate) {
 
 export function renderThrowScene(ctx, images, scene, alpha) {
   drawThrow(ctx, images, scene, alpha);
-  if (scene.hint) {
-    ctx.font = spoken(18);
-    ctx.textAlign = "center";
-    const w = ctx.measureText(scene.hint).width + 22;
-    ctx.fillStyle = "#1c1626";
-    ctx.fillRect(Math.round(320 - w / 2), 26, Math.round(w), 24);
-    ctx.fillStyle = "#fbf3df";
-    ctx.fillText(scene.hint, 320, 42);
-  }
+  if (scene.hint) saidIn(ctx, scene.hint, 26);
   const { player: p } = scene.state;
   const at = { x: 320 + (p.x + p.w / 2 - scene.eye.x) * scene.eye.zoom, y: 180 + (p.y + 15 - scene.eye.y) * scene.eye.zoom };
   drawFeelOverlay(ctx, scene.feel, at, 640, 360);

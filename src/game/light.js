@@ -40,7 +40,7 @@ export const hourNow = () => hour;
 export function besideLamp(lamp, draw) {
   if (!lamp || !lit) return draw();
   const was = lit;
-  lit = { ...was, side: lamp.side, edge: "#ffcf73", much: Math.min(0.95, was.much * (1 - lamp.near) + 0.95 * lamp.near) };
+  lit = { ...was, side: lamp.side, edge: lamp.edge || "#ffcf73", much: Math.min(0.95, was.much * (1 - lamp.near) + 0.95 * lamp.near) };
   draw();
   lit = was;
 }

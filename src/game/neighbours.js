@@ -2,6 +2,7 @@
  * Who else is about, and what is out of the window. Everybody here stands on real ground, minds their
  * own business, looks round when he lands beside them, and is never in the way. Looks only.
  */
+import { EXTRAS } from "./extras.js";
 import { isPlatformSolid } from "../engine/physics.js";
 import { contactShadow } from "./companions.js";
 import { box } from "./pieces.js";
@@ -42,7 +43,7 @@ const HERE = {
 const firm = (p) => isPlatformSolid(p) && !p.oneWay && !p.kind && !p.push && !p.glide && !p.hidden && !p.brittle && !p.requiresReveal && !p.vx && !p.spring && !p.rise && !p.feather;
 
 function settle(level) {
-  const taken = [...(level.companions || []), ...(level.checkpoints || []), ...(level.signs || []), ...(level.enemies || [])].map((q) => q.x);
+  const taken = [...(level.companions || []), ...(level.checkpoints || []), ...(level.signs || []), ...(level.enemies || []), ...(level.boards || []), ...(level.keepsakes || []).map((k) => ({ x: k.x - 14 })), ...(EXTRAS[level.key] || []).flatMap(([, x]) => [{ x: x - 34 }, { x: x + 6 }])].map((q) => q.x);
   return (HERE[level.key] || []).flatMap(([room, along, who, left], i) => {
     const r = level.rooms?.find((q) => q.name === room);
     if (!r) return [];

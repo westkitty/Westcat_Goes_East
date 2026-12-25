@@ -3,7 +3,7 @@ import { drawSheet, picture, cellSize } from "../game/sheets.js";
 import { drawCast } from "../game/cast.js";
 import { drawBark } from "../game/bark.js";
 import { recolour } from "../engine/tint.js";
-import { named } from "../game/lettering.js";
+import { inkedWords, LOOK, named } from "../game/lettering.js";
 
 export const INK = "#1c1626";
 export const VW = 640;
@@ -243,13 +243,9 @@ export function drawTitle(ctx, t, word, under, wide) {
   ctx.fillRect(0, 118, VW, 128);
   ctx.textAlign = "center";
   ctx.font = named(36);
-  ctx.fillStyle = INK;
-  ctx.fillText(word, VW / 2 + 2, 188);
-  ctx.fillStyle = "#fbf3df";
-  ctx.fillText(word, VW / 2, 186);
+  inkedWords(ctx, word, VW / 2, 186);
   ctx.font = named(18);
-  ctx.fillStyle = "#e8c37a";
-  ctx.fillText(under, VW / 2, 210);
+  inkedWords(ctx, under, VW / 2, 210, LOOK.gold);
   ctx.restore();
   if (wide) box(ctx, "#0c0a14", 0, 0, 0, 0);
 }

@@ -3,6 +3,8 @@
  * scratch: heads are turned, backs are arched and paws are lifted using his own pixels,
  * so every new pose is the same cat. Plain arrays in and out; no canvas in here.
  */
+import { BETWEEN, between } from "./smudge_between.js";
+
 const N = 64;
 const cellOf = () => new Uint8ClampedArray(N * N * 4);
 const put = (out, x, y, src, i) => {
@@ -170,6 +172,7 @@ export const POSES = [
   "blink", "blinkTail", "nap", "loaf",
   "lookUp", "lookDown", "lookBack", "stare", "earsFlat", "lick", "lickDown", "swatUp", "swatHit",
   "stretch", "stretchDeep", "brace", "pushOff", "thud", "teeterBack", "teeterOver", "creepA", "creepB", "windBlown", "squintSit", "climbReach", "climbGather",
+  ...Object.keys(BETWEEN),
 ];
 
 /** `at(cell)` gives a copy of one cleaned cell. Returns every extra pose, by name. */
@@ -222,5 +225,6 @@ export function makePoses(at) {
     climbReach: climbing(at(13), 4, 0, 2),
     climbGather: climbing(at(13), 0, 4, -2),
     windBlown: closeEyes(new Uint8ClampedArray(flatLow), true),
+    ...Object.fromEntries(Object.entries(BETWEEN).map(([name, [a, b, u]]) => [name, between(at(a), a, b, u)])),
   };
 }

@@ -3,6 +3,7 @@
  * in; it leans in when somebody is funny. The clock the rules run on is stopped for an entrance,
  * so nothing in the room is any different afterwards.
  */
+import { isGoalOpen } from "./goal.js";
 import { named } from "./lettering.js";
 import { drawSheet, picture } from "./sheets.js";
 import { cueView } from "./director.js";
@@ -166,10 +167,10 @@ export function drawEntrance(ctx, state, vw, vh) {
   ctx.restore();
 }
 
-/** Walking in: the picture starts a touch close and lets go. */
+/** Walking in: the picture starts a touch close and a little further on, and drifts back to him as it lets go. */
 export function arrive(state, big) {
   if (state.settings.reducedMotion) return;
-  state.arrival = { t: 0, length: big ? 1.7 : 0.9, amount: big ? 0.16 : 0.06 };
+  state.arrival = { t: 0, length: big ? 2 : 1.6, amount: big ? 0.16 : 0.1 };
 }
 /** Somebody said something. Lean in, if he is standing about to hear it. */
 export function leanIn(state, at) {
@@ -178,9 +179,15 @@ export function leanIn(state, at) {
   state.punch = { x: (at.x + player.x) / 2, y: (at.y + player.y) / 2, t: 0, length: 2.6, amount: 0.07 };
 }
 export function stepArrival(state, dt) {
+  const { level, player } = state;
+  // The last few steps to an open way out, the picture leans that way with him.
+  const g = !state.settings?.reducedMotion && player && level?.goal && isGoalOpen(level, state.boss) ? level.goal : null;
+  const near = !g || state.arrival ? 0 : state.leaving ? 1 : Math.abs(g.y + (g.h || 0) - player.y - player.h) > 90 ? 0 : Math.max(0, 1 - Math.abs(g.x - player.x) / 150) * 0.55;
+  state.wayOut = (state.wayOut || 0) + (near - (state.wayOut || 0)) * Math.min(1, dt * (state.leaving ? 7 : 4));
   const a = state.arrival;
   if (!a) return;
-  a.t += dt;
+  // Off he goes: it hurries, so what is ahead is all there.
+  a.t += dt * (Math.abs(player?.vx || 0) > 60 ? 2 : 1);
   if (a.t >= a.length) state.arrival = null;
 }
 /** Every reason the finished picture might be drawn closer, as one zoom towards one point. */
@@ -191,6 +198,16 @@ export function closeness(state) {
   const p = state.punch;
   if (p) return { x: p.x, y: p.y, zoom: 1 + p.amount * Math.sin(Math.PI * Math.min(1, p.t / p.length) ** 0.6) };
   const a = state.arrival;
-  if (a) return { x: state.player.x + 14, y: state.player.y + 10, zoom: 1 + a.amount * (1 - smooth(a.t / a.length)) };
+  if (a) {
+    const left = 1 - smooth(Math.min(1, a.t / a.length));
+    return { x: state.player.x + 14 + 300 * left, y: state.player.y + 10, zoom: 1 + a.amount * left };
+  }
+  const g = state.level?.goal;
+  if (state.wayOut > 0.01 && g) {
+    // Once the curtain is all but shut it comes back to the middle, so the two halves meet where the next room parts them.
+    const shut = state.leaving && state.feel ? smooth(Math.max(0, Math.min(1, state.feel.iris.t * 2 - 1))) : 0;
+    const at = g.x + (g.w || 0) / 2;
+    return { x: at + ((state.camera?.x ?? at - 320) + 320 - at) * shut, y: g.y, zoom: 1 + 0.1 * state.wayOut };
+  }
   return null;
 }

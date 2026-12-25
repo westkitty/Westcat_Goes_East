@@ -9,6 +9,7 @@ import { drawCollar, growth, drawVine } from "./bark.js";
 import { hash } from "./pieces.js";
 import { drawRock } from "./rock.js";
 import { isGreen } from "./ground.js";
+import { gustAt } from "./wind.js";
 
 const INK = "#1c1626";
 const box = (ctx, c, x, y, w, h) => {
@@ -23,6 +24,33 @@ const sagging = (bounce, much) => {
 function legs(ctx, p, x, y, down, w = 9, wall = "piling", inset = 8) {
   if (down < 14) return;
   for (const k of [inset, p.w - inset - w]) column(ctx, wall, x + k, y + 8, w, down - 8);
+}
+/**
+ * What holds a ledge up. High ones stand on braced timber towers, the same as the big bridge, one to
+ * every stretch; low ones on two stout posts. Never on a pair of sticks.
+ */
+function stand(ctx, p, x, y, level) {
+  const n = p.w < 88 ? 0 : Math.max(1, Math.round(p.w / 260));
+  const at = (p.towers ??= Array.from({ length: n }, (_, i) => {
+    const k = ((i + 0.5) / n) * p.w - 31;
+    return [k, under(p, k + 31, level)];
+  }));
+  if (at.length && at[0][1] >= 90) return void at.forEach(([k, down]) => x + k < 1000 && x + k > -80 && column(ctx, "frame", x + k, y + 8, 62, down - 8));
+  const [a, b] = footing(p, level);
+  for (const [k, d] of [[6, a], [p.w - 19, b]]) if (d >= 14) column(ctx, "piling", x + k, y + 8, 13, d - 8);
+}
+/** A tall wall right beside it: whatever it is, it is bolted to that. */
+const onWall = (p, level) => (p.onWall ??= level.platforms.some((q) => q !== p && !q.oneWay && q.h > 150 && q.y < p.y && q.y + q.h > p.y + 14 && (Math.abs(q.x + q.w - p.x) < 9 || Math.abs(p.x + p.w - q.x) < 9)));
+/** A wall with a way through under it stands on a girder and four iron posts. */
+function through(ctx, p, x, y, level) {
+  p.gap ??= p.h < 100 ? 0 : Math.min(999, ...level.platforms.filter((q) => q !== p && !q.oneWay && !q.kind && q.w > 200 && q.x <= p.x && q.x + q.w >= p.x + p.w && q.y > p.y + p.h).map((q) => q.y - p.y - p.h));
+  if (p.gap < 20 || p.gap > 180) return;
+  const foot = y + p.h;
+  for (const k of p.w > 200 ? [4, p.w / 2 - 7, p.w - 18] : [4, p.w - 18]) {
+    column(ctx, "piling", x + k, foot, 14, p.gap);
+    box(ctx, "rgba(16, 13, 26, 0.38)", x + k, foot, 14, p.gap);
+  }
+  strip(ctx, "trestle2", x, foot - 14, p.w, { over: 3, seed: grain(p), end: 24 });
 }
 /** The next solid thing under a point, so a post always stands on something. */
 function under(p, k, level) {
@@ -66,6 +94,7 @@ const springs = (ctx, p, x, y) => {
 const level4 = (level) => Boolean(level.key?.startsWith("trees"));
 /** Only where there is a trunk for it to come out of. */
 const onTrunk = (p, level) => (p.onTrunk ??= p.reach !== undefined || [...(level.marks || []).filter((m) => m.kind === "trunk"), ...level.platforms.filter((q) => q.look === "trunk")].some((k) => p.x < k.x + k.w + 12 && p.x + p.w > k.x - 12));
+const TIP = { cedar0: 50, cedar4: 46 };
 const ROOT = { cedar0: 52, cedar2: 44, cedar3: 18 };
 function branch(ctx, state, p, x, y, t, bounce) {
   const shake = p.state === "cracking" ? Math.round(Math.sin(t * 60) * 2) : 0;
@@ -78,13 +107,13 @@ function branch(ctx, state, p, x, y, t, bounce) {
   if (p.hung && !(broken && p.state === "lodged")) {
     // Inside a hollow tree there is no trunk for it to grow from. It hangs from two creepers, like a swing.
     for (const dx of [16, p.w - 18]) drawVine(ctx, x + dx, -20, y + 30, t, p.x + dx, 1);
-    if (!strip(ctx, name, x, y + shake, p.w, { flip: dir < 0, seed: grain(p), over: 4, end: 44 })) return false;
+    if (!strip(ctx, name, x, y + shake, p.w, { flip: dir < 0, seed: grain(p), over: 4, end: 44, tip: TIP[name] || 0 })) return false;
     if (loose) crack(ctx, p, x, y + shake, t);
     springs(ctx, p, x, y);
     return true;
   }
   const reach = rooted ? p.reach || 0 : 0;
-  const ok = strip(ctx, name, x - (dir > 0 ? reach : 0), y + shake, p.w + reach, { flip: dir < 0, seed: grain(p), over: 4, end: 44, root: rooted ? ROOT[name] || 0 : 0, dip: p.look === "flex" ? sagging(bounce, 9) : null });
+  const ok = strip(ctx, name, x - (dir > 0 ? reach : 0), y + shake, p.w + reach, { flip: dir < 0, seed: grain(p), over: 4, end: 44, tip: TIP[name] || 0, root: rooted ? ROOT[name] || 0 : 0, dip: p.look === "flex" ? sagging(bounce, 9) : null });
   if (!ok) return false;
   if (rooted) drawCollar(ctx, dir > 0 ? x - reach : x + p.w + reach, y + shake, dir);
   if (loose) crack(ctx, p, x, y + shake, t);
@@ -94,7 +123,7 @@ function branch(ctx, state, p, x, y, t, bounce) {
 
 function awning(ctx, p, x, y, bounce, level, name) {
   if (!picture("ss_platforms_town")) return false;
-  legs(ctx, p, x, y + 10, footing(p, level)[0] - 10, 6, "piling", 4);
+  if (!onWall(p, level)) legs(ctx, p, x, y + 10, footing(p, level)[0] - 10, 8, "piling", 4);
   if (p.crank && p.open < 0.98) {
     // Wound in: a roll of cloth on a bar, and plainly not something to land on.
     ctx.save();
@@ -180,7 +209,7 @@ const PLAIN = { office: "office6", duncan: "trestle1", river: "river3", trees: "
 function plain(ctx, p, x, y, level) {
   const name = PLAIN[level.key?.replace(/\d+$/, "")];
   if (!name) return false;
-  if (name === "trestle1") legs(ctx, p, x, y, footing(p, level)[0], 7, "piling", 5);
+  if (name === "trestle1") stand(ctx, p, x, y, level);
   return strip(ctx, name, x, y, p.w, { over: 3, seed: grain(p) });
 }
 
@@ -208,35 +237,34 @@ export function drawPainted(ctx, state, p, x, y, t, vh, bounce) {
     case "limb": case "flex": case "amber": case "bough": case "deadfall": return branch(ctx, state, p, x, y, t, bounce);
     case "shelf":
       if (level.key?.startsWith("trees")) return strip(ctx, "cedar6", x, y, p.w, { over: 3, seed: grain(p) });
-      legs(ctx, p, x, y, Math.min(56, footing(p, level)[0]), 7, "piling", 4);
+      legs(ctx, p, x, y, Math.min(56, footing(p, level)[0]), 11, "piling", 4);
       return strip(ctx, "trestle1", x, y, p.w, { over: 3, seed: grain(p) });
     case "biglimb": return strip(ctx, "cedar5", x, y, p.w, { over: 8, seed: grain(p), end: 50 });
     case "stump": return strip(ctx, "cedar7", x, y, p.w, { over: 10, end: 40, deep: p.h + 4 });
     case "boardwalk": {
       if (!picture("ss_platforms_river")) return false;
-      const [a, b] = footing(p, level);
-      for (const [k, d] of [[8, a], [p.w - 17, b]]) column(ctx, "piling", x + k, y + 10, 9, Math.max(0, d - 10));
+      stand(ctx, p, x, y, level);
       return strip(ctx, "river0", x, y, p.w, { over: 3, seed: grain(p), deep: 16 });
     }
     case "bench": return strip(ctx, "town7", x, y, p.w, { over: 6, end: 30 });
     case "canopy": {
       if (!picture("ss_platforms_town")) return false;
       const [a, b] = footing(p, level);
-      for (const [k, d] of [[10, a], [p.w - 17, b]]) column(ctx, "piling", x + k, y + 12, 7, Math.max(0, d - 12));
+      for (const [k, d] of [[8, a], [p.w - 22, b]]) column(ctx, "piling", x + k, y + 12, 14, Math.max(0, d - 12));
       return strip(ctx, level.key?.startsWith("bay") ? "shore3" : "trestle0", x, y, p.w, { over: 6, seed: grain(p), end: 20, deep: 22 });
     }
     case "iron":
-      if (p.posts) legs(ctx, p, x, y, footing(p, level)[0], 6, "piling", 9);
+      if (p.posts) legs(ctx, p, x, y, footing(p, level)[0], 9, "piling", 9);
       return strip(ctx, "town6", x, y, p.w, { over: 3, seed: grain(p) });
     case "awning": return awning(ctx, p, x, y, bounce, level, hash(grain(p) + 5) > 0.5 ? "town2" : "town3");
-    case "laundry": return strip(ctx, "town4", x, y, p.w, { over: 6, end: 30, dip: (u) => Math.sin(t * 2 + u * 5 + p.x) * 1.4 });
+    case "laundry": return strip(ctx, "town4", x, y, p.w, { over: 6, end: 30, dip: (u) => Math.sin(t * 2 + u * 5 + p.x) * (1.2 + Math.abs(gustAt(p.x + u * p.w)) * 1.6) });
     case "juniper":
       if (!picture("ss_walls")) return false;
       column(ctx, "snag", x + p.w / 2 - 8, y + 16, 16, Math.max(0, footing(p, level)[0] - 16));
       strip(ctx, "cedar4", x, y, p.w, { over: 8, dip: sagging(bounce, 9) });
       return springs(ctx, p, x, y), true;
     case "planter": return block(ctx, "river2", "brick", p, x, y, vh, { deep: 12 });
-    case "brick": return block(ctx, "town0", "brick", p, x, y, vh, { deep: 44 });
+    case "brick": through(ctx, p, x, y, level); return block(ctx, "town0", "brick", p, x, y, vh, { deep: 44 });
     case "roof": {
       if (!p.bridge) return block(ctx, "town0", "brick", p, x, y, vh, { deep: 44 });
       if (!picture("ss_walls") || !picture("ss_platforms_town")) return false;
@@ -245,7 +273,7 @@ export function drawPainted(ctx, state, p, x, y, t, vh, bounce) {
     }
     case "vent": return strip(ctx, "town5", x, y, p.w, { over: 2, end: 20, deep: p.h });
     case "roofdeck":
-      legs(ctx, p, x, y, footing(p, level)[0], 9, "piling", 14);
+      legs(ctx, p, x, y, footing(p, level)[0], 14, "piling", 12);
       return strip(ctx, "town1", x, y, p.w, { over: 3 });
     case "wood": case "timber": case "board":
       if (level.key?.startsWith("office") && p.oneWay) return strip(ctx, "office6", x, y, p.w, { over: 2, seed: grain(p), end: 16 });

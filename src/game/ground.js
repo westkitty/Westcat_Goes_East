@@ -175,11 +175,11 @@ export function drawGround(ctx, level, revealed, p, x, y) {
   if (painted && p.w >= 1) {
     const [cap, wall] = painted;
     const rocky = wall === "cliff" || wall === "stone";
-    if (rocky && p.h > 40) drawRock(ctx, { ...p, look: "cliff" }, x, y, level);
+    if (rocky && p.h > 40) drawRock(ctx, (p.face ??= { ...p, look: "cliff" }), x, y, level);
     if ((rocky && p.h > 40) || column(ctx, wall, x, y + 12, p.w, Math.max(0, p.h - 12))) {
       ctx.fillStyle = "rgba(20, 16, 30, 0.38)";
       ctx.fillRect(x, y + 30, p.w, Math.max(0, p.h - 30));
-      return strip(ctx, cap, x, y, p.w, { over: 2, seed: p.x, end: 60, deep: p.h + 6 });
+      return strip(ctx, cap, x, y, p.w, { over: 2, seed: p.x, end: cap === "mountain2" ? 112 : 60, deep: p.h + 6 });
     }
   }
   if (!kind || p.w < 1) return false;

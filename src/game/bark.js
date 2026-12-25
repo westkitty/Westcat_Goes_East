@@ -1,4 +1,5 @@
 /** Painted bark and living branches: the same art The Throw uses, for every tree he climbs. */
+import { bend, bendOn } from "./wind.js";
 import { picture } from "./sheets.js";
 const INK = "#1c1626";
 const seeded = (n) => {
@@ -94,7 +95,12 @@ export function drawCollar(ctx, x, y, dir) {
 export function drawVine(ctx, x, y0, y1, t, seed = 0, sway = 3) {
   const vine = picture("spark_cedar_vine");
   if (!vine) return false;
-  const lean = (y) => Math.round(Math.sin(t * 1.4 + seed + y * 0.012) * sway * Math.min(1, Math.max(0, (y - y0) / 200)));
+  // A creeper with something hanging on the end of it (sway 1) hardly stirs. A loose one trails off downwind.
+  const gust = sway > 1 ? bendOn(x, seed) * sway * 3.6 : 0;
+  const lean = (y) => {
+    const down = Math.max(0, (y - y0) / 200);
+    return Math.round((Math.sin(t * 1.4 + seed + y * 0.012) * sway + gust) * Math.min(1, down));
+  };
   const tail = 46;
   // The middle of the picture over and over, every other one turned, so nobody finds the join.
   for (let y = y1 - tail, i = 0; y > y0; i++) {
@@ -136,7 +142,7 @@ export function drawBranch(ctx, art, p, x, y, t, dir) {
   if (moss && p.w > 100) ctx.drawImage(moss, Math.round(x + p.w * (dir > 0 ? 0.55 : 0.4)) - 9, y + 8, 20, 40);
   if (!tuft) return;
   for (const side of dir === 0 ? [-1, 1] : [dir]) for (const k of [30, 8]) {
-    const sway = Math.sin(t * 1.8 + p.grain + k) * 1.5;
+    const sway = Math.sin(t * 1.8 + p.grain + k) * 1.5 - Math.abs(bend(p.x + k)) * 2;
     ctx.save();
     ctx.translate(Math.round(side > 0 ? x + p.w - k : x + k), Math.round(y + 7 + sway));
     ctx.scale(side, 1);

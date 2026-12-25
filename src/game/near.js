@@ -5,6 +5,7 @@
  */
 import { drawSheet, picture } from "./sheets.js";
 import { sway as nod } from "./sway.js";
+import { bendOn } from "./wind.js";
 const VW = 640;
 const VH = 360;
 const TOP = { downtown: "wires", station: "wires", river: "bough", trees: "bough", canopy: "bough", trestle: "beam", bluff: "pine", tzouhalem: "bough", prevost: "pine", bay: "rigging" };
@@ -79,6 +80,17 @@ const gap = (i, seed) => {
   return s - Math.floor(s);
 };
 
+/** How far the bottom of each goes in a gale. A beam goes nowhere. */
+const LOOSE = { bough: 13, pine: 11, wires: 4, rigging: 9 };
+/** Held along the top edge; the further down, the further it goes. */
+function hung(ctx, pic, x, y, lean) {
+  if (Math.abs(lean) < 0.5) return void ctx.drawImage(pic, x, y);
+  for (let r = 0; r < pic.height; r += 6) {
+    const h = Math.min(6, pic.height - r);
+    ctx.drawImage(pic, 0, r, pic.width, h, x + Math.round(lean * (r / pic.height) ** 1.4), y + r, pic.width, h);
+  }
+}
+
 export function drawNear(ctx, state, scene, cam, t, vw) {
   const { level, player } = state;
   if (level.quiet || vw !== VW) return; // not over the Estuary, and not while the camera is a long way back
@@ -94,7 +106,7 @@ export function drawNear(ctx, state, scene, cam, t, vw) {
       const x = Math.round((i * every + gap(i, 1) * 700 - shift) / 2) * 2;
       if (x > VW || x + pic.width < 0) continue;
       ctx.globalAlpha = Math.max(0, Math.min(1, (high - 96) / 50)); // gone before he gets up there
-      ctx.drawImage(pic, x, -14 + Math.round(nod(i * 0.17, 4) * 1.6));
+      hung(ctx, pic, x, -14 + Math.round(nod(i * 0.17, 4) * 1.6), bendOn(x + pic.width / 2, i) * (LOOSE[top] ?? 0));
     }
   }
   // Underfoot, when it rains: umbrellas going by, in the strip of ground below the floor he is walking on.

@@ -1,6 +1,6 @@
 /** The dock, the four of them, and a cat who was here the whole time. */
 import { drawCast } from "../game/cast.js";
-import { named, spoken } from "../game/lettering.js";
+import { inkedWords, LOOK, named, spoken } from "../game/lettering.js";
 import { drawSheet, picture } from "../game/sheets.js";
 import { drawCrew } from "../game/crew.js";
 import { box, clamp, INK } from "./stage.js";
@@ -127,10 +127,7 @@ function drawStaff(ctx, v, p, calm) {
 function words(ctx, text, x, y, font, color, align = "center") {
   ctx.font = font;
   ctx.textAlign = align;
-  ctx.fillStyle = INK;
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 2]]) ctx.fillText(text, x + dx, y + dy);
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+  inkedWords(ctx, text, x, y, color);
 }
 
 export function drawView(ctx, bundle, v, s, { calm, closing = 0 }) {
@@ -171,8 +168,8 @@ export function drawView(ctx, bundle, v, s, { calm, closing = 0 }) {
   if (setting) {
     const all = s.laid.every((n) => n !== null);
     const n = s.laid[s.spot] ?? s.pick;
-    words(ctx, all ? "Here they come" : THINGS[n].name, 320, 92, named(24), all ? "#ffd447" : "#fff3cf");
-    if (!all) words(ctx, `${s.laid.filter((q) => q !== null).length} of 4 left lying about`, 320, 110, spoken(12), "#dfe8ee");
+    words(ctx, all ? "Here they come" : THINGS[n].name, 320, 92, named(24), all ? LOOK.gold : LOOK.words);
+    if (!all) words(ctx, `${s.laid.filter((q) => q !== null).length} of 4 left lying about`, 320, 110, spoken(12), LOOK.words);
   }
   if (s.phase === "after") {
     const u = calm ? 1 : clamp(s.phaseT / 0.25);
@@ -181,9 +178,9 @@ export function drawView(ctx, bundle, v, s, { calm, closing = 0 }) {
     ctx.translate(320, 104);
     ctx.scale(2 - u, 2 - u);
     ctx.globalAlpha = u;
-    words(ctx, "Not my fault", 0, 0, named(36), "#ffd447");
+    words(ctx, "Not my fault", 0, 0, named(36), LOOK.gold);
     ctx.restore();
-    if (u >= 1) words(ctx, `Smudge was asleep. ${v.seen} of 24 things he never saw.`, 320, 132, spoken(13), "#fff3cf");
+    if (u >= 1) words(ctx, `Smudge was asleep. ${v.seen} of 24 things he never saw.`, 320, 132, spoken(13), LOOK.words);
   }
   if (closing) box(ctx, `rgba(8, 8, 16, ${closing})`, 0, 0, 640, 360);
 }

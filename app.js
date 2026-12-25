@@ -38,7 +38,7 @@ import { aabbOverlap, findLadder, PHYSICS, stepPlayerPhysics } from "./src/engin
 import { shotHits, stepBrain, stepGoo } from "./src/game/boss_brains.js";
 import { bossBites, hitBoss, stepBossPass, stompWorth } from "./src/game/boss_pass.js";
 import { newPicture, paintBetween, remember, softenHelp } from "./src/game/between.js";
-import { createCamera, getCameraOffset, overTheEdge, snapCamera, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
+import { createCamera, getCameraOffset, overTheEdge, snapCamera, driftIn, easeView, triggerShake, updateCamera, wantedView } from "./src/game/camera.js";
 import { closeIris, collectFish, createFeel, feelJump, feelLand, irisDone, openIris, showCard, stepCurtain, stepFeel } from "./src/game/feel.js";
 import { bedFor } from "./src/engine/ambience.js";
 import { bossTune, MUSIC_TRACKS, SUNRISE_HIT, tuneFor } from "./src/engine/music_loops.js";
@@ -478,7 +478,8 @@ function showStageBanner(text, seconds = 2.2) {
 
 /** How far down the picture the words already up there reach, so nothing is written over them. */
 function wordsEnd() {
-  const up = [els.stageBanner, els.companionCue].filter((el) => el && !el.classList.contains("hidden"));
+  // On a phone the hearts and the pause button are bigger beside the picture, and would sit on the words.
+  const up = [els.hud, els.stageBanner, els.companionCue, els.saveNotice, els.songChip].filter((el) => el && !el.classList.contains("hidden"));
   if (!up.length) return 0;
   const frame = canvas.getBoundingClientRect();
   return Math.max(...up.map((el) => ((el.getBoundingClientRect().bottom - frame.top) / frame.height) * 360));
@@ -767,7 +768,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   if (run.trouble?.at !== `${level.key}:${gameState.respawnId}`) run.trouble = { at: `${level.key}:${gameState.respawnId}`, n: 0 };
   if (!carry?.kept) playtest.note("start", level.key);
   gameState.world.footing = { ...spawn, home: { ...spawn } };
-  snapCamera(gameState.camera, player);
+  (save.settings.reducedMotion ? snapCamera : driftIn)(gameState.camera, player);
 
   showCompanionCue(null);
   if (!practiceMode) {
@@ -1803,7 +1804,7 @@ const canHit = (boss) => boss.active && !boss.passed && !boss.landed;
 
 /** After a soft fall the picture glides back rather than cutting, unless it is a long way. */
 function snapToPlayer(camera, player) {
-  if (Math.hypot(camera.x + 270 - player.x, camera.y + 200 - player.y) > 420) snapCamera(camera, player);
+  if (Math.hypot(camera.x + 270 - player.x, camera.y + 200 - player.y) > 420) (save.settings.reducedMotion ? snapCamera : driftIn)(camera, player);
 }
 
 let tapped = false;
@@ -2955,8 +2956,7 @@ function updateGame(dt) {
   updateCamera(camera, player, dt, state.lookedUp ? { x: 0, y: -132 } : glance(state, secretHint(state)) || (save.settings.reducedMotion || player.standingPlatform?.glide ? null : overTheEdge(player, level.platforms)));
   // Backing away is a move, so Less motion leaves it out.
   const wide = save.settings.reducedMotion ? 1 : wantedView(level, player);
-  state.view = (state.view || 1) + (wide - (state.view || 1)) * Math.min(1, dt * 2.2);
-  if (Math.abs(state.view - 1) < 0.01 && wide === 1) state.view = 1;
+  easeView(state, wide, dt);
   syncHud();
 }
 

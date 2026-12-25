@@ -3,6 +3,7 @@
  * and dark plants in front of the camera. Every layer is opaque; depth comes from haze
  * baked into each layer, never from stacking see-through paintings.
  */
+import { bendOn } from "./wind.js";
 
 const SCENES = {
   office: { sky: "bg_office", haze: "#e9dcc4", skyHaze: 0.1, floor: "#5a4030", motes: "dust" },
@@ -158,8 +159,9 @@ function drawMotes(ctx, kind, camX, t, vw, vh, lowQuality) {
   if (!colors[kind]) return;
   ctx.fillStyle = colors[kind];
   const leaf = kind === "leaf";
+  const stir = bendOn(vw / 2, 0) * 14;
   for (let i = 0; i < (lowQuality ? 6 : 14); i++) {
-    const x = wrap(i * 67 + t * (leaf ? -26 : 7) + Math.sin(t * 1.3 + i) * 10 - camX * 0.4, vw);
+    const x = wrap(i * 67 + t * (leaf ? -26 : 7) + Math.sin(t * 1.3 + i) * 10 - camX * 0.4, vw) + (leaf ? stir : 0);
     const y = wrap(i * 43 + t * (leaf ? 22 : -5) + Math.sin(t * 0.9 + i * 2) * 6, vh - 60);
     ctx.fillRect(Math.round(x), Math.round(y), leaf ? 3 : 2, 2);
   }
@@ -245,6 +247,40 @@ export function drawSceneFront(ctx, images, sceneId, cam, vw, vh) {
   ctx.beginPath();
   ctx.rect(0, vh - show, vw, show);
   ctx.clip();
-  tile(ctx, layer, cam.x * 1.25, vh - layer.height + 14, vw);
+  const shift = cam.x * 1.25;
+  if (!blown(ctx, layer, shift, vw, vh, show)) tile(ctx, layer, shift, vh - layer.height + 14, vw);
   ctx.restore();
+}
+
+let strip = null;
+/** The same strip with a gust going through it: rooted along the bottom, and the tips lead. False when nothing is stirring. */
+function blown(ctx, layer, shift, vw, vh, show) {
+  const over = 16;
+  const step = 16;
+  const wide = Math.ceil(vw) + over * 2;
+  const lean = [];
+  let most = 0;
+  for (let x = 0; x <= wide; x += step) {
+    const b = bendOn(x - over) * 7;
+    lean.push(b);
+    most = Math.max(most, Math.abs(b));
+  }
+  if (most < 0.4) return false;
+  strip ??= document.createElement("canvas");
+  if (strip.width !== wide || strip.height !== show) (strip.width = wide), (strip.height = show);
+  const g = strip.getContext("2d");
+  g.clearRect(0, 0, wide, show);
+  tile(g, layer, shift - over, show - layer.height + 14, wide);
+  const rows = 6;
+  for (let r = 0; r < rows; r++) {
+    const y = (r * show) / rows;
+    const up = 1 - r / (rows - 1);
+    // Each piece shares its edges with the next, so it bends and never tears.
+    for (let i = 0; i + 1 < lean.length; i++) {
+      const a = i * step + Math.round(lean[i] * up);
+      const b = (i + 1) * step + Math.round(lean[i + 1] * up);
+      if (b > a) ctx.drawImage(strip, i * step, y, step, show / rows, a - over, vh - show + y, b - a, show / rows);
+    }
+  }
+  return true;
 }

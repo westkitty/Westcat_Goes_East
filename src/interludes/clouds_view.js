@@ -384,7 +384,7 @@ export function drawView(ctx, bundle, v, s, o) {
     const u = clamp(v.wing / 3);
     drawSheet(ctx, "ss_owl_flight", [0, 1, 2, 5][Math.floor(v.wing * 6) % 4], 330 + u * u * 420, 270 - u * u * 190, { scale: 1.9, alpha: clamp((3 - v.wing) * 2) });
     const f = clamp((v.wing - 0.5) / 1.8);
-    if (f < 1) drawCast(ctx, "smudge", "fall", v.t, 250 - f * 260, 250 - Math.sin(f * 2.2) * 60 + f * f * 170, { cell: 1 + (Math.floor(v.t * 6) % 3), rotation: o.calm ? 0.2 : -f * 5 });
+    if (f < 1) drawCast(ctx, "smudge", "fall", v.t, 250 - f * 260, 250 - Math.sin(f * 2.2) * 60 + f * f * 170, { cell: 3, rotation: o.calm ? 0.2 : -f * 5 });
   } else if (storm && s.cat.seen > 0.02) {
     const { cat } = s;
     const [cx, cy] = [cat.x - cam.x, cat.y - cam.y];
@@ -392,7 +392,7 @@ export function drawView(ctx, bundle, v, s, o) {
     ctx.save();
     ctx.translate(Math.round(cx), Math.round(cy));
     ctx.rotate(o.calm ? 0.3 : Math.sin(cat.turn) * 0.7);
-    drawCast(ctx, "smudge", "fall", v.t, 0, 32, { cell: 1 + (Math.floor(v.t * 5) % 3), alpha: clamp(cat.seen + 0.1) });
+    drawCast(ctx, "smudge", "fall", v.t, 0, 32, { cell: 3, alpha: clamp(cat.seen + 0.1) });
     ctx.restore();
   }
   for (const q of v.trail) box(ctx, `rgba(255, 190, 224, ${(q.life * 1.2).toFixed(2)})`, q.x - cam.x - 2, q.y - cam.y - 2, 4, 4);

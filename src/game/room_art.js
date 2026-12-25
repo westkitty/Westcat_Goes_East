@@ -456,7 +456,7 @@ export const roomBack = {
     const p = state.player;
     if (p.onGround && p.x + 14 > m.x) m.done = Math.max(m.done || 0, Math.min(m.w, p.x + 14 - m.x));
     // A wide flat of wet mud, seen a little from above so both sets show.
-    if (hasStrip("shore1")) ctx.drawImage(melted(`mud${m.w}`, m.w + 60, 120, 70, (g) => strip(g, "shore1", 30, 40, m.w, { over: 30, end: 150, seed: 5 })), Math.round(x - 30), Math.round(y - 40));
+    if (hasStrip("shore1")) ctx.drawImage(melted(`mud${m.w}`, m.w + 60, 120, 150, (g) => strip(g, "shore1", 30, 40, m.w, { over: 30, end: 150, seed: 5 })), Math.round(x - 30), Math.round(y - 40));
     ctx.strokeStyle = "rgba(70, 48, 30, 0.8)";
     ctx.lineWidth = 3;
     ctx.beginPath();

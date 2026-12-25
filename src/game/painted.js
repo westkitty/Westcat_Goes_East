@@ -12,8 +12,8 @@ const parts = (name) => [name.slice(0, -1), Number(name.at(-1))];
 export const hasStrip = (name) => Boolean(STRIPS[name] && picture(`ss_platforms_${parts(name)[0]}`));
 
 /** One ledge, `w` long. `end`: how much of each end is kept. `room`: how far it goes below the walking line. */
-function lay(name, w, seed, end, over = 0, root = 0) {
-  const key = `${name}|${w}|${end}|${over}|${root}|${w > 400 ? 0 : seed % 5}`;
+function lay(name, w, seed, end, over = 0, root = 0, tip = 0) {
+  const key = `${name}|${w}|${end}|${over}|${root}|${tip}|${w > 400 ? 0 : seed % 5}`;
   const old = made.get(key);
   if (old) return old;
   const [place, row] = parts(name);
@@ -23,7 +23,7 @@ function lay(name, w, seed, end, over = 0, root = 0) {
   // An end that slopes away hangs out past the edge. Under the paws it is level.
   const [l, r, , from0, to0] = STRIPS[name];
   const [x0, x1] = [Math.max(l + root, from0 - over - 3), Math.min(r, to0 + over + 3)];
-  const c = canvas(w, h);
+  const c = canvas(w + tip, h);
   const g = c.getContext("2d");
   const long = x1 - x0;
   const e = Math.min(end, Math.floor(w / 2));
@@ -53,29 +53,32 @@ function lay(name, w, seed, end, over = 0, root = 0) {
     if (need > 0) g.drawImage(img, from, sy, need, h, e, 0, need, h);
     g.drawImage(img, x1 - (w - e - Math.max(0, need)), sy, w - e - Math.max(0, need), h, e + Math.max(0, need), 0, w - e - Math.max(0, need), h);
   }
+  // The twigs beyond the last of the level part, drawn in a little so they never look like more to stand on.
+  if (tip) g.drawImage(img, x1, sy, r - x1, h, w, 0, tip, h);
   if (made.size > 260) made.delete(made.keys().next().value);
   made.set(key, c);
   return c;
 }
 
 /**
- * o.root: how much of the left end to leave out, for one that grows out of something. o.flip: the other way round. o.dip(u): how far each part of it gives. o.deep: no more than this below the line.
+ * o.tip: how far the thin end trails on past the walking line. o.root: how much of the left end to leave out, for one that grows out of something. o.flip: the other way round. o.dip(u): how far each part of it gives. o.deep: no more than this below the line.
  * Returns false when the picture is not there, so whatever was drawn before can still be drawn.
  */
 export function strip(ctx, name, x, y, w, o = {}) {
   if (!hasStrip(name)) return false;
   const over = o.over ?? 0;
-  const c = lay(name, Math.round(w + over * 2), Math.abs(Math.round(o.seed ?? 0)), o.end ?? 26, over, o.root ?? 0);
+  const c = lay(name, Math.round(w + over * 2), Math.abs(Math.round(o.seed ?? 0)), o.end ?? 26, over, o.root ?? 0, o.tip ?? 0);
+  const tip = o.tip ?? 0;
   const top = STRIPS[name][2];
   const h = Math.min(c.height, o.deep ? top + o.deep : c.height);
-  const px = Math.round(x - over);
+  const px = Math.round(x - over - (o.flip ? tip : 0));
   const py = Math.round(y - top);
   if (o.dip) {
     const n = Math.max(4, Math.round(c.width / 8));
     for (let i = 0; i < n; i++) {
       const a = Math.round((i / n) * c.width);
       const b = Math.round(((i + 1) / n) * c.width);
-      ctx.drawImage(c, a, 0, b - a, h, px + a, py + Math.round(o.dip((i + 0.5) / n)), b - a, h);
+      ctx.drawImage(c, a, 0, b - a, h, px + a, py + Math.round(o.dip(Math.min(1, ((i + 0.5) / n) * (c.width / (c.width - tip))))), b - a, h);
     }
   } else if (o.flip) {
     ctx.save();

@@ -5,6 +5,7 @@
 import { hitBoss, stompWorth } from "./boss_pass.js";
 import { drawCrate } from "./furniture.js";
 import { box } from "./pieces.js";
+import { bend } from "./wind.js";
 
 const HANGS = { river6: [[584, 208, 6], [760, 192, 8]] }; // middle, what it hangs from, how much rope
 const W = 40;
@@ -42,7 +43,7 @@ export function stepHangs(state, dt, events) {
 export function drawHangs(ctx, state, cam, t) {
   for (const h of state.hangs || []) {
     if (h.state === "gone") continue;
-    const swing = h.state === "up" && !state.settings.reducedMotion ? Math.sin(t * 1.3 + h.x) * 1.6 : h.state === "loose" ? Math.sin(t * 50) * 2 : 0;
+    const swing = h.state === "up" && !state.settings.reducedMotion ? Math.sin(t * 1.3 + h.x) * 1.4 + bend(h.x) * 2 : h.state === "loose" ? Math.sin(t * 50) * 2 : 0;
     const x = Math.round(h.x - cam.x + swing);
     const y = Math.round(h.y - cam.y);
     if (h.state !== "falling") for (const s of [-1, 1]) {

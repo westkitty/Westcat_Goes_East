@@ -8,7 +8,7 @@
  *   silence -> "Dude, what the fuck?" -> hard cut to Credits.
  */
 
-import { spoken } from "./lettering.js";
+import { saidIn } from "./lettering.js";
 import { drawCast } from "./cast.js";
 import { contactShadow } from "./companions.js";
 import { FLOAT } from "./placement.js";
@@ -175,13 +175,6 @@ export function renderStinger(ctx, stinger, bundle, vw = 640, vh = 360, place = 
   drawLookout(ctx, stinger.phase === "night" ? "night" : "snow", t, place);
 
   if (t >= 6.6) {
-    ctx.fillStyle = "rgba(8, 12, 24, 0.9)";
-    ctx.fillRect(140, 150, 360, 40);
-    ctx.strokeStyle = "#fde047";
-    ctx.strokeRect(140.5, 150.5, 359, 39);
-    ctx.fillStyle = "#fde047";
-    ctx.font = spoken(18);
-    ctx.textAlign = "center";
-    ctx.fillText(`Dexter: "${STRANDED_FINAL_LINE}"`, vw * 0.5, 175);
+    saidIn(ctx, `"${STRANDED_FINAL_LINE}"`, 150, { who: "Dexter:", middle: vw * 0.5 });
   }
 }

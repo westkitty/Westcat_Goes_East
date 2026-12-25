@@ -19,9 +19,11 @@ const PEOPLE = {
 };
 /** [room, x, which vehicle, facing left] */
 const PARKED = {
-  duncan1: [["Station Street", 700, 1, false]], duncan2: [["*", 1960, 4, true]], duncan3: [["The long block", 760, 0, false]], duncan4: [["The bus", 1020, 3, true]],
+  duncan1: [["Station Street", 700, 1, false]], duncan2: [["*", 1960, 4, true]], duncan3: [["The long block", 760, 0, false]], duncan4: [["The bus", 1190, 3, true]],
 };
 
+/** Beside a real person, on this side of the road, a van is taller than they are. */
+export const VAN = 1.35;
 const PACE = [20, 31, 25, 17, 36];
 const TALL = [1, 0.94, 1.05, 0.97];
 const place = (level, name, x) => {
@@ -135,9 +137,9 @@ export function drawStreet(ctx, state, cam, t) {
     const x = c.x - cam.x;
     if (x < -90 || x > 1000) continue;
     const near = Math.abs(state.player.x - c.x) < 150;
-    drawSheet(ctx, "ss_street_traffic", c.row * 2 + (near && Math.sin(t * 1.6) > 0 ? 1 : 0), x, c.y - cam.y + 1 - (c.jolt && !calm ? Math.abs(Math.sin(c.jolt * 24)) * 4 * c.jolt : 0), { flip: c.flip });
+    drawSheet(ctx, "ss_street_traffic", c.row * 2 + (near && Math.sin(t * 1.6) > 0 ? 1 : 0), x, c.y - cam.y + 1 - (c.jolt && !calm ? Math.abs(Math.sin(c.jolt * 24)) * 4 * c.jolt : 0), { flip: c.flip, scale: VAN });
     // One slow blink at a time: it is upset, not a disco.
-    if (c.alarm > 0 && Math.sin(c.alarm * 7) > 0) for (const d of [-46, 40]) box(ctx, "#fff0a0", x + d, c.y - cam.y - 20, 8, 5), box(ctx, "#ffb63d", x + d, c.y - cam.y - 15, 8, 2);
+    if (c.alarm > 0 && Math.sin(c.alarm * 7) > 0) for (const d of [-46 * VAN, 40 * VAN]) box(ctx, "#fff0a0", x + d, c.y - cam.y - 20 * VAN, 8, 5), box(ctx, "#ffb63d", x + d, c.y - cam.y - 20 * VAN + 5, 8, 2);
   }
   for (const q of s.people) {
     const x = q.x - cam.x;

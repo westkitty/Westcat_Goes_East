@@ -5,6 +5,7 @@
 import { drawOwlShadow } from "./owl_shadow.js";
 import { drawLog } from "../interludes/stage.js";
 import { sway as nod } from "./sway.js";
+import { bendOn } from "./wind.js";
 import { named } from "./lettering.js";
 import { drawBark } from "./bark.js";
 import { drawBird } from "./small_birds.js";
@@ -64,6 +65,38 @@ function beamRow(ctx, img, x0, x1, y, size, haze) {
   for (let x = x0 + Math.max(0, Math.floor(-x0 / w)) * w; x < Math.min(x1, VW); x += w) ctx.drawImage(b, Math.round(x), Math.round(y), Math.min(w, x1 - x), Math.round(b.height * size));
 }
 
+/**
+ * What is under the bridge: treetops a long way down, and mist lying over them. The far legs go
+ * down into it, and only the near ones come out this side.
+ */
+function gorge(ctx, art, cam, y) {
+  const top = y + 100;
+  // Once he is down in it himself there is no looking down on it: the far bank is what there is to see.
+  const much = Math.max(0, Math.min(1, 1 + top / 140));
+  if (top >= VH || !much) return;
+  ctx.save();
+  ctx.globalAlpha *= much;
+  const trees = art.spark_trestle_mid;
+  if (trees) {
+    const w = Math.round(trees.width * 0.8);
+    const h = Math.round(trees.height * 0.8);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, Math.max(0, top), VW, VH);
+    ctx.clip();
+    for (let x = -wrap(cam.x * 0.24, w); x < VW; x += w) ctx.drawImage(trees, Math.round(x), Math.round(y + 330 - h), w, h);
+    ctx.restore();
+  }
+  const mist = ctx.createLinearGradient(0, top, 0, top + 260);
+  mist.addColorStop(0, "rgba(158, 178, 184, 0)");
+  mist.addColorStop(0.3, "rgba(158, 178, 184, 0.6)");
+  mist.addColorStop(0.62, "rgba(158, 178, 184, 0.88)");
+  mist.addColorStop(1, "rgba(126, 150, 158, 0.94)");
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, Math.max(0, top), VW, VH);
+  ctx.restore();
+}
+
 /** The legs behind every deck: huge, pale and far apart, so the bridge has a size. */
 export function drawGiants(ctx, art, cam, deckY) {
   const img = art.spark_trestle_struct;
@@ -75,6 +108,7 @@ export function drawGiants(ctx, art, cam, deckY) {
     const first = Math.floor(shift / gap) - 1;
     for (let n = first; n * gap - shift < VW + 40; n++) tower(ctx, img, n * gap - shift + 60, y, VH, size, haze);
     beamRow(ctx, img, -wrap(shift, 184 * size), VW, y - 6, size, haze);
+    if (size < 2) gorge(ctx, art, cam, y);
   }
 }
 
@@ -216,7 +250,7 @@ export const backPieces = {
     } else box(ctx, INK, x - 40, 0, m.w + 80, Math.max(0, y + 22));
     const vine = art.spark_cedar_vine;
     if (vine) for (let i = 0; i < Math.ceil(m.w / 34) + 1; i++) {
-      const sway = nod(i * 0.13, 4) * 2.4;
+      const sway = nod(i * 0.13, 4) * 2 + bendOn(x + i * 34, i) * 4;
       const h = 54 + hash(i * 3) * 46;
       ctx.drawImage(vine, 8, 8, 32, 112, Math.round(x - 34 + i * 34 + sway), Math.round(y + 12), 32, Math.round(h));
     }

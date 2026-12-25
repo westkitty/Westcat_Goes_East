@@ -17,6 +17,7 @@ import { inked } from "./ink.js";
 import { named } from "./lettering.js";
 import { drawBench, drawCabinet, drawCounter, drawCrate, drawDesk, drawPost, drawTable } from "./furniture.js";
 import { edgeOf, lightNow } from "./light.js";
+import { bend } from "./wind.js";
 
 const INK = "#1c1626";
 const PAPER = "#fbf3df";
@@ -308,7 +309,7 @@ function laundry(ctx, p, x, y, t) {
   const cols = ["#e8b9a0", "#9cc3cf", "#efe3bd"];
   for (let i = 0; i < 3; i++) {
     const w = p.w / 3 - 2;
-    const s = Math.round(Math.sin(t * 2 + i + p.x) * 2);
+    const s = Math.round(Math.sin(t * 2 + i + p.x) * 1.4 + bend(p.x + i * 30) * 5);
     box(ctx, INK, x + i * (w + 3), y, w + 2, 26 + (i % 2) * 6);
     box(ctx, cols[(i + Math.round(p.y / 48)) % 3], x + i * (w + 3) + 1 + (s >> 1), y + 1, w, 24 + (i % 2) * 6);
   }

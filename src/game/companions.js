@@ -13,6 +13,7 @@ import { readingTime } from "../ui/reading.js";
 import { drawCast } from "./cast.js";
 import { drawSheet } from "./sheets.js";
 import { standArt } from "./pieces.js";
+import { longShadow } from "./stage_light.js";
 import { turning } from "./sway.js";
 import { FLOAT, footY, standX, surfaceUnder } from "./placement.js";
 
@@ -117,7 +118,8 @@ const ACTS = {
 };
 
 /** A dark line where the paws meet the floor. It is what makes someone look stood there. */
-export function contactShadow(ctx, x, y, w = 34, much = 1) {
+export function contactShadow(ctx, x, y, w = 34, much = 1, edges = null) {
+  longShadow(ctx, x, y, w, much, edges);
   ctx.fillStyle = `rgba(12, 10, 24, ${(0.42 * much).toFixed(2)})`;
   ctx.fillRect(Math.round(x - w / 2), Math.round(y - 1), w, 3);
   ctx.fillRect(Math.round(x - w / 2 + 4), Math.round(y + 2), w - 8, 1);

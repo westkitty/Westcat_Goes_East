@@ -33,15 +33,17 @@ export const SMUDGE_CLIPS = {
   loaf: { cells: [LOAF], fps: 1, loop: true, breath: 1 },
   // To a cat, this is a compliment.
   slow_blink: { cells: [...hold(8, 5), ...hold(BLINK, 7), ...hold(8, 9)], fps: 7, loop: true, breath: 1 },
-  run: { cells: [0, 1, 2, 3, 4, 5, 6, 7], fps: 14, loop: true },
-  walk: { cells: [0, 2, 7, 2], fps: 7, loop: true },
+  // Every painted step with one of his own in between, at twice the rate, so his feet keep the same time.
+  run: { cells: [0, P.run01, 1, P.run12, 2, P.run23, 3, P.run34, 4, P.run45, 5, P.run56, 6, P.run67, 7, P.run70], fps: 28, loop: true },
+  walk: { cells: [0, P.walk02, 2, P.walk27, 7, P.walk27, 2, P.walk02], fps: 14, loop: true },
   // Head up, tail up, in no hurry whatsoever.
-  strut: { cells: [5, 5, 2, 7, 7, 2], fps: 10, loop: true, bob: 1 },
+  strut: { cells: [5, 5, 5, P.strut52, 2, P.walk27, 7, 7, 7, P.walk27, 2, P.strut52], fps: 20, loop: true, bob: 1 },
   settle: still(P.brace, 7),
   flop: { cells: [P.squintSit, P.squintSit, P.thud], fps: 3, loop: false },
-  push: { cells: [0, 2, 7, 2], fps: 6, loop: true },
-  jump: still(12, 10, 10, 10),
-  fall: still(1, 11, 11, 11),
+  push: { cells: [0, P.walk02, 2, P.walk27, 7, P.walk27, 2, P.walk02], fps: 12, loop: true },
+  // Off the back feet, up, over the top and nose down: one arc.
+  jump: still(P.leap, 10, P.over1, P.over2),
+  fall: still(1, P.dip1, P.dip2, 11),
   wall_jump: still(10),
   pounce: still(12, 12, 10, 1, 11, 12),
   dash: still(6, 6, 6),

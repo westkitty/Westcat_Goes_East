@@ -20,9 +20,9 @@ const AIR = {
   trestle1: ["#cfe4ff", 0.22, "#c4d4ee", 0.24], trestle2: ["#c4d4ee", 0.24, "#a8b8e0", 0.3], trestle3: ["#a8b8e0", 0.3, "#a094d0", 0.36], trestle4: ["#a094d0", 0.38, "#9080b8", 0.44], trestle5: ["#e0b0b8", 0.36, "#f0b890", 0.4],
   owl1: ["#fff4b0", 0.3, "#f0a860", 0.4], owl2: ["#8088c0", 0.36, "#4c4c98", 0.46], owl3: ["#ffb050", 0.34, "#f07a5a", 0.46],
 };
-/** Another sky, over the one that belongs to the place: [picture, how much at the left, at the right]. */
+/** Another sky, over the one that belongs to the place: [picture, how much at the left, at the right, where it starts to turn, where it has]. */
 const SKIES = {
-  duncan1: ["ss_sky_2", 1, 1], duncan2: ["ss_sky_2", 1, 0], duncan5: ["ss_sky_4", 0, 1], duncan6: ["ss_sky_4", 1, 1],
+  duncan1: ["ss_sky_2", 1, 0.6], duncan2: ["ss_sky_2", 0.5, 0, 0, 0.3], duncan5: ["ss_sky_4", 0, 1], duncan6: ["ss_sky_4", 1, 1],
   owl2: ["ss_sky_5", 0, 1],
 };
 /** Real clouds of our own: [row of the sheet, how many, how high up they reach]. */
@@ -45,7 +45,8 @@ export function drawSkies(ctx, level, scene, cam, t, vw, vh, calm) {
   const img = over && picture(over[0]);
   if (img) {
     // It turns over in the middle of the section rather than being half of each all the way along.
-    const u = smooth(clamp((along(level, cam.x + 320) - 0.3) / 0.4));
+    const [, , , from = 0.3, to = 0.7] = over;
+    const u = smooth(clamp((along(level, cam.x + 320) - from) / (to - from)));
     const k = over[1] + (over[2] - over[1]) * u;
     if (k > 0.01) {
       ctx.save();

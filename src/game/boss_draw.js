@@ -6,6 +6,9 @@ import { drawOwlShadow } from "./owl_shadow.js";
 import { sincePicture } from "./between.js";
 import { turning } from "./sway.js";
 import { TELL } from "./boss_brains.js";
+import { addFx } from "./effects.js";
+import { triggerShake } from "./camera.js";
+import { OWL_REST, leaning, owlShape, satCell, settle, weigh } from "./boss_weight.js";
 import { clamp01, drawMelted, drip, ease, ooze } from "./syrup.js";
 import { drawSheet, loopCell, onceCell, picture } from "./sheets.js";
 
@@ -65,11 +68,16 @@ export function drawLocalBoss(ctx, state, cam, t) {
   const [sheet, cell, o = {}] = b.kind === "otter" ? otterPose(b, t) : squirrelPose(b, t);
   const x = b.x + b.w / 2 - cam.x + (o.shiver && !calm ? Math.round(Math.sin(t * 60) * 1.4) : 0);
   const foot = b.y + b.h - cam.y;
-  if (!b.climb) px(ctx, "rgba(8, 12, 24, 0.35)", x - 24, (b.baseY ?? b.y) + b.h - cam.y - 2, 48, 4);
+  const [body, knock] = weigh(b, sincePicture(), calm);
+  touchDown(state, b, knock);
+  // The shadow draws in under him while he is up, and spreads when he comes down flat.
+  const up = Math.max(0, (b.baseY ?? b.y) - b.y);
+  const cast = Math.round(48 * Math.max(0.5, 1 - up / 150) * body.wide);
+  if (!b.climb) px(ctx, "rgba(8, 12, 24, 0.35)", x - cast / 2, (b.baseY ?? b.y) + b.h - cam.y - 2, cast, 4);
   const pant = o.pant ? Math.sin(t * 7) * 0.025 : Math.sin(t * 3) * 0.012;
   const swell = 1 + (o.swell || 0);
   const turn = turning(b, facing);
-  drawSheet(ctx, sheet, cell, x, foot + 1, { flip: turn < 0, scaleX: (swell - pant) * Math.abs(turn), scaleY: 1 + (o.swell || 0) * 0.6 + pant, flash: b.hurtTimer > 0.3 });
+  leaning(ctx, x, foot, body.lean, Math.sign(turn), () => drawSheet(ctx, sheet, cell, x, foot + 1, { flip: turn < 0, scaleX: (swell - pant) * Math.abs(turn) * body.wide, scaleY: (1 + (o.swell || 0) * 0.6 + pant) * body.tall, flash: b.hurtTimer > 0.3 }));
 
   // No bar over his head. He never goes down. He does get out of breath.
   const tired = !done && b.state === "winded" && b.phase === "act" ? 3 : 0;
@@ -83,6 +91,16 @@ export function drawLocalBoss(ctx, state, cam, t) {
   if (!done && b.phase === "tell" && b.t > 0) drawTell(ctx, b, x, foot, t);
   if (b.state === "breath" && !done) drawBreath(ctx, b, x, foot, t);
   for (const s of shots) drawShot(ctx, s, cam, t, state.between ?? 1);
+}
+
+/** What the floor makes of it. The big slam already has its own smoke and shake, from feedback.js. */
+function touchDown(state, b, knock) {
+  if (knock !== "land" && knock !== "stop") return;
+  const x = b.x + b.w / 2;
+  const y = (b.baseY ?? b.y) + b.h;
+  if (knock === "stop") return addFx(state, "roll", x + b.facing * 16, y, { scale: 0.6, flip: b.facing > 0 });
+  for (const flip of [false, true]) addFx(state, "roll", x + (flip ? 10 : -10), y, { scale: 0.7, flip });
+  if (state.camera) triggerShake(state.camera, 2.5, 0.14, state.settings?.reducedMotion);
 }
 
 function drawTell(ctx, b, x, foot, t) {
@@ -236,8 +254,20 @@ export function drawOwl(ctx, state, cam, t) {
     const w = boss.walkT || 0;
     const cell = !w ? (Math.sin(t * 0.8) > 0.93 ? 14 : 13) : w < 0.35 ? 14 : w < 0.7 ? 12 : w < 3.4 ? 15 : 13;
     if (w) boss.walkT = w + (boss.passed ? sincePicture() : 0);
+    // It comes down with its wings out, takes the weight, stands up, and only then settles.
+    o.sat = (o.sat ?? 0) + sincePicture();
+    const body = (o.body ??= { ...OWL_REST });
+    if (!o.down) {
+      o.down = true;
+      if (!calm) Object.assign(body, { tip: 0, lean: 0, lift: 0, tall: 0.78, wide: 1.12, speed: {} });
+      if (state.camera) triggerShake(state.camera, 3, 0.18, calm);
+    }
+    settle(body, OWL_REST, sincePicture(), calm, 15);
+    const down = w ? null : satCell(o.sat);
+    // Still going the way it came until it has its feet; then round to look at him.
+    const turn = -turning(o, o.sat < 0.5 && !w ? Math.sign(o.face || 1) : w && player.x > o.x ? 1 : -1);
     px(ctx, "rgba(8, 12, 24, 0.35)", ox - 34, level.ground - cam.y - 2, 68, 4);
-    drawSheet(ctx, "ss_owl_ground", cell, ox, level.ground - cam.y + 1, { scaleY: 1 + Math.sin(t * 1.8) * 0.012, flip: Boolean(w) && player.x > o.x });
+    drawSheet(ctx, "ss_owl_ground", down ?? cell, ox, level.ground - cam.y + 1, { scaleX: body.wide * Math.abs(turn), scaleY: body.tall * (1 + Math.sin(t * 1.8) * 0.012), flip: turn < 0 });
     return;
   }
   if (state.crash || o.unseen || (boss.passed && !["dazed", "beaten"].includes(o.state))) return;
@@ -247,8 +277,10 @@ export function drawOwl(ctx, state, cam, t) {
   const w = state.world.crystals;
   let sheet = "ss_owl_flight";
   let cell = loopCell(0, 8, 10, t);
-  let rotation = 0;
-  if (o.state === "dive") cell = 13, rotation = right ? 0.12 : -0.12;
+  const rest = level.owlRest;
+  const toRest = o.state === "landing" && rest ? Math.hypot(rest.x - o.x, rest.y - o.y) : Infinity;
+  if (o.state === "dive") cell = 13;
+  else if (toRest < 110) cell = 11; // feet first, wings as brakes
   else if (o.state === "skim") cell = 15;
   else if (o.state === "lock") cell = 12;
   else if (o.state === "aim") cell = loopCell(10, 2, 5, t);
@@ -259,8 +291,20 @@ export function drawOwl(ctx, state, cam, t) {
   else if (w?.aim > 0) { sheet = "ss_owl_attacks"; cell = w.aim > 0.4 ? 0 : 1; }
   else if (w?.list.some((c) => !c.back && c.life > 2.2)) { sheet = "ss_owl_attacks"; cell = 2; }
   else if (state.screamT > 0) { sheet = "ss_owl_attacks"; cell = state.screamT > 0.9 ? 8 : 9 + (Math.floor(t * 12) % 2); }
-  if (o.state === "dive" && !calm) for (let i = 1; i < 4; i++) drawSheet(ctx, sheet, cell, ox - i * 20 * (right ? 1 : -1), oy + 56 - i * 16, { flip: right, rotation, air: true, alpha: 0.3 - i * 0.08 });
-  drawSheet(ctx, sheet, cell, ox, oy + 58, { flip: right, rotation, air: !o.stands, flash });
+  const dir = right ? 1 : -1;
+  const body = (o.body ??= { ...OWL_REST });
+  // Pulled up short, on a wall or on nothing at all, it is thrown back on its wings.
+  if (o.was && o.was !== o.state && o.state === "dazed" && !calm) Object.assign(body, { tip: -0.42, tall: 0.86, wide: 1.1, speed: {} });
+  if (o.threw > 0 && !(w?.aim > 0) && !calm) Object.assign(body, { lean: 0.2, tall: 1.05, speed: {} });
+  o.was = o.state;
+  o.threw = w?.aim || 0;
+  o.face = dir;
+  settle(body, owlShape(o, { toRest, aim: (w?.aim || 0) / 0.75 }), sincePicture(), calm, o.state === "dive" ? 26 : 16);
+  const rotation = o.stands ? 0 : body.tip * dir;
+  // Coming in to land it stops at the grass, and doesn't wade in it.
+  const foot = Math.min(oy + 58 - (o.stands ? 0 : body.lift), o.state === "landing" ? (level.ground ?? 304) - cam.y + 1 : Infinity);
+  if (o.state === "dive" && !calm) for (let i = 1; i < 4; i++) drawSheet(ctx, sheet, cell, ox - i * 20 * dir, oy + 56 - i * 16, { flip: right, rotation, air: true, alpha: 0.3 - i * 0.08 });
+  leaning(ctx, ox, foot, o.stands ? body.lean : 0, dir, () => drawSheet(ctx, sheet, cell, ox, foot, { flip: right, rotation, air: !o.stands, flash, scaleX: body.wide, scaleY: body.tall }));
   if (o.state === "dazed" || o.state === "beaten") for (let i = 0; i < 4; i++) px(ctx, "#ffd447", ox + Math.cos(t * 5 + i * 1.57) * 30, oy - 46 + Math.sin(t * 5 + i * 1.57) * 7, 4, 4);
   if (state.screamT > 0 && state.screamT < 0.9) for (let i = 0; i < 4; i++) {
     const k = (t * 1.6 + i / 4) % 1;
