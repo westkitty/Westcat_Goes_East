@@ -19,8 +19,8 @@ import { boop, BOOPS } from "../src/ui/secret_menu.js";
 import { BETWEEN, WALK } from "../src/ui/walkthrough.js";
 
 const TALKING = {
-  "start.mp4": "88693fabb099aeb6",
-  "light/start.mp4": "691b97fffd362bfb",
+  "start.mp4": "5104474cbe5bd6cf",
+  "light/start.mp4": "699d2e5f4d5b9792",
   "after_L1.mp4": "50e081618cf1cf6e",
   "light/after_L1.mp4": "d3c0db62be43ac2b",
   "business/10_boardwalk_4s.mp4": "ae85c23bf7ec4387",
@@ -219,7 +219,7 @@ test("the business people really talk in their three clips, so nobody mumbles ov
     const { captions, preserveAudio, src } = CUTAWAY_EVENTS[id];
     assert.ok(preserveAudio && captions.some((c) => c.speaker), id);
     assert.ok(!captions.some((c) => c.say), id);
-    // The talking is on the small copy as well as the big one: byte for byte what it was before it was taken out.
+    // The talking is on the small copy as well as the big one: byte for byte what it was before it was taken out. (start.mp4 was cut at ten seconds on 2026-12-25, after the talking; the voice itself is untouched.)
     for (const [file, sum] of Object.entries(TALKING).filter(([name]) => src.endsWith(name.replace("light/", "")))) assert.equal(crypto.createHash("sha256").update(fs.readFileSync(new URL(`../assets/media/${file}`, import.meta.url))).digest("hex").slice(0, 16), sum, file);
   }
 });

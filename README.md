@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="docs/images/readme/banner.jpg" alt="Westcat Goes East: Smudge the cat, sitting on a boardroom table" width="100%" />
+  <img src="docs/images/title.png" alt="Westcat Goes East" width="640" />
 </p>
-
----
 
 <div align="center">
 
@@ -21,15 +19,9 @@ A cat had a meeting.
 He left.
 </p>
 
-<div align="center"> <img src="docs/images/readme/smudge_sit.gif" width="160" height="160" alt="Smudge, sitting" /> </div>
-
 <p align="center">
 <strong><a href="https://github.com/westkitty/Westcat_Goes_East/releases/latest/download/Westcat-Goes-East.dmg">Download the game for Mac</a></strong>
 </p>
-
----
-
-<h2 align="center">Westcat Goes East</h2>
 
 ---
 
@@ -108,8 +100,6 @@ An Xbox controller works too. Everything can be changed in **Settings**.
 - **It works offline.** Nothing you do in it is sent anywhere.
 - **You can make it easier** in Settings: bigger words, less movement on screen, slower play, or one-button play.
 
-<div align="center"> <img src="docs/images/readme/smudge_stretch.gif" width="160" height="160" alt="Smudge, stretching" /> </div>
-
 ---
 
 ## If Something Goes Wrong
@@ -159,8 +149,6 @@ See [LICENSE](LICENSE).
 </details>
 
 ---
-
-<div align="center"> <img src="docs/images/readme/smudge_sleep.gif" width="160" height="160" alt="Smudge, asleep" /> </div>
 
 <p align="center">
 Made by <strong>Stinky Weasel Productions</strong>.

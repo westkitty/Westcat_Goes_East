@@ -16,20 +16,20 @@ export const CUTAWAY_EVENTS = {
     id: "ev_start_film",
     kind: "video",
     src: "./assets/media/start.mp4",
-    duration: 12.0,
+    duration: 10.0, // it stops as he looks over the edge: past there a glass that had gone over was standing up again
     preserveAudio: true,
     music: "silence",
     destinationLevelId: "office",
     stills: [
       { start: 0, end: 4.5, imgId: "still_start_01" },
       { start: 4.5, end: 9.0, imgId: "still_start_02" },
-      { start: 9.0, end: 12.0, imgId: "still_start_03" },
+      { start: 9.0, end: 10.0, imgId: "still_start_03" },
     ],
     captions: [
       // Timed against the voice itself, which is Andrew's own. The business people's clips are the only ones that really talk, so they don't mumble as well.
       { start: 0.1, end: 3.0, speaker: "Human", text: "Smudge, this isn't really appropriate. We have the shareholders' meeting." },
       { start: 3.0, end: 7.0, speaker: "Human", text: "This isn't really the time to go on an adventure, even if you're bored." },
-      { start: 10.2, end: 12.0, speaker: "", text: "[Water glass tips — Smudge drops onto the office floor]" },
+      { start: 7.6, end: 9.4, speaker: "", text: "[A glass of water goes over]" },
     ],
   },
   ev_after_l1: {

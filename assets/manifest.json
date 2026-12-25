@@ -610,8 +610,8 @@
     "film_start": {
       "path": "assets/media/start.mp4",
       "kind": "video",
-      "bytes": 4375677,
-      "sha256": "88693fabb099aeb63660870e2ecc9522dbe87c0bad1d7980a5b7cffd92474b65"
+      "bytes": 3756455,
+      "sha256": "5104474cbe5bd6cfd6fb78ee9c583cf345199bbc03a00aa51fc37fe1b94cffd6"
     },
     "film_after_l1": {
       "path": "assets/media/after_L1.mp4",
@@ -622,8 +622,8 @@
     "film_title": {
       "path": "assets/media/title.mp4",
       "kind": "video",
-      "bytes": 2837769,
-      "sha256": "87e7bf251c2499431ed6a02a3317aca563fe0fba40f19cd85169e07422e3f100"
+      "bytes": 3448986,
+      "sha256": "00fd0ea4785694f18b5e8faf4b6d647d55a61b6f722f22e4afcfbffe7d5ad35a"
     },
     "title_room": {
       "path": "assets/title/room.png",
@@ -634,8 +634,8 @@
     "title_wordmark": {
       "path": "assets/title/wordmark.png",
       "kind": "ui",
-      "bytes": 38757,
-      "sha256": "383d0aa4918f45c237d2bfd3a68dd9fe05f1696a391768f7548df999cd011f52"
+      "bytes": 41217,
+      "sha256": "3be0da473c7f0064bca2d57f18a2d387fab0f43ac64baa3e3a96264f44fb2529"
     },
     "title_nameplate": {
       "path": "assets/title/nameplate.png",
@@ -734,8 +734,8 @@
     "light_start": {
       "path": "assets/media/light/start.mp4",
       "kind": "video",
-      "bytes": 1583039,
-      "sha256": "691b97fffd362bfb3482f74e25d1d9662fcdccf60ae5c364434d5e0b164dba0b"
+      "bytes": 1263317,
+      "sha256": "699d2e5f4d5b9792501457c1b8872f0eae782a749e1458036b56c1a5f343a214"
     },
     "light_after_l1": {
       "path": "assets/media/light/after_L1.mp4",
