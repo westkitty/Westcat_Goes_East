@@ -1,4 +1,4 @@
-// West Cat Goes East, in its own fullscreen window.
+// Westcat Goes East, in its own fullscreen window.
 // The game's files sit inside the app. A tiny server hands them to the window; it answers this Mac only.
 import AppKit
 import GameController
@@ -115,7 +115,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         web.underPageBackgroundColor = .black
         window = GameWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 720),
                             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "West Cat Goes East"
+        window.title = "Westcat Goes East"
         window.backgroundColor = .black
         window.contentMinSize = NSSize(width: 640, height: 360)
         window.collectionBehavior = [.fullScreenPrimary]
@@ -165,7 +165,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
 
     func stop(_ why: String) {
         let alert = NSAlert()
-        alert.messageText = "West Cat Goes East couldn't start"
+        alert.messageText = "Westcat Goes East couldn't start"
         alert.informativeText = why
         alert.runModal()
         NSApp.terminate(nil)
@@ -223,10 +223,10 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         }
         let full = NSMenuItem(title: "Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         full.keyEquivalentModifierMask = [.command, .control]
-        add("West Cat Goes East", [
+        add("Westcat Goes East", [
             NSMenuItem(title: "Hide", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"),
             .separator(),
-            NSMenuItem(title: "Quit West Cat Goes East", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"),
+            NSMenuItem(title: "Quit Westcat Goes East", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"),
         ])
         add("Window", [full, NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")])
         NSApp.mainMenu = bar

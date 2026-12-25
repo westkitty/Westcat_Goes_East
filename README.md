@@ -1,39 +1,170 @@
-# West Cat Goes East (v6)
+<p align="center">
+  <img src="docs/images/readme/banner.jpg" alt="Westcat Goes East: Smudge the cat, sitting on a boardroom table" width="100%" />
+</p>
 
-A zero-build-step 2D HTML5 Canvas platformer built by **Stinky Weasel Productions** (Andrew Dolby), starring **Smudge** (West Cat) on a 6-level campaign + Cowichan Bay Epilogue across **Duncan, British Columbia** and the **Cowichan Valley**.
+---
 
-## Features
-- **Native `640×360` Modern Pixel-Art Pipeline**: Integer-scaled `640×360` Canvas2D rendering (`imageSmoothingEnabled = false`, `image-rendering: pixelated`) with 585 SHA-256 verified assets (`assets/manifest.json`); pictures load level by level, and the ones the game never draws are not downloaded.
-- **Bespoke Boardroom Title Screen & Cutaway Player**: Low boardroom composition matching `start.mp4` frame 1, custom stepped `WEST CAT GOES EAST` wordmark with eastbound arrow, single-gesture audio unlock, inline MP4 playback with timed-still fallback, and fresh-input Skip guard.
-- **6-Level Campaign + Cowichan Bay Epilogue**:
-  1. *1. Business Business* (Playable boardroom/office departure, `fairy_business_business`, exits to `after_L1.mp4`)
-  2. *2. Downtown Duncan* (Charles Hoey VC Memorial Park, 1912 E&N Station, `fairy_duncan_station`, Craig St & CCC Plaza Air Dash, Kenneth St Yellow Footprints, fictional alley `GET SMUDGED` subjective scene)
-  3. *3. River Crossing* (Somenos Marsh, `fairy_cowichan_trail`, CVT Rail-Bed Double Jump, Cloud-Blowing Eggplant Otter miniboss)
-  4. *4. Climbing Trees* (Koksilah Cedar Gorge, `fairy_climbing_trees`, Maple Syrup Squirrel boss)
-  5. *5. Kinsol Trestle* (*The Trestle Has Two Floors*: exposed upper deck vs lower timber line, `fairy_kinsol_bluff`, Ancient Resonator, Owl greeting)
-  6. *6. The Owl* (3 continuous rounds: Mount Tzouhalem → Mount Prevost `timbit_catch.mp4` Timbit catch → Cowichan Estuary *Timbit Discovers Timbits* & Owl walkaway; `fairy_tzouhalem_ridge`)
-  - *Epilogue · Cowichan Bay* (Safe free-roam waterfront, 8 principal callbacks, stranded Dexter & Ember `"Dude, what the fuck?"` stinger, Credits, safe waterfront return)
-- **Two or more big moments in every level**: Domino Floor, Runaway Caboose, Salmon Run, Log Drive, Syrup Flood, Fog Train, Eclipse, the Dive, Lantern Night, the whale and others, listed in Extras → Big Moments.
-- **Three-part bosses** with homes, close-ups, clear warnings and quiet mercy. They can be beaten, but getting past pays better.
-- **Three journeys, a second journey, harder rooms and rematches, 21 secrets, 30 stickers, a mural, photographs, hats, a duckling.** The full list is `docs/POLISH_CHECKLIST.md`.
-- **It fits the player**: four first questions, buttons drawn for the controller in hand, movable touch buttons, plain letters, less motion, a late-night sound setting.
-- **An opening stamp, then a card**: Start goes to one black card about the legendary S'mores Cat, and a click, tap, key or button goes on to the opening film.
-- **Words along the top**: everything anybody says, and every film caption, is at the top of the screen (above the picture on an upright phone).
-- **Approved Round II Soundtrack**: the title, every level, the bosses and the Bay have music (the title shares the Bay's); 16 looped MP3s (`assets/music/`) with audited `loopStart`/`loopEnd` boundaries and boss offset save/restore.
-- **Places with a sound**: seven quiet ambience beds made in code (`src/engine/ambience.js`), at least 12 dB under the music. Nothing depends on hearing them.
-- **It remembers**: broken limbs, bosses passed or beaten, which floor of the trestle he took and the mess he made are saved, and shown again in the flight and by the people at the Bay (`src/game/left_behind.js`).
-- **9 HP & Atomic Fairy Rescue**: Full 9 HP, 6 active Fairy encounters + legacy `fairy_ccc_plaza` migration, uncapped stacking, zero-Fairy checkpoint retry, and write-isolated Practice/Extras.
+<div align="center">
 
-## Local Launch & Validation
+![Platform](https://img.shields.io/badge/Platform-macOS%2013+-lightgrey.svg)
+![Arch](https://img.shields.io/badge/Mac-Apple%20Silicon-orange.svg)
+![Players](https://img.shields.io/badge/Players-1-blue.svg)
+![Controller](https://img.shields.io/badge/Controller-Recommended-8A2BE2.svg)
+![Online](https://img.shields.io/badge/Internet-Not%20needed-brightgreen.svg)
+
+</div>
+
+<p align="center">
+A cat had a meeting.
+</p>
+<p align="center">
+He left.
+</p>
+
+<div align="center"> <img src="docs/images/readme/smudge_sit.gif" width="160" height="160" alt="Smudge, sitting" /> </div>
+
+<p align="center">
+<strong><a href="https://github.com/westkitty/Westcat_Goes_East/releases/latest/download/Westcat-Goes-East.dmg">Download the game for Mac</a></strong>
+</p>
+
+---
+
+<h2 align="center">Westcat Goes East</h2>
+
+---
+
+## What This Is
+
+A pixel-art platform game about Smudge, a cat who walks out of a meeting and keeps going.
+
+That is all you should know before you play it.
+
+---
+
+## Install
+
+**First, download it:** [Westcat-Goes-East.dmg](https://github.com/westkitty/Westcat_Goes_East/releases/latest/download/Westcat-Goes-East.dmg)
+
+You need to be signed in to GitHub, or the link won't work. Let it land in your Downloads folder.
+
+Then pick one of these.
+
+### Option 1: One command (quickest)
+
+1. Open **Terminal**. Press `⌘ Space`, type `Terminal`, press Return.
+2. Copy this, paste it in, and press Return:
 
 ```bash
-python3 -m http.server --bind 127.0.0.1 8000
-# Open http://127.0.0.1:8000/
-
-python3 tools/verify_intake.py
-python3 tools/build_manifest.py --verify
-python3 -m unittest discover -s tests -v
-node --test tests/test_*.mjs   # 585 checks: every lantern is finished by a scripted player, by one who is 0.4 s late, and with every limb already down
-node --check app.js
-git diff --check
+hdiutil attach -quiet -nobrowse ~/Downloads/Westcat-Goes-East.dmg && ditto "/Volumes/Westcat Goes East/Westcat Goes East.app" "/Applications/Westcat Goes East.app" && hdiutil detach -quiet "/Volumes/Westcat Goes East" && xattr -dr com.apple.quarantine "/Applications/Westcat Goes East.app" && open "/Applications/Westcat Goes East.app"
 ```
+
+It puts the game in Applications, tells the Mac you trust it, and opens it.
+
+### Option 2: No Terminal
+
+1. Open the file you downloaded.
+2. Drag **Westcat Goes East** onto the **Applications** folder beside it.
+3. Open it from Applications. The Mac will say it can't check it. Click **Done**.
+4. Open **System Settings**, then **Privacy & Security**. Scroll down and click **Open Anyway**.
+
+You only do that once. After that it just opens.
+
+> **Why does the Mac complain?** The game is homemade. It hasn't been through Apple's paid checking service, so the Mac asks you to say it's all right.
+
+---
+
+## What You Need
+
+- A Mac with an Apple chip (M1 or newer)
+- macOS 13 or later
+- About 500 MB free while installing
+- A controller, if you have one. The keyboard works too.
+
+Turn the sound on.
+
+---
+
+## Controls
+
+| | PlayStation controller | Keyboard |
+| :-- | :-- | :-- |
+| **Move** | Left stick or D-pad | Arrow keys, or A and D |
+| **Jump** | Cross | Space |
+| **Yowl** | Square | X |
+| **Dash** (once you have it) | Triangle or R1 | Shift |
+| **Run** | Hold R2 | Hold V |
+| **Pause** | Options | Esc |
+
+An Xbox controller works too. Everything can be changed in **Settings**.
+
+**To connect a PlayStation 4 controller:** hold **Share** and the **PS** button together until the light flashes. Then on the Mac, open **System Settings**, then **Bluetooth**, and choose it.
+
+---
+
+## Good to Know
+
+- **It saves by itself.** Close it whenever you like, then choose **Continue**.
+- **It fills the screen.** Press `⌃ ⌘ F` for a window, and `⌘ Q` to quit.
+- **It works offline.** Nothing you do in it is sent anywhere.
+- **You can make it easier** in Settings: bigger words, less movement on screen, slower play, or one-button play.
+
+<div align="center"> <img src="docs/images/readme/smudge_stretch.gif" width="160" height="160" alt="Smudge, stretching" /> </div>
+
+---
+
+## If Something Goes Wrong
+
+| What you see | What to do |
+| :-- | :-- |
+| The download link says 404 | Sign in to GitHub, and accept the invitation to this repository first. |
+| "No such file or directory" in Terminal | The download isn't in Downloads, or it has a different name. Use Option 2. |
+| "Can't be opened" or "could not verify" | **System Settings**, **Privacy & Security**, **Open Anyway**. |
+| The controller does nothing | Check it's connected in **Bluetooth**, then press any button on it. |
+| "Something else on this Mac is using the game's connection" | Close any other copy of the game, or restart the Mac. |
+
+**To remove it:** drag **Westcat Goes East** from Applications to the Trash.
+
+---
+
+<details>
+<summary><strong>For developers</strong> (spoilers past this point)</summary>
+
+<br>
+
+The rest of this repository is the game's own source, and it gives everything away. Play it first.
+
+No build step: plain JavaScript modules and Canvas2D, wrapped in a small Swift app for the Mac.
+
+```bash
+git clone https://github.com/westkitty/Westcat_Goes_East.git
+cd Westcat_Goes_East
+bash tools/mac_app/build.sh      # builds the app into ~/Applications
+bash tools/mac_app/package.sh    # makes dist/Westcat-Goes-East.dmg
+```
+
+Building needs Apple's Command Line Tools (`xcode-select --install`).
+
+To run it in a browser, and to check it:
+
+```bash
+python3 -m http.server --bind 127.0.0.1 8000   # then open http://127.0.0.1:8000/
+
+node --test tests/test_*.mjs
+python3 -m unittest discover -s tests
+python3 tools/build_manifest.py --verify
+```
+
+See [LICENSE](LICENSE).
+
+</details>
+
+---
+
+<div align="center"> <img src="docs/images/readme/smudge_sleep.gif" width="160" height="160" alt="Smudge, asleep" /> </div>
+
+<p align="center">
+Made by <strong>Stinky Weasel Productions</strong>.
+</p>
+<p align="center">
+The meeting is still going.
+</p>

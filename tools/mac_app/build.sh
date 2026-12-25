@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds "West Cat Goes East.app" with a copy of the game inside. Run again after changing the game.
+# Builds "Westcat Goes East.app" with a copy of the game inside. Run again after changing the game.
 # Usage: tools/mac_app/build.sh [folder to put it in; default ~/Applications]
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "${here}/../.." && pwd)"
 dest="${1:-${HOME}/Applications}"
-name="West Cat Goes East"
+name="Westcat Goes East"
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 

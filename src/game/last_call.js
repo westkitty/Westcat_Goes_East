@@ -23,7 +23,7 @@ export const KEEPSAKES = {
   office2: [
     ["The tidy person", 330, 48, [small(NAMEPLATE)], "SMUDGE. Temporarily away."],
     ["The tidy person", 740, 60, [frame(1)], ["EMPLOYEE OF THE MONTH: DEXTER.", "For exceptional contributions to supervision."]],
-    ["The mail round", 530, 0, [small(MUG)], "I SUPERVISED WEST CAT GOES EAST."],
+    ["The mail round", 530, 0, [small(MUG)], "I SUPERVISED WESTCAT GOES EAST."],
     ["The mail round", 752, 44, [small(CERTIFICATE)], "DEX//FORGE. Verified. Reverified. Verification pending."],
   ],
   office3: [
