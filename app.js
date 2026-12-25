@@ -2414,7 +2414,6 @@ function updateGame(dt) {
         showStageBanner("It can't get the feather off. So it takes all of him.", 3.6);
       } else if (what === "lift") {
         audio.sfx.gust();
-        audio.sfx.yowl();
         inputManager.rumble("swell");
       }
     });
@@ -2441,7 +2440,7 @@ function updateGame(dt) {
   updateCompanions(state, dt, (cue) => {
     showCompanionCue(cue);
     state.cueLine = cue?.line;
-    if (cue) leanIn(state, level.companions.find((c) => c.line === cue.line));
+    if (cue) leanIn(state, level.companions.find((c) => c.line === cue.line || c.before === cue.line));
   });
   stepStory(state, dt, showCompanionCue);
   stepPier(state, dt, showCompanionCue);
@@ -2836,7 +2835,7 @@ function updateGame(dt) {
     }
   }
   for (const pk of level.pickups || []) {
-    if (!pk.collected && !pk.hidden && aabbOverlap(player, { x: pk.x, y: pk.y, w: 20, h: 20 })) {
+    if (!pk.collected && !pk.hidden && aabbOverlap(player, { x: pk.x, y: pk.y, ...(PARTY_SIZE[pk.kind] || { w: 20, h: 20 }) })) {
       pk.collected = true;
       pk.taken = 0;
       addFx(state, "star", pk.x + 10, pk.y + 8, { scale: 0.7 });
@@ -2858,6 +2857,19 @@ function updateGame(dt) {
         player.airJumpsLeft = 1;
         if (!practiceMode) save.progress.abilities.doubleJump = true;
         showStageBanner("Double Jump! In mid-air, press Jump", 4);
+      } else if (PARTY_SIZE[pk.kind]) {
+        const feast = pk.kind === "feast";
+        const fish = feast ? 10 : 5;
+        const mid = pk.x + PARTY_SIZE[pk.kind].w / 2;
+        state.coins += fish;
+        state.score += fish * 50;
+        spawnFloatingText(popups, mid, pk.y - 6, `+${fish} FISH`, "#ffd86b");
+        for (const colour of feast ? ["#ffd86b", "#ffb45c"] : ["#ff5a5a", "#4f9cf0", "#5fd06a", "#ffd447"]) spawnParticles(particles, mid, pk.y + 10, colour, 8, feast ? 90 : 170);
+        if (feast) audio.sfx.purr();
+        else for (let i = 0; i < 4; i++) setTimeout(() => audio.sfx.clink(3 + i), i * 90);
+        inputManager.rumble("tap");
+        showCompanionCue({ who: "smudge", speaker: "Smudge, thinking", line: feast ? "(A whole fish. On a plate. Up a tree. I have no questions.)" : "(They were looking at me.)" });
+        state.companionCueTimer = 3.6;
       }
       persistSave();
       audio.sfx.powerup();
@@ -3082,6 +3094,8 @@ function render(alpha) {
   };
 }
 
+/** The party up the cedar: how big each thing is to walk into. */
+const PARTY_SIZE = { feast: { w: 40, h: 26 }, balloons: { w: 24, h: 30 } };
 const loop = createGameLoop({
   onUpdate: updateGame,
   onRender: render,

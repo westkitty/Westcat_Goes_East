@@ -112,7 +112,8 @@ export function drawCollar(ctx, x, y, dir, thick = 24, seed = 0) {
 }
 /** The shade a branch throws on the tree it is in front of. */
 export function drawUnderBranch(ctx, p, x, y, level) {
-  const q = (p.behind ??= [...(level.marks || []).filter((m) => m.kind === "trunk"), ...level.platforms.filter((k) => k.look === "trunk")].filter((k) => k.x < p.x + p.w && k.x + k.w > p.x));
+  const q = (p.behind ??= [...(level.marks || []).filter((m) => m.kind === "trunk"), ...level.platforms.filter((k) => k.look === "trunk")].filter((k) => k.x < p.x + p.w && k.x + k.w > p.x)
+    .filter((k) => k.kind === "trunk" || (k.y < p.y + 22 && k.y + k.h > p.y + 40))); // a tree that starts lower down has nothing there to be in the shade
   for (const k of q) {
     const a = Math.max(p.x, k.x);
     const b = Math.min(p.x + p.w, k.x + k.w);

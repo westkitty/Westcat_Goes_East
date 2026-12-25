@@ -95,7 +95,7 @@ function squirrel(level, boss, player, dt, events) {
 function owl(level, world, boss, player, dt, events) {
   const o = world.owl;
   if (!o) return;
-  const tired = level.owlRest && (o.dives >= level.owlRest.afterDives || player.x > level.owlRest.x - 160);
+  const tired = level.owlRest && (o.dives >= level.owlRest.afterDives || player.x > level.owlRest.x - 240);
   if (tired && !boss.landed && ["away", "dazed", "aim"].includes(o.state)) {
     o.state = "landing";
     o.target = null;
@@ -104,7 +104,7 @@ function owl(level, world, boss, player, dt, events) {
     // Straight down to its spot, however far ahead the cat has gone.
     const { x, y } = level.owlRest;
     const far = Math.hypot(x - o.x, y - o.y);
-    const stride = Math.max(190, far * 1.6) * dt;
+    const stride = Math.max(300, far * 2.6) * dt;
     if (far <= stride) {
       boss.landed = true;
       o.x = x;
@@ -118,7 +118,9 @@ function owl(level, world, boss, player, dt, events) {
   if (boss.landed) {
     o.state = "landed";
     o.target = null;
-    if (!boss.walkT && player.x > level.owlRest.x + 90) boss.walkT = 0.001;
+    // It has to have been right beside him, or it hasn't got its feather back.
+    if (Math.abs(player.x + player.w / 2 - level.owlRest.x) <= 74) boss.met = true;
+    if (!boss.walkT && boss.met && player.x > level.owlRest.x + 90) boss.walkT = 0.001;
     if (boss.walkT) {
       boss.walkT += dt;
       if (boss.walkT > 1.2) pass(boss, events, "walked");

@@ -42,7 +42,7 @@ export function bindMenuSounds(sfx) {
   const frame = Object.assign(document.createElement("div"), { className: "menu-glide", ariaHidden: "true" });
   let on = null;
   const place = () => {
-    const show = on?.isConnected && on.offsetParent && inMenu(on) && on.matches(":focus-visible");
+    const show = on?.isConnected && on.offsetParent && inMenu(on) && on.matches(":focus-visible, .is-lit");
     frame.classList.toggle("is-on", Boolean(show));
     if (!show) return;
     const box = on.getBoundingClientRect();
@@ -63,8 +63,14 @@ export function bindMenuSounds(sfx) {
     place();
     if (performance.now() < until) requestAnimationFrame(follow);
   };
+  // The Dock game's engine doesn't count a controller as keys, so it never lights up what is chosen. This does.
+  let byHand = false; // the last thing used was a mouse or a finger
+  document.addEventListener("pointerdown", () => (byHand = true), true);
+  document.addEventListener("keydown", () => (byHand = false), true);
   document.addEventListener("focusin", (e) => {
+    on?.classList.remove("is-lit");
     on = e.target;
+    if (inMenu(on)) on.classList.toggle("is-lit", !byHand || document.body.classList.contains("by-pad"));
     const idle = performance.now() >= until;
     until = performance.now() + 320;
     if (idle) follow();
@@ -75,7 +81,7 @@ export function bindMenuSounds(sfx) {
     const range = e.target.type === "range";
     if ((range && /^Arrow(Up|Down)$/.test(e.code)) || (e.target.tagName === "SELECT" && e.code.startsWith("Arrow"))) e.preventDefault();
   }, true);
-  document.addEventListener("focusout", () => requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) { on = null; place(); } }));
+  document.addEventListener("focusout", () => requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) { on?.classList.remove("is-lit"); on = null; place(); } }));
   document.addEventListener("scroll", place, true);
   addEventListener("resize", place);
 

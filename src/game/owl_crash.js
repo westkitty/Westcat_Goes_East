@@ -78,8 +78,7 @@ export function drawCrash(ctx, state, cam, t) {
     ctx.save();
     ctx.translate(Math.round(hx), Math.round(hy));
     ctx.rotate(sway);
-    if (skin && skin !== "classic") drawCast(ctx, "smudge", "wall_cling", 0, 3, 63, { skin });
-    else drawSheet(ctx, "ss_smudge_carried", u - CRASH.lift < 0.5 ? 4 : 0, 0, 58, {});
+    drawSheet(ctx, "ss_smudge_carried", u - CRASH.lift < 0.5 ? 4 : 0, 0, 58, { skin });
     ctx.restore();
     drawSheet(ctx, "ss_owl_carry", loopCell(0, 4, 9, t), hx + 14, hy + 8, { flip: true });
     return;

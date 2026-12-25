@@ -74,8 +74,7 @@ export function drawSetDown(ctx, state, cam, t) {
     ctx.translate(Math.round(x), Math.round(g - up - 52));
     ctx.rotate(sway);
     const { skin } = state.settings || {};
-    if (skin && skin !== "classic") drawCast(ctx, "smudge", "wall_cling", 0, 3, 55, { skin });
-    else drawSheet(ctx, "ss_smudge_carried", s.t < 1 ? 1 : 0, 0, 52, {});
+    drawSheet(ctx, "ss_smudge_carried", s.t < 1 ? 1 : 0, 0, 52, { skin });
     ctx.restore();
   }
   if (left < 1) drawCast(ctx, "timbit", "idle", t, x + 2 + left * 26, g - up - 46 - smooth(left) * 200, { scaleX: 1.25, scaleY: 1.25, alpha: 1 - clamp((left - 0.5) * 2) });

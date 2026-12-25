@@ -154,8 +154,10 @@ export const TREES_SECTIONS = [
       r.mark("trunk", 20, 0, { w: 60, seed: 3, slim: true });
       r.limb(76, 110, 350, { grows: 1, reach: 6 }); // one long bough, and all three hang from it
       r.limb(-150, 150, 244);
-      r.mark("treetopcake", -120, 150, { w: 120 });
+      // Right up at the top of a vine, where nobody would think of going. Somebody has thrown him a party.
       r.pickup("heart", -60, 112);
+      r.pickup("feast", -108, 126);
+      r.pickup("balloons", -56, 122);
       r.fish([-10, 112], [20, 106], [50, 112], [150, 330], [286, 300], [422, 330]);
       r.block(528, 640, 160, 440, { look: "trunk" });
       r.fish([110, 540], [178, 500], [246, 520], [314, 480], [382, 500], [460, 500], [540, 590]);

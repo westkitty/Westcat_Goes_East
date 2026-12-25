@@ -945,9 +945,9 @@ const inFront = {
     drawCast(ctx, "timbit", Math.abs(p.vx) > 30 ? "walk" : "idle", t, 0, -22, { alpha: 0.8 });
     ctx.restore();
   },
+  /** Shut. He has been told not to look. */
   box(ctx, m, x, y, t, state, art) {
-    const open = Boolean(state.boss?.passed) && Math.abs(state.player.x - m.x) < 220;
-    standArt(ctx, open ? art.spark_donut_open : art.spark_donut_closed, x, y, open ? 44 : 30);
+    standArt(ctx, art.spark_donut_closed, x, y, 30);
   },
 };
 

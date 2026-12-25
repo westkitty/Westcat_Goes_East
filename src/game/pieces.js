@@ -971,8 +971,9 @@ export function drawExit(ctx, art, goal, open, x, y, t) {
 export function drawPickup(ctx, art, pk, x, y, t, tile) {
   const bob = Math.round(Math.sin(t * 3.4 + pk.x) * 3);
   const big = pk.kind === "airDash" || pk.kind === "doubleJump";
-  const cx = x + 10;
-  const cy = y + 8 + bob;
+  const party = { feast: [20, 39, 2], balloons: [12, 26, 9] }[pk.kind];
+  const cx = x + (party ? party[0] : 10);
+  const cy = y + 8 + (pk.kind === "feast" ? 0 : bob);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 4);
@@ -983,6 +984,7 @@ export function drawPickup(ctx, art, pk, x, y, t, tile) {
   ctx.fillStyle = g;
   ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   ctx.restore();
+  if (party) return void drawSheet(ctx, "ss_party", party[2], cx, y + party[1] + (pk.kind === "feast" ? 0 : Math.round(bob / 2)));
   if (!big) return tile(pk.kind, cx - 12, cy - 12, 24);
   if (pk.kind === "airDash" && drawSheet(ctx, "ss_secrets_first", 27, cx, cy + 20)) return; // a s'more, already glowing
   standArt(ctx, art.spark_relic_set, cx, cy + 15, 30);

@@ -69,7 +69,8 @@ function bakeSkinCanvas(baseImg, filterStr) {
 /** Nice to have. The game says something else, or nothing, where one of these would have been. */
 const DECORATION = /^(ss_(postcard|view|mw_card|lookout|left)_|spark_biz_|still_)/;
 /** Sheets that were painted a little wrong, put right as they arrive. */
-const PUT_RIGHT = { ss_smudge_bed: trueColours, ss_smudge_carried: trueColours, ss_smudge_faces: trueColours, cast_dexter: (img) => trueDexter(img), ss_dexter_work: (img) => trueDexter(img, 74, 54), ss_family_faces: trueFaces, ss_reunion: trueReunion };
+const PUT_RIGHT = { ss_smudge_bed: trueColours, ss_smudge_carried: (img) => Object.assign(bakeSkinCanvas(trueColours(img), null), { painted: img }), // his other coats are dyed from how he was painted
+  ss_smudge_faces: trueColours, cast_dexter: (img) => trueDexter(img), ss_dexter_work: (img) => trueDexter(img, 74, 54), ss_family_faces: trueFaces, ss_reunion: trueReunion };
 const IMAGE_KINDS = new Set(["spritesheet", "tileset", "background", "ui", "still"]);
 
 /** Loads group by group. `need(level)` resolves once that level can be drawn; a failed group can be asked for again. */
@@ -124,7 +125,7 @@ export async function loadAssetBundle(manifestUrl = "./assets/manifest.json", fi
   }
 
   loadCast(images, meta, SKINS);
-  loadSheets(images, meta);
+  loadSheets(images, meta, (img, skin) => SKINS[skin]?.filter && bakeSkinCanvas(img, SKINS[skin].filter));
 
   return {
     manifest,

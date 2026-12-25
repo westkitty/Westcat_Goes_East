@@ -240,8 +240,9 @@ export const OWL_SECTIONS = [
       r.mark("mudprints", 0, 304, { w: 640 });
     }],
     ["Walk past", 960, (r) => {
-      r.cast("timbit", 640, 296, "(He holds up a box. He looks at you. You look at him. You nod.)", { holds: "box", duration: 5.5 });
-      r.mark("box", 560, 304);
+      r.cast("timbit", 764, 296, "(He pats the lid of the box. It stays shut. He looks at you. You look at him. You nod.)", {
+        sits: true, duration: 5.5, before: "You've still got his feather! Maybe it's time to give it back to him? He's getting a draught." });
+      r.mark("box", 812, 304);
       r.prop("spark_es_driftwood", 260, { draw: "driftwood", h: 26 });
     }],
   ]),

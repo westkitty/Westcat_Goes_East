@@ -104,11 +104,14 @@ test("no room asks for a move the player was never given", () => {
   assert.equal(abilitiesBefore(3, 0).doubleJump, true);
 });
 
-test("the tired Owl always lands and the way always opens, however fast he runs past", () => {
+test("the tired Owl always lands, and however fast he ran past, going back to it opens the way", () => {
   const section = LEVELS[5].sections[2];
   const sim = start(section, { doubleJump: true, airDash: true });
-  for (let i = 0; i < 60 * 30 && !sim.done; i++) {
-    step(sim, { ...NONE, moveX: 1, jumpPressed: sim.player.onGround && i % 40 === 0, jumpHeld: true, dashPressed: i % 30 === 0 });
+  let back = false;
+  for (let i = 0; i < 60 * 60 && !sim.done; i++) {
+    if (sim.player.x > 3000 && !sim.boss.met) back = true;
+    if (sim.boss.met) back = false;
+    step(sim, { ...NONE, moveX: back ? -1 : 1, jumpPressed: sim.player.onGround && i % 40 === 0, jumpHeld: true, dashPressed: i % 30 === 0 });
   }
   assert.ok(sim.done, `stopped at ${Math.round(sim.player.x)}`);
   assert.equal(sim.boss.landed, true);

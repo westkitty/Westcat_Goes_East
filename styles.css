@@ -325,12 +325,12 @@ h2 {
   box-shadow: 0 1px 0 #070b14;
 }
 
-.btn:focus-visible,
-.hud-btn:focus-visible,
-.tc-btn:focus-visible,
-.card-tile:focus-visible,
-.opt-row input:focus-visible,
-.opt-row select:focus-visible {
+.btn:is(:focus-visible, .is-lit),
+.hud-btn:is(:focus-visible, .is-lit),
+.tc-btn:is(:focus-visible, .is-lit),
+.card-tile:is(:focus-visible, .is-lit),
+.opt-row input:is(:focus-visible, .is-lit),
+.opt-row select:is(:focus-visible, .is-lit) {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
@@ -964,9 +964,9 @@ h2 {
 .v6-menu-actions .btn:focus::after,
 .v6-menu-actions .btn:hover::after { opacity: 1; transform: none; }
 .v6-menu-actions .btn:hover:not(:focus)::after { opacity: 0.5; }
-.overlay-screen .v6-menu-actions .btn:focus-visible { outline: 3px solid transparent !important; box-shadow: none; animation: none; }
+.overlay-screen .v6-menu-actions .btn:is(:focus-visible, .is-lit) { outline: 3px solid transparent !important; box-shadow: none; animation: none; }
 
-.modal-card .btn:focus-visible {
+.modal-card .btn:is(:focus-visible, .is-lit) {
   outline: 3px solid #fef08a;
   outline-offset: 2px;
 }
@@ -1011,7 +1011,7 @@ h2 {
 }
 
 .opening-card:focus,
-.opening-card:focus-visible {
+.opening-card:is(:focus-visible, .is-lit) {
   outline: none; /* the whole screen is the button; the hint says so */
 }
 
@@ -1178,7 +1178,7 @@ h2 {
 }
 .menu-glide.is-on { opacity: 1; }
 .menu-glide.is-new, .calm .menu-glide { transition: none; }
-.overlay-screen :is(button, select, input):focus-visible { outline: 3px solid transparent !important; }
+.overlay-screen :is(button, select, input):is(:focus-visible, .is-lit) { outline: 3px solid transparent !important; }
 .level-grid .card-tile, .level-grid .place-part { min-height: 44px; }
 .modal-card.compact > * + * { margin-top: 12px; }
 .is-no { animation: is-no 0.28s ease-out; }
@@ -1324,7 +1324,7 @@ h2 {
   white-space: pre-wrap;
   text-align: right;
 }
-.key-row:focus-visible {
+.key-row:is(:focus-visible, .is-lit) {
   outline: 3px solid #fef08a;
   outline-offset: 2px;
 }
@@ -1491,7 +1491,7 @@ h2 {
   body:not(.calm) .overlay-screen .opt-row {
     transition: transform 0.09s ease-out;
   }
-  body:not(.calm) .overlay-screen .btn:focus-visible,
+  body:not(.calm) .overlay-screen .btn:is(:focus-visible, .is-lit),
   body:not(.calm) .overlay-screen .opt-row:focus-within {
     transform: translateX(3px);
   }
@@ -1616,7 +1616,7 @@ button.shelf-card {
   cursor: pointer;
 }
 button.shelf-card:hover,
-button.shelf-card:focus-visible {
+button.shelf-card:is(:focus-visible, .is-lit) {
   outline: 3px solid #fef08a;
   outline-offset: 1px;
 }
@@ -1848,7 +1848,7 @@ body[data-words="large"] .companion-cue { font-size: 1.15rem; }
 }
 .slot-card.is-here { border-color: var(--gold); }
 .slot-card:disabled { opacity: 0.55; cursor: default; }
-.slot-card:hover:not(:disabled), .slot-card:focus-visible { outline: 3px solid #fef08a; outline-offset: 1px; }
+.slot-card:hover:not(:disabled), .slot-card:is(:focus-visible, .is-lit) { outline: 3px solid #fef08a; outline-offset: 1px; }
 .slot-card strong, .slot-card small, .slot-card em { display: block; }
 .slot-card small { color: var(--muted); }
 .slot-card em { color: var(--gold); font-style: normal; font-size: 0.8rem; }
@@ -2184,7 +2184,7 @@ body.easy-read .card-tile strong { font-weight: 700; }
 #tc-run[aria-pressed="true"] { border-color: var(--gold); }
 .tc-btn.is-resting:not(.is-pressed) { border-color: rgba(148, 163, 184, 0.5); color: #a9b6c9; }
 .tc-btn.is-asleep:not(.is-pressed) { opacity: 0.45; border-style: dashed; }
-.tc-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.tc-btn:is(:focus-visible, .is-lit) { outline: 3px solid var(--gold); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .tc-btn { transition: none; } }
 body.calm .tc-btn { transition: none; }
 /* A phone on its side: the pause button stays on the top row, and the words go under it. */

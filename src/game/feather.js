@@ -24,7 +24,7 @@ export function stepFeather(state, dt, say, sfx) {
   const { boss } = state;
   if (level.finaleRound !== 3 || !boss) return;
   if (state.featherHome === undefined) {
-    if (!boss.landed || Math.abs(player.x + player.w / 2 - state.world.owl.x) > 74) return;
+    if (!boss.met) return;
     state.featherHome = 0;
     state.featherFrom = { x: player.x + player.w / 2, y: player.y + 8 };
     sfx?.coin?.(4);

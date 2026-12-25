@@ -6,9 +6,19 @@ import { edgeOf, hourNow, lightNow, shapeOf } from "./light.js";
 
 let images = {};
 let meta = {};
-export function loadSheets(imgs, info) {
+let dye = () => null;
+export function loadSheets(imgs, info, inkedCoat = () => null) {
   images = imgs;
   meta = info;
+  dye = inkedCoat;
+}
+const dyed = new Map();
+/** Smudge in the coat he has chosen: dyed once, the first time it is wanted. */
+function inCoat(id, skin) {
+  if (!skin) return images[id];
+  const key = `${id}|${skin}`;
+  if (!dyed.has(key)) dyed.set(key, dye(images[id].painted || images[id], skin) || images[id]);
+  return dyed.get(key);
 }
 export const sheetReady = (id) => Boolean(images[id]);
 export const picture = (id) => images[id] || null;
@@ -60,7 +70,7 @@ function flat(id, colour) {
 
 export function drawSheet(ctx, id, cell, x, y, o = {}) {
   const info = meta[id];
-  const img = images[id] && (o.flat ? flat(id, o.flat) : images[id]);
+  const img = images[id] && (o.flat ? flat(id, o.flat) : inCoat(id, o.skin));
   if (!img || !info) return false;
   const { cellWidth: w, cellHeight: h, columns } = info;
   const sx = (cell % columns) * w;

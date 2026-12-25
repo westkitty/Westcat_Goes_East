@@ -66,6 +66,16 @@ export function updateCompanions(state, dt, onCue = null) {
     }
     const dx = Math.abs(player.x + player.w * 0.5 - standX(c));
     const dy = Math.abs(player.y + player.h - footY(c));
+    if (c.before && !state.boss?.met) {
+      // Not yet: there is something he has to go back and do first. Said again each time he turns up without having done it.
+      if (dx > 260) c.told = false;
+      else if (!c.told && dx <= (c.radius || 76)) {
+        c.told = true;
+        state.companionCueTimer = readingTime(c.before, 5);
+        if (onCue) onCue({ who: c.who, speaker: c.speaker || COMPANION_PROFILES[c.who]?.name || c.who, line: c.before, audioCueText: "" });
+      }
+      continue;
+    }
     if (dx <= (c.radius || 76) && dy <= (c.reach || 96)) {
       c.triggered = true;
       if (c.who === "dexter" && c.effect) {
@@ -192,7 +202,7 @@ function drawTimbit(ctx, c, state, camX, camY, images = {}) {
   const spot = (c.float ??= { x: c.x, y: footY(c), vx: 0, clock: elapsed });
   const dt = Math.min(0.05, Math.max(0, elapsed - spot.clock));
   spot.clock = elapsed;
-  const stays = c.holds || c.stand === "air" || c.stand === "hang";
+  const stays = c.holds || c.sits || c.stand === "air" || c.stand === "hang";
   if (c.triggered && c.metAt === undefined) c.metAt = elapsed;
   const following = c.triggered && !stays;
   const wall = c.triggersGraffiti && c.triggered && level.marks?.find((m) => m.kind === "graffiti");
@@ -223,8 +233,12 @@ function drawTimbit(ctx, c, state, camX, camY, images = {}) {
   const flip = speed > 25 ? spot.vx < 0 : player.x < spot.x;
   const x = spot.x - camX;
   const hangs = c.stand === "hang";
-  const y = spot.y - camY + (hangs ? 0 : Math.sin(elapsed * 2.6) * 4);
+  const y = spot.y - camY + (hangs ? 0 : c.sits ? 11 : Math.sin(elapsed * 2.6) * 4);
   if (x < -60 || x > 1980) return;
+  if (c.sits && !(met >= 0 && met < 1)) {
+    contactShadow(ctx, Math.round(x), Math.round(spot.y - camY + FLOAT), 24, 0.6);
+    return void drawCast(ctx, "timbit", "crouch", 0, x, y, { cell: 3, flip: player.x < spot.x, alpha: 0.94, scaleY: 1 + Math.sin(elapsed * 2.2) * 0.02 });
+  }
   drawCast(ctx, "timbit", clip, clip === "victory" ? met : elapsed, x, y, { flip: hangs ? !flip : flip, alpha: 0.94, rotation: hangs ? Math.PI + Math.sin(elapsed * 1.7) * 0.09 : 0 });
   const d = flip ? -1 : 1;
   const px = (color, a, b, w, h) => {

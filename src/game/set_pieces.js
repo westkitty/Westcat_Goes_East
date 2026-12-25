@@ -215,11 +215,6 @@ export const backPieces = {
     drawSheet(ctx, "ss_shopfronts", m.cell, x + m.w / 2, y + 2);
   },
   ...bigSigns,
-  /** Right up at the top of a vine, where nobody would think of going. */
-  treetopcake(ctx, m, x, y, t) {
-    drawSheet(ctx, "ss_party", 9, x + 74, y - 2 + Math.round(Math.sin(t * 1.4) * 2));
-    drawSheet(ctx, "ss_party", 2, x + 30, y + 1);
-  },
 
   /* ---------- Cedar ---------- */
   nest(ctx, m, x, y, t) {

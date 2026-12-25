@@ -3,7 +3,6 @@
  * An honest cut: it is a flight, not a map. Nothing here can be failed.
  */
 import { named } from "./lettering.js";
-import { drawCast } from "./cast.js";
 import { drawSheet } from "./sheets.js";
 import { isDown, limbState, messMade, trestlePath } from "./left_behind.js";
 import { drawCoworker } from "../lab/draw.js";
@@ -44,9 +43,9 @@ export function stepFlight(f, dt, audio) {
   f.air = was + dt;
   const at = (s) => audio && was < s && f.air >= s;
   if (at(0.45)) audio.sfx.whoosh(0.8);
-  if (at(GRAB)) audio.sfx.yowl();
+  if (at(GRAB + 0.7) || at(GRAB + 5) || at(GRAB + 9.5)) audio.sfx.purr(); // not in the least concerned
   if (f.air > GRAB && Math.floor((f.air - GRAB) / FLAP + 0.7) > Math.floor((was - GRAB) / FLAP + 0.7)) audio?.sfx.whoosh(0.22);
-  if (audio && f.t < LANDING + 0.42 && f.t + dt >= LANDING + 0.42) audio.sfx.yowl();
+  if (audio && f.t < LANDING + 0.42 && f.t + dt >= LANDING + 0.42) audio.sfx.whoosh(0.5);
   f.waiting = !f.turned && f.t >= LANDING;
   if (!f.waiting) f.t = f.turned ? f.t + dt : Math.min(LANDING, f.t + dt);
   return f.t >= FLIGHT_SECONDS;
@@ -156,7 +155,8 @@ function softPlace(name, img, w, h) {
 }
 
 /* ---------- The Owl, with a cat ---------- */
-const BIG = 1.5;
+const FAR = 1.5; // as it catches him
+const NEAR = 2.5; // and then right in close: its face at the very top, and him under it
 const GRAB = 1.05; // when the claws close
 const FLAP = 0.86; // one whole beat of the wings, carrying him
 /** Wings up, down hard, and gathered in again: [picture, share of the beat]. The feet never move in any of them. */
@@ -179,31 +179,31 @@ function strokeAt(phase) {
   return 4;
 }
 /** Facing east, held by its claws: `x, y` is what it has hold of, so its grip can never slip. */
-function owlAt(ctx, cell, x, y, tilt = 0) {
+function owlAt(ctx, cell, x, y, tilt = 0, BIG = FAR) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.rotate(tilt);
   drawSheet(ctx, "ss_owl_carry", cell, -CLAWS[0] * BIG, -CLAWS[1] * BIG, { flip: true, scale: BIG });
   ctx.restore();
 }
-/** Hung from the back of his neck, turning about that and nothing else. In a costume he keeps the costume. */
-function hung(ctx, cell, x, y, turn, skin) {
+/** Hung from the back of his neck, turning about that and nothing else, in whichever coat he has on. */
+function hung(ctx, cell, x, y, turn, skin, BIG = FAR) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.rotate(turn);
-  if (skin) drawCast(ctx, "smudge", cell >= 6 ? "fall" : "wall_cling", 0, 3, 63, { cell: cell >= 6 ? 0 : undefined, scaleX: BIG, scaleY: BIG, skin });
-  else drawSheet(ctx, "ss_smudge_carried", cell, 0, SCRUFF * BIG, { scale: BIG });
+  if (cell >= 6) drawSheet(ctx, "ss_smudge_carried", cell, 0, SCRUFF * BIG, { scale: BIG, skin });
+  else drawSheet(ctx, "ss_smudge_carried", cell, 7 * BIG, 51 * BIG, { scale: BIG, skin }); // by the back of the neck, so his face is clear of the claws
   ctx.restore();
 }
-/** What he does about being carried off: hangs there, and has a look at it all. */
-const HANGING = [0, 0, 1, 0, 4, 4, 5, 0, 2, 0, 3, 3];
+/** What he does about being carried off: nothing. Hangs there and enjoys the view. Never the pictures where he kicks, droops or yells (1, 3, 5). */
+export const HANGING = [0, 0, 0, 4, 4, 0, 2, 2, 0, 0, 4, 0];
 
 export function drawCarry(ctx, f, calm) {
   const air = f.air ?? f.t;
   const gone = f.t - LANDING; // it lets him down at the other end
   const beat = (Math.max(0, air - GRAB) / FLAP) % 1;
   const lift = calm ? 0 : Math.cos((beat - 0.12) * Math.PI * 2); // drops as the wings go up, heaves as they come down
-  const home = [316 + (calm ? 0 : Math.sin(air * 0.7) * 22), 196 + lift * 7];
+  const home = [276 + (calm ? 0 : Math.sin(air * 0.7) * 12), 204 + lift * 5];
   const grab = [268, 176];
   if (air < GRAB) {
     // He has jumped off something, quite sure of himself. It comes down behind him with its feet out.
@@ -218,6 +218,7 @@ export function drawCarry(ctx, f, calm) {
   // Caught. He is heavier than he looks, so they both go down before they go up.
   const since = air - GRAB;
   const up = smooth(clamp(since / 1.5));
+  const size = mix(FAR, NEAR, smooth(clamp((since - 0.5) / 1.6)));
   const sag = Math.sin(clamp(since / 1.1) * Math.PI) * 38;
   const hx = mix(grab[0], home[0], up);
   const hy = mix(grab[1], home[1], up) + sag;
@@ -226,21 +227,23 @@ export function drawCarry(ctx, f, calm) {
   const kick = Math.exp(-since * 1.1) * 0.8;
   const swing = calm ? 0 : Math.sin(since * 3.4) * (0.07 + kick) + Math.sin(air * 1.3) * 0.04 + 0.08;
   const down = smooth(clamp(gone / 0.42)) * 30;
+  // The Owl behind, and him in front of it, so there is never any doubt who is carrying whom.
+  const away = let_go ? smooth(clamp((gone - 0.42) / 0.9)) : 0;
+  owlAt(ctx, gone > 0.3 && gone < 0.8 ? OPEN : strokeAt(beat), hx + away * 260, hy + down - away * 210, calm ? 0 : -0.04 - lift * 0.02, size);
   if (let_go) {
     const u = gone - 0.42;
-    hung(ctx, [6, 7, 8, 9][Math.min(3, Math.floor(u * 7))], hx + u * 60, hy + down + u * 70 + u * u * 420, u * 0.5, f.skin);
-  } else hung(ctx, since < 0.45 ? 5 : HANGING[Math.floor(since * 1.25) % HANGING.length], hx, hy + down, swing, f.skin);
+    hung(ctx, u < 0.2 ? 6 : 9, hx + u * 60, hy + down + u * 70 + u * u * 420, u * 0.5, f.skin, size);
+  } else hung(ctx, since < 0.45 ? 0 : HANGING[Math.floor(since * 1.25) % HANGING.length], hx, hy + down, swing, f.skin, size);
   // Its own feather, shining on his back, exactly where it cannot reach.
   if (!let_go) {
     ctx.save();
     ctx.translate(Math.round(hx), Math.round(hy + down));
     ctx.rotate(swing);
-    glow(ctx, -14, 36, 30, "rgba(69, 224, 208, 0.55)", 0.8 + Math.sin(air * 3) * 0.2);
-    drawSheet(ctx, "ss_owl_props", 0, -16, 58, { scale: 0.7, rotation: 0.4 + Math.sin(air * 5) * 0.1, air: true });
+    ctx.scale(size / FAR, size / FAR);
+    glow(ctx, -9, 26, 30, "rgba(69, 224, 208, 0.55)", 0.8 + Math.sin(air * 3) * 0.2);
+    drawSheet(ctx, "ss_owl_props", 0, -10, 40, { scale: 0.7, rotation: 0.4 + Math.sin(air * 5) * 0.1, air: true });
     ctx.restore();
   }
-  const away = let_go ? smooth(clamp((gone - 0.42) / 0.9)) : 0;
-  owlAt(ctx, gone > 0.3 && gone < 0.8 ? OPEN : strokeAt(beat), hx + away * 260, hy + down - away * 210, calm ? 0 : -0.04 - lift * 0.03);
 }
 
 export function drawFlight(ctx, bundle, f, reducedMotion) {
