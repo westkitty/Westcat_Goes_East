@@ -26,9 +26,9 @@ export const CUTAWAY_EVENTS = {
       { start: 9.0, end: 12.0, imgId: "still_start_03" },
     ],
     captions: [
-      // Typed and mumbled, like everybody else's. The film has no voice of its own.
-      { start: 0.1, end: 3.0, say: true, speaker: "Human", text: "Smudge, this isn't really appropriate. We have the shareholders' meeting." },
-      { start: 3.0, end: 7.0, say: true, speaker: "Human", text: "This isn't really the time to go on an adventure, even if you're bored." },
+      // Timed against the voice itself, which is Andrew's own. The business people's clips are the only ones that really talk, so they don't mumble as well.
+      { start: 0.1, end: 3.0, speaker: "Human", text: "Smudge, this isn't really appropriate. We have the shareholders' meeting." },
+      { start: 3.0, end: 7.0, speaker: "Human", text: "This isn't really the time to go on an adventure, even if you're bored." },
       { start: 10.2, end: 12.0, speaker: "", text: "[Water glass tips — Smudge drops onto the office floor]" },
     ],
   },
@@ -46,9 +46,9 @@ export const CUTAWAY_EVENTS = {
       { start: 7.0, end: 10.0, imgId: "still_after_l1_03" },
     ],
     captions: [
-      { start: 1.3, end: 3.8, say: true, speaker: "Human", text: "I'm sure he'll be back any minute." },
-      { start: 4.6, end: 6.4, say: true, speaker: "Human", text: "This isn't like him." },
-      { start: 7.0, end: 8.3, say: true, speaker: "Human", text: "Mostly." },
+      { start: 1.3, end: 3.8, speaker: "Human", text: "I'm sure he'll be back any minute." },
+      { start: 4.6, end: 6.4, speaker: "Human", text: "This isn't like him." },
+      { start: 7.0, end: 8.3, speaker: "Human", text: "Mostly." },
     ],
   },
   ev_l2_search_collapse: {
@@ -146,9 +146,9 @@ export const CUTAWAY_EVENTS = {
     destinationLevelId: "epilogue",
     stills: [{ start: 0, end: 4.0, imgId: "spark_biz_090" }],
     captions: [
-      { start: 0.1, end: 1.4, say: true, speaker: "Business Business Inc.", text: "We made it!" },
-      { start: 1.4, end: 3.2, say: true, speaker: "Business Business Inc.", text: "We're safe!" },
-      { start: 3.2, end: 4.0, say: true, speaker: "Business Business Inc.", text: "Wait." },
+      { start: 0.1, end: 1.4, speaker: "Business Business Inc.", text: "We made it!" },
+      { start: 1.4, end: 3.2, speaker: "Business Business Inc.", text: "We're safe!" },
+      { start: 3.2, end: 4.0, speaker: "Business Business Inc.", text: "Wait." },
     ],
   },
 };

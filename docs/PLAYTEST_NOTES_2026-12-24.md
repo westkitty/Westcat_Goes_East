@@ -47,4 +47,4 @@ From two spoken recordings. Status is filled in as each is built.
 | 41 | Last scene | No snow on Ember and Dexter | Built; seen in the browser |
 | 42 | Dedication | All lowercase, friendlier lettering | Built; seen in the browser |
 | 43 | After the ending | No credits screen; only from the menu | Built; seen in the browser |
-| 44 | Everywhere | No recorded voices | Done, films included; mumbles and captions carry it |
+| 44 | Everywhere | No recorded voices | Done, then changed by Andrew the same day: the three business clips that talk keep their voices, because it is mostly Andrew's own. Mumbles and captions everywhere else |

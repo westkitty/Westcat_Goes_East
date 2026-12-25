@@ -610,14 +610,14 @@
     "film_start": {
       "path": "assets/media/start.mp4",
       "kind": "video",
-      "bytes": 3159354,
-      "sha256": "99b631f21d5c81cfd2ca8dab504b43407e070a6507af0f379f37be4900cbf8c4"
+      "bytes": 4375677,
+      "sha256": "88693fabb099aeb63660870e2ecc9522dbe87c0bad1d7980a5b7cffd92474b65"
     },
     "film_after_l1": {
       "path": "assets/media/after_L1.mp4",
       "kind": "video",
-      "bytes": 4360457,
-      "sha256": "e1f12400e6a1242ec2f2581bccc5e7818f736adba82daa93c6d64beca9790bd6"
+      "bytes": 5573796,
+      "sha256": "50e081618cf1cf6e995fd2f76c9e6031c5d519b6f4c8063653f34c0ecc85d07a"
     },
     "film_title": {
       "path": "assets/media/title.mp4",
@@ -728,20 +728,20 @@
     "biz_10": {
       "path": "assets/media/business/10_boardwalk_4s.mp4",
       "kind": "video",
-      "bytes": 3537023,
-      "sha256": "dc63c9bc45ca782140ea40d383a1c1663b4408db8f1432978bee5a6f27c713eb"
+      "bytes": 3537146,
+      "sha256": "ae85c23bf7ec4387be185e67cb240d163199065959cd82ee4191a685c6610449"
     },
     "light_start": {
       "path": "assets/media/light/start.mp4",
       "kind": "video",
-      "bytes": 1582748,
-      "sha256": "42a20a3ae0d38460b9f840be77528ecd66eae5bcf42b7c4a37c38cab49362141"
+      "bytes": 1583039,
+      "sha256": "691b97fffd362bfb3482f74e25d1d9662fcdccf60ae5c364434d5e0b164dba0b"
     },
     "light_after_l1": {
       "path": "assets/media/light/after_L1.mp4",
       "kind": "video",
-      "bytes": 1947852,
-      "sha256": "c9e80f8d1c258464520dc1ea0f70a130aa12aa233ea15b17e86aa435f42f4211"
+      "bytes": 1944227,
+      "sha256": "d3c0db62be43ac2b86a5e75a183093b0facdde59b1e3e8be118376dc16cee693"
     },
     "light_stamp": {
       "path": "assets/media/light/stamp.mp4",
@@ -824,8 +824,8 @@
     "light_10_boardwalk_4s": {
       "path": "assets/media/light/business/10_boardwalk_4s.mp4",
       "kind": "video",
-      "bytes": 1692461,
-      "sha256": "d13cd924df0750362e6930b2229c829c12d58603a514180d3ac261ba5cda80ed"
+      "bytes": 1692584,
+      "sha256": "9bc59ad09f49d3068e5a2d65adc516c125215fe729b30a3afb68572239d49799"
     },
     "still_boardroom_fallback": {
       "path": "assets/media/stills/boardroom_fallback.jpg",

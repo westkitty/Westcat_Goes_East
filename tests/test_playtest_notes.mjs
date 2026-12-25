@@ -1,7 +1,9 @@
 /** Andrew's play-through of 24 December 2026, note by note: what can be checked without looking. */
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import test from "node:test";
+import { CUTAWAY_EVENTS } from "../src/game/cutaways.js";
 import { FILES } from "../src/engine/recordings.js";
 import { stepPlayerPhysics } from "../src/engine/physics.js";
 import { ADORING, EXTRAS, nextLine } from "../src/game/extras.js";
@@ -16,10 +18,18 @@ import { LEVELS } from "../src/levels/index.js";
 import { boop, BOOPS } from "../src/ui/secret_menu.js";
 import { BETWEEN, WALK } from "../src/ui/walkthrough.js";
 
+const TALKING = {
+  "start.mp4": "88693fabb099aeb6",
+  "light/start.mp4": "691b97fffd362bfb",
+  "after_L1.mp4": "50e081618cf1cf6e",
+  "light/after_L1.mp4": "d3c0db62be43ac2b",
+  "business/10_boardwalk_4s.mp4": "ae85c23bf7ec4387",
+  "light/business/10_boardwalk_4s.mp4": "9bc59ad09f49d306",
+};
 const all = LEVELS.flatMap((l) => l.sections);
 const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
-test("nobody's recorded voice is in the game", () => {
+test("nobody has a recorded voice outside the business people's own clips", () => {
   assert.ok(!FILES.some((f) => f.startsWith("say_")));
   assert.ok(!fs.readdirSync(new URL("../assets/sounds/", import.meta.url)).some((f) => f.startsWith("say_")));
 });
@@ -202,4 +212,14 @@ test("nothing is left on the picture, or playing, once he has gone somewhere els
   }
   assert.match(body("function goVisit(", "\n}\n"), /extras\.leave\(\)/);
   assert.match(app, /"screen-shelf"\) extras\.leave\(\)/);
+});
+
+test("the business people really talk in their three clips, so nobody mumbles over them", () => {
+  for (const id of ["ev_start_film", "ev_after_l1", "ev_bay_boardwalk"]) {
+    const { captions, preserveAudio, src } = CUTAWAY_EVENTS[id];
+    assert.ok(preserveAudio && captions.some((c) => c.speaker), id);
+    assert.ok(!captions.some((c) => c.say), id);
+    // The talking is on the small copy as well as the big one: byte for byte what it was before it was taken out.
+    for (const [file, sum] of Object.entries(TALKING).filter(([name]) => src.endsWith(name.replace("light/", "")))) assert.equal(crypto.createHash("sha256").update(fs.readFileSync(new URL(`../assets/media/${file}`, import.meta.url))).digest("hex").slice(0, 16), sum, file);
+  }
 });

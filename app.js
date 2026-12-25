@@ -1003,8 +1003,6 @@ function finishCutaway() {
 function syncCutawayCaption() {
   if (!cutawayState) return;
   const cap = getActiveCaption(cutawayState.def, cutawayState.t);
-  if (cap?.say && cutawayState.said !== cap) audio.say("somebody", cap.text);
-  cutawayState.said = cap;
   if (els.cutawaySpeaker) {
     els.cutawaySpeaker.textContent = cap?.speaker || "";
   }
