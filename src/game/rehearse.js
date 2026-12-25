@@ -136,6 +136,9 @@ export function distance(sim, route) {
   for (let i = sim.leg; i < route.length - 1; i++) total += gap(route[i], route[i + 1]) + 60;
   for (const q of sim.level.platforms) if (q.push && !q.push.stuck && ["rest", undefined].includes(q.push.state) && q.x > p.x - 900) total += 60;
   for (const w of sim.level.platforms) if (w.wall && !w.hidden) total += 90 * w.hits;
+  // The Owl first, wherever he has got to, and then the way out: it stays shut until it has its feather back.
+  const { owlRest: rest } = sim.level;
+  if (rest && sim.boss && !sim.boss.met && !sim.boss.passed) total = gap(at, [rest.x, sim.level.ground ?? at[1]]) + gap([rest.x, 0], [route.at(-1)[0], 0]) + 400;
   // Being carried is getting somewhere, whichever way it goes first.
   for (const w of sim.level.shows || []) if (w.kind === "flood") { const g = sim.level.platforms.find((q) => q.id === w.ride).glide; total += 700 * (g.path.length - (g.leg || 0)); if (g.leg > 0 && g.leg < g.path.length) return total; }
   // So is watching the whale: nobody leaves the pier until it has finished.

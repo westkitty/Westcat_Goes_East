@@ -1,12 +1,14 @@
 /** What Andrew found playing on the Dock, 25 December. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { LEVELS } from "../src/levels/index.js";
 import { updateCompanions } from "../src/game/companions.js";
 import { stepBossPass } from "../src/game/boss_pass.js";
 import { HANGING, stepFlight, createFlight } from "../src/game/flight.js";
 import { isGoalOpen } from "../src/game/goal.js";
+import { stepNeighbours } from "../src/game/neighbours.js";
+import { distance } from "../src/game/rehearse.js";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const section = (key) => structuredClone(LEVELS.flatMap((l) => l.sections).find((s) => s.key === key));
@@ -71,4 +73,34 @@ test("he is not at all concerned about being carried off: no kicking, no droopin
     stepFlight(f, 1 / 60, audio);
   }
   assert.ok(heard.has("purr") && !heard.has("yowl"));
+});
+
+test("everything he can do in mid-air he gets from a s'more, in Duncan and on the river", () => {
+  for (const [key, kind] of [["duncan3", "airDash"], ["river3", "doubleJump"]]) assert.equal(section(key).pickups.filter((p) => p.kind === kind && /s'more/i.test(p.label ?? p.text ?? p.name ?? JSON.stringify(p))).length, 1, key);
+  const drawn = read("src/game/pieces.js");
+  assert.match(drawn, /drawSheet\(ctx, "ss_secrets_first", 27, cx, cy \+ 20\)/);
+  assert.doesNotMatch(drawn, /relic_set/);
+});
+
+test("the applause is heard once in the whole game: when he comes down in the tree after it throws him", () => {
+  const all = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true }).filter((f) => f.endsWith(".js")).map((f) => `${dir}/${f}`);
+  const heard = ["app.js", ...all("src")].flatMap((f) => (read(f).match(/real\?\.\("clap/g) || []).map(() => f));
+  assert.deepEqual(heard, ["src/game/throw_scene.js"]);
+  const scene = read("src/game/throw_scene.js");
+  assert.ok(scene.indexOf('"clap_1"') > scene.indexOf('event.type === "top"'));
+});
+
+test("with one button, a cat who has run past the Owl turns round and takes its feather back", () => {
+  const s = section("owl3");
+  const from = (x, met) => distance({ player: { x, y: 274 }, level: s, boss: { ...s.boss, met }, leg: 0 }, [[s.goal.x, s.goal.y]]);
+  assert.ok(from(1700, false) < from(1900, false));
+  assert.ok(from(1900, true) < from(1700, true));
+});
+
+test("nobody is stood in front of a s'more, or anything else he can pick up", () => {
+  for (const level of LEVELS.flatMap((l) => l.sections)) {
+    const state = { level, player: { x: 0 } };
+    stepNeighbours(state, 0.01);
+    for (const n of state.neighbours) for (const k of level.pickups || []) assert.ok(Math.abs(k.x + 10 - n.x) >= 72 || k.y < n.y - 90 || k.y > n.y, `${level.key}: ${n.who} in front of ${k.kind}`);
+  }
 });

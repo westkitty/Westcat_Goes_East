@@ -3,6 +3,7 @@
  * own business, looks round when he lands beside them, and is never in the way. Looks only.
  */
 import { EXTRAS } from "./extras.js";
+import { YARN } from "./yarn.js";
 import { isPlatformSolid } from "../engine/physics.js";
 import { contactShadow } from "./companions.js";
 import { box } from "./pieces.js";
@@ -30,7 +31,7 @@ const HERE = {
   duncan4: [["The bus", 480, "yellowcoat"], ["The bus", 526, "redcoat", true]], duncan5: [["Rooftops", 420, "pigeon"], ["Full of rain", 300, "greencoat"], ["The whole street", 300, "crow"]], duncan6: [["The alley", 300, "raccoon"], ["Out of town", 160, "crow"]],
   river1: [["The marsh", 420, "duck"], ["The marsh", 468, "duck", true], ["The marsh", 640, "frog"], ["First ride", 700, "heron", true]],
   river2: [["The fork", 120, "raccoon"], ["Frog commute", 90, "frog"], ["Frog commute", 130, "frog", true], ["Bad choices", 110, "snail"], ["Ember on the other end", 660, "marmot"]],
-  river3: [["The rail bed", 420, "handcar"], ["The rail bed", 640, "deer"], ["The second sky", 500, "heron"]],
+  river3: [["The rail bed", 668, "handcar"], ["The rail bed", 640, "deer"], ["The second sky", 500, "heron"]],
   river4: [["Under the branches", 200, "slug"], ["The eddy", 160, "duck"], ["The salmon run", 120, "bear"], ["Foam garden", 100, "frog"]],
   river5: [["Log jam", 120, "raccoon"], ["A big breath", 160, "marmot", true]], river6: [["The far bank", 860, "deer"], ["The far bank", 980, "duck"]],
   trees1: [["The cedar", 220, "slug"], ["The bow", 300, "deer", true]], trees3: [["The hollow trunk", 260, "beetle"], ["Swing pair", 460, "snail"]],
@@ -43,7 +44,7 @@ const HERE = {
 const firm = (p) => isPlatformSolid(p) && !p.oneWay && !p.kind && !p.push && !p.glide && !p.hidden && !p.brittle && !p.requiresReveal && !p.vx && !p.spring && !p.rise && !p.feather;
 
 function settle(level) {
-  const taken = [...(level.companions || []), ...(level.checkpoints || []), ...(level.signs || []), ...(level.enemies || []), ...(level.boards || []), ...(level.keepsakes || []).map((k) => ({ x: k.x - 14 })), ...(EXTRAS[level.key] || []).flatMap(([, x]) => [{ x: x - 34 }, { x: x + 6 }])].map((q) => q.x);
+  const taken = [...(level.companions || []), ...(level.checkpoints || []), ...(level.signs || []), ...(level.enemies || []), ...(level.boards || []), ...(level.keepsakes || []).map((k) => ({ x: k.x - 14 })), ...(YARN[level.key] ? [{ x: YARN[level.key] - 14 }] : []), ...(EXTRAS[level.key] || []).flatMap(([, x]) => [{ x: x - 34 }, { x: x + 6 }])].map((q) => q.x);
   return (HERE[level.key] || []).flatMap(([room, along, who, left], i) => {
     const r = level.rooms?.find((q) => q.name === room);
     if (!r) return [];
@@ -55,6 +56,7 @@ function settle(level) {
       const over = level.platforms.filter((p) => firm(p) && x - half >= p.x && x + half <= p.x + p.w);
       const p = over.sort((a, b) => b.y - a.y)[0];
       if (!p || (level.hazards || []).some((h) => h.x < x + 30 && h.x + (h.w || 20) > x - 30)) continue;
+      if ((level.pickups || []).some((k) => Math.abs(k.x + 10 - x) < 72 && k.y < p.y && k.y > p.y - 90)) continue; // never in front of something he wants
       if (level.platforms.some((q) => q !== p && !q.oneWay && q.y < p.y && q.y + (q.h || 20) > p.y - 50 && q.x < x + half && q.x + q.w > x - half)) continue; // not inside a wall
       taken.push(x - 14);
       return [{ who, x, y: p.y, left: Boolean(left), t: i * 1.7, startled: 0 }];

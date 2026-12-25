@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createInputManager } from "../src/engine/input.js";
 
 /** A DualShock 4 as the Mac app's window really reports it: 17 buttons, 4 axes, standard order. */
-function withPad(run) {
+function withPad(run, options = {}) {
   const kept = ["window", "document", "navigator"].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
   const heard = {};
   const pad = { id: "DUALSHOCK 4 Wireless Controller Extended Gamepad", mapping: "standard", connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
@@ -13,7 +13,7 @@ function withPad(run) {
   put("document", { activeElement: null, addEventListener() {}, removeEventListener() {} });
   put("navigator", { getGamepads: () => pads });
   let lost = 0;
-  const input = createInputManager({ onPadLost: () => lost++ });
+  const input = createInputManager({ onPadLost: () => lost++, ...options });
   const press = (i, on = true) => { pad.buttons[i] = { pressed: on, value: on ? 1 : 0 }; };
   try {
     run({ input, pad, press, heard, unplug: () => { pads = []; heard.gamepaddisconnected(); }, lost: () => lost });
@@ -59,3 +59,12 @@ test("losing the controller while playing with it is reported; losing one lying 
   withPad(({ input, press, unplug, lost }) => { press(0); input.poll(); unplug(); assert.equal(lost(), 1); });
   withPad(({ input, unplug, lost }) => { input.poll(); unplug(); assert.equal(lost(), 0); });
 });
+
+test("with Auto-run on he runs by himself, and the menus stay where they are", () => withPad(({ input, press }) => {
+  let s = input.poll();
+  assert.equal(s.moveX, 0.85);
+  assert.equal(s.navX, 0);
+  press(14);
+  s = input.poll();
+  assert.deepEqual([s.moveX, s.navX], [-1, -1]);
+}, { getSettings: () => ({ autoRun: true }) }));

@@ -59,8 +59,8 @@ function react(scene, event, audio, vibrate) {
     audio.setBgmTheme("bay", { saveOffset: false });
     showCard(scene.feel, 4, "Top of the Tree", `${run.coins} of ${run.fish.length} fish`);
     audio.sfx.land(1);
-    // Somebody, somewhere down there, saw that.
-    audio.real?.("clap_1", { loud: 0.45, when: 0.5 });
+    // Somebody, somewhere down there, saw that. The only applause in the game, and he gets it once.
+    audio.real?.("clap_1", { loud: 0.45, when: 0.15 });
   }
 }
 

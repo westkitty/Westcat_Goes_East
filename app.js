@@ -2321,6 +2321,7 @@ function updateGame(dt) {
       persistSave();
     }
     hideStageBanner();
+    showCompanionCue(null); // whoever was talking has stopped: his name goes where their words were
     audio.sfx.entrance(boss.kind);
     audio.sfx.voice(boss.kind); // this step plays out as usual; the clock stops from the next one
   }
@@ -2440,7 +2441,9 @@ function updateGame(dt) {
   updateCompanions(state, dt, (cue) => {
     showCompanionCue(cue);
     state.cueLine = cue?.line;
-    if (cue) leanIn(state, level.companions.find((c) => c.line === cue.line || c.before === cue.line));
+    const by = cue && level.companions.find((c) => c.line === cue.line || c.before === cue.line);
+    if (by) leanIn(state, by);
+    if (by && by.before === cue.line) hideStageBanner(); // "just walk past" is no help to somebody who has
   });
   stepStory(state, dt, showCompanionCue);
   stepPier(state, dt, showCompanionCue);
@@ -2856,7 +2859,9 @@ function updateGame(dt) {
         player.abilities.doubleJump = true;
         player.airJumpsLeft = 1;
         if (!practiceMode) save.progress.abilities.doubleJump = true;
-        showStageBanner("Double Jump! In mid-air, press Jump", 4);
+        showStageBanner("A s'more! In mid-air, press Jump", 5);
+        state.companionCueTimer = 7;
+        showCompanionCue({ who: "smudge", speaker: "Smudge, thinking", line: "(Another s'more. That is twice the sugar. He can jump off nothing at all now.)" });
       } else if (PARTY_SIZE[pk.kind]) {
         const feast = pk.kind === "feast";
         const fish = feast ? 10 : 5;

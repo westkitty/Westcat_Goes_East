@@ -170,7 +170,7 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
       case "tapHit": sfx.clang?.(0.5); shake(2, 0.12); fx("syrup", e, { scale: 0.6 }); break;
       case "tapTurn": sfx.squelch(); shake(4, 0.25); rumble("thud"); fx("syrup", e, { scale: 1.3 }); break;
       // Somebody down there saw all of that.
-      case "floodLand": audio.real?.("clap_1", { loud: 0.7 }); audio.real?.("clap_2", { loud: 0.5, when: 0.5 }); fx("star", e); break;
+      case "floodLand": fx("star", e); break;
       case "floodEnd": sfx.squelch(); shake(5, 0.3); fx("syrup", { x: e.x, y: e.y + 20 }, { scale: 2 }); for (const d of [-70, 70]) fx("syrup", { x: e.x + d, y: e.y + 26 }, { scale: 1.2 }); break;
       case "salmon": sfx.splash(0.45); sfx.spring(0.25 + (e.n % 6) * 0.1); fx("splash", e, { scale: 0.8 }); if (e.n % 4 === 0) rumble("tap"); if (e.n === 12) moment(e, 0.34, 0.05); break;
       // Nobody says a word, and that includes the music.
@@ -185,7 +185,7 @@ export function reactToWorld(state, events, audio, vibrate, rumble = () => {}) {
       case "whaleNear": sfx.whale(); rumble("swell"); break;
       case "whaleClose": sfx.whale(); shake(5, 1.4); rumble("swell"); break;
       case "whaleUp": sfx.splash(1); sfx.whoosh(1.2); audio.real?.("blow_1", { loud: 1 }); shake(7, 0.7); rumble("crash"); state.slowmo = calm ? 0 : 0.9; break;
-      case "whaleDown": sfx.smash(); sfx.splash(1); sfx.thunder(1); shake(18, 1.3); rumble("enormous"); state.finale = true; audio.real?.("clap_1", { loud: 0.8, when: 2.4 }); audio.real?.("howl_1", { loud: 0.5, when: 3.2 }); for (let i = 0; i < 12; i++) fx("splash", { x: e.x - 440 + i * 80, y: 304 }, { scale: 2.6, wait: Math.abs(i - 6) * 0.06 }); break;
+      case "whaleDown": sfx.smash(); sfx.splash(1); sfx.thunder(1); shake(18, 1.3); rumble("enormous"); state.finale = true; audio.real?.("howl_1", { loud: 0.5, when: 3.2 }); for (let i = 0; i < 12; i++) fx("splash", { x: e.x - 440 + i * 80, y: 304 }, { scale: 2.6, wait: Math.abs(i - 6) * 0.06 }); break;
       case "whaleSpout": sfx.splash(0.9); shake(4, 0.25); rumble("roll"); fx("splash", { x: e.x, y: 304 }, { scale: 2.2 }); break;
       case "whaleTail": sfx.whale(); sfx.splash(0.5); break;
       case "whaleRain": sfx.splash(0.8); audio.say?.("somebody", "Oh no!"); state.soaked = 0.01; break;

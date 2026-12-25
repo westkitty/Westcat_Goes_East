@@ -986,9 +986,5 @@ export function drawPickup(ctx, art, pk, x, y, t, tile) {
   ctx.restore();
   if (party) return void drawSheet(ctx, "ss_party", party[2], cx, y + party[1] + (pk.kind === "feast" ? 0 : Math.round(bob / 2)));
   if (!big) return tile(pk.kind, cx - 12, cy - 12, 24);
-  if (pk.kind === "airDash" && drawSheet(ctx, "ss_secrets_first", 27, cx, cy + 20)) return; // a s'more, already glowing
-  standArt(ctx, art.spark_relic_set, cx, cy + 15, 30);
-  const wing = Math.round(Math.sin(t * 6) * 2);
-  if (pk.kind === "doubleJump") for (const d of [0, 7]) line(ctx, "#ffffff", 3, [cx - 7, cy - 18 - d + wing], [cx, cy - 24 - d + wing], [cx + 7, cy - 18 - d + wing]);
-  else for (const d of [0, 8]) line(ctx, "#ffffff", 3, [cx - 7 + d + wing, cy - 27], [cx + d + wing, cy - 21], [cx - 7 + d + wing, cy - 15]);
+  drawSheet(ctx, "ss_secrets_first", 27, cx, cy + 20); // a s'more, already glowing: everything he can do in mid-air, he can do because of one
 }

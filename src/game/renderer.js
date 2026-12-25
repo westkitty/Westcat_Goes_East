@@ -934,7 +934,9 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.translate(0, Math.round((1 - inn) * 7));
     ctx.font = named(12);
     ctx.textAlign = "center";
-    inkedWords(ctx, pop.text, Math.round(pop.x - cam.x), Math.round(pop.y - cam.y), pop.color);
+    // Never up under the hearts, or off the top.
+    const least = pop.y > cam.y - 40 ? (state.wordsEnd?.() || 0) + 14 : -Infinity;
+    inkedWords(ctx, pop.text, Math.round(pop.x - cam.x), Math.round(Math.max(least, pop.y - cam.y)), pop.color);
     ctx.restore();
   }
 

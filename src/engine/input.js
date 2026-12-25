@@ -366,6 +366,7 @@ export function createInputManager(options = {}) {
       break;
     }
 
+    const steered = moveX; // running by himself is not somebody leaning on the stick: a menu must not take it for one
     if (s.autoRun && moveX === 0) {
       moveX = 0.85;
     }
@@ -397,7 +398,7 @@ export function createInputManager(options = {}) {
       isPlayStation: isPlayStationController(activePad),
       inputMode,
       // In a menu the arrows are always arrows, whatever he has done to the keys for playing.
-      navX: moveX || (keyDown("ArrowRight") ? 1 : 0) - (keyDown("ArrowLeft") ? 1 : 0),
+      navX: steered || (keyDown("ArrowRight") ? 1 : 0) - (keyDown("ArrowLeft") ? 1 : 0),
       navY: moveY || (keyDown("ArrowDown") ? 1 : 0) - (keyDown("ArrowUp") ? 1 : 0),
     };
 

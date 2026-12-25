@@ -45,7 +45,7 @@ export const NOT_DRAWN = new Set([
   "spark_smudge_push", "spark_bay_boardwalk", "spark_bay_golden", "spark_bay_shore_kit", "spark_bay_bg_dist", "spark_bay_bg_dist_alt",
   "spark_bay_bg_fg", "spark_bay_interactions", "spark_bay_waterfront", "spark_duncan_sky_dist", "spark_duncan_sky_near",
   "spark_duncan_spray_fx", "spark_duncan_pawprints", "spark_es_dist", "spark_es_mid", "spark_es_near",
-  "spark_es_grass", "spark_es_layer_dist", "spark_es_layer_fg", "spark_es_layer_mid", "spark_menu_frame", "spark_paw_cursor", "spark_donut_open",
+  "spark_es_grass", "spark_es_layer_dist", "spark_es_layer_fg", "spark_es_layer_mid", "spark_menu_frame", "spark_paw_cursor", "spark_donut_open", "spark_relic_set",
   "spark_trestle_upper", "spark_trestle_lower", "spark_trestle_ladder", "spark_trestle_wind", "spark_trestle_board", "spark_trestle_birds",
   "spark_trestle_obs", "spark_kinsol_dist", "spark_trestle_bg_mid", "spark_pr_debris", "spark_pr_bg_dist", "spark_pr_layer_dist",
   "spark_pr_layer_fg", "spark_pr_layer_mid", "spark_tz_plate", "spark_tz_grass", "spark_river_dist", "spark_river_rocks",

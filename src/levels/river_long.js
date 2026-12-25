@@ -110,7 +110,7 @@ export const RIVER_SECTIONS = [
     ["The rail bed", 1040, (r) => {
       r.floor(0, 1136);
       r.cp("cp_river_rail", 144);
-      r.pickup("doubleJump", 256, 274, "Double Jump! Jump again in mid-air");
+      r.pickup("doubleJump", 256, 274, "A s'more! Jump again in mid-air");
       r.block(416, 208, 224, 96, { look: "bank", slick: true });
       r.ledge(16, 208, 112, { look: "boardwalk" });
       r.fairy("fairy_cowichan_trail", 64, 176, "In the bank pocket, behind where everyone looks.");
