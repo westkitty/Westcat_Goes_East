@@ -16,12 +16,17 @@ const endOf = (level) => (level.key === "bay" ? BED_X : level.goal.x + 16);
 export const yarnsIn = (left = {}) => new Set(Object.keys(left).filter((k) => k.startsWith("yarn:") && left[k] === "yes")).size;
 export const YARNS = Object.keys(YARN).length;
 
-export function createYarn(level, won = false) {
+/** `back` is him going back to a lantern: where the ball had got to, and where the lantern is. It never has to start again. */
+export function createYarn(level, won = false, back = null) {
   const x = YARN[level.key];
   if (x === undefined) return null;
   if (won && level.key === "bay") return null; // it is in the bed, or waiting to be
   if (won) return { x: level.goal.x - 60, y: groundAt(level, level.goal.x - 60, level.goal.y), done: 9, cell: 7, thread: [] };
-  return { x, y: groundAt(level, x, 0) - 40, vx: 0, vy: 0, turn: 0, done: 0, away: 0, thread: [], start: x };
+  const { was, lantern } = back || {};
+  // Never further on than he is, or it would be waiting somewhere he hasn't been.
+  const at = was && !was.done && was.x > x ? Math.max(x, Math.min(was.x, lantern.x + 48)) : x;
+  const y = at === x ? groundAt(level, x, 0) - 40 : at === was.x ? was.y - 20 : lantern.y - 10;
+  return { x: at, y, vx: 0, vy: 0, turn: 0, done: 0, away: 0, thread: [], start: x, mark: at > x ? was.mark : 0, told: Boolean(was?.told) };
 }
 /** The highest standing place under a point. */
 function groundAt(level, x, from) {

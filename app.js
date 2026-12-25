@@ -673,6 +673,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
   else if (!carry) run.whole = false;
   results = null;
   hideStageBanner();
+  showPress(null);
   placeCast(level);
   attachStory(level);
   attachStrays(level, save.progress.campaign);
@@ -755,7 +756,7 @@ function startLevel(index, sectionIdx = 0, carry = null, checkpointId = null) {
     if (!run.duck) deed(gameState, "duckling");
     run.duck = true;
   };
-  gameState.yarn = createYarn(level, left[`yarn:${level.levelId}`] === "yes");
+  gameState.yarn = createYarn(level, left[`yarn:${level.levelId}`] === "yes", carry?.kept && { was: carry.kept.yarn, lantern: spawn });
   gameState.onYarn = () => {
     if (practiceMode) return;
     save.progress.campaign.left[`yarn:${level.levelId}`] = "yes";
@@ -1223,7 +1224,7 @@ function backToLantern(hp, lantern = gameState.respawnId) {
     coins: state.coins,
     hp,
     stageTimer: state.stageTimer,
-    kept: { coins: taken(level.coins), pickups: taken(level.pickups), met: taken(level.companions, "triggered"), abilities: { ...state.player.abilities }, revealed: state.revealed, bossRewarded: state.bossRewarded },
+    kept: { coins: taken(level.coins), pickups: taken(level.pickups), met: taken(level.companions, "triggered"), abilities: { ...state.player.abilities }, revealed: state.revealed, bossRewarded: state.bossRewarded, yarn: state.yarn },
   }, lantern);
 }
 
@@ -1511,6 +1512,7 @@ const goneToSee = () => Boolean(visit && visit.kind !== "place");
 
 function goVisit(v, levelIndex, sectionIndex) {
   startPractice();
+  extras.leave();
   visit = v;
   startLevel(levelIndex, sectionIndex);
 }
@@ -1524,6 +1526,7 @@ function endVisit() {
   visit = null;
   loop.setPaused(false);
   hideStageBanner();
+  showPress(null);
   showCompanionCue(null);
   els.hud.classList.add("hidden");
   els.touch.classList.add("hidden");
@@ -3338,6 +3341,7 @@ const extras = createExtras({
     },
     meanwhile(id, page = "meanwhile") {
       startPractice();
+      extras.leave();
       visit = { kind: "meanwhile", page };
       goMeanwhile(id, endVisit);
     },
@@ -4001,7 +4005,7 @@ function bindUI() {
         shopOpen = false;
         resumePlay();
       } else if (btn.dataset.close === "screen-shelf" || ["screen-levels", "screen-skins", "screen-tutorial"].includes(btn.dataset.close)) {
-        if (btn.dataset.close === "screen-shelf") titleMusic();
+        if (btn.dataset.close === "screen-shelf") extras.leave(), titleMusic();
         if (btn.dataset.close === "screen-shelf" && extras.page === "secret") {
           showOverlay(els.title);
           refreshTitleMenu();
@@ -4052,6 +4056,8 @@ function bindUI() {
     mode = "title";
     endPractice();
     loop.setPaused(false);
+    hideStageBanner();
+    showPress(null);
     titleMusic();
     els.hud.classList.add("hidden");
     els.touch.classList.add("hidden");

@@ -8,7 +8,7 @@ import { ADORING, EXTRAS, nextLine } from "../src/game/extras.js";
 import { createPlayer } from "../src/game/entities.js";
 import { SET_DOWN, startSetDown, stepSetDown } from "../src/game/set_down.js";
 import { createBed, stepBed } from "../src/game/yarn_bed.js";
-import { yarnsIn } from "../src/game/yarn.js";
+import { createYarn, YARN, yarnsIn } from "../src/game/yarn.js";
 import { attachKeepsakes, KEEPSAKES, SCENERY } from "../src/game/last_call.js";
 import { stepVend } from "../src/game/weaselvends.js";
 import { speechOf } from "../src/game/staging.js";
@@ -162,4 +162,44 @@ test("WeaselVends gives one thing at a time, for a yowl, and never touches his s
   assert.equal(state.vend.pick, 1);
   assert.equal(player.hp, 3);
   assert.equal(state.run.score, 0);
+});
+
+test("going back to a lantern keeps the yarn he has already batted, and never puts it ahead of him", () => {
+  for (const key of Object.keys(YARN)) {
+    const level = structuredClone(all.find((s) => s.key === key));
+    const start = createYarn(level).x;
+    const lantern = { x: start + 500, y: level.ground - 30 };
+    const been = (x, more) => createYarn(level, false, { was: { x, y: level.ground, mark: 1, told: true, done: 0, ...more }, lantern });
+    assert.equal(been(start + 300).x, start + 300, `${key}: it was behind the lantern, and stays there`);
+    assert.equal(been(start + 900).x, lantern.x + 48, `${key}: it had gone on ahead, so it waits beside the lantern`);
+    assert.equal(been(start + 300).mark, 1);
+    assert.equal(been(start - 50).x, start);
+    assert.equal(been(start + 300).start, start);
+  }
+});
+
+test("WeaselVends keeps what he has chosen when the last prize goes", () => {
+  const level = structuredClone(all.find((s) => s.key === "duncan6"));
+  attachKeepsakes(level);
+  const player = { x: 0, y: level.ground - 30, w: 28, h: 30, vx: 0, onGround: true };
+  const state = { level, player, feel: { still: 0 }, popups: [], effects: { fx: [], pieces: [], n: 0 } };
+  const step = (input, n = 1) => { for (let i = 0; i < n; i++) stepVend(state, i ? {} : input, 1 / 60, { sfx: {}, rumble() {} }); };
+  step({});
+  player.x = state.vend.sign.x - 14;
+  step({ yowlPressed: true }, 60 * 5);
+  for (const _ of [1, 2, 3]) step({ moveY: 1 }, 5);
+  assert.equal(state.vend.pick, 3);
+  step({}, 60 * 6);
+  assert.equal(state.vend.t, null);
+  assert.equal(state.vend.pick, 3);
+});
+
+test("nothing is left on the picture, or playing, once he has gone somewhere else", () => {
+  const body = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
+  for (const [from, to] of [["function startLevel(", "\n}\n"], ["function endVisit()", "\n}\n"], ['getElementById("btn-quit-title")', "\n  });"]]) {
+    assert.match(body(from, to), /showPress\(null\)/, from);
+    assert.match(body(from, to), /hideStageBanner\(\)/, from);
+  }
+  assert.match(body("function goVisit(", "\n}\n"), /extras\.leave\(\)/);
+  assert.match(app, /"screen-shelf"\) extras\.leave\(\)/);
 });

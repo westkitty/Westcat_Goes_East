@@ -68,7 +68,7 @@ export function stepVend(state, input, dt, { sfx, rumble }) {
     }
     if (v.t > DOWN + STAYS[v.what] || Math.abs(p.x - v.x) > 700) {
       v.t = null;
-      v.pick = (v.what + 1) % 4;
+      if (v.pick === v.what) v.pick = (v.what + 1) % 4; // unless he has already chosen
     }
   }
   const u = v.t === null ? -1 : v.t - DOWN;

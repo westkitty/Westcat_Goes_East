@@ -26,8 +26,16 @@ const FROM = [["Everybody", /^(ss_(andrew|bryan|bigfoot|squirtle|totodile|cowork
   ["Places", /^(bg_|ss_(view|valley|sky|postcard|home|mountain|inside|counting|alley|bookshop|rooftops|shopfronts|stilts|trestle|rain|windows|lookout|bay|left|break|copy|boardroom|lift)|spark_(bay|duncan|kinsol|river|cedar|trestle|tz|pr|es)_|title_|still_|terrain)/], ["Things", /./]];
 const kindOf = (id) => FROM.find(([, re]) => re.test(id))[0];
 const PAGE = 48;
+let noise = null;
+/** Whatever was playing in here stops when he goes somewhere else. */
+export function hush() {
+  noise?.pause();
+  noise = null;
+}
 
-export function secretPage({ el, card, grid, heading, levels, actions, audio, again }) {
+export function secretPage({ el, card, grid, heading, levels, actions, audio, settings, again }) {
+  hush();
+  const loud = Math.max(0, Math.min(1, settings.volume ?? 0.65));
   const s = secretPage.state ??= { tab: "walk", sort: "Everybody", from: 0, find: "" };
   const tabs = [["walk", "Walkthrough"], ["art", "All the art"], ["films", "All the films"], ["sounds", "All the sounds"]];
   const tabRow = el("div", { className: "place-parts secret-tabs" }, ...tabs.map(([id, name]) => el("button", {
@@ -56,11 +64,10 @@ export function secretPage({ el, card, grid, heading, levels, actions, audio, ag
       el("button", { type: "button", className: "place-part", textContent: "Go there", onclick: () => actions.meanwhile(id, "secret") }),
       el("div", {}, el("strong", { textContent: when }), el("p", { textContent: how }))));
   } else if (s.tab === "sounds") {
-    let playing = null;
     const play = (src) => {
-      playing?.pause();
-      playing = Object.assign(new Audio(src), { volume: 0.8 });
-      playing.play().catch(() => {});
+      hush();
+      noise = Object.assign(new Audio(src), { volume: 0.8 * loud, muted: settings.muted });
+      noise.play().catch(() => {});
     };
     body.append(heading("Songs"), el("div", { className: "place-parts" }, ...Object.entries(MUSIC_TRACKS).map(([id, t]) => el("button", { type: "button", className: "place-part", textContent: `♪ ${t.title || id}`, onclick: () => audio.setBgmTheme(id, { saveOffset: false }) }))),
       heading("Noises"), el("div", { className: "place-parts" }, ...FILES.map((f) => el("button", { type: "button", className: "place-part", textContent: f.replace(/_/g, " "), onclick: () => play(pathOf(f)) }))));
@@ -70,7 +77,7 @@ export function secretPage({ el, card, grid, heading, levels, actions, audio, ag
       if (s.tab === "films") {
         const list = Object.entries(assets).filter(([, a]) => a.kind === "video" && !/\/light\//.test(a.path));
         return body.replaceChildren(el("p", { className: "results-summary", textContent: `${list.length} films.` }), grid(list.map(([id, a]) => {
-          const v = el("video", { src: `./${a.path}`, controls: true, preload: "metadata", className: "shelf-still", playsInline: true });
+          const v = el("video", { src: `./${a.path}`, controls: true, preload: "metadata", className: "shelf-still", playsInline: true, volume: loud, muted: settings.muted });
           v.addEventListener("play", () => audio.setBgmTheme("silence", { saveOffset: false }));
           return card(v, id.replace(/_/g, " "), "");
         })));

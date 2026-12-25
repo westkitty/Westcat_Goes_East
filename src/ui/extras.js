@@ -5,7 +5,7 @@
 import { shape } from "../engine/tint.js";
 import { loadAlbum, dropPhoto } from "../game/album.js";
 import { MAKING_OF } from "./making_of.js";
-import { secretPage } from "./secret_menu.js";
+import { hush, secretPage } from "./secret_menu.js";
 import { CUTAWAY_EVENTS } from "../game/cutaways.js";
 import { FILM_NAMES } from "../game/story_films.js";
 import { drawSheet, picture } from "../game/sheets.js";
@@ -204,7 +204,7 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
   };
 
   // Not on any list. See src/ui/secret_menu.js.
-  PAGES.secret = ["Behind His Nose", () => secretPage({ el, card, grid, heading, levels, actions, audio, again: () => open_("secret") })];
+  PAGES.secret = ["Behind His Nose", () => secretPage({ el, card, grid, heading, levels, actions, audio, settings: getSave().settings, again: () => open_("secret") })];
 
   function open_(page) {
     now = page;
@@ -216,6 +216,12 @@ export function createExtras({ levels, getSave, getRecords, audio, actions, cloc
   const PAGE_ORDER = [["found", "What You've Found"], ["moments", "Big Moments"], ["meanwhile", "Meanwhile"], ["gallery", "Gallery"], ["stickers", "Stickers"], ["mural", "The Mural"], ["toys", "Toys"], ["album", "Photo Album"], ["making", "Making Of"], ["harder", "Harder"]];
   return {
     open: open_,
+    /** Off the shelf and away: no film, noise or moving picture is left going behind it. */
+    leave() {
+      hush();
+      for (const v of $("shelf-body").querySelectorAll("video")) v.pause();
+      if (now === "secret") $("shelf-body").replaceChildren();
+    },
     get page() { return now; },
     /** The buttons for the Extras menu. */
     buttons: (show) => PAGE_ORDER.map(([id, name]) => el("button", { type: "button", id: `btn-shelf-${id}`, className: "btn btn-secondary", textContent: name, onclick: () => { open_(id); show(id); } })),

@@ -38,7 +38,7 @@ for (const [l, n] of rooms) await check(`${l}-${n}`, async () => {
     const p = s?.player; if (p && (p.y > s.level.height + 400 || p.x < -200 || p.x > s.level.width + 400)) out.push("he is outside the room at " + [p.x | 0, p.y | 0]);
     const big = Object.entries(s || {}).filter(([, v]) => Array.isArray(v) && v.length > 900).map(([k, v]) => k + " has " + v.length); out.push(...big);
     const t = s?.elapsed; let going = false;
-    for (let i = 0; i < 20 && !going; i++) { await new Promise((r) => setTimeout(r, 400)); going = __peek.mode !== "playing" || __peek.s !== s || s.elapsed !== t || s.leaving; } // a boss's entrance holds the clock for a few seconds
+    for (let i = 0; i < 20 && !going; i++) { await new Promise((r) => setTimeout(r, 400)); going = __peek.mode !== "playing" || __peek.s !== s || s.elapsed !== t || s.leaving || !__peek.els.pressOn.classList.contains("hidden"); } // a boss's entrance holds the clock for a few seconds, or until he turns the page
     if (!going) out.push("the clock has stopped");
     return out`);
   const f = await run("const w = window.__frames; window.__frames = null; return { fps: w.n / ((performance.now() - w.from) / 1000), slow: w.slow, worst: w.worst }");
