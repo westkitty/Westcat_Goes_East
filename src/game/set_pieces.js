@@ -10,6 +10,7 @@ import { drawBark } from "./bark.js";
 import { drawBird } from "./small_birds.js";
 import { box, hash, poly } from "./pieces.js";
 import { drawSheet } from "./sheets.js";
+import { bigSigns } from "./last_call.js";
 import { column } from "./painted.js";
 import { drawCoworker } from "../lab/draw.js";
 
@@ -179,15 +180,7 @@ export const backPieces = {
   shopwall(ctx, m, x, y) {
     drawSheet(ctx, "ss_shopfronts", m.cell, x + m.w / 2, y + 2);
   },
-  busstop(ctx, m, x, y) {
-    drawSheet(ctx, "ss_notice_board", 0, x + 43, y + 2);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#3d2414";
-    ctx.font = named(12);
-    ctx.fillText("BUS STOP", x + 43, y - 52);
-    ctx.fillStyle = "#a3213c";
-    ctx.fillText("NUMBER 7", x + 43, y - 38);
-  },
+  ...bigSigns,
   /** Right up at the top of a vine, where nobody would think of going. */
   treetopcake(ctx, m, x, y, t) {
     drawSheet(ctx, "ss_party", 9, x + 74, y - 2 + Math.round(Math.sin(t * 1.4) * 2));

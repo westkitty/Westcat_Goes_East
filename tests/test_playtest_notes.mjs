@@ -9,6 +9,8 @@ import { createPlayer } from "../src/game/entities.js";
 import { SET_DOWN, startSetDown, stepSetDown } from "../src/game/set_down.js";
 import { createBed, stepBed } from "../src/game/yarn_bed.js";
 import { yarnsIn } from "../src/game/yarn.js";
+import { attachKeepsakes, KEEPSAKES, SCENERY } from "../src/game/last_call.js";
+import { stepVend } from "../src/game/weaselvends.js";
 import { speechOf } from "../src/game/staging.js";
 import { LEVELS } from "../src/levels/index.js";
 import { boop, BOOPS } from "../src/ui/secret_menu.js";
@@ -120,4 +122,44 @@ test("seven balls of yarn make the heated bed, and fewer leave a sign saying how
   assert.equal(state.player.hp, 9);
   assert.match(said[0], /HEATED/);
   assert.equal(yarnsIn({ "yarn:river": "yes", "yarn:bay": "yes", "said:yarn": "yes" }), 2);
+});
+
+test("every keepsake has a room, a picture, words that fit, and nobody else's sign on top of it", () => {
+  const cut = JSON.parse(fs.readFileSync(new URL("../assets/manifest.json", import.meta.url))).assets;
+  for (const key of new Set([...Object.keys(KEEPSAKES), ...Object.keys(SCENERY)])) {
+    const level = structuredClone(all.find((s) => s.key === key));
+    for (const [room] of [...(KEEPSAKES[key] || []), ...(SCENERY[key] || [])]) assert.ok(level.rooms.some((r) => r.name === room), `${key}: ${room}`);
+    attachKeepsakes(level);
+    for (const k of level.keepsakes) for (const [id] of k.art) assert.ok(cut[id], id);
+    for (const s of level.signs.filter((q) => q.bare)) {
+      for (const line of s.turns) assert.ok(line.length <= 78, line);
+      assert.ok(!level.signs.some((o) => o !== s && !o.bare && Math.abs(o.x - s.x) < 60 && Math.abs(o.y - s.y) < 100), `${key}: ${s.text}`);
+    }
+  }
+});
+
+test("WeaselVends gives one thing at a time, for a yowl, and never touches his score or hearts", () => {
+  const level = structuredClone(all.find((s) => s.key === "duncan6"));
+  attachKeepsakes(level);
+  const mute = new Proxy({}, { get: () => () => {} });
+  const player = { x: 0, y: level.ground - 30, w: 28, h: 30, vx: 0, onGround: true, hp: 3, maxHp: 9 };
+  const state = { level, player, feel: { still: 0 }, popups: [], effects: { fx: [], pieces: [], n: 0 }, run: { score: 0 } };
+  const step = (input = {}, n = 1) => { for (let i = 0; i < n; i++) stepVend(state, i ? {} : input, 1 / 60, { sfx: mute, rumble() {} }); };
+  step({ yowlPressed: true });
+  assert.equal(state.vend.t, null, "too far away to buy anything");
+  player.x = state.vend.sign.x - 14;
+  const got = [];
+  for (let i = 0; i < 4; i++) {
+    step({ yowlPressed: true });
+    got.push(state.vend.what);
+    step({ yowlPressed: true }, 60);
+    assert.ok(state.vend.t > 0.9, "a second yowl does not start it again");
+    step({}, 60 * 16);
+    assert.equal(state.vend.t, null);
+  }
+  assert.deepEqual(got, [0, 1, 2, 3]);
+  step({ moveY: 1 });
+  assert.equal(state.vend.pick, 1);
+  assert.equal(player.hp, 3);
+  assert.equal(state.run.score, 0);
 });

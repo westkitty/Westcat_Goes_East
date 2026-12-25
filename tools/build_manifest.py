@@ -210,6 +210,11 @@ FOURTH_SPECS_PATH = ROOT / "tools" / "fourth_assets.json"
 if FOURTH_SPECS_PATH.is_file():
     ASSET_SPECS.update(json.loads(FOURTH_SPECS_PATH.read_text(encoding="utf-8")))
 
+# The last call, cut by tools/cut_last_call.py.
+LAST_SPECS_PATH = ROOT / "tools" / "last_assets.json"
+if LAST_SPECS_PATH.is_file():
+    ASSET_SPECS.update(json.loads(LAST_SPECS_PATH.read_text(encoding="utf-8")))
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()

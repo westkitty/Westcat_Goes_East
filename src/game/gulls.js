@@ -15,7 +15,7 @@ export function stepGulls(state, dt) {
   const { level, player, feel } = state;
   if (level.levelId !== "epilogue" || !feel) return;
   state.gulls ??= [];
-  const asleep = isNapping(feel);
+  const asleep = isNapping(feel) && !(state.bed?.lying > 0); // not in his own bed
   if (!asleep) {
     state.gullWait = 0;
     for (const g of state.gulls) if (g.away === undefined) Object.assign(g, { away: 0, fromU: Math.min(1, g.t / DOWN) });

@@ -12,7 +12,9 @@ import { named } from "./lettering.js";
 import { drawShop } from "./toys.js";
 import { drawPeek, drawPosters, drawStrays } from "./strays.js";
 import { drawYarn } from "./yarn.js";
-import { drawBed, drawBedFront } from "./yarn_bed.js";
+import { bedPose, drawBed, drawBedFront } from "./yarn_bed.js";
+import { drawKeepsakes } from "./last_call.js";
+import { drawVended } from "./weaselvends.js";
 import { drawPostcard } from "./postcard.js";
 import { drawLitter, drawWild, drawWindows } from "./wildlife.js";
 import { drawExtras, drawRiverParty } from "./extras.js";
@@ -536,6 +538,8 @@ function paintGame(ctx, bundle, state, alpha, z) {
   drawStreetLamps(ctx, state, cam, vw);
   drawMarks(ctx, art, state, cam, elapsed, "ground");
   drawBed(ctx, state, cam, elapsed);
+  drawKeepsakes(ctx, state, cam, vw);
+  drawVended(ctx, state, cam);
   drawYarn(ctx, state, cam);
   drawFlags(ctx, state, cam, elapsed);
   drawLoose(ctx, level, cam, feel);
@@ -549,6 +553,7 @@ function paintGame(ctx, bundle, state, alpha, z) {
   for (const s of level.signs || []) {
     const sx = Math.round(s.x - cam.x);
     const sy = Math.round(s.y - cam.y);
+    if (s.bare) continue; // the thing itself is the sign
     ctx.fillStyle = "#5c3b24";
     ctx.fillRect(sx + 7, sy + 6, 2, 10);
     ctx.fillStyle = "#c98b51";
@@ -842,8 +847,12 @@ function paintGame(ctx, bundle, state, alpha, z) {
         how[3] -= (1 - Math.cos(a)) * 20;
       }
       state.catHow = how;
-      besideLamp(lampBy(state, player), () => drawCast(ctx, "smudge", ...how));
-      drawWorn(ctx, state, ...how);
+      const pose = bedPose(state);
+      if (pose !== null && drawSheet(ctx, "ss_smudge_bed", pose, how[2], how[3], { flip: player.facing < 0 })) state.catHow = null;
+      else {
+        besideLamp(lampBy(state, player), () => drawCast(ctx, "smudge", ...how));
+        drawWorn(ctx, state, ...how);
+      }
       drawFeather(ctx, state, cam, how[2], how[3], elapsed, drawGlow);
       if (mood.twitch > 0) drawWhiskers(ctx, how, player.facing, mood.twitch);
       if (!settings.reducedMotion && !mood.roll) breathOf(ctx, level, how, player.facing, elapsed);
@@ -937,8 +946,15 @@ function paintGame(ctx, bundle, state, alpha, z) {
     drawButton(ctx, "jump", Math.round(px + 2), py - 44 - lift);
   }
   // 14. What the sign beside him says
+  const reads = (s) => Math.abs(player.x + player.w / 2 - s.x) < (s.reach || 75) && s.y - cam.y <= vh - 24 && s.y - cam.y >= -10 && (!s.bare || Math.abs(s.y + 16 - player.y - player.h) < 100);
+  // One at a time, or they would be on top of each other: the closest.
+  const closest = (level.signs || []).filter(reads).sort((a, b) => Math.abs(player.x - a.x) - Math.abs(player.x - b.x))[0];
   for (const s of state.entrance || state.photo || state.antics?.dream ? [] : level.signs || []) {
-    const by = !state.feel?.card && Math.abs(player.x - s.x) < 75 && s.y - cam.y <= vh - 24 && s.y - cam.y >= -10;
+    const by = !state.feel?.card && s === closest;
+    if (s.turns?.length > 1) {
+      s.t = by ? (s.t || 0) + sincePicture() : 0;
+      if (by) s.text = s.turns[Math.floor(s.t / 3.4) % s.turns.length];
+    }
     s.up = settings.reducedMotion ? Number(by) : Math.max(0, Math.min(1, (s.up || 0) + (by ? 7.2 : -9.6) * sincePicture()));
     if (!s.up) continue;
     const sx = Math.round(s.x - cam.x);

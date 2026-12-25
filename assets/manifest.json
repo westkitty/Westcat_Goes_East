@@ -3961,18 +3961,6 @@
       "columns": 4,
       "rows": 4
     },
-    "ss_yarn_bed_back": {
-      "path": "assets/showstoppers/yarn_bed_back.png",
-      "kind": "still",
-      "bytes": 14228,
-      "sha256": "83283fde369f858a32278c6e70117adac7e519ec944e0b665bb123071758451a"
-    },
-    "ss_yarn_bed_front": {
-      "path": "assets/showstoppers/yarn_bed_front.png",
-      "kind": "still",
-      "bytes": 4706,
-      "sha256": "fbda26948db064976790bb378ea33f83dd3b0a9c05c42a04ab391a0f9584e2da"
-    },
     "ss_yarn": {
       "path": "assets/showstoppers/yarn.png",
       "kind": "spritesheet",
@@ -5454,6 +5442,168 @@
       "cellHeight": 65,
       "columns": 8,
       "rows": 6
+    },
+    "ss_billboard": {
+      "path": "assets/last/billboard.png",
+      "kind": "spritesheet",
+      "bytes": 18267,
+      "sha256": "9604a28020a93fef34d6945d1512672f4255df84d03c79301a14a13498ba69e1",
+      "cellWidth": 238,
+      "cellHeight": 186,
+      "columns": 1,
+      "rows": 1
+    },
+    "ss_bus_shelter": {
+      "path": "assets/last/bus_shelter.png",
+      "kind": "spritesheet",
+      "bytes": 14287,
+      "sha256": "d7d188fedd4fb4d902e06d892ceb485a35475212453d044f765d5bfc4bf7d3dc",
+      "cellWidth": 204,
+      "cellHeight": 130,
+      "columns": 1,
+      "rows": 1
+    },
+    "ss_cinema": {
+      "path": "assets/last/cinema.png",
+      "kind": "spritesheet",
+      "bytes": 25825,
+      "sha256": "f2a7128242fad37ec795df87f04658ec51bcf495e9894c88938a214d8b3120bf",
+      "cellWidth": 302,
+      "cellHeight": 193,
+      "columns": 1,
+      "rows": 1
+    },
+    "ss_little_things": {
+      "path": "assets/last/little_things.png",
+      "kind": "spritesheet",
+      "bytes": 6673,
+      "sha256": "d3fd265927995f1028df39fff0c6cad8941d05edff00f4cedf0d124d8e520481",
+      "cellWidth": 36,
+      "cellHeight": 29,
+      "columns": 5,
+      "rows": 3
+    },
+    "ss_poster_cinnamon": {
+      "path": "assets/last/poster_cinnamon.png",
+      "kind": "still",
+      "bytes": 1943,
+      "sha256": "60bc36c198d9f6d22efada00b1a008b375cbc0bec072eddc9eb1fc9e3142c330"
+    },
+    "ss_poster_starsilk": {
+      "path": "assets/last/poster_starsilk.png",
+      "kind": "still",
+      "bytes": 1900,
+      "sha256": "5ec69540f3d35b010017a94b6b0dbc99c9d992a1415b7e16271f346f65fe0858"
+    },
+    "ss_prizes": {
+      "path": "assets/last/prizes.png",
+      "kind": "spritesheet",
+      "bytes": 5244,
+      "sha256": "75acf7cb406321ccaa31257031de7b8addc533c78ab0cf274e1a2ae30956fe72",
+      "cellWidth": 32,
+      "cellHeight": 36,
+      "columns": 4,
+      "rows": 3
+    },
+    "ss_prizes_small": {
+      "path": "assets/last/prizes_small.png",
+      "kind": "spritesheet",
+      "bytes": 2065,
+      "sha256": "cfc97388deae9578be2c9714616bc73efecd0732df2c2794b2f3e40b68769b27",
+      "cellWidth": 18,
+      "cellHeight": 19,
+      "columns": 4,
+      "rows": 3
+    },
+    "ss_smudge_bed": {
+      "path": "assets/last/smudge_bed.png",
+      "kind": "spritesheet",
+      "bytes": 22631,
+      "sha256": "6066446ae2a3ca4ed590d4452af7081ff56a208b7ece2cae6193bb9260f255af",
+      "cellWidth": 52,
+      "cellHeight": 49,
+      "columns": 8,
+      "rows": 3
+    },
+    "ss_trail_signs": {
+      "path": "assets/last/trail_signs.png",
+      "kind": "spritesheet",
+      "bytes": 4435,
+      "sha256": "609a381f95332f779279868bb71cb0c20ea8c268625ba74bf724e6b9604e1f24",
+      "cellWidth": 36,
+      "cellHeight": 76,
+      "columns": 4,
+      "rows": 1
+    },
+    "ss_vend": {
+      "path": "assets/last/vend.png",
+      "kind": "spritesheet",
+      "bytes": 7641,
+      "sha256": "50b61e86e1a024cc8bdb7cdb0b2e738320bf7c1236727edf4bfa29d38e95cf0e",
+      "cellWidth": 96,
+      "cellHeight": 152,
+      "columns": 1,
+      "rows": 1
+    },
+    "ss_vend_button": {
+      "path": "assets/last/vend_button.png",
+      "kind": "spritesheet",
+      "bytes": 520,
+      "sha256": "7971cf21c28b3143c7bbd46c1a3467a4bd95fde589c6f83b04ac087d97365995",
+      "cellWidth": 8,
+      "cellHeight": 8,
+      "columns": 3,
+      "rows": 1
+    },
+    "ss_vend_coil": {
+      "path": "assets/last/vend_coil.png",
+      "kind": "spritesheet",
+      "bytes": 1102,
+      "sha256": "ed49a05bf8bea6bbb7ce43d2b1ee203ce5985fb3aea48be4a0f971698fbb1be6",
+      "cellWidth": 20,
+      "cellHeight": 10,
+      "columns": 6,
+      "rows": 1
+    },
+    "ss_vend_flap": {
+      "path": "assets/last/vend_flap.png",
+      "kind": "spritesheet",
+      "bytes": 2551,
+      "sha256": "405a120caf11d71e9eee06d34937a13de2bc27536f24a2eca911365f31876f49",
+      "cellWidth": 50,
+      "cellHeight": 24,
+      "columns": 3,
+      "rows": 1
+    },
+    "ss_wall_frames": {
+      "path": "assets/last/wall_frames.png",
+      "kind": "spritesheet",
+      "bytes": 11675,
+      "sha256": "6a375334e1b4d7d7557ceb1cda57d529464cb8cc1ed006557240a393862166a4",
+      "cellWidth": 54,
+      "cellHeight": 54,
+      "columns": 4,
+      "rows": 1
+    },
+    "ss_yarn_bed": {
+      "path": "assets/last/yarn_bed.png",
+      "kind": "spritesheet",
+      "bytes": 15999,
+      "sha256": "0dac3a623243782465ce4294569f0e6ca55960b07039ef3f3659448e778c2a22",
+      "cellWidth": 202,
+      "cellHeight": 143,
+      "columns": 1,
+      "rows": 1
+    },
+    "ss_yarn_bed_front": {
+      "path": "assets/last/yarn_bed_front.png",
+      "kind": "spritesheet",
+      "bytes": 41402,
+      "sha256": "b9dfc5ae208c1847e70ca58b7880b6ce9d4c629038f4a798fb318be76c497047",
+      "cellWidth": 202,
+      "cellHeight": 143,
+      "columns": 1,
+      "rows": 1
     }
   }
 }

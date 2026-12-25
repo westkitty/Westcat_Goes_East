@@ -1,0 +1,74 @@
+[
+ {
+  "name": "billboard",
+  "folder": "Dec 24 - 19_57",
+  "file": "Pixel_art_travel_poster_billboard_645e6437.jpg",
+  "sha256": "fd730ec315bc6ce40edff848d16dc5a2e0e5404de77a569356e51b09d181011c"
+ },
+ {
+  "name": "vend",
+  "folder": "Dec 24 - 19_57",
+  "file": "Old_vending_machine_pixel_art_e4d580aa.jpg",
+  "sha256": "c567ef56aa861ee3458a3279d91596c53c48fe7a14ea89a44f47981a44c59144"
+ },
+ {
+  "name": "vend_parts",
+  "folder": "Dec 24 - 19_57",
+  "file": "Pixel_art_sprite_sheet_elements_f46fe2c3.jpg",
+  "sha256": "41c9b22895452df294001a7d0be8b7ed537fc7fa986704eb176185ea2c5cd4f2"
+ },
+ {
+  "name": "prizes",
+  "folder": "Dec 24 - 19_57",
+  "file": "Pixel_art_sprite_sheet_objects_5244d166.jpg",
+  "sha256": "21d731c4b6c278fe62868459985f3aa1ec20de9e8bfbdd25b8fc650ae293955f"
+ },
+ {
+  "name": "smudge_bed",
+  "folder": "Dec 24 - 19_57",
+  "file": "Siamese_cat_pixel_sprite_sheet_902487fd.jpg",
+  "sha256": "15d07c39d36d8f1823bbec42a917819ef8c5c693bdfc3396329495a7ac260880"
+ },
+ {
+  "name": "yarn_bed",
+  "folder": "Dec 24 - 19_57",
+  "file": "Heated_luxury_cat_bed_pixel_31092cc3.jpg",
+  "sha256": "2ae94560600389ef250c32ab9624daf8d53b4980ab3241cb807a7eefd7b56010"
+ },
+ {
+  "name": "cinema",
+  "folder": "Dec 24 - 19_57",
+  "file": "1930s_cinema_pixel_art_building_cec662fb.jpg",
+  "sha256": "92ea004422939735a581f1ca99630da52150c0e1cf107606e73e5c05ea714558"
+ },
+ {
+  "name": "little_things",
+  "folder": "Dec 24 - 19_57",
+  "file": "Pixel_art_sprite_sheet_objects_97f5ea4f.jpg",
+  "sha256": "6c3f6164280bb3f32cf991b775d4dd00e187f6fca36a1b8e5c842a13295f96e6"
+ },
+ {
+  "name": "trail_signs",
+  "folder": "Dec 24 - 19_57",
+  "file": "Pixel_art_sprite_sheet_objects_f9effd7c.jpg",
+  "sha256": "8b90beaaa4a83f6ee278c0b0565a6c01deb2191e47746976b5d36d183006196a"
+ },
+ {
+  "name": "bus_shelter",
+  "folder": "Dec 24 - 19_57",
+  "file": "Pixel_art_small-town_bus_stop_254f1714.jpg",
+  "sha256": "698b387a0182766701fdaa0cd34ec9f51aab004cc82159303e5aad82d6d004aa"
+ },
+ {
+  "name": "poster_starsilk",
+  "folder": "Dec 24 - 19_57",
+  "file": "Pixel_art_of_space_planet_96c58706.jpg",
+  "sha256": "262a605cca8c1216265c14163d3bc170f4731ca11523328ef98012de37b6acf7"
+ },
+ {
+  "name": "poster_cinnamon",
+  "folder": "Dec 24 - 19_57",
+  "file": "Red_panda_holding_milkshake_adve…_13bc38bb.jpg",
+  "sha256": "eb96b9fa28eee1bba1c9c29cdbbc375a117abdd56747db6e2c3bb4acfd7088b3"
+ }
+]

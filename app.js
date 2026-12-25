@@ -16,6 +16,7 @@ import { onHisNose } from "./src/game/title_life.js";
 import { bringForward, finished, medalFor, MOMENTS, nextSticker, onShow, stepMoments, TOYS, watchHim } from "./src/game/rewards.js";
 import { createYarn, stepYarn, yarnsIn } from "./src/game/yarn.js";
 import { createBed, stepBed } from "./src/game/yarn_bed.js";
+import { stepVend } from "./src/game/weaselvends.js";
 import { stepWild } from "./src/game/wildlife.js";
 import { stepExtras } from "./src/game/extras.js";
 import { stepViews } from "./src/game/views.js";
@@ -2579,6 +2580,7 @@ function updateGame(dt) {
     learnt: practiceMode ? null : () => (save.progress.campaign.left["said:yarn"] = "yes"),
   });
   stepBed(state, dt, { sfx: audio.sfx, rumble: inputManager.rumble, say: showCompanionCue, yarns: yarnsIn(save.progress.campaign?.left) });
+  stepVend(state, input, dt, { sfx: audio.sfx, rumble: inputManager.rumble });
   stepFeel(state.feel, player, input, dt, audio, {
     beat: 120 / (audio.beat?.().bpm || 100),
     wet: state.wet,

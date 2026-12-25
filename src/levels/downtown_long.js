@@ -234,7 +234,7 @@ export const DOWNTOWN_SECTIONS = [
       r.gap(1264, 64);
       r.cp("cp_duncan_bus", 48);
       r.bench(136);
-      r.mark("busstop", 1566, r.s.ground, { w: 90 });
+      r.mark("busstop", 1588, r.s.ground, { w: 204 }); // Bryan waits at it
       for (const x of [-240, 500, 1240, 1980, 2720]) r.block(x, 236, 176, 60, { oneWay: true, look: "bus", kind: "drifting", vx: 118, minX: -240, maxX: 3460, spring: 560 });
       for (const x of [352, 704, 1072, 1440]) r.ledge(x, 128, 112, { look: "canopy" });
       for (const x of [400, 752, 1120, 1488]) r.fish([x - 24, 98], [x + 8, 98]);
@@ -339,16 +339,16 @@ export const DOWNTOWN_SECTIONS = [
   ]),
   section({ index: 6, key: "duncan6", name: "A Quiet Alley", role: "Get smudged", scene: "downtown", exit: "street" }, [
     ["The alley", 640, (r) => {
-      r.floor(0, 1056);
+      r.floor(0, 1400);
       r.cp("cp_duncan_alley", 48);
       r.mark("alley", 96, 60, { w: 440, h: 244 });
       r.cast("timbit", 330, 296, "(He holds up a pink can. He looks at you. You look at him. You nod.)", { triggersGraffiti: true, duration: 5.5, holds: "can" });
       r.mark("graffiti", 200, 150);
       r.fish([520, 274]);
     }],
-    ["Out of town", 416, (r) => {
+    ["Out of town", 760, (r) => { // long enough for WeaselVends to have a wall to itself
       r.crate(60, 32, 48, undefined, "planter");
-      r.mark("windows", -100, 72, { w: 430, h: 232 });
+      r.mark("windows", -100, 72, { w: 750, h: 232 });
       r.mark("ending", 0, r.s.ground, { scene: "mural", w: 416 });
       r.arc(100, 300, 250, 10, 5);
     }],

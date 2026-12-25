@@ -6,7 +6,7 @@ import { addFx } from "./effects.js";
 import { drawSheet, picture } from "./sheets.js";
 import { BED_X, YARNS } from "./yarn.js";
 
-const BED = { w: 170, h: 112, seat: 38 };
+const BED = { w: 202, h: 143, seat: 46 };
 const GROW = 0.7;
 const label = (n) => (n ? `HEATED YARN BED. For Smudge. ${n} of ${YARNS} balls of yarn so far.` : `HEATED YARN BED. For Smudge. Needs ${YARNS} balls of yarn.`);
 
@@ -40,7 +40,7 @@ export function stepBed(state, dt, { sfx, rumble, say, yarns }) {
     for (const s of [-1, 1]) addFx(state, "roll", b.x + s * 60, b.y, { flip: s < 0 });
     sfx.powerup();
     rumble("spring");
-    state.popups.push({ text: "HIS HEATED YARN BED!", x: b.x, y: b.y - 124, vy: -8, life: 3.4, maxLife: 3.4, color: "#ffd447" });
+    state.popups.push({ text: "HIS HEATED YARN BED!", x: b.x, y: b.y - 152, vy: -8, life: 3.4, maxLife: 3.4, color: "#ffd447" });
   }
   b.t += dt;
   const on = inBed(state);
@@ -49,8 +49,9 @@ export function stepBed(state, dt, { sfx, rumble, say, yarns }) {
     // It is on. It is always on.
     b.puff = 0.9;
     b.n = (b.n || 0) + 1;
-    addFx(state, "steam", b.x + [-52, 34, -20, 58][b.n % 4], b.y - [58, 66, 78, 48][b.n % 4], { vy: -14, alpha: 0.6, scale: 0.7 });
+    addFx(state, "steam", b.x + [-40, 30, -16, 46][b.n % 4], b.y - [66, 72, 80, 62][b.n % 4], { vy: -14, alpha: 0.6, scale: 0.7 });
   }
+  b.lying = on && Math.abs(state.player.vx) < 8 ? (b.lying || 0) + dt : 0;
   if (!on) return;
   // Nobody has ever lasted long in it.
   if (state.feel.still > 0.4) state.feel.still += dt * 2.5;
@@ -61,6 +62,25 @@ export function stepBed(state, dt, { sfx, rumble, say, yarns }) {
     state.companionCueTimer = 5;
     say({ who: "smudge", speaker: "Smudge, thinking", line: "(It's HEATED. It's heated all the way through. I live here now.)" });
   }
+}
+
+/**
+ * What he does in it: kneads, turns round once, lies down, curls up, and in the end rolls over.
+ * Nothing if he is up to something else, or wearing something, which was only painted on his own coat.
+ */
+export function bedPose(state) {
+  const b = state.bed;
+  if (!(b?.lying > 0.35) || state.feel?.card) return null;
+  const skin = state.settings?.skin;
+  if ((skin && skin !== "classic") || Number.isFinite(state.antics?.hat) || state.carrying) return null;
+  let t = b.lying - 0.35;
+  if (state.settings?.reducedMotion) return t < 2 ? 13 : 16;
+  if (t < 4.8) return Math.floor(t / 0.3) % 8;
+  if ((t -= 4.8) < 1.2) return 8 + Math.floor(t / 0.3);
+  if ((t -= 1.2) < 2) return 12 + Math.floor(t / 0.5);
+  if ((t -= 2) < 14) return 16 + [0, 1, 2, 3, 2, 1][Math.floor(t / 0.55) % 6];
+  if ((t -= 14) < 1) return 20 + Math.floor(t / 0.5);
+  return 22 + (Math.floor(t / 1.1) % 2);
 }
 
 /** Warmth, on the boards and on him: a soft light that breathes. */
@@ -101,8 +121,8 @@ export function drawBed(ctx, state, cam, t) {
     return;
   }
   const breathe = state.settings?.reducedMotion ? 0.5 : 0.5 + Math.sin(t * 1.4) * 0.5;
-  glow(ctx, b.x - cam.x, b.y - cam.y - 46, 130, 0.2 + breathe * 0.08 + b.warm * 0.14);
-  paint(ctx, "ss_yarn_bed_back", b, cam);
+  glow(ctx, b.x - cam.x, b.y - cam.y - 54, 150, 0.2 + breathe * 0.08 + b.warm * 0.14);
+  paint(ctx, "ss_yarn_bed", b, cam);
   if (!above(state)) paint(ctx, "ss_yarn_bed_front", b, cam);
 }
 

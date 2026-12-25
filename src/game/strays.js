@@ -8,6 +8,7 @@ import { isPlatformSolid } from "../engine/physics.js";
 import { drawCast } from "./cast.js";
 import { deed, didIt } from "./deeds.js";
 import { fishTotal, brokenLimbs, messMade } from "./left_behind.js";
+import { attachKeepsakes } from "./last_call.js";
 import { box } from "./pieces.js";
 import { drawSheet, picture } from "./sheets.js";
 import { sway } from "./sway.js";
@@ -64,6 +65,7 @@ export function attachStrays(level, campaign = {}) {
   for (const b of level.boards) b.text ??= bayBoard(campaign);
   const f = level.fairy;
   level.camp = null;
+  attachKeepsakes(level);
   if (f && FAIRY_IDS.includes(f.id)) {
     // Close by, or failing that on the floor underneath, but never on something that isn't there yet.
     for (const [dx, far] of [[-46, 150], [46, 150], [0, 150], [-46, 999], [46, 999]]) {
