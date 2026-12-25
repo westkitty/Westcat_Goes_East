@@ -21,10 +21,11 @@ export const loadLettering = () => (typeof document !== "undefined" && document.
  * talking and for what to do. With no box: the same cream or gold, with ink all the way round it.
  * styles.css has the same four colours at the top, for the boxes that aren't on the canvas.
  */
-export const LOOK = { box: "rgba(12, 18, 34, 0.94)", line: "#45e0d0", ink: "#1c1626", words: "#f8fafc", gold: "#ffe047" };
-export function plate(ctx, x, y, w, h) {
+export const LOOK = { box: "rgba(12, 18, 34, 0.94)", said: "rgba(12, 18, 34, 0.72)", line: "#45e0d0", ink: "#1c1626", words: "#f8fafc", gold: "#ffe047" };
+/** A little see-through, like every other box, unless told otherwise. */
+export function plate(ctx, x, y, w, h, fill = LOOK.said) {
   const [bx, by, bw, bh] = [x, y, w, h].map(Math.round);
-  ctx.fillStyle = LOOK.box;
+  ctx.fillStyle = fill;
   ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = LOOK.line;
   ctx.lineWidth = 1;
@@ -46,7 +47,7 @@ export function saidIn(ctx, text, y, { size = 18, who = "", middle = 320 } = {})
   const before = ctx.measureText(name).width;
   const w = Math.ceil(before + ctx.measureText(text).width) + 20;
   const x = Math.round(middle - w / 2);
-  plate(ctx, 0, y, 640, size + 6); // right across, like the ones on the page
+  plate(ctx, x, y, w, size + 6);
   ctx.fillStyle = LOOK.gold;
   if (name) ctx.fillText(name, x + 10, y + size);
   ctx.fillStyle = LOOK.words;

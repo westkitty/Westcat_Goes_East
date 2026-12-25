@@ -994,10 +994,10 @@ function paintGame(ctx, bundle, state, alpha, z) {
     ctx.globalAlpha = 0; // once to see how wide it is
     for (const q of said) tw += q.action ? drawButton(ctx, q.action, 0, 0) + 4 : wide(q);
     ctx.globalAlpha = s.up;
-    // Words go along the top with all the others, in one long thin strip.
+    // Words go along the top with all the others, in a box of their own size.
     const bx = Math.round((vw - tw) * 0.5);
     const top = Math.round(Math.max(32, (state.wordsEnd?.() || 0) + 4) - (1 - s.up) * 6);
-    plate(ctx, -1, top, vw + 2, tall); // right across, like the rest of them
+    plate(ctx, bx - 2, top, tw + 4, tall, settings.highContrast ? LOOK.box : LOOK.said);
     let at = bx + 6;
     for (const q of said) {
       if (q.action) at += drawButton(ctx, q.action, at, top + tall / 2 - 7) + 4;

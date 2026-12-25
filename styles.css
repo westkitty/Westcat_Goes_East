@@ -17,6 +17,8 @@
   --danger: #ff4d6d;
   /* The same as LOOK in src/game/lettering.js: every box with words in it, over the picture. */
   --box: rgba(12, 18, 34, 0.94);
+  --said: rgba(12, 18, 34, 0.72); /* you can see the place through it */
+  --menu: rgba(12, 18, 34, 0.78);
   --talk: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -2075,18 +2077,19 @@ h2, .stage-banner, .companion-cue, .intro-caption, .btn { text-wrap: balance; }
 @keyframes heart-last { 0%, 100% { scale: 1; } 18% { scale: 1.28; } 36% { scale: 1; } 50% { scale: 1.16; } }
 
 /* ---------- Everything said along the top, half as big again ---------- */
-/* One long thin strip, from one side of the screen to the other. app.js (oneLine) makes a long line a little smaller to keep it to one. */
-.top-words { top: 44px; left: 0; width: 100%; max-width: none; transform: none; align-items: stretch; gap: 2px; }
+/* A box as wide as its words and no wider, in the middle, never edge to edge. app.js (oneLine) makes a long line a little smaller to keep it to one. */
+.top-words { top: 44px; left: 0; width: 100%; max-width: none; transform: none; align-items: center; gap: 4px; }
 body[data-words="small"] .companion-cue { font-size: 1.08rem; }
 .companion-cue, body[data-words="medium"] .companion-cue { font-size: 1.35rem; }
 body[data-words="large"] .companion-cue { font-size: 1.72rem; }
-.top-words > .companion-cue, .top-words > .stage-banner, .top-words > #stage-banner { box-sizing: border-box; width: 100%; max-width: none; margin: 0; padding: 3px 14px; border-width: 2px 0; line-height: 1.25; text-align: center; white-space: nowrap; text-wrap: nowrap; overflow: hidden; }
-.top-words > .wraps, .top-words > #stage-banner.wraps { white-space: normal; text-wrap: pretty; }
+.top-words > .companion-cue, .top-words > .stage-banner, .top-words > #stage-banner { box-sizing: border-box; width: max-content; max-width: 86%; margin: 0; padding: 3px 14px; line-height: 1.25; text-align: center; white-space: nowrap; text-wrap: nowrap; overflow: hidden; }
+.top-words > .wraps, .top-words > #stage-banner.wraps { white-space: normal; text-wrap: balance; }
 .companion-cue .cue-visual { display: inline; margin: 0 0 0 0.7em; font-size: 0.8em; }
 .cue-portrait, .cue-portrait.cue-face { float: none; width: auto; height: 1.6em; margin: -0.3em 0.45em -0.2em 0; vertical-align: middle; }
 @media (max-width: 720px) and (orientation: portrait) { .top-words { top: auto; bottom: calc(100% + 52px); } }
 .stage-banner, #stage-banner { font-size: 1.35rem; }
-.intro-bar.cutaway-bar { box-sizing: border-box; padding: 4px 14px; border-width: 2px 0; }
+.intro-bar.cutaway-bar { box-sizing: border-box; position: static; width: fit-content; max-width: min(86%, calc(100% - 220px)); margin: 10px auto 0; padding: 4px 14px; }
+.cutaway-bar .intro-actions { position: absolute; top: 10px; right: 12px; } /* Skip keeps its corner, whatever is being said */
 .cutaway-bar .intro-copy { text-align: center; line-height: 1.25; }
 .cutaway-bar .intro-tag, .cutaway-bar .intro-caption { display: inline; margin: 0; }
 .cutaway-bar .intro-tag:not(:empty) { margin-right: 0.6em; }
@@ -2191,4 +2194,22 @@ body.calm .tc-btn { transition: none; }
   body[data-words="small"] .companion-cue { font-size: 0.82rem; }
   .companion-cue, body[data-words="medium"] .companion-cue { font-size: 0.95rem; }
   body[data-words="large"] .companion-cue { font-size: 1.15rem; }
+}
+/* Every box lets a little of the place through. Menus let through less, having more to read. All solid in high contrast. */
+.hud-hearts, .hud-pill, .hud-buff, .hud-btn, .save-notice, #save-notice.is-good, .song-chip, .sticker-note span, .press-on.is-hint { background: var(--said); text-shadow: 0 1px 2px rgba(4, 8, 20, 0.9); }
+.top-words > .companion-cue, .top-words > .stage-banner, .top-words > #stage-banner, .intro-bar.cutaway-bar { background: var(--said); text-shadow: 0 1px 2px rgba(4, 8, 20, 0.9); }
+.modal-card { background: var(--menu); }
+body.plain { --said: var(--box); --menu: var(--box); }
+.caption-no-bg .intro-bar.cutaway-bar, .intro-bar.cutaway-bar:not(:has(.intro-caption:not(:empty))) { background: transparent; border-color: transparent; }
+@media (max-width: 720px) and (orientation: portrait) {
+  .top-words > .companion-cue, .top-words > .stage-banner, .top-words > #stage-banner { max-width: 94%; }
+  .intro-bar.cutaway-bar { position: absolute; left: 0; right: 0; max-width: 94%; margin: 0 auto; }
+  .cutaway-bar .intro-actions { position: static; }
+}
+/* The name of the song waits for whoever is talking: they want the same corner. */
+body:has(.companion-cue:not(.hidden)) .song-chip { opacity: 0 !important; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .caption-small .intro-caption { font-size: 0.85rem; }
+  .intro-caption, .caption-medium .intro-caption { font-size: 1rem; }
+  .caption-large .intro-caption { font-size: 1.2rem; }
 }

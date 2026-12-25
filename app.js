@@ -441,12 +441,12 @@ function letGo(el) {
 function oneLine(el) {
   el.style.fontSize = "";
   el.classList.remove("wraps");
-  if (!el.clientWidth || el.scrollWidth <= el.clientWidth) return;
+  if (!el.clientWidth || el.scrollWidth <= el.clientWidth + 1) return;
   const size = parseFloat(getComputedStyle(el).fontSize);
   const room = Math.floor(((size * el.clientWidth) / el.scrollWidth) * 0.98 * 10) / 10;
   const least = Math.max(14, size * 0.7);
   el.style.fontSize = `${Math.max(room, least)}px`;
-  if (el.scrollWidth > el.clientWidth) {
+  if (el.scrollWidth > el.clientWidth + 1) {
     el.style.fontSize = `${Math.max(14, size * 0.85)}px`;
     el.classList.add("wraps");
   }
@@ -519,6 +519,7 @@ function formatTime(sec) {
 function syncCaptionStyling() {
   applyLook(save.settings);
   document.body.classList.toggle("calm", Boolean(save.settings.reducedMotion));
+  document.body.classList.toggle("plain", Boolean(save.settings.highContrast));
   if (!els.cutaway) return;
   els.cutaway.classList.remove("caption-small", "caption-medium", "caption-large", "caption-no-bg");
   els.cutaway.classList.add(`caption-${save.settings.captionSize || "medium"}`);
