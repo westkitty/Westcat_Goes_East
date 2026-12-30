@@ -33,3 +33,16 @@ Open the successful run, match its commit to the intended release, and check bot
 - The browser game is the latest public source, whose observed baseline was `4d9427c3c30d18d43e7f1124e2e6dc01e2962a85` (two commits after the original v6.0 release target, including title/start-film and cutaway changes). The release tag records its original target; do not infer exact packaged source solely from the tag.
 - The Pages URL is [https://westkitty.github.io/Westcat_Goes_East/](https://westkitty.github.io/Westcat_Goes_East/). The deployed `release.json` identifies the actual workflow source; verify that file and launch/play before claiming deployment.
 - Keep existing previous assets/releases and unrelated divergent experimental branches intact.
+
+### Phone and fullscreen play
+Tap **Full screen** on the studio opening or title screen to request real
+browser fullscreen. Pause the game to exit or re-enter. On phones the game fits
+the usable viewport, respects display cutouts, and keeps the thumb controls at
+accessible sizes. Turn sideways for a larger 16:9 canvas. The original portrait
+layout remains available. Image loading is limited to six concurrent jobs on
+smaller touch devices; needed assets and gameplay are unchanged.
+
+Browsers that reject fullscreen (including some embedded/mobile browsers)
+show help rather than pretending their bars disappeared. Install/Add to Home
+Screen is an optional browser-dependent alternative, using the existing
+fullscreen/landscape web app manifest. The game still works in an ordinary tab.

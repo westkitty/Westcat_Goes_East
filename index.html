@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Westcat Goes East</title>
   <meta name="description" content="Smudge has left the meeting. A cat, a valley, and four people who need him back by 1:00.">
   <meta property="og:type" content="website">
@@ -24,6 +26,10 @@
 <body>
   <main id="app" class="app-shell">
     <h1 class="sr-only">Westcat Goes East</h1>
+    <div class="screen-mode" aria-label="Display controls">
+      <button type="button" id="btn-fullscreen" class="screen-mode-btn" aria-pressed="false">Full screen</button>
+      <div id="fullscreen-note" class="fullscreen-note" role="status" aria-live="polite" hidden></div>
+    </div>
     <div class="stage-frame">
       <canvas id="game-canvas" width="640" height="360" aria-label="Westcat Goes East game canvas"></canvas>
       <video id="title-clip" class="title-clip hidden" muted playsinline preload="none" aria-hidden="true"></video>
@@ -65,6 +71,7 @@
             <button id="btn-options" type="button" class="btn btn-secondary">Settings</button>
             <button id="btn-extras" type="button" class="btn btn-ghost">Extras</button>
           </div>
+          <p class="rotate-hint">Turn your phone sideways for a bigger picture.</p>
           <p id="title-device-hints" class="title-hints">Arrows / WASD: Move • Enter / Space: Confirm • Esc: Back</p>
         </div>
       </section>

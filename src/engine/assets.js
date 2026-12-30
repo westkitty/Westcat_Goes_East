@@ -73,15 +73,39 @@ const PUT_RIGHT = { ss_smudge_bed: trueColours, ss_smudge_carried: (img) => Obje
   ss_smudge_faces: trueColours, cast_dexter: (img) => trueDexter(img), ss_dexter_work: (img) => trueDexter(img, 74, 54), ss_family_faces: trueFaces, ss_reunion: trueReunion };
 const IMAGE_KINDS = new Set(["spritesheet", "tileset", "background", "ui", "still"]);
 
+/** Bound simultaneous image requests and decode work on constrained phones.
+ * Preserve every asset and the existing group/retry contract. */
+export function createLoadQueue(limit = Infinity) {
+  if (!Number.isFinite(limit)) return (work) => Promise.resolve().then(work);
+  const max = Math.max(1, Math.floor(limit));
+  const pending = [];
+  let running = 0;
+  function drain() {
+    while (running < max && pending.length) {
+      const { work, resolve, reject } = pending.shift();
+      running++;
+      Promise.resolve().then(work).then(resolve, reject).finally(() => {
+        running--;
+        drain();
+      });
+    }
+  }
+  return (work) => new Promise((resolve, reject) => {
+    pending.push({ work, resolve, reject });
+    drain();
+  });
+}
+
 /** Loads group by group. `need(level)` resolves once that level can be drawn; a failed group can be asked for again. */
-function createGroupLoader(manifest, images, meta) {
+function createGroupLoader(manifest, images, meta, maxImageLoads) {
+  const enqueueImage = createLoadQueue(maxImageLoads);
   const loading = new Map();
   const loaded = new Set();
   const entries = Object.entries(manifest.assets).filter(([id, e]) => IMAGE_KINDS.has(e.kind) && !NOT_DRAWN.has(id));
   const group = (n) => {
     if (!loading.has(n)) {
       const wanted = entries.filter(([id]) => groupOf(id) === n && !images[id]);
-      const job = Promise.all(wanted.map(async ([id, entry]) => {
+      const job = Promise.all(wanted.map(([id, entry]) => enqueueImage(async () => {
         try {
           const img = await loadImage(`./${entry.path}`);
           images[id] = PUT_RIGHT[id] ? PUT_RIGHT[id](img) : img;
@@ -90,7 +114,7 @@ function createGroupLoader(manifest, images, meta) {
           return; // a postcard short. It is asked for again next time
         }
         meta[id] = entry.data || entry;
-      })).then(() => loaded.add(n));
+      }))).then(() => loaded.add(n));
       job.catch(() => loading.delete(n));
       loading.set(n, job);
     }
@@ -108,13 +132,13 @@ function createGroupLoader(manifest, images, meta) {
 }
 
 /** `first` is the level that has to be ready before this resolves. */
-export async function loadAssetBundle(manifestUrl = "./assets/manifest.json", first = LAST_GROUP) {
+export async function loadAssetBundle(manifestUrl = "./assets/manifest.json", first = LAST_GROUP, { maxImageLoads = Infinity } = {}) {
   const res = await fetch(manifestUrl);
   if (!res.ok) throw new Error(`Failed to load manifest: ${res.status}`);
   const manifest = await res.json();
   const images = {};
   const meta = {};
-  const groups = createGroupLoader(manifest, images, meta);
+  const groups = createGroupLoader(manifest, images, meta, maxImageLoads);
   await groups.need(first);
 
   const skinSheets = { classic: bakeSkinCanvas(trueColours(images.westcat_atlas), null) };

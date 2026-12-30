@@ -1,3 +1,4 @@
+import { bindFullscreen } from "./src/ui/fullscreen.js";
 import { stepRainbow } from "./src/game/rainbow.js";
 import { createMeanwhile, drawMeanwhile, MEANWHILE_AFTER, partOf, stepMeanwhile } from "./src/interludes/index.js";
 import { picture } from "./src/game/sheets.js";
@@ -346,7 +347,16 @@ function resizeCanvas() {
   ctx.imageSmoothingEnabled = false;
   syncTouchControlsVisibility();
 }
-window.addEventListener("resize", resizeCanvas);
+let resizeFrame = 0;
+function queueViewportFit() {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = 0;
+    resizeCanvas();
+  });
+}
+window.addEventListener("resize", queueViewportFit);
+window.visualViewport?.addEventListener("resize", queueViewportFit);
 resizeCanvas();
 
 function showOverlay(targetEl) {
@@ -3796,6 +3806,12 @@ function playNextSearchShortClip() {
 }
 
 function bindUI() {
+  bindFullscreen({
+    target: document.getElementById("app"),
+    button: document.getElementById("btn-fullscreen"),
+    notice: document.getElementById("fullscreen-note"),
+    onResize: queueViewportFit,
+  });
   refreshTitleMenu();
 
   // Glass ripple on Start / Continue focus
@@ -4304,7 +4320,10 @@ async function init() {
   if (back) history.replaceState(null, "", location.pathname);
   // The title needs level 1's pictures, and they arrive behind the stamp. The rest come while he is
   // still looking at the menu; whichever level needs them early will ask again, and say so.
-  const fetching = Promise.all([loadAssetBundle("./assets/manifest.json", 1), loadLettering()]).then(([b]) => {
+  // Smaller touch devices keep the very same images, but do not decode dozens at once.
+  const phone = window.matchMedia("(pointer: coarse) and (max-width: 1000px)").matches;
+  const loadOptions = { maxImageLoads: phone ? 6 : Infinity };
+  const fetching = Promise.all([loadAssetBundle("./assets/manifest.json", 1, loadOptions), loadLettering()]).then(([b]) => {
     bundle ??= b;
     bundle.rest().catch(() => {});
   });
@@ -4317,7 +4336,7 @@ async function init() {
   const begin = () => {
     mode = "loading";
     waitFor(() => (bundle ? Promise.resolve() : fetching.catch(async () => {
-      bundle ??= await loadAssetBundle("./assets/manifest.json", 1);
+      bundle ??= await loadAssetBundle("./assets/manifest.json", 1, loadOptions);
       bundle.rest().catch(() => {});
     })), arriveAt);
   };

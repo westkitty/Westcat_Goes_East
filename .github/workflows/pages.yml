@@ -51,6 +51,9 @@ jobs:
               "runtime_manifest_sha256": sha(manifest),
               "index_sha256": sha(root / "index.html"),
               "app_sha256": sha(root / "app.js"),
+              "styles_sha256": sha(root / "styles.css"),
+              "fullscreen_sha256": sha(root / "src/ui/fullscreen.js"),
+              "assets_loader_sha256": sha(root / "src/engine/assets.js"),
               "version": "v6.0 source",
           }
           (root / "release.json").write_text(json.dumps(release, indent=2) + "\n")
