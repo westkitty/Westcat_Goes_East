@@ -32,7 +32,11 @@ self.addEventListener("fetch", (e) => {
   e.respondWith((async () => {
     const box = await caches.open(KEPT);
     try {
-      const got = await fetch(request);
+      // Revalidate the mutable shell and module graph; a stale HTML response
+      // combined with a newer app module can break the opening. Keep the
+      // existing network-failure cache fallback and the player's saves.
+      const shell = request.mode === "navigate" || /\.(?:html|m?js|css|json)$/i.test(new URL(request.url).pathname);
+      const got = shell ? await fetch(request, { cache: "no-cache" }) : await fetch(request);
       if (got.status === 200) e.waitUntil(box.put(request.url, got.clone()).catch(() => {}));
       else if (got.status === 206) e.waitUntil(box.match(request.url).then((has) => has || fetch(request.url).then((w) => w.ok && box.put(request.url, w))).catch(() => {}));
       return got;

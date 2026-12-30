@@ -54,3 +54,5 @@ and the Retry button starts a fresh attempt without deleting save data. Custom l
 loads independently and cannot hold the title screen. Test a cold phone-sized browser on
 a throttled connection, including a failed request and successful retry; fullscreen
 alone is not a successful startup test.
+
+For returning tablets and installed browser views, the service worker revalidates mutable HTML, JS, CSS and JSON resources online while retaining existing offline fallback caches. The loading progress line is compatible with the previously released cached HTML. Wide and desktop-mode touch devices use the same bounded image-decode queue as phones. No save-data migration or storage reset is required.

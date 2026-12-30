@@ -235,6 +235,19 @@ const els = {
   btnNewGame: document.getElementById("btn-new-game"),
 };
 
+// A returning device may load an older cached HTML document and the current JS.
+// The progress line is additive: create it in that older shell instead of
+// throwing while entering the loading screen. Saves and settings are untouched.
+if (!els.loadingProgress && els.loadingTitle) {
+  const progress = document.createElement("p");
+  progress.id = "loading-progress";
+  progress.className = "results-summary hidden";
+  progress.setAttribute("aria-live", "off");
+  progress.textContent = "Connecting and preparing the game…";
+  els.loadingTitle.insertAdjacentElement("afterend", progress);
+  els.loadingProgress = progress;
+}
+
 let save = loadSave();
 let bundle = null;
 let mode = "stamp"; // "stamp" | "tvoff" | "gust" | "title" | "opening" | "loading" | "throw" | "limbs" | "flight" | "cutaway" | "playing" | "paused" | "stinger" | "results" | "credits"
@@ -655,7 +668,7 @@ let startupProgress = null;
 function showStartupProgress(progress) {
   if (progress.group !== 1 || bundle) return;
   startupProgress = progress;
-  if (mode === "loading" && !journey) {
+  if (mode === "loading" && !journey && els.loadingProgress) {
     els.loadingProgress.textContent = `Loading pictures: ${progress.completed} of ${progress.total}`;
   }
 }
@@ -664,8 +677,8 @@ async function waitFor(fetchIt, then) {
     els.loading.classList.toggle("is-stuck", yes);
     els.loadingTitle.textContent = yes ? "Couldn't get there" : journey ? `On the way to ${plainName(LEVELS[journey.to])}` : "On the way…";
     els.loadingNote.classList.toggle("hidden", !yes);
-    els.loadingProgress.classList.toggle("hidden", yes || Boolean(journey));
-    if (!journey && !yes) {
+    els.loadingProgress?.classList.toggle("hidden", yes || Boolean(journey));
+    if (els.loadingProgress && !journey && !yes) {
       els.loadingProgress.textContent = startupProgress ? `Loading pictures: ${startupProgress.completed} of ${startupProgress.total}` : "Connecting and preparing the game…";
     }
     els.btnLoadRetry.classList.toggle("hidden", !yes);
@@ -681,7 +694,7 @@ async function waitFor(fetchIt, then) {
     els.btnLoadRetry.focus();
     return;
   }
-  els.loadingProgress.classList.add("hidden");
+  els.loadingProgress?.classList.add("hidden");
   then();
 }
 
@@ -4334,9 +4347,10 @@ async function init() {
   if (back) history.replaceState(null, "", location.pathname);
   // The title needs level 1's pictures, and they arrive behind the stamp. The rest come while he is
   // still looking at the menu; whichever level needs them early will ask again, and say so.
-  // Smaller touch devices keep the very same images, but do not decode dozens at once.
-  const phone = window.matchMedia("(pointer: coarse) and (max-width: 1000px)").matches;
-  const loadOptions = { maxImageLoads: phone ? 8 : 16, onProgress: showStartupProgress };
+  // Tablets can use a desktop user agent and a wide viewport; neither is evidence
+  // that image decoding has desktop memory headroom. Preserve all image assets.
+  const touchDevice = navigator.maxTouchPoints > 0 || window.matchMedia("(any-pointer: coarse)").matches;
+  const loadOptions = { maxImageLoads: touchDevice ? 8 : 16, onProgress: showStartupProgress };
   // A font is cosmetic; a stalled font response must never block entering the game.
   loadLettering().catch(() => {});
   let fetching = null;
