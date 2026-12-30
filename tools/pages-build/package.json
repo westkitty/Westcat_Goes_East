@@ -1,0 +1,7 @@
+{
+  "name": "westcat-pages-build",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pinned build-only script for the public offline web entry",
+  "dependencies": { "esbuild": "0.28.2" }
+}
