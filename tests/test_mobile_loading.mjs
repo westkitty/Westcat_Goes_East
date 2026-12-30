@@ -16,3 +16,24 @@ test("phone decode queue bounds concurrent work and recovers after failure", asy
   assert.equal(out[4].status,"rejected");
   assert.equal(await q(()=>42),42);
 });
+
+test("a hung image times out and cannot occupy a phone queue forever", async () => {
+  const original = globalThis.Image;
+  let created = 0, cleared = 0;
+  globalThis.Image = class {
+    constructor() { created++; }
+    set src(value) { this.url = value; }
+    removeAttribute() { cleared++; }
+  };
+  try {
+    const { loadImage } = await import("../src/engine/assets.js");
+    await assert.rejects(loadImage("fixture.png", { tries: 2, timeoutMs: 8 }), /Timed out/);
+    assert.equal(created, 2);
+    assert.equal(cleared, 2);
+    const controller = new AbortController();
+    const result = loadImage("fixture.png", { timeoutMs: 1000, signal: controller.signal });
+    controller.abort();
+    await assert.rejects(result, /cancelled/);
+    assert.equal(created, 3);
+  } finally { globalThis.Image = original; }
+});

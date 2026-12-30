@@ -37,11 +37,30 @@ export const SKINS = {
   },
 };
 
-function loadImage(src, tries = 2) {
+/** A wedged request must release its queue slot and eventually let the retry screen appear. */
+export function loadImage(src, { tries = 2, timeoutMs = 20000, signal } = {}) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => (tries > 1 ? loadImage(src, tries - 1).then(resolve, reject) : reject(new Error(`Failed to load image: ${src}`)));
+    let finished = false;
+    let timer;
+    function finish(error) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      img.onload = img.onerror = null;
+      signal?.removeEventListener("abort", cancel);
+      if (!error) return resolve(img);
+      img.removeAttribute("src");
+      if (tries > 1 && !signal?.aborted) {
+        loadImage(src, { tries: tries - 1, timeoutMs, signal }).then(resolve, reject);
+      } else reject(error);
+    }
+    function cancel() { finish(new Error(`Image cancelled: ${src}`)); }
+    if (signal?.aborted) return cancel();
+    signal?.addEventListener("abort", cancel, { once: true });
+    img.onload = () => finish();
+    img.onerror = () => finish(new Error(`Failed to load image: ${src}`));
+    timer = setTimeout(() => finish(new Error(`Timed out loading image: ${src}`)), timeoutMs);
     img.src = src;
   });
 }
@@ -97,7 +116,7 @@ export function createLoadQueue(limit = Infinity) {
 }
 
 /** Loads group by group. `need(level)` resolves once that level can be drawn; a failed group can be asked for again. */
-function createGroupLoader(manifest, images, meta, maxImageLoads) {
+function createGroupLoader(manifest, images, meta, maxImageLoads, onProgress) {
   const enqueueImage = createLoadQueue(maxImageLoads);
   const loading = new Map();
   const loaded = new Set();
@@ -105,15 +124,28 @@ function createGroupLoader(manifest, images, meta, maxImageLoads) {
   const group = (n) => {
     if (!loading.has(n)) {
       const wanted = entries.filter(([id]) => groupOf(id) === n && !images[id]);
+      const controller = new AbortController();
+      let completed = 0;
+      const report = () => onProgress?.({ group: n, completed, total: wanted.length });
+      report();
       const job = Promise.all(wanted.map(([id, entry]) => enqueueImage(async () => {
+        if (controller.signal.aborted) return;
         try {
-          const img = await loadImage(`./${entry.path}`);
+          const img = await loadImage(`./${entry.path}`, { signal: controller.signal });
+          if (controller.signal.aborted) return;
           images[id] = PUT_RIGHT[id] ? PUT_RIGHT[id](img) : img;
+          meta[id] = entry.data || entry;
         } catch (err) {
-          if (!DECORATION.test(id)) throw err;
-          return; // a postcard short. It is asked for again next time
+          if (!controller.signal.aborted && !DECORATION.test(id)) {
+            controller.abort(); // free remaining slots immediately; retry only the missing entries
+            throw err;
+          }
+        } finally {
+          if (!controller.signal.aborted) {
+            completed++;
+            report();
+          }
         }
-        meta[id] = entry.data || entry;
       }))).then(() => loaded.add(n));
       job.catch(() => loading.delete(n));
       loading.set(n, job);
@@ -132,13 +164,18 @@ function createGroupLoader(manifest, images, meta, maxImageLoads) {
 }
 
 /** `first` is the level that has to be ready before this resolves. */
-export async function loadAssetBundle(manifestUrl = "./assets/manifest.json", first = LAST_GROUP, { maxImageLoads = Infinity } = {}) {
-  const res = await fetch(manifestUrl);
-  if (!res.ok) throw new Error(`Failed to load manifest: ${res.status}`);
-  const manifest = await res.json();
+export async function loadAssetBundle(manifestUrl = "./assets/manifest.json", first = LAST_GROUP, { maxImageLoads = Infinity, onProgress } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  let manifest;
+  try {
+    const res = await fetch(manifestUrl, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Failed to load manifest: ${res.status}`);
+    manifest = await res.json();
+  } finally { clearTimeout(timer); }
   const images = {};
   const meta = {};
-  const groups = createGroupLoader(manifest, images, meta, maxImageLoads);
+  const groups = createGroupLoader(manifest, images, meta, maxImageLoads, onProgress);
   await groups.need(first);
 
   const skinSheets = { classic: bakeSkinCanvas(trueColours(images.westcat_atlas), null) };

@@ -212,6 +212,7 @@ const els = {
   loading: document.getElementById("screen-loading"),
   loadingTitle: document.getElementById("loading-title"),
   loadingNote: document.getElementById("loading-note"),
+  loadingProgress: document.getElementById("loading-progress"),
   btnLoadRetry: document.getElementById("btn-load-retry"),
   pause: document.getElementById("screen-pause"),
   pauseMap: document.getElementById("pause-trail-map"),
@@ -650,11 +651,23 @@ function whenReady(index, carryOnWith) {
   return false;
 }
 
+let startupProgress = null;
+function showStartupProgress(progress) {
+  if (progress.group !== 1 || bundle) return;
+  startupProgress = progress;
+  if (mode === "loading" && !journey) {
+    els.loadingProgress.textContent = `Loading pictures: ${progress.completed} of ${progress.total}`;
+  }
+}
 async function waitFor(fetchIt, then) {
   const failed = (yes) => {
     els.loading.classList.toggle("is-stuck", yes);
     els.loadingTitle.textContent = yes ? "Couldn't get there" : journey ? `On the way to ${plainName(LEVELS[journey.to])}` : "On the way…";
     els.loadingNote.classList.toggle("hidden", !yes);
+    els.loadingProgress.classList.toggle("hidden", yes || Boolean(journey));
+    if (!journey && !yes) {
+      els.loadingProgress.textContent = startupProgress ? `Loading pictures: ${startupProgress.completed} of ${startupProgress.total}` : "Connecting and preparing the game…";
+    }
     els.btnLoadRetry.classList.toggle("hidden", !yes);
   };
   failed(false);
@@ -668,6 +681,7 @@ async function waitFor(fetchIt, then) {
     els.btnLoadRetry.focus();
     return;
   }
+  els.loadingProgress.classList.add("hidden");
   then();
 }
 
@@ -4322,12 +4336,22 @@ async function init() {
   // still looking at the menu; whichever level needs them early will ask again, and say so.
   // Smaller touch devices keep the very same images, but do not decode dozens at once.
   const phone = window.matchMedia("(pointer: coarse) and (max-width: 1000px)").matches;
-  const loadOptions = { maxImageLoads: phone ? 6 : Infinity };
-  const fetching = Promise.all([loadAssetBundle("./assets/manifest.json", 1, loadOptions), loadLettering()]).then(([b]) => {
-    bundle ??= b;
-    bundle.rest().catch(() => {});
-  });
-  fetching.catch(() => {});
+  const loadOptions = { maxImageLoads: phone ? 8 : 16, onProgress: showStartupProgress };
+  // A font is cosmetic; a stalled font response must never block entering the game.
+  loadLettering().catch(() => {});
+  let fetching = null;
+  function fetchStartingPictures() {
+    if (bundle) return Promise.resolve();
+    if (!fetching) {
+      startupProgress = null;
+      fetching = loadAssetBundle("./assets/manifest.json", 1, loadOptions).then((b) => {
+        bundle = b;
+        bundle.rest().catch(() => {});
+      }).finally(() => { fetching = null; });
+    }
+    return fetching;
+  }
+  fetchStartingPictures().catch(() => {});
   loop.start();
   const arriveAt = () => {
     openTitle(initialStorage.reason === "corrupt");
@@ -4335,10 +4359,7 @@ async function init() {
   };
   const begin = () => {
     mode = "loading";
-    waitFor(() => (bundle ? Promise.resolve() : fetching.catch(async () => {
-      bundle ??= await loadAssetBundle("./assets/manifest.json", 1, loadOptions);
-      bundle.rest().catch(() => {});
-    })), arriveAt);
+    waitFor(fetchStartingPictures, arriveAt);
   };
   if (back) begin();
   else playStamp(begin);

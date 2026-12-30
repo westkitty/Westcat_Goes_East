@@ -46,3 +46,11 @@ Browsers that reject fullscreen (including some embedded/mobile browsers)
 show help rather than pretending their bars disappeared. Install/Add to Home
 Screen is an optional browser-dependent alternative, using the existing
 fullscreen/landscape web app manifest. The game still works in an ordinary tab.
+
+### Cold mobile startup
+The initial loader reports actual image completions. Hanging manifest or image requests
+have finite timeouts, required image group failures cancel remaining queued work,
+and the Retry button starts a fresh attempt without deleting save data. Custom lettering
+loads independently and cannot hold the title screen. Test a cold phone-sized browser on
+a throttled connection, including a failed request and successful retry; fullscreen
+alone is not a successful startup test.
