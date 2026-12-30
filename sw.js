@@ -3,7 +3,7 @@
  * copy; whatever has been fetched once is kept, and used when there is no network to ask.
  */
 const KEPT = "westcat-kept-v1";
-const START = ["./", "./index.html", "./styles.css", "./app.js", "./assets/manifest.json"];
+const START = ["./", "./index.html", "./styles.css", "./app.js", "./src/engine/browser_compat.js", "./assets/manifest.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(KEPT).then((c) => c.addAll(START)).then(() => self.skipWaiting()));

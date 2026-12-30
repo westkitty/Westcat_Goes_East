@@ -1,3 +1,4 @@
+import "./src/engine/browser_compat.js";
 import { bindFullscreen } from "./src/ui/fullscreen.js";
 import { stepRainbow } from "./src/game/rainbow.js";
 import { createMeanwhile, drawMeanwhile, MEANWHILE_AFTER, partOf, stepMeanwhile } from "./src/interludes/index.js";
@@ -695,7 +696,11 @@ async function waitFor(fetchIt, then) {
     return;
   }
   els.loadingProgress?.classList.add("hidden");
-  then();
+  try { then(); } catch (err) {
+    console.error("Game transition failed:", err);
+    if (journey) { failed(true); return; }
+    window.dispatchEvent(new CustomEvent("westcat:boot-error", {detail: err?.name || "Error"}));
+  }
 }
 
 /** Plain pictures if he asked for them, or if this machine is plainly struggling. */
@@ -4379,7 +4384,10 @@ async function init() {
   else playStamp(begin);
 }
 
-init();
+init().then(() => window.dispatchEvent(new Event("westcat:boot-ready"))).catch((err) => {
+  console.error("Game startup failed:", err);
+  window.dispatchEvent(new CustomEvent("westcat:boot-error", {detail: err?.name || "Error"}));
+});
 // Playing with no connection: on the real page only, or when asked for by name on this machine.
 if ("serviceWorker" in navigator && (location.protocol === "https:" || new URLSearchParams(location.search).has("offline"))) {
   addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));

@@ -533,6 +533,41 @@
       </nav>
     </div>
   </main>
-  <script type="module" src="./app.js"></script>
+  <noscript><div role="alert" style="position:fixed;inset:40% 10% auto;background:#131c31;color:white;padding:1rem;z-index:100;text-align:center">JavaScript is turned off. Allow scripts for this game in your browser settings, then reload. Your saved journey is not changed.</div></noscript>
+  <script>
+    /* Observe boot locally, even if the module graph cannot execute. No telemetry. */
+    (function () {
+      var ready = false, timer;
+      var screen = document.getElementById("screen-loading");
+      var title = document.getElementById("loading-title");
+      var progress = document.getElementById("loading-progress");
+      var note = document.getElementById("loading-note");
+      var retry = document.getElementById("btn-load-retry");
+      function failed(code) {
+        clearTimeout(timer);
+        screen.classList.add("is-stuck");
+        screen.classList.remove("hidden");
+        document.querySelectorAll(".overlay-screen:not(#screen-loading)").forEach(function(el){el.classList.add("hidden");});
+        title.textContent = "Couldn’t start Westcat";
+        progress.textContent = "Startup: " + code;
+        progress.classList.remove("hidden");
+        note.textContent = "Try reloading this page. If it still stops here, send a screenshot of this message. Your saved journey is unchanged.";
+        note.classList.remove("hidden");
+        retry.classList.remove("hidden");
+        retry.textContent = "Reload game";
+        retry.onclick = function(){location.reload();};
+      }
+      window.addEventListener("westcat:boot-ready", function(){ready=true; clearTimeout(timer);});
+      window.addEventListener("westcat:boot-error", function(e){failed(e.detail || "initialization failed");});
+      window.addEventListener("error", function(e){
+        if(ready) return;
+        if(e.target && e.target.id === "westcat-entry") failed("game script could not load");
+        else if(e.error) failed(e.error.name || "script error");
+      }, true);
+      window.addEventListener("unhandledrejection", function(e){if(!ready) failed(e.reason && e.reason.name || "initialization failed");});
+      timer=setTimeout(function(){if(!ready) failed("game script did not start");}, 45000);
+    }());
+  </script>
+  <script type="module" id="westcat-entry" src="./app.js"></script>
 </body>
 </html>

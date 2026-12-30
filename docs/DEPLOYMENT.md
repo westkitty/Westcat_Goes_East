@@ -56,3 +56,7 @@ a throttled connection, including a failed request and successful retry; fullscr
 alone is not a successful startup test.
 
 For returning tablets and installed browser views, the service worker revalidates mutable HTML, JS, CSS and JSON resources online while retaining existing offline fallback caches. The loading progress line is compatible with the previously released cached HTML. Wide and desktop-mode touch devices use the same bounded image-decode queue as phones. No save-data migration or storage reset is required.
+
+### Browser startup compatibility
+
+Older browser engines may lack structuredClone, relative .at(), or findLastIndex(). The compatibility module runs before the game imports, leaves native methods intact, and supplies only the game-data operations it needs when missing. The classic HTML boot observer reports module/init failures and a non-starting script locally; no telemetry, cookies, cache reset, or saved-game deletion. Completely disabled JavaScript gets a visible instruction in noscript. Browser feature-removal regression tests supplement (not replace) physical tablet acceptance. The shell continues to revalidate online and retain offline cache fallback.
