@@ -20,7 +20,10 @@ He left.
 </p>
 
 <p align="center">
-<strong><a href="https://github.com/westkitty/Westcat_Goes_East/releases/latest/download/Westcat-Goes-East.dmg">Download the game for Mac</a></strong>
+<strong><a href="https://westkitty.github.io/Westcat_Goes_East/">Play Westcat Goes East in your browser</a></strong>
+</p>
+<p align="center">
+<strong><a href="https://github.com/westkitty/Westcat_Goes_East/releases/latest/download/Westcat-Goes-East.dmg">Download the game for Mac (v6.0)</a></strong>
 </p>
 
 ---
@@ -33,11 +36,15 @@ That is all you should know before you play it.
 
 ---
 
-## Install
+## Play in your browser
+
+Open **[Westcat Goes East](https://westkitty.github.io/Westcat_Goes_East/)**. The website is the full browser game from the current public source; no install or GitHub sign-in is required. It uses the same game code and assets as the source release, including the current title-film corrections. Turn sound on when the game asks, and use the keyboard, controller, or on-screen controls. An internet connection is needed for the first load; the browser can keep assets it has already fetched for offline play.
+
+## Install on Mac
 
 **First, download it:** [Westcat-Goes-East.dmg](https://github.com/westkitty/Westcat_Goes_East/releases/latest/download/Westcat-Goes-East.dmg)
 
-You need to be signed in to GitHub, or the link won't work. Let it land in your Downloads folder.
+The release is public; no GitHub sign-in is required. Let it land in your Downloads folder.
 
 Then pick one of these.
 
@@ -47,10 +54,10 @@ Then pick one of these.
 2. Copy this, paste it in, and press Return:
 
 ```bash
-hdiutil attach -quiet -nobrowse ~/Downloads/Westcat-Goes-East.dmg && ditto "/Volumes/Westcat Goes East/Westcat Goes East.app" "/Applications/Westcat Goes East.app" && hdiutil detach -quiet "/Volumes/Westcat Goes East" && xattr -dr com.apple.quarantine "/Applications/Westcat Goes East.app" && open "/Applications/Westcat Goes East.app"
+test ! -e "/Applications/Westcat Goes East.app" && hdiutil attach -quiet -nobrowse ~/Downloads/Westcat-Goes-East.dmg && ditto "/Volumes/Westcat Goes East/Westcat Goes East.app" "/Applications/Westcat Goes East.app" && hdiutil detach -quiet "/Volumes/Westcat Goes East" && open "/Applications/Westcat Goes East.app"
 ```
 
-It puts the game in Applications, tells the Mac you trust it, and opens it.
+This installs a first copy without replacing an existing app. If macOS requests approval, use the trusted-source steps below.
 
 ### Option 2: No Terminal
 
@@ -61,7 +68,7 @@ It puts the game in Applications, tells the Mac you trust it, and opens it.
 
 You only do that once. After that it just opens.
 
-> **Why does the Mac complain?** The game is homemade. It hasn't been through Apple's paid checking service, so the Mac asks you to say it's all right.
+> **Why does the Mac complain?** The game is homemade and has not been notarized by Apple. Only approve it if you trust its source.
 
 ---
 
@@ -106,7 +113,7 @@ An Xbox controller works too. Everything can be changed in **Settings**.
 
 | What you see | What to do |
 | :-- | :-- |
-| The download link says 404 | Sign in to GitHub, and accept the invitation to this repository first. |
+| The download link says 404 | Open the public [Releases page](https://github.com/westkitty/Westcat_Goes_East/releases/latest) to check the available file. |
 | "No such file or directory" in Terminal | The download isn't in Downloads, or it has a different name. Use Option 2. |
 | "Can't be opened" or "could not verify" | **System Settings**, **Privacy & Security**, **Open Anyway**. |
 | The controller does nothing | Check it's connected in **Bluetooth**, then press any button on it. |
@@ -123,7 +130,7 @@ An Xbox controller works too. Everything can be changed in **Settings**.
 
 The rest of this repository is the game's own source, and it gives everything away. Play it first.
 
-No build step: plain JavaScript modules and Canvas2D, wrapped in a small Swift app for the Mac.
+No build step: plain JavaScript modules and Canvas2D, wrapped in a small Swift app for the Mac. The Pages workflow validates and publishes the current default-branch browser payload, not a separately maintained game fork. The existing v6.0 Mac download is byte-identical across the two distribution releases; see the version note in `docs/DEPLOYMENT.md`.
 
 ```bash
 git clone https://github.com/westkitty/Westcat_Goes_East.git

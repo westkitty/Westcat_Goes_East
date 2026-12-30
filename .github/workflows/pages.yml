@@ -39,6 +39,22 @@ jobs:
           mkdir -p dist-pages
           install -m 0644 index.html styles.css app.js sw.js game.webmanifest .nojekyll dist-pages/
           cp -r src assets dist-pages/
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("dist-pages")
+          manifest = root / "assets" / "manifest.json"
+          sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+          release = {
+              "game": "Westcat Goes East",
+              "source_commit": os.environ["GITHUB_SHA"],
+              "runtime_manifest_sha256": sha(manifest),
+              "index_sha256": sha(root / "index.html"),
+              "app_sha256": sha(root / "app.js"),
+              "version": "v6.0 source",
+          }
+          (root / "release.json").write_text(json.dumps(release, indent=2) + "\n")
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist-pages

@@ -10,7 +10,7 @@ GitHub's trigger filter accepts branch pushes, then the build job compares the e
 
 ## What gets published
 
-The build validates the checkout and stages only `index.html`, `styles.css`, `app.js`, and `.nojekyll` into `dist-pages/`. Add public files to the staging step when needed. Use site-relative asset references such as `./styles.css` because project Pages sites can be served below a repository path. Keep Git metadata, source tooling, local configuration, and anything private out of the artifact.
+The build validates the checkout and stages `index.html`, `styles.css`, `app.js`, `sw.js`, `game.webmanifest`, `.nojekyll`, and the `src/` and `assets/` directories into `dist-pages/`. The workflow creates `release.json` with the exact deployed commit and runtime manifest digest. Add public files to the staging step when needed. Use site-relative asset references such as `./styles.css` because project Pages sites can be served below a repository path. Keep Git metadata, source tooling, local configuration, and anything private out of the artifact.
 
 With a framework, add the necessary dependency installation, validation, and build steps. Upload the static export directory with `index.html` at its root. Set the framework's base path for the configured Pages URL, confirm asset references, and adapt the starter tests to the new entry point. Pages serves static output. An application requiring a server needs a separate host for the server component.
 
@@ -26,3 +26,10 @@ With a framework, add the necessary dependency installation, validation, and bui
 Open the successful run, match its commit to the intended release, and check both jobs. Follow the deployment URL displayed under the `github-pages` environment. Load the page and its CSS and JavaScript, exercise the checklist on the live site, and repeat the affected behavior at narrow and wide viewport widths. Record the commit, run link, live URL and results in [EVIDENCE.md](../EVIDENCE.md). Update the live URL in [PROJECT_STATE.md](../PROJECT_STATE.md).
 
 [GitHub Pages publishing source documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+## Unified public release — 2026-12-29
+
+- The Mac v6.0 DMG is 218,350,021 bytes, SHA-256 `7ffa078e4f8029b120d13b2a06b3eef7a7d18ae3c56044bcaa35a6ebd0e72cbe`, matching the existing distribution download exactly. No replacement binary was required.
+- The browser game is the latest public source, whose observed baseline was `4d9427c3c30d18d43e7f1124e2e6dc01e2962a85` (two commits after the original v6.0 release target, including title/start-film and cutaway changes). The release tag records its original target; do not infer exact packaged source solely from the tag.
+- The Pages URL is [https://westkitty.github.io/Westcat_Goes_East/](https://westkitty.github.io/Westcat_Goes_East/). The deployed `release.json` identifies the actual workflow source; verify that file and launch/play before claiming deployment.
+- Keep existing previous assets/releases and unrelated divergent experimental branches intact.
